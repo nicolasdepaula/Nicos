@@ -2,8 +2,18 @@
 //  SUPER RANDOM — turn-based battles
 // ============================================================
 let B = null;
+// district colours for the battle backdrops
+const DSTYLE = [
+  { wall: '#b5523b', wall2: '#8e3d2e', roof: '#6a3a3a', roof2: '#7e4a44', win: '#ffd27a', pave: '#c9c0b0', pave2: '#b4aa98', road: '#4a4852', grass: '#5fae4a', grass2: '#4e9840', danger: '#4a3a4a', danger2: '#3a2c3c', tint: 'rgba(255,170,90,0.07)' },
+  { wall: '#5f8494', wall2: '#466674', roof: '#3e4c5e', roof2: '#4a5a6e', win: '#ffe6a0', pave: '#b8a382', pave2: '#a08a68', road: '#45444e', grass: '#5a9a50', grass2: '#4a8a44', danger: '#3a3f44', danger2: '#2c3236', tint: 'rgba(255,120,80,0.12)' },
+  { wall: '#8c867a', wall2: '#6c675e', roof: '#55524c', roof2: '#625e57', win: '#c8f0ff', pave: '#9a948a', pave2: '#88827a', road: '#3e3d44', grass: '#6a7a50', grass2: '#5a6a44', danger: '#3a3634', danger2: '#2a2624', tint: 'rgba(120,160,90,0.1)' },
+  { wall: '#e6d8bc', wall2: '#c4b294', roof: '#5a4a72', roof2: '#6a5a84', win: '#ffe9a8', pave: '#d8d0c8', pave2: '#c4bab0', road: '#3a3848', grass: '#3f8a55', grass2: '#337848', danger: '#2c3a34', danger2: '#20302a', tint: 'rgba(40,40,120,0.22)' },
+  { wall: '#33507e', wall2: '#243a60', roof: '#1e2a46', roof2: '#26365a', win: '#7ff0ff', pave: '#6e6e8e', pave2: '#5e5e7c', road: '#2a283a', grass: '#3a6a5a', grass2: '#2e5a4c', danger: '#2a1a3a', danger2: '#1e1230', tint: 'rgba(60,20,120,0.26)' },
+];
+function px(c, x, y, w, h, col) { c.fillStyle = col; c.fillRect(x, y, w, h); }
+function ell(c, cx, cy, rx, ry, col) { c.fillStyle = col; for (let y = -ry; y <= ry; y++) { const w = Math.round(rx * Math.sqrt(1 - (y / ry) ** 2)); c.fillRect(cx - w, cy + y, w * 2, 1); } }
 const FOE_POS = [[[234, 104]], [[200, 100], [272, 108]], [[178, 98], [234, 108], [292, 100]]];
-const HERO_POS = [80, 212];
+const HERO_POS = [84, 184];
 const STAT_N = { atk: 'Attack', def: 'Defense', spd: 'Speed', pow: 'Power', acc: 'Accuracy', eva: 'Evasion' };
 
 function newStages() { return { atk: 0, def: 0, spd: 0, pow: 0, acc: 0, eva: 0 }; }
@@ -16,7 +26,7 @@ const Nc = u => { const s = N(u); return s[0].toUpperCase() + s.slice(1); };
 const alive = () => B.foes.filter(f => f.hp > 0);
 const foeXY = f => { const P = FOE_POS[B.foes.length - 1][f.slot]; return [P[0] + f.off.x, P[1] + f.off.y]; };
 const heroXY = () => [HERO_POS[0] + B.heroOff.x, HERO_POS[1] + B.heroOff.y];
-const centerOf = u => { if (u.hero) { const [x, y] = heroXY(); return [x + 6, y - 120]; } const [x, y] = foeXY(u); return [x, y - (u.L.kind === 'blob' ? 16 : u.L.kind === 'drone' ? 42 : 46)]; };
+const centerOf = u => { if (u.hero) { const [x, y] = heroXY(); return [x + 6, y - 96]; } const [x, y] = foeXY(u); return [x, y - (u.L.kind === 'blob' ? 16 : u.L.kind === 'drone' ? 42 : 46)]; };
 
 // ---------- flow ----------
 async function startBattle(o) {
@@ -51,7 +61,7 @@ async function startBattle(o) {
     playMusic(null);
     await say(`${G.name} is out cold...`);
     await say('You wake up back at base. A stranger paid your bus fare home, minus half your cash.');
-    G.cash = Math.floor(G.cash / 2); G.hp = heroStats().hp; restorePP(); G.pos = Object.assign({}, G.rest); G.stats.losses++;
+    G.cash = Math.floor(G.cash / 2); G.hp = heroStats().hp; restorePP(); G.stats.losses++;
   }
   G.status = null;
   for (const id in G.ppMax) G.pp[id] = Math.max(0, G.pp[id] ?? G.ppMax[id]);
@@ -446,7 +456,7 @@ function drawBattle(c, now) {
     const [x, y] = foeXY(f), kind = f.L.kind || 'human';
     const anim = kind !== 'human' && kind !== 'robot' ? (Math.floor(t * 6) % 6) * Math.PI / 3 : kind === 'robot' ? (Math.floor(t * 2) % 4) * Math.PI / 4 : 0;
     const L = Object.assign({}, f.L, { expr: f.pose === 'hurt' ? 'hurt' : f.L.expr || 'angry' });
-    const s = sprite(L, { view: 'front', scale: 0.9, pose: f.pose === 'win' ? 'win' : f.pose === 'hurt' ? 'hurt' : f.pose === 'punch' ? 'punch' : f.pose === 'cast' ? 'cast' : 'guard', ph: anim });
+    const s = sprite(L, { view: 'q', scale: 0.8, pose: f.pose === 'win' ? 'win' : f.pose === 'hurt' ? 'hurt' : f.pose === 'punch' ? 'punch' : f.pose === 'cast' ? 'cast' : 'guard', ph: anim });
     const bob = kind === 'human' ? Math.round(Math.sin(t * 2.4 + f.slot) * 0.8) : 0;
     c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.ellipse(x, y, kind === 'blob' ? 22 : 16, 4, 0, 0, 7); c.fill();
     drawSprite(c, s, x + ii * 200, y + bob, { alpha: f.alpha, flash: f.flash > 0 && Math.floor(f.flash * 10) % 2 === 0 ? '#ffffff' : null });
@@ -456,7 +466,7 @@ function drawBattle(c, now) {
   }
   // hero
   const [hx, hy] = heroXY();
-  const hs = sprite(G.look, { view: 'back', scale: 1.6, pose: B.heroPose });
+  const hs = sprite(G.look, { view: 'qb', scale: 1.5, pose: B.heroPose });
   drawSprite(c, hs, hx - ii * 200, hy + Math.round(Math.sin(t * 2) * 0.8), { alpha: B.heroAlpha, flash: B.heroFlash > 0 && Math.floor(B.heroFlash * 10) % 2 === 0 ? '#ff6a6a' : null });
   if (B.heroFlash > 0) B.heroFlash = Math.max(0, B.heroFlash - 0.04);
   // auras

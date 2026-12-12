@@ -77,11 +77,6 @@ kbd{font-family:Silkscreen,monospace;background:var(--panel2);border:2px solid v
 #topbtns{position:absolute;right:calc(var(--u)*4);top:calc(var(--u)*4);display:flex;gap:calc(var(--u)*2)}
 body[data-mode=battle] #topbtns #menu-btn{display:none}
 #topbtns button{background:#1a1230dd;border:calc(var(--u)*0.75) solid var(--line);color:var(--ink);font-family:Silkscreen,monospace;font-size:calc(var(--u)*4.4);padding:calc(var(--u)*1.2) calc(var(--u)*2.6);min-height:32px}
-#banner{position:absolute;left:50%;top:calc(var(--u)*24);transform:translateX(-50%);text-align:center;background:#1a1230e6;border:calc(var(--u)*.75) solid var(--cream);padding:calc(var(--u)*2) calc(var(--u)*6);opacity:0;pointer-events:none}
-#banner b{display:block;font-family:Silkscreen,monospace;font-size:calc(var(--u)*7.5);color:var(--y)}
-#banner span{font-size:calc(var(--u)*4.8);color:var(--dim)}
-#banner.show{animation:ban 2.6s ease forwards}
-@keyframes ban{0%{opacity:0;transform:translate(-50%,-8px)}12%,75%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
 
 /* HP boxes */
 .hb{background:#f5e6c8;color:#1a1230;border:calc(var(--u)*.75) solid var(--line);box-shadow:calc(var(--u)*1) calc(var(--u)*1) 0 #0008;padding:calc(var(--u)*1.4) calc(var(--u)*2.4);position:relative;margin-bottom:calc(var(--u)*1.6)}
@@ -121,15 +116,6 @@ body[data-mode=battle] #topbtns #menu-btn{display:none}
 .cmd.back{background:#3a2a4a}
 .cmd.big{background:#d6262e}
 
-/* touch pad */
-#pad{display:none}
-body.touch[data-mode=world] #pad{display:block}
-#pad .dpad{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:14px;width:132px;height:132px;display:grid;grid-template:repeat(3,44px)/repeat(3,44px);opacity:.75}
-#pad .dpad button,#pad .ab button{background:#1a1230cc;border:3px solid var(--cream);color:var(--cream);font-size:16px;touch-action:none;user-select:none;-webkit-user-select:none}
-#pad [data-dir=up]{grid-area:1/2}#pad [data-dir=left]{grid-area:2/1}#pad [data-dir=right]{grid-area:2/3}#pad [data-dir=down]{grid-area:3/2}
-#pad .ab{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:20px;display:flex;gap:12px;align-items:flex-end;opacity:.8}
-#pad .ab button{width:58px;height:58px;border-radius:50%;font-family:Silkscreen,monospace;font-size:20px}
-#pad-a{background:#d6262ecc!important;margin-bottom:22px}
 
 /* modal */
 #modal{position:fixed;inset:0;background:#0a0614cc;display:grid;place-items:center;z-index:50;padding:12px}
@@ -181,4 +167,21 @@ body.touch[data-mode=world] #pad{display:block}
   .cyc b{min-width:96px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-body[data-mode=battle] #banner{display:none}
+
+/* hub: choose your next fight */
+#hub{position:absolute;right:calc(var(--u)*4);top:calc(var(--u)*16);width:calc(var(--u)*166);background:#140e24e6;border:calc(var(--u)*.75) solid var(--line);box-shadow:calc(var(--u)*1.2) calc(var(--u)*1.2) 0 #0008;padding:calc(var(--u)*3)}
+body.talking #hub{display:none}
+.hhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:calc(var(--u)*2)}
+.hhead h2{margin:0;font-family:Silkscreen,monospace;font-size:calc(var(--u)*7.4);color:var(--y);line-height:1}
+.hhead span{font-size:calc(var(--u)*4);color:var(--dim)}
+.hgrid{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*1.6)}
+.hbtn{background:var(--panel);border:calc(var(--u)*.75) solid var(--line);color:var(--ink);text-align:left;padding:calc(var(--u)*1.2) calc(var(--u)*2.4);display:flex;flex-direction:column;justify-content:center;min-height:calc(var(--u)*13);min-width:0}
+.hbtn b{font-family:Silkscreen,monospace;font-weight:400;font-size:calc(var(--u)*4.5);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbtn small{font-size:calc(var(--u)*3.5);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbtn.main{background:#d6262e}
+.hbtn.boss{background:#5a2a7a}
+.hbtn:hover:not(:disabled),.hbtn:focus{background:var(--y);color:#1a1230;outline:none}
+.hbtn:hover small,.hbtn:focus small{color:#3a2a6a}
+.hbtn:disabled{opacity:.42;cursor:default}
+.tip{margin:calc(var(--u)*2.4) 0 0;font-size:calc(var(--u)*3.9);color:var(--dim);line-height:1.3}
+#whud .cash{font-family:Silkscreen,monospace;font-size:calc(var(--u)*4);margin-top:calc(var(--u)*.6)}

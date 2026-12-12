@@ -2,7 +2,7 @@
 //  SUPER RANDOM — settings, sound effects, chiptune music
 // ============================================================
 // ---------------- sound ----------------
-const SET_DEF = { muted: false, vol: 0.8, sfx: true, music: true, mvol: 0.5, shake: true, text: 'normal', pad: 'auto' };
+const SET_DEF = { muted: false, vol: 0.8, sfx: true, music: true, mvol: 0.5, shake: true, text: 'normal' };
 const SET = Object.assign({}, SET_DEF, (() => { try { return JSON.parse(localStorage.getItem('sr2-settings')) || {}; } catch (e) { return {}; } })());
 function saveSettings() { try { localStorage.setItem('sr2-settings', JSON.stringify(SET)); } catch (e) { } if (typeof applySettings === 'function') applySettings(); if (typeof MUS !== 'undefined' && MUS.gain) musicBus(); }
 let AC = null;

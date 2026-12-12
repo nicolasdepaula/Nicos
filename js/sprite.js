@@ -30,8 +30,8 @@ function ramp(base) {
   const mk = (hh, ss, ll) => rgb2hex(...hsl2rgb(hh, ss, ll));
   const r = [
     mk(hueTo(h, 255, 30), Math.min(1, sat * 0.8 + 0.22), Math.max(0.05, Math.min(l * 0.3, 0.16))),
-    mk(hueTo(h, 250, 20), Math.min(1, sat + 0.06), Math.max(l * 0.42, l - 0.24, 0.07)),
-    mk(hueTo(h, 250, 10), Math.min(1, sat + 0.03), Math.max(l * 0.68, l - 0.12, 0.1)),
+    mk(hueTo(h, 300, 14), Math.min(0.6, sat * 0.62 + 0.04), Math.max(l * 0.5, l - 0.26, 0.07)),
+    mk(hueTo(h, 330, 7), Math.min(0.7, sat * 0.78), Math.max(l * 0.74, l - 0.13, 0.1)),
     base,
     mk(hueTo(h, 55, 8), sat * 0.96, Math.min(0.95, l + 0.1 + (1 - l) * 0.05)),
     mk(hueTo(h, 55, 16), sat * 0.8, Math.min(0.98, l + 0.22 + (1 - l) * 0.1)),
@@ -41,15 +41,18 @@ function ramp(base) {
 const shadeHex = (c, d) => { const [h, s, l] = rgb2hsl(...hex2rgb(c)); return rgb2hex(...hsl2rgb(d < 0 ? hueTo(h, 250, -d * 30) : hueTo(h, 55, d * 20), s, l + d)); };
 
 // ---------- light & materials ----------
-const LIGHT = (() => { const v = [-0.52, -0.6, 0.62], l = Math.hypot(...v); return v.map(x => x / l); })();
+const LIGHT = (() => { const v = [-0.7, -0.55, 0.5], l = Math.hypot(...v); return v.map(x => x / l); })();
 // thresholds for each material: how lit a pixel must be to reach ramp level 1..5
 const MATK = {
-  cloth: [-0.2, 0.2, 0.66, 9], skin: [-0.15, 0.26, 0.72, 9], hair: [-0.1, 0.3, 0.72, 0.94],
+  cloth: [-0.12, 0.26, 0.7, 9], skin: [-0.1, 0.3, 0.74, 9], hair: [-0.1, 0.3, 0.72, 0.94],
   shiny: [-0.15, 0.2, 0.58, 0.88], metal: [-0.05, 0.3, 0.64, 0.86], glass: [0.1, 0.5, 0.8, 0.9],
 };
 function levelOf(kind, l) { const t = MATK[kind] || MATK.cloth; return l < t[0] ? 1 : l < t[1] ? 2 : l < t[2] ? 3 : l < t[3] ? 4 : 5; }
 
 // ---------- rasteriser ----------
+const FOLD_PARTS = new Set(['thigh', 'shin', 'uarm', 'farm', 'waist', 'pelvis', 'skirt', 'cape', 'chest', 'scarf']);
+const INK = [22, 12, 18];
+const PART_GROUP = { delt: 'torso', neck: 'torso', chest: 'torso', waist: 'torso', belly: 'torso', bust: 'torso', pelvis: 'torso', head: 'head', nose: 'head', hair: 'hair', tie: 'hair' };
 const hash2 = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 function renderModel(model, o) {
   const S = o.scale || 1, yaw = o.yaw || 0, cs = Math.cos(yaw), sn = Math.sin(yaw);
@@ -82,6 +85,11 @@ function renderModel(model, o) {
       let li = nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2];
       if (M.k === 'metal') li += (ny > 0.35 ? 0.25 : 0) - (Math.abs(nx) > 0.75 ? 0.1 : 0);
       l = levelOf(M.k, li);
+    }
+    if (M.k === 'cloth' && !M.flat && FOLD_PARTS.has(prim.part) && l >= 2) {
+      // fold creases: short diagonal streaks of shadow, like hand-drawn cloth
+      const f = prim.t === 'cap' ? Math.sin(info.t * 10.5 + info.u * 3.2 + pi * 1.7) : Math.sin((info.v || 0) * 7 + (info.u || 0) * 3.4 + pi * 2.3);
+      if (f > 0.8) l -= 1;
     }
     l = Math.max(1, Math.min(5, l + d));
     zb[i] = z; pid[i] = pi; lv[i] = l; mi[i] = m;
@@ -146,8 +154,22 @@ function renderModel(model, o) {
       }
     }
   }
-  // shade + outline
-  const img = new ImageData(W, H), d = img.data, T = 2.4 * S;
+  // parts of the same body region (chest + pecs, head + nose...) get no ink line between them
+  const pgr = [0], grpIx = {};
+  for (const prim of model.prims) { const g = PART_GROUP[prim.part] || prim.part + (prim.t === 'cap' && /arm|thigh|shin/.test(prim.part) ? pgr.length : ''); pgr.push(grpIx[g] ?? (grpIx[g] = pgr.length)); }
+  // tidy clusters: a lone pixel whose neighbours all agree on another shade takes that shade
+  const lv2 = lv.slice();
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const i = y * W + x; if (mi[i] < 0) continue;
+    const n = [i - 1, i + 1, i - W, i + W];
+    if (n.some(j => mi[j] !== mi[i] || pid[j] !== pid[i])) continue;
+    const a = lv[n[0]], same = n.filter(j => lv[j] === a).length;
+    if (lv[i] !== a && same >= 3) lv2[i] = a;
+    else if (lv[i] !== lv[n[1]] && n.filter(j => lv[j] === lv[n[1]]).length >= 3) lv2[i] = lv[n[1]];
+  }
+  // shade + outline: a dark ink line around the figure and where parts overlap
+  const img = new ImageData(W, H), d = img.data, T = 2.2 * S;
+  const inkOf = c => [c[0] * 0.3 + INK[0] * 0.7, c[1] * 0.3 + INK[1] * 0.7, c[2] * 0.3 + INK[2] * 0.7];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, o4 = i * 4;
     if (mi[i] < 0) {
@@ -156,17 +178,23 @@ function renderModel(model, o) {
         const X = x + ax, Y = y + ay; if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
         const j = Y * W + X; if (mi[j] >= 0 && zb[j] > bz) { bz = zb[j]; best = j; }
       }
-      if (best >= 0) { const c = mats[mi[best]].r[0]; d[o4] = c[0]; d[o4 + 1] = c[1]; d[o4 + 2] = c[2]; d[o4 + 3] = 255; }
+      if (best >= 0) { const c = inkOf(mats[mi[best]].r[0]); d[o4] = c[0]; d[o4 + 1] = c[1]; d[o4 + 2] = c[2]; d[o4 + 3] = 255; }
       continue;
     }
     const M = mats[mi[i]];
-    let l = lv[i];
+    let l = lv2[i], ink = false;
     if (!M.flat && !M.glow) for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const X = x + ax, Y = y + ay; if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
       const j = Y * W + X;
-      if (mi[j] >= 0 && pid[j] !== pid[i] && zb[j] - zb[i] > T) { l = Math.min(l, 1); break; }
+      if (mi[j] >= 0 && pgr[pid[j]] !== pgr[pid[i]] && zb[j] - zb[i] > T) { ink = true; break; }
     }
-    const c = M.r[l]; d[o4] = c[0]; d[o4 + 1] = c[1]; d[o4 + 2] = c[2]; d[o4 + 3] = 255;
+    if (!ink && !M.flat && !M.glow) for (const [ax, ay] of [[2, 0], [-2, 0], [0, -2], [3, 0], [-3, 0], [0, -3], [2, -2], [-2, -2]]) {
+      // occlusion: a part right in front of this pixel casts a soft shadow on it
+      const X = x + ax, Y = y + ay; if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
+      const j = Y * W + X;
+      if (mi[j] >= 0 && pgr[pid[j]] !== pgr[pid[i]] && zb[j] - zb[i] > T * 1.4) { l = Math.max(1, Math.min(l, 3) - 1); break; }
+    }
+    const c = ink ? inkOf(M.r[1]) : M.r[l]; d[o4] = c[0]; d[o4 + 1] = c[1]; d[o4 + 2] = c[2]; d[o4 + 3] = 255;
   }
   return img;
 }
@@ -175,7 +203,7 @@ function renderModel(model, o) {
 const OPT = {
   fig: ['masc', 'fem'],
   body: ['average', 'skinny', 'buff', 'round', 'tiny'],
-  hair: ['short', 'spiky', 'mohawk', 'afro', 'long', 'bob', 'bowl', 'ponytail', 'bun', 'quiff', 'bald'],
+  hair: ['messy', 'short', 'spiky', 'mohawk', 'afro', 'long', 'bob', 'bowl', 'ponytail', 'bun', 'quiff', 'bald'],
   hairC: ['#2a2024', '#5b3a1e', '#a0622d', '#e8c15a', '#c4561f', '#9a9a9a', '#f2f2f2', '#ff6fb5', '#3d7bff', '#37c35b', '#8f4bd6'],
   eye: ['#5a3a1a', '#2f7de1', '#2fa24a', '#7d8a93', '#d99a1e', '#d6262e', '#8b3fd9'],
   skin: ['#ffe0c8', '#f6c9a0', '#e0a878', '#c08050', '#8f5a36', '#5e3a22', '#8fd16a', '#8ab4ff'],
@@ -197,7 +225,7 @@ const OPT = {
   costumeC: ['#e23b3b', '#2f7de1', '#2fa24a', '#f5c400', '#ff8a1e', '#8f4bd6', '#f2f2f2', '#25252e', '#ff6fb5', '#1fb5a8', '#7a1f3a', '#b8bcc8'],
 };
 const LABEL = {
-  masc: 'Masculine', fem: 'Feminine', bag: 'Paper bag', ski: 'Ski mask', sock: 'Sock', groucho: 'Fake nose', undies: 'Undies on head', bucket: 'Bucket',
+  masc: 'Masculine', fem: 'Feminine', messy: 'Messy', 'hair:long': 'Long', 'hair:short': 'Short', 'cape:long': 'Long', 'cape:short': 'Short', bag: 'Paper bag', ski: 'Ski mask', sock: 'Sock', groucho: 'Fake nose', undies: 'Undies on head', bucket: 'Bucket',
   shades: 'Shades', pumpkin: 'Pumpkin', domino: 'Domino', cowl: 'Cowl', helmet: 'Helmet', bandana: 'Bandana', lucha: 'Luchador', none: 'None',
   tee: 'T-shirt', long: 'Long sleeves', hoodie: 'Hoodie', jacket: 'Jacket', tank: 'Tank top', jeans: 'Trousers', shorts: 'Shorts', skirt: 'Skirt',
   sides: 'Side stripes', chevron: 'Chevron', split: 'Two-tone', bolt: 'Lightning', spikes: 'Shoulder spikes', pads: 'Shoulder pads', goggles: 'Goggles', antenna: 'Antenna', scarf: 'Scarf',
@@ -215,38 +243,49 @@ const EMB = {
 
 // ---------- builds ----------
 const BUILD = {
-  average: { sw: 10, ch: 8.6, wa: 7.2, hip: 7.8, limb: 1, h: 1 },
-  skinny: { sw: 8.8, ch: 7.4, wa: 6, hip: 6.8, limb: 0.84, h: 1.03 },
-  buff: { sw: 12.6, ch: 11, wa: 8.6, hip: 8.6, limb: 1.32, h: 1.03 },
-  round: { sw: 10.4, ch: 9.6, wa: 10.4, hip: 10, limb: 1.14, h: 0.97, belly: 1 },
-  tiny: { sw: 8.6, ch: 7.6, wa: 6.6, hip: 7, limb: 0.92, h: 0.84 },
+  average: { sw: 11.5, ch: 10, wa: 8.4, hip: 8.6, limb: 1, h: 1 },
+  skinny: { sw: 10, ch: 8.6, wa: 7, hip: 7.6, limb: 0.86, h: 1.03 },
+  buff: { sw: 14, ch: 12.6, wa: 9.6, hip: 9.2, limb: 1.25, h: 1.03 },
+  round: { sw: 11.6, ch: 10.6, wa: 11.4, hip: 10.8, limb: 1.12, h: 0.97, belly: 1 },
+  tiny: { sw: 9.8, ch: 8.8, wa: 7.6, hip: 7.8, limb: 0.94, h: 0.84 },
 };
-const LM_STD = { ankle: -4, knee: -20, hip: -36, waist: -46, chest: -55, shoulder: -62, neck: -66, head: -76, hs: 1 };
+const LM_STD = { ankle: -4, knee: -19, hip: -34, waist: -44, chest: -53, shoulder: -60, neck: -64, head: -75, hs: 1.22 };
 const LM_CHIBI = { ankle: -2.4, knee: -9.5, hip: -17, waist: -22, chest: -27, shoulder: -30.5, neck: -32.5, head: -44.5, hs: 1.32 };
 
 // pose: joint offsets. ph = animation phase.
-function joints(L, B, LM, pose, ph) {
+function joints(L, B, LM, pose, ph, lefty) {
   const sw = B.sw + (L.fig === 'masc' ? 0.8 : L.fig === 'fem' ? -0.8 : 0), lf = B.limb;
   const hipX = B.hip * 0.52, j = {};
   const vy = y => y * B.h; // vertical stretch for build height
   j.lf = lf; j.sw = sw; j.hipX = hipX;
-  let wave = 0, lz = [0, 0], az = [0, 0], spread = 0, lift = [0, 0];
+  let lz = [0, 0], az = [0, 0], lift = [0, 0];
+  const stance = pose === 'guard' || pose === 'punch' || pose === 'hurt' || pose === 'cast';
+  const drop = stance ? 3.2 * B.h : 0; j.drop = drop;
   if (pose === 'walk') { const s = Math.sin(ph); lz = [s * 5, -s * 5]; az = [-s * 5, s * 5]; lift = [Math.max(0, -s) * 1.6, Math.max(0, s) * 1.6]; }
-  if (pose === 'guard' || pose === 'punch' || pose === 'hurt') spread = 2.2;
-  j.leg = [-1, 1].map((sd, i) => ({
+  // a boxer's stance: left foot forward, right foot back, knees bent, weight low
+  j.leg = [-1, 1].map((sd, i) => stance ? {
+    hip: [sd * hipX, vy(LM.hip) + drop, sd * -0.8],
+    knee: (sd < 0) !== !!lefty ? [sd * (hipX + 6), vy(LM.knee) + drop * 0.5, 7] : [sd * (hipX + 6.5), vy(LM.knee) + drop * 0.5, -2],
+    ankle: (sd < 0) !== !!lefty ? [sd * (hipX + 8), vy(LM.ankle), 6] : [sd * (hipX + 10), vy(LM.ankle), -7],
+  } : {
     hip: [sd * hipX, vy(LM.hip), 0],
-    knee: [sd * (hipX + spread * 0.6), vy(LM.knee) - lift[i], 0.8 + lz[i] * 0.6],
-    ankle: [sd * (hipX * 0.92 + spread), vy(LM.ankle) - lift[i] * 0.8, lz[i]],
-  }));
+    knee: [sd * hipX, vy(LM.knee) - lift[i], 0.8 + lz[i] * 0.6],
+    ankle: [sd * hipX * 0.92, vy(LM.ankle) - lift[i] * 0.8, lz[i]],
+  });
   j.arm = [-1, 1].map((sd, i) => {
     const sh = [sd * sw, vy(LM.shoulder) + 1.2, 0];
     const len = (vy(LM.hip) - vy(LM.shoulder)) * 0.5;
     let el = [sd * (sw + 1.6), sh[1] + len * 0.95, -0.8 + az[i] * 0.5], wr = [sd * (sw + 2.2), sh[1] + len * 1.85, 0.8 + az[i]];
-    if (pose === 'guard' || pose === 'hurt') { el = [sd * (sw + 1.2), sh[1] + len * 0.85, 5]; wr = [sd * (sw - 2.6), sh[1] + len * 0.05, 9]; }
-    if (pose === 'punch' && sd > 0) { el = [sd * (sw - 0.5), sh[1] + len * 0.2, 8]; wr = [sd * (sw - 3), sh[1] + len * 0.1, 17]; }
-    if (pose === 'punch' && sd < 0) { el = [sd * (sw + 1.2), sh[1] + len * 0.85, 2]; wr = [sd * (sw - 2), sh[1] + len * 0.4, 6]; }
-    if (pose === 'cast') { el = [sd * (sw + 3), sh[1] + len * 0.4, 6]; wr = [sd * (sw + 1), sh[1] + len * 0.3, 15]; }
-    if (pose === 'win' ) { el = [sd * (sw + 3), sh[1] - len * 0.8, 0]; wr = [sd * (sw + 3.5), sh[1] - len * 1.7, 1]; }
+    if (pose === 'guard' || pose === 'cast') {
+      // lead fist out front at chin height, rear fist tucked by the cheek
+      if ((sd < 0) !== !!lefty) { el = [sd * (sw + 2.2), sh[1] + len * 1.05, 7]; wr = [sd * (sw - 0.4), sh[1] + len * 0.05, 12]; }
+      else { el = [sd * (sw + 2.6), sh[1] + len * 1.0, 3.5]; wr = [sd * (sw - 0.6), sh[1] + len * 0.12, 8]; }
+    }
+    if (pose === 'hurt') { el = [sd * (sw + 2.4), sh[1] + len * 0.95, 3]; wr = [sd * (sw - 1), sh[1] + len * 0.25, 9]; }
+    if (pose === 'punch' && sd > 0) { el = [sw - 0.5, sh[1] + len * 0.2, 9]; wr = [sw - 4, sh[1] + len * 0.1, 19]; }
+    if (pose === 'punch' && sd < 0) { el = [-(sw + 1.4), sh[1] + len * 0.9, 3]; wr = [-(sw - 2.6), sh[1] + len * 0.1, 8]; }
+    if (pose === 'cast' && sd > 0) { el = [sw + 3, sh[1] + len * 0.4, 6]; wr = [sw + 1, sh[1] + len * 0.3, 15]; }
+    if (pose === 'win') { el = [sd * (sw + 3), sh[1] - len * 0.8, 0]; wr = [sd * (sw + 3.5), sh[1] - len * 1.7, 1]; }
     return { sh, el, wr };
   });
   return j;
@@ -265,6 +304,12 @@ function headPrims(L, hc, hs, P, kind) {
   const cap = (grow = 0.75) => P.push({ t: 'ell', c: at(0, -0.6, -0.3), r: [(7.4 + grow) * hs, (8.6 + grow) * hs, (7.8 + grow) * hs], part: 'hair', style: hair });
   if (hair !== 'bald' && hair !== 'afro') cap();
   if (hair === 'afro') P.push({ t: 'ell', c: at(0, -3.4, -1), r: [11.2 * hs, 10.6 * hs, 10.6 * hs], part: 'hair', style: 'afro' });
+  if (hair === 'messy') {
+    // big tousled hair with a fringe that falls over the forehead
+    for (const [x, y, z, dx, dy, dz, r] of [[0, -8, 2, 1, -4, 2, 3.4], [-4.5, -7, 1, -3.5, -3, 0, 3], [4.5, -7, 1, 3.5, -3.5, -1, 3], [-2, -7.5, -4, -2, -3.5, -4, 3.2], [3, -6.5, -5, 3, -2, -4, 3], [0, -4, -7, 0, 0, -3.5, 3.4],
+      [-7.4, -3, 0, -1.6, 3, -1, 2.4], [7.4, -3, 0, 1.6, 2.6, -1, 2.4], [-3.6, -6, 6, -1.2, 3.2, 1.4, 2.2], [0.6, -6.4, 6.4, 1.2, 3, 1.6, 2.2], [4, -6, 5.6, 1.4, 2.6, 1, 2]])
+      P.push({ t: 'cap', a: at(x, y, z), b: at(x + dx, y + dy, z + dz), ra: r * hs, rb: 0.7 * hs, part: 'hair', style: 'messy' });
+  }
   if (hair === 'spiky') for (const [x, y, z, dx, dy, dz] of [[0, -8, 1, 0, -5, 1.5], [-4, -7, 0, -3, -4, 0], [4, -7, 0, 3, -4, 0], [-2.5, -7, 4, -1.5, -4.5, 3], [2.5, -7, 4, 1.5, -4.5, 3], [0, -6, -5, 0, -4, -4], [-5, -4, -4, -4, -2, -3], [5, -4, -4, 4, -2, -3]])
     P.push({ t: 'cap', a: at(x, y, z), b: at(x + dx, y + dy, z + dz), ra: 2.6 * hs, rb: 0.5 * hs, part: 'hair', style: 'spiky' });
   if (hair === 'mohawk') for (let i = 0; i < 5; i++) { const z = 5 - i * 3, y = -8.6 + Math.abs(i - 1.5) * 0.4; P.push({ t: 'cap', a: at(0, y + 1, z), b: at(0, y - 4.5, z - 1.2), ra: 1.6 * hs, rb: 0.6 * hs, part: 'hair', style: 'mohawk' }); }
@@ -286,34 +331,34 @@ function buildHuman(L, o = {}) {
   const pose = o.pose || 'idle', ph = o.ph || 0, LM = o.chibi ? LM_CHIBI : LM_STD;
   const B = BUILD[L.body] || BUILD.average, fem = L.fig === 'fem', masc = L.fig === 'masc';
   const cos = L.outfit === 'costume' && L.cos ? L.cos : null;
-  const J = joints(L, B, LM, pose, ph), lf = J.lf, hs = LM.hs * (L.body === 'tiny' ? 1.06 : 1);
+  const J = joints(L, B, LM, pose, ph, o.view === 'qr'), lf = J.lf, hs = LM.hs * (L.body === 'tiny' ? 1.06 : 1);
   const vy = y => y * B.h, cf = o.chibi ? 0.86 : 1;
   const P = [];
   const ch = B.ch * cf, wa = (B.wa + (fem ? -1 : 0.3)) * cf, hip = (B.hip + (fem ? 1.3 : -0.3)) * cf;
-  const bob = pose === 'walk' ? -Math.abs(Math.sin(ph)) * 0.8 : 0;
+  const bob = pose === 'walk' ? -Math.abs(Math.sin(ph)) * 0.8 : J.drop;
   // legs
   for (const g of J.leg) {
-    P.push({ t: 'cap', a: g.hip, b: g.knee, ra: 4.6 * lf * cf, rb: 3.4 * lf * cf, part: 'thigh' });
-    P.push({ t: 'cap', a: g.knee, b: g.ankle, ra: 3.4 * lf * cf, rb: 2.3 * lf * cf, part: 'shin' });
-    P.push({ t: 'ell', c: [g.ankle[0], -1.8 * (o.chibi ? 0.8 : 1), g.ankle[2] + 1.9], r: [2.6 * lf * cf, 2.1, 4.1 * cf], part: 'foot' });
+    P.push({ t: 'cap', a: g.hip, b: g.knee, ra: 5.8 * lf * cf, rb: 4.6 * lf * cf, part: 'thigh' });
+    P.push({ t: 'cap', a: g.knee, b: g.ankle, ra: 4.6 * lf * cf, rb: 3.6 * lf * cf, part: 'shin' });
+    P.push({ t: 'ell', c: [g.ankle[0], -2.2 * (o.chibi ? 0.8 : 1), g.ankle[2] + 2.2], r: [3.4 * lf * cf, 2.6, 5 * cf], part: 'foot' });
   }
   const T = (y) => vy(y) + bob;
   // torso
-  P.push({ t: 'ell', c: [0, T(LM.hip) - 1.5, 0], r: [hip, 5.6 * cf, 4.8 * cf], part: 'pelvis' });
-  P.push({ t: 'ell', c: [0, T(LM.waist), 0], r: [wa, 7 * cf * B.h, 4.6 * cf], part: 'waist' });
-  P.push({ t: 'ell', c: [0, T(LM.chest), 0], r: [ch, 8.6 * cf * B.h, 5.4 * cf], part: 'chest' });
+  P.push({ t: 'ell', c: [0, T(LM.hip) - 1.5, 0], r: [hip, 5.8 * cf, 5.6 * cf], part: 'pelvis' });
+  P.push({ t: 'ell', c: [0, T(LM.waist), 0], r: [wa, 7 * cf * B.h, 5.4 * cf], part: 'waist' });
+  P.push({ t: 'ell', c: [0, T(LM.chest), 0], r: [ch, 8.6 * cf * B.h, 6.4 * cf], part: 'chest' });
   if (B.belly) P.push({ t: 'ell', c: [0, T(LM.waist) + 1, 2.4], r: [B.wa * cf * 0.95, 8 * cf, 6.6 * cf], part: 'belly' });
   if (fem && !B.belly) for (const s of [-1, 1]) P.push({ t: 'ell', c: [s * 3.1 * cf, T(LM.chest) + 1.8, 3.6 * cf], r: [3.3 * cf, 3 * cf, 3 * cf], part: 'bust' });
   if (masc && !B.belly && !o.chibi) for (const s of [-1, 1]) P.push({ t: 'ell', c: [s * 3.6, T(LM.chest) - 0.6, 2.6], r: [3.8 * lf, 2.8, 3.2], part: 'chest' });
-  for (const s of [-1, 1]) P.push({ t: 'ell', c: [s * (J.sw - 2.2), T(LM.shoulder) + 2, 0], r: [3.6 * lf * cf, 3.2 * lf * cf, 3.4 * lf * cf], part: 'delt' });
+  for (const s of [-1, 1]) P.push({ t: 'ell', c: [s * (J.sw - 1.8), T(LM.shoulder) + 2.2, 0], r: [4.8 * lf * cf, 4.2 * lf * cf, 4.6 * lf * cf], part: 'delt' });
   P.push({ t: 'cap', a: [0, T(LM.shoulder), 0], b: [0, T(LM.neck) - 1, 0.3], ra: 2.7 * cf * (masc ? 1.12 : 1), rb: 2.5 * cf, part: 'neck' });
   // arms
   for (const a of J.arm) {
     const sh = [a.sh[0], a.sh[1] + bob, a.sh[2]], el = [a.el[0], a.el[1] + bob, a.el[2]], wr = [a.wr[0], a.wr[1] + bob, a.wr[2]];
-    P.push({ t: 'cap', a: sh, b: el, ra: 3.2 * lf * cf, rb: 2.7 * lf * cf, part: 'uarm' });
-    P.push({ t: 'cap', a: el, b: wr, ra: 2.7 * lf * cf, rb: 2.1 * lf * cf, part: 'farm' });
+    P.push({ t: 'cap', a: sh, b: el, ra: 4.3 * lf * cf, rb: 3.7 * lf * cf, part: 'uarm' });
+    P.push({ t: 'cap', a: el, b: wr, ra: 3.8 * lf * cf, rb: 3 * lf * cf, part: 'farm' });
     const hd = [wr[0] + (wr[0] - el[0]) * 0.25, wr[1] + (wr[1] - el[1]) * 0.25, wr[2] + (wr[2] - el[2]) * 0.25];
-    P.push({ t: 'ell', c: hd, r: [2.4 * lf * cf, 2.7 * cf, 2.4 * lf * cf], part: 'hand' });
+    P.push({ t: 'ell', c: hd, r: [3.5 * cf, 3.6 * cf, 3.4 * cf], part: 'hand' });
   }
   const hc = [0, T(LM.head) + (pose === 'hurt' ? 1 : 0), pose === 'hurt' ? -1.5 : 0];
   // cape behind
@@ -413,12 +458,13 @@ function humanRule(L, cos, K) {
     if (z < 3.2) return null;
     const ex = ax - 3.1, ey = y + 0.6;
     if (expr === 'hurt') { if (Math.abs(ey) < 0.5 && Math.abs(ex) < 1.6) return 'lid'; return null; }
-    const inEye = (ex / 1.55) ** 2 + (ey / 1.85) ** 2 <= 1;
+    const inEye = (ex / 1.45) ** 2 + (ey / 1.9) ** 2 <= 1;
+    if (!lens && ey > -2.05 && ey < -1.15 && ex > -1.3 && ex < 1.9 && Math.abs(ex) / 1.6 + (ey + 1.6) ** 2 < 1.4) return 'lid';
     if (lens) return inEye || ((ex / 1.8) ** 2 + (ey / 1.6) ** 2 <= 1) ? 'lens' : null;
     if (inEye) {
-      if (ey < -1.25) return 'lid';
+      if (ey < -1.05) return 'lid';
       const ix = ex + (x > 0 ? 0.15 : -0.15) * 0, iy = ey - 0.15;
-      if ((ix / 0.95) ** 2 + (iy / 1.25) ** 2 <= 1) {
+      if ((ix / 1.1) ** 2 + (iy / 1.45) ** 2 <= 1) {
         if (Math.abs(ix + 0.35) < 0.4 && Math.abs(iy + 0.55) < 0.4) return 'glint';
         if ((ix / 0.45) ** 2 + (iy / 0.6) ** 2 <= 1) return 'pupil';
         return iy > 0.3 ? 'irisL' : 'iris';
@@ -480,7 +526,7 @@ function humanRule(L, cos, K) {
     const f = face(X, Y, Z), { x, y, z, ax } = f;
     const st = prim.style;
     const th = Math.atan2(x, z), front = Math.max(0, Math.cos(th));
-    if (st === 'short' || st === 'spiky' || st === 'quiff') { const line = -0.6 + (1 - front) * 4.4 - front * 2.6 - (ax < 3 ? 0 : 0.6); if (y > line + (front < 0.3 ? 2.8 : 0)) return null; }
+    if (st === 'short' || st === 'spiky' || st === 'quiff' || (st === 'messy' && prim.t === 'ell')) { const line = -0.6 + (1 - front) * 4.4 - front * 2.6 - (ax < 3 ? 0 : 0.6); if (y > line + (front < 0.3 ? 2.8 : 0)) return null; }
     if (st === 'ponytail' || st === 'bun') { const line = -2.8 + (1 - front) * 3; if (y > line + (front < 0.25 ? 3.4 : 0)) return null; }
     if (st === 'mohawk') { if (ax > 1.8 || y > -3) return null; }
     if (st === 'long') { const line = -2.8 + (1 - front) * 2.6 - (ax < 2.6 ? 0.8 : 0); if (y > line + (front < 0.4 ? 9 : 0)) return null; }
@@ -669,6 +715,8 @@ const BUILDERS = { human: buildHuman, robot: buildRobot, drone: buildDrone, ghos
 // ---------- cached sprites ----------
 const SPRITE_CACHE = new Map();
 function spriteKey(L, o) { return JSON.stringify([L, o.view, o.scale, o.pose, o.ph, o.chibi, o.sway]); }
+// 'q' = three-quarter view facing left (enemies), 'qb' = three-quarter from behind facing right (your hero), 'qr' = three-quarter facing right
+const VIEW_YAW = { front: 0, back: Math.PI, left: -Math.PI / 2, right: Math.PI / 2, q: -0.6, qr: 0.6, qb: Math.PI - 0.62 };
 // view: 'front' | 'back' | 'left' | 'right'
 function sprite(L, o = {}) {
   const key = spriteKey(L, o);
@@ -677,8 +725,8 @@ function sprite(L, o = {}) {
   if (SPRITE_CACHE.size > 600) SPRITE_CACHE.clear();
   const sc = o.scale || 1, kind = L.kind || 'human';
   const model = BUILDERS[kind](L, o);
-  const yaw = { front: 0, back: Math.PI, left: -Math.PI / 2, right: Math.PI / 2 }[o.view || 'front'];
-  const w = Math.ceil(64 * sc) + 4, h = Math.ceil(((o.chibi ? 66 : 108)) * sc) + 4;
+  const yaw = VIEW_YAW[o.view || 'front'];
+  const w = Math.ceil(84 * sc) + 4, h = Math.ceil(((o.chibi ? 66 : 108)) * sc) + 4;
   const img = renderModel(model, { scale: sc, yaw, w, h, ox: w / 2, oy: h - 3 });
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').putImageData(img, 0, 0);
   s = { cv, w, h, ax: w / 2, ay: h - 3 };

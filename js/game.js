@@ -20,7 +20,7 @@ const xpNeed = lv => 12 + lv * 12;
 function randomLook() {
   const fig = rnd(OPT.fig);
   return {
-    fig, body: rnd(OPT.body.slice(0, 4)), hair: rnd(fig === 'fem' ? ['long', 'bob', 'ponytail', 'bun', 'short', 'afro'] : ['short', 'spiky', 'quiff', 'afro', 'mohawk', 'bowl']), hairC: rnd(OPT.hairC.slice(0, 6)),
+    fig, body: rnd(OPT.body.slice(0, 4)), hair: rnd(fig === 'fem' ? ['long', 'bob', 'ponytail', 'bun', 'messy', 'afro'] : ['messy', 'messy', 'short', 'spiky', 'quiff', 'afro', 'mohawk']), hairC: rnd(OPT.hairC.slice(0, 6)),
     eye: rnd(OPT.eye), skin: rnd(OPT.skin.slice(0, 6)), top: rnd(OPT.top), shirt: rnd(OPT.shirt), bottom: rnd(['jeans', 'jeans', 'shorts', fig === 'fem' ? 'skirt' : 'jeans']), pants: rnd(OPT.pants),
     shoes: rnd(OPT.shoes), mask: rnd(OPT.civMask.slice(1)), outfit: 'civ', cos: randomCostume(),
   };
@@ -32,7 +32,7 @@ function randomCostume() {
 function newGame(look, name, picks) {
   G = {
     v: 2, name, look, lv: 1, xp: 0, hp: 0, moves: [picks.atk, picks.buff, picks.debuff, null], known: [picks.atk, picks.buff, picks.debuff], pp: {}, ppMax: {},
-    power: null, cash: 40, items: { bar: 3, burrito: 0, coffee: 1, sauce: 0, smoke: 1 }, pos: { x: 7, y: 10, dir: 'down' }, rest: { x: 7, y: 10, dir: 'down' },
+    power: null, cash: 40, items: { bar: 3, burrito: 0, coffee: 1, sauce: 0, smoke: 1 }, d: 0,
     beaten: [], stats: { wins: 0, losses: 0, steps: 0 }, seen: [0],
   };
   for (const id of G.known) { const m = moveById(id); G.ppMax[id] = m.pp; G.pp[id] = m.pp; }
@@ -46,11 +46,12 @@ function loadSave() { try { const g = JSON.parse(localStorage.getItem('sr2-save'
 function setMode(m) {
   MODE = m;
   for (const id of ['title', 'create', 'moves']) $('#s-' + id).hidden = m !== id;
-  $('#game').hidden = !(m === 'world' || m === 'battle');
+  $('#game').hidden = !(m === 'hub' || m === 'battle');
   document.body.dataset.mode = m;
   $('#bhud').hidden = m !== 'battle';
-  $('#whud').hidden = m !== 'world';
-  if (m === 'world') { showPanel(false); updateWHud(); playMusic('town'); }
+  $('#whud').hidden = m !== 'hub';
+  $('#hub').hidden = m !== 'hub';
+  if (m === 'hub') { showPanel(false); updateWHud(); playMusic('town'); }
   if (m === 'title') playMusic('title');
   if (m === 'create' || m === 'moves') playMusic('hideout');
   fitStage();
@@ -63,13 +64,11 @@ function fitStage() {
   w = Math.min(W, Math.max(320, w));
   st.style.width = w + 'px'; st.style.height = (w * 9 / 16) + 'px';
   st.style.setProperty('--u', (w / 320) + 'px');
-  const touch = SET.pad === 'on' || (SET.pad === 'auto' && matchMedia('(pointer: coarse)').matches);
-  document.body.classList.toggle('touch', touch);
 }
 
 // ---------- message box ----------
 let sayRes = null;
-function showPanel(on) { $('#panel').hidden = !on; }
+function showPanel(on) { $('#panel').hidden = !on; document.body.classList.toggle('talking', !!on); }
 function setMsg(html) { const m = $('#msg'); m.innerHTML = html; m.classList.remove('in'); void m.offsetWidth; m.classList.add('in'); }
 function say(html, noWait) {
   showPanel(true); setMsg(html); showCmds(null);
@@ -82,7 +81,7 @@ function say(html, noWait) {
     sayRes = done;
   });
 }
-async function talk(lines) { for (const l of [].concat(lines)) await say(l); if (MODE === 'world') showPanel(false); }
+async function talk(lines) { for (const l of [].concat(lines)) await say(l); if (MODE === 'hub') showPanel(false); }
 let cmdList = null, cmdCols = 2;
 function showCmds(list, cols = 2) {
   cmdList = list; cmdCols = cols;
@@ -116,191 +115,127 @@ function openModal(title, html, o = {}) {
 }
 function closeModal(v) { $('#modal').hidden = true; const r = modalRes; modalRes = null; if (r) r(v); }
 
-// ---------- world ----------
-const P = { x: 7, y: 10, dir: 'down', moving: 0, fx: 0, fy: 0, tx: 0, ty: 0, prog: 0, frame: 0, busy: false };
-const held = {};
-let NPCS = [], lastD = -1, encSteps = 0, bannerT = 0;
+// ---------- the hub: pick your next fight ----------
+// Each district has two rivals and a boss. Beat both rivals to call out the boss; beat the boss to unlock the next district.
 const TRAINERS = [
-  { id: 't1', x: 10, y: 6, dir: 'down', n: 'Punk Vex', team: [['punk', 5]], hi: 'Hey! This plaza is Vex territory! Pay the toll!', lo: 'Ow. Okay. You can use the plaza. Whatever.' },
-  { id: 't2', x: 14, y: 16, dir: 'left', n: 'Graffiti Kid Rio', team: [['goon', 8], ['snatcher', 7]], hi: 'You stepped on my art! It was on the ground! It\'s floor art!', lo: 'Fine! I\'ll paint you as the hero. With a big nose.' },
-  { id: 't3', x: 30, y: 6, dir: 'down', n: 'Deckhand Sal', team: [['dock', 17]], hi: 'Landlubber on my dock! Time for a beating!', lo: 'Arr. You fight like a seasoned sailor.' },
-  { id: 't4', x: 34, y: 16, dir: 'left', n: 'Biker Twins', team: [['biker', 23], ['biker', 22]], hi: 'Nobody rides through here without our say-so!', lo: 'Our bikes... are actually fine. We are not.' },
-  { id: 't5', x: 50, y: 6, dir: 'down', n: 'Ninja Kenta', team: [['ninja', 35]], hi: '...', lo: '...Well fought.' },
-  { id: 't6', x: 54, y: 16, dir: 'left', n: 'Security Unit 7', team: [['sentry', 45], ['drone', 44]], hi: 'INTRUDER DETECTED. INITIATING HOSTILITY.', lo: 'ERROR. ERROR. HOSTILITY FAILED.' },
-  { id: 't7', x: 70, y: 6, dir: 'down', n: 'Lord Snobsworth', team: [['dandy', 60]], hi: 'You are simply not on the guest list, peasant.', lo: 'I shall write a strongly worded letter.' },
-  { id: 't8', x: 74, y: 16, dir: 'left', n: 'The Haunted Gardener', team: [['ghost', 67], ['eliteninja', 66]], hi: 'The garden is haunted. So am I. Leave.', lo: 'The roses... they approve of you.' },
-  { id: 't9', x: 90, y: 6, dir: 'down', n: 'Commander Byte', team: [['cyber', 83]], hi: 'Overlord Null predicted you would come. Probability of your survival: low.', lo: 'Recalculating...' },
-  { id: 't10', x: 94, y: 16, dir: 'left', n: 'Null\'s Experiments', team: [['wraith', 91], ['megablob', 90]], hi: 'GRAAAAH!', lo: '...blorp.' },
+  { id: 't1', d: 0, n: 'Punk Vex', team: [['punk', 5]], hi: 'Hey! This plaza is Vex territory! Pay the toll!', lo: 'Ow. Okay. You can use the plaza. Whatever.' },
+  { id: 't2', d: 0, n: 'Graffiti Kid Rio', team: [['goon', 8], ['snatcher', 7]], hi: 'You stepped on my art! It was on the ground! It\'s floor art!', lo: 'Fine! I\'ll paint you as the hero. With a big nose.' },
+  { id: 't3', d: 1, n: 'Deckhand Sal', team: [['dock', 17]], hi: 'Landlubber on my dock! Time for a beating!', lo: 'Arr. You fight like a seasoned sailor.' },
+  { id: 't4', d: 1, n: 'Biker Twins', team: [['biker', 23], ['biker', 22]], hi: 'Nobody rides through here without our say-so!', lo: 'Our bikes... are actually fine. We are not.' },
+  { id: 't5', d: 2, n: 'Ninja Kenta', team: [['ninja', 35]], hi: '...', lo: '...Well fought.' },
+  { id: 't6', d: 2, n: 'Security Unit 7', team: [['sentry', 45], ['drone', 44]], hi: 'INTRUDER DETECTED. INITIATING HOSTILITY.', lo: 'ERROR. ERROR. HOSTILITY FAILED.' },
+  { id: 't7', d: 3, n: 'Lord Snobsworth', team: [['dandy', 60]], hi: 'You are simply not on the guest list, peasant.', lo: 'I shall write a strongly worded letter.' },
+  { id: 't8', d: 3, n: 'The Haunted Gardener', team: [['ghost', 67], ['eliteninja', 66]], hi: 'The garden is haunted. So am I. Leave.', lo: 'The roses... they approve of you.' },
+  { id: 't9', d: 4, n: 'Commander Byte', team: [['cyber', 83]], hi: 'Overlord Null predicted you would come. Probability of your survival: low.', lo: 'Recalculating...' },
+  { id: 't10', d: 4, n: 'Null\'s Experiments', team: [['wraith', 91], ['megablob', 90]], hi: 'GRAAAAH!', lo: '...blorp.' },
 ];
-const CIVS = [
-  { x: 13, y: 8, n: 'Mrs. Edna', lines: ['The dark alleys are crawling with punks. Walk in there if you want a fight.', 'Hurt? Rest in your hideout, dear. Purple door.'] },
-  { x: 5, y: 16, n: 'Jogger', lines: ['They say heroes get a real superpower at level 10. Who decides that? Nobody knows.'] },
-  { x: 33, y: 8, n: 'Fisherman', lines: ['Sewer slime hates fire, ice and electricity. Punching it just makes it jiggle.', 'Captain Barnacle guards the road east. He is level 30. And mean.'] },
-  { x: 52, y: 8, n: 'Engineer', lines: ['Robots and drones fry with electricity and water.', "Don't bother insulting them. No feelings. Trust me, I've tried."] },
-  { x: 72, y: 8, n: 'Butler', lines: ["Ghosts can't be punched, sir or madam. Light, loud noise and see-through powers work.", 'I hear a technique called Radiant Punch comes to heroes around level 45.'] },
-  { x: 92, y: 8, n: 'Rebel', lines: ['Overlord Null is level 100. Bring snacks. So many snacks.'] },
+const TIPS = [
+  ['Mrs. Edna says: hurt? Rest. It is free, and so is my advice.', 'A jogger heard heroes get a real superpower at level 10. Who decides that? Nobody knows.'],
+  ['A fisherman says: sewer slime hates fire, ice and electricity. Punching it just makes it jiggle.', 'Captain Barnacle runs the docks. Level 30. And mean.'],
+  ['An engineer says: robots and drones fry with electricity and water.', 'Don\'t bother insulting robots. No feelings. People have tried.'],
+  ['A butler says: ghosts can\'t be punched. Light, loud noise and see-through powers work.', 'Word is a technique called Radiant Punch comes to heroes around level 45.'],
+  ['A rebel says: Overlord Null is level 100. Bring snacks. So many snacks.'],
 ];
-const BOSS_POS = [[18, 11], [38, 11], [58, 11], [78, 11], [97, 11]];
-function buildNpcs() {
-  NPCS = [];
-  TRAINERS.forEach(t => { const F = FOES[t.team[0][0]]; NPCS.push(Object.assign({ kind: 'trainer', L: Object.assign(F.look(), { expr: 'angry' }) }, t)); });
-  CIVS.forEach((c, i) => NPCS.push(Object.assign({ kind: 'civ', dir: 'down', L: Object.assign(person({}), { expr: 'happy', hat: null }) }, c)));
-  BOSSES.forEach((b, i) => { if (!G.beaten.includes(b.id)) NPCS.push({ kind: 'boss', id: b.id, x: BOSS_POS[i][0], y: BOSS_POS[i][1], dir: 'left', n: b.n, L: b.look(), boss: b, i }); });
+const HUB = { guest: null, tip: '' };
+const RIVAL_LOOK = {};
+const unlocked = d => d === 0 || G.beaten.includes(BOSSES[d - 1].id);
+const rivalLook = t => RIVAL_LOOK[t.id] || (RIVAL_LOOK[t.id] = Object.assign(FOES[t.team[0][0]].look(), { expr: 'angry' }));
+function enterHub() {
+  if (G.d === undefined) G.d = 0;
+  HUB.guest = null; HUB.tip = rnd(TIPS[G.d]);
+  setMode('hub'); renderHub();
 }
-const barrierOpen = x => { const d = Math.floor(x / 20); return G.beaten.includes(BOSSES[d] && BOSSES[d].id); };
-function walkable(x, y) {
-  const t = tileAt(x, y);
-  if (t === 'X') return barrierOpen(x);
-  if (SOLID.has(t)) return false;
-  return !NPCS.some(n => n.x === x && n.y === y);
+function renderHub() {
+  const d = G.d, D = DISTRICTS[d], boss = BOSSES[d];
+  const rivals = TRAINERS.filter(t => t.d === d), next = rivals.find(t => !G.beaten.includes(t.id));
+  const bossDone = G.beaten.includes(boss.id), rivalsDone = !next;
+  const btn = (k, t, sub, o = {}) => `<button class="hbtn ${o.c || ''}" data-h="${k}" ${o.dis ? 'disabled' : ''}><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</button>`;
+  $('#hub').innerHTML = `<div class="hhead"><h2>${esc(D.n)}</h2><span>Danger level ${D.min}–${D.max}</span></div>
+    <div class="hgrid">
+      ${btn('patrol', 'Patrol', 'Random street fight', { c: 'main' })}
+      ${next ? btn('rival', 'Rival: ' + esc(next.n), 'Lv ' + next.team.map(x => x[1]).join(' + ')) : btn('rival', 'Rivals beaten', 'Both rivals beaten', { dis: true })}
+      ${bossDone ? btn('boss', 'Rematch: ' + esc(boss.n), 'Lv ' + boss.lv) : btn('boss', 'Boss: ' + esc(boss.n), rivalsDone ? 'Lv ' + boss.lv : 'Beat both rivals first', { c: 'boss', dis: !rivalsDone })}
+      ${btn('travel', 'Travel', DISTRICTS.filter((x, i) => unlocked(i)).length + ' of 5 districts open')}
+      ${btn('rest', 'Rest', G.hp < heroStats().hp ? 'Heal and refill PP' : 'You are fit to fight')}
+      ${btn('shop', 'Corner store', '$' + G.cash)}
+      ${btn('moves', 'Moves', 'Change your 4 moves')}
+      ${btn('ward', 'Wardrobe', G.power != null ? 'Costume and clothes' : 'Clothes · costume at Lv 10')}
+    </div><p class="tip">${esc(HUB.tip)}</p>`;
+  updateWHud();
+  const f = $('#hub .hbtn:not([disabled])'); if (f) f.focus({ preventScroll: true });
 }
-const DIRV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
-function enterWorld() {
-  Object.assign(P, { x: G.pos.x, y: G.pos.y, dir: G.pos.dir || 'down', moving: 0, prog: 0, busy: false });
-  buildNpcs(); setMode('world'); lastD = -1; checkDistrict();
+async function hubAction(k) {
+  if (HUB.busy) return;
+  HUB.busy = true;
+  try {
+    if (k === 'patrol') await wildBattle();
+    else if (k === 'rival') { const t = TRAINERS.find(t => t.d === G.d && !G.beaten.includes(t.id)); if (t) await trainerBattle(t); }
+    else if (k === 'boss') await bossFight(G.d);
+    else if (k === 'travel') await travel();
+    else if (k === 'rest') { rest(); await talk('You catch your breath and patch yourself up. HP and PP fully restored.'); }
+    else if (k === 'shop') await shop();
+    else if (k === 'moves') await moveBoard();
+    else if (k === 'ward') await wardrobe(G.power != null ? 'cos' : 'body');
+  } finally { HUB.busy = false; }
+  if (MODE === 'hub') renderHub();
 }
-function updateWorld(dt) {
-  if (P.busy || !$('#modal').hidden || sayRes || cmdList) return;
-  if (P.moving) {
-    P.prog += dt * (held.run ? 9 : 5.2);
-    if (P.prog >= 1) { P.x = P.tx; P.y = P.ty; P.moving = 0; P.prog = 0; onStep(); }
-    return;
-  }
-  const d = held.up ? 'up' : held.down ? 'down' : held.left ? 'left' : held.right ? 'right' : null;
-  if (!d) return;
-  if (P.dir !== d) { P.dir = d; P.turnT = 0.08; return; }
-  if (P.turnT > 0) { P.turnT -= dt; return; }
-  const [vx, vy] = DIRV[d];
-  if (walkable(P.x + vx, P.y + vy)) { P.moving = 1; P.tx = P.x + vx; P.ty = P.y + vy; P.frame++; }
-  else if (!P.bumpT || performance.now() - P.bumpT > 300) { SFX.bump(); P.bumpT = performance.now(); }
+async function travel() {
+  const i = await openModal('Travel', `<p>Where to? Each district is tougher than the last. Beat a district's boss to open the next one.</p><div class="mlist">${DISTRICTS.map((D, i) => `<button class="btn shopi" data-m="${i}" ${unlocked(i) && i !== G.d ? '' : 'disabled'}><span>${esc(D.n)} <small>${unlocked(i) ? `Danger level ${D.min}–${D.max}${i === G.d ? ' · you are here' : ''}` : 'Locked: beat ' + esc(BOSSES[i - 1].n)}</small></span></button>`).join('')}<button class="btn ghost" data-m="x">Stay here</button></div>`);
+  if (i === undefined || i === 'x' || i === null) return;
+  G.d = +i; saveGame(); enterHub();
 }
-async function onStep() {
-  G.pos = { x: P.x, y: P.y, dir: P.dir }; G.stats.steps++;
-  if (G.stats.steps % 10 === 0) saveGame();
-  checkDistrict();
-  if (await checkTrainers()) return;
-  if (tileAt(P.x, P.y) === '"') {
-    encSteps++;
-    if (encSteps >= 3 && Math.random() < 0.13) { encSteps = 0; await wildBattle(); }
-  }
-}
-function checkDistrict() {
-  const d = districtAt(P.x);
-  if (d !== lastD) { lastD = d; const D = DISTRICTS[d]; $('#banner').innerHTML = `<b>${esc(D.n)}</b><span>Danger level ${D.min}–${D.max}</span>`; $('#banner').classList.remove('show'); void $('#banner').offsetWidth; $('#banner').classList.add('show'); if (!G.seen.includes(d)) G.seen.push(d); }
-}
-async function checkTrainers() {
-  for (const n of NPCS) {
-    if (n.kind !== 'trainer' || G.beaten.includes(n.id)) continue;
-    const [vx, vy] = DIRV[n.dir];
-    for (let k = 1; k <= 4; k++) {
-      const x = n.x + vx * k, y = n.y + vy * k;
-      if (x === P.x && y === P.y) { await trainerBattle(n, k); return true; }
-      if (!walkable(x, y)) break;
-    }
-  }
-  return false;
-}
-async function trainerBattle(n, dist) {
-  P.busy = true; held.up = held.down = held.left = held.right = false;
-  n.alert = performance.now(); SFX.enc();
-  await wait(600); n.alert = 0;
-  const [vx, vy] = DIRV[n.dir];
-  for (let k = 1; k < dist; k++) { n.walkFrom = [n.x, n.y]; n.x += vx; n.y += vy; n.walkT = performance.now(); await wait(200); }
-  n.walkFrom = null;
-  P.dir = n.dir === 'down' ? 'up' : n.dir === 'up' ? 'down' : n.dir === 'left' ? 'right' : 'left';
+async function trainerBattle(n) {
+  HUB.guest = rivalLook(n); SFX.enc();
   await talk(`<b>${esc(n.n)}:</b> ${esc(n.hi)}`);
-  const foes = n.team.map(([k, lv]) => makeFoe(k, lv, { hpMul: n.team.length > 1 ? 0.8 : 1, dm: n.team.length > 1 ? 0.85 : 1 }));
-  const r = await startBattle({ foes, trainer: true, d: districtAt(n.x), intro: [`${esc(n.n)} wants to fight!`] });
-  if (r === 'win') { G.beaten.push(n.id); setMode('world'); await talk(`<b>${esc(n.n)}:</b> ${esc(n.lo)}`); }
-  else enterWorld();
-  await postBattle();
-  P.busy = false; saveGame();
+  const foes = n.team.map(([k, lv], i) => makeFoe(k, lv, { hpMul: n.team.length > 1 ? 0.8 : 1, dm: n.team.length > 1 ? 0.85 : 1, look: i === 0 ? () => HUB.guest : undefined }));
+  const r = await startBattle({ foes, trainer: true, d: n.d, intro: [`${esc(n.n)} wants to fight!`] });
+  setMode('hub');
+  if (r === 'win') { G.beaten.push(n.id); await talk(`<b>${esc(n.n)}:</b> ${esc(n.lo)}`); }
+  HUB.guest = null;
+  await postBattle(); saveGame();
 }
 async function wildBattle() {
-  P.busy = true; held.up = held.down = held.left = held.right = false;
-  const d = districtAt(P.x), D = DISTRICTS[d];
+  const d = G.d, D = DISTRICTS[d];
   const r = Math.random(), count = r < D.multi[0] ? 1 : r < D.multi[0] + D.multi[1] ? 2 : 3;
   const base = Math.max(D.min, Math.min(D.max, G.lv + Math.floor(Math.random() * 5) - 3));
   const foes = [];
   for (let i = 0; i < count; i++) foes.push(makeFoe(rnd(D.foes), Math.max(1, Math.min(100, base + Math.floor(Math.random() * 3) - 1 - (count > 1 ? 1 : 0))), { hpMul: count === 1 ? 1 : count === 2 ? 0.75 : 0.6, dm: count === 1 ? 1 : count === 2 ? 0.8 : 0.66 }));
   const intro = count === 1 ? `${cap(art(foes[0].n))} jumps out of the shadows!` : count === 2 ? `${cap(art(foes[0].n))} and ${art(foes[1].n)} block your way!` : 'A whole gang surrounds you!';
-  const res = await startBattle({ foes, d, intro: [intro] });
-  if (res === 'lose') enterWorld(); else setMode('world');
+  await startBattle({ foes, d, intro: [intro] });
+  setMode('hub');
   await postBattle();
-  P.busy = false;
 }
 const art = n => (/^[AEIOU]/i.test(n) ? 'an ' : 'a ') + n;
-async function interact() {
-  const [vx, vy] = DIRV[P.dir], x = P.x + vx, y = P.y + vy;
-  const n = NPCS.find(n => n.x === x && n.y === y);
-  P.busy = true;
-  if (n) {
-    n.dir = P.dir === 'up' ? 'down' : P.dir === 'down' ? 'up' : P.dir === 'left' ? 'right' : 'left';
-    if (n.kind === 'civ') await talk(n.lines.map(l => `<b>${esc(n.n)}:</b> ${esc(l)}`));
-    else if (n.kind === 'trainer') { if (G.beaten.includes(n.id)) await talk(`<b>${esc(n.n)}:</b> ${esc(n.lo)}`); else await trainerBattle(n, 1); }
-    else if (n.kind === 'boss') await bossFight(n);
-    P.busy = false; return;
-  }
-  const t = tileAt(x, y);
-  if (t === 'H') await hideout();
-  else if (t === 'C') await safehouse();
-  else if (t === 'S') await shop();
-  else if (t === 'n') { const d = districtAt(x), D = DISTRICTS[d]; await talk(`<b>${esc(D.n)}</b>. Danger level ${D.min}–${D.max}.${d === 0 ? ' Your hideout is the purple door.' : ' Red door: safehouse. Green door: corner store.'}`); }
-  else if (t === 'X' && !barrierOpen(x)) await talk(`Police barricade. ${esc(BOSSES[Math.floor(x / 20)].n)} is guarding the road. Beat them to get through.`);
-  else if (t === 'c') await talk(rnd(['A parked car. Its alarm is judging you.', 'Somebody left their keys in it. Heroes do not steal cars.']));
-  else if (t === 'h') await talk('A fire hydrant. Heroic restraint: you do not open it.');
-  else if (t === 'F') await talk('A fountain full of coins and wishes. Mostly coins.');
-  else if (t === '~') await talk('The water is dark and smells like fish. And other things.');
-  P.busy = false;
-}
-async function bossFight(n) {
-  const b = n.boss;
+async function bossFight(i) {
+  const b = BOSSES[i];
+  HUB.guest = b.look();
   await talk(`<b>${esc(b.n)}:</b> ${esc(b.hi)}`);
-  if (G.lv < b.lv - 10 && (await ask(`${esc(b.n)} is level ${b.lv}. You are level ${G.lv}. Fight anyway?`, ['Fight!', 'Maybe later'])) === 1) { showPanel(false); return; }
-  const foes = [makeFoe(b.foe, b.lv, { n: b.n, look: b.look, b: b.b, mv: b.mv, boss: true })];
+  if (G.lv < b.lv - 10 && (await ask(`${esc(b.n)} is level ${b.lv}. You are level ${G.lv}. Fight anyway?`, ['Fight!', 'Maybe later'])) === 1) { showPanel(false); HUB.guest = null; return; }
+  const look = HUB.guest;
+  const foes = [makeFoe(b.foe, b.lv, { n: b.n, look: () => look, b: b.b, mv: b.mv, boss: true })];
   for (const k of b.team) foes.push(makeFoe(k, b.lv - 4, { hpMul: 0.65, dm: 0.75 }));
-  foes.unshift(foes.splice(0, 1)[0]);
   const ordered = foes.length === 3 ? [foes[1], foes[0], foes[2]] : foes;
-  const r = await startBattle({ foes: ordered, boss: true, d: n.i, intro: [`${esc(b.n)} and their goons attack!`] });
+  const r = await startBattle({ foes: ordered, boss: true, d: i, intro: [`${esc(b.n)} and their goons attack!`] });
+  setMode('hub');
   if (r === 'win') {
-    G.beaten.push(b.id); buildNpcs(); setMode('world');
+    const first = !G.beaten.includes(b.id);
+    if (first) G.beaten.push(b.id);
     await talk(`<b>${esc(b.n)}:</b> ${esc(b.lo)}`);
-    if (b.id === 'b5') await ending();
-    else await talk(`The barricade lifts. ${esc(DISTRICTS[n.i + 1].n)} is open.`);
+    HUB.guest = null;
+    if (b.id === 'b5' && first) await ending();
+    else if (first) { await talk(`The road to <b>${esc(DISTRICTS[i + 1].n)}</b> is open. You head there.`); G.d = i + 1; HUB.tip = rnd(TIPS[G.d]); }
     saveGame();
-  } else enterWorld();
+  }
+  HUB.guest = null;
   await postBattle();
 }
 async function ending() {
   SFX.fanfare();
-  await openModal('THE CITY IS SAVED', `<div class="ending"><canvas id="end-cv" width="80" height="112"></canvas><p><b>${esc(G.name)}</b> defeated Overlord Null at level ${G.lv}.</p><p class="rank">${esc(rankOf(G.lv))}</p><p>${G.lv >= 91 ? 'Humanity sleeps safely tonight. You are, officially, its savior.' : 'Technically you saved humanity. The title committee wants you to hit level 91 first, though. Paperwork.'}</p><p class="small">Battles won: ${G.stats.wins}. Times knocked out: ${G.stats.losses}. Steps walked: ${G.stats.steps}.</p><button class="btn" data-m="ok">Keep patrolling</button></div>`, { noClose: true });
+  await openModal('THE CITY IS SAVED', `<div class="ending"><p><b>${esc(G.name)}</b> defeated Overlord Null at level ${G.lv}.</p><p class="rank">${esc(rankOf(G.lv))}</p><p>${G.lv >= 91 ? 'Humanity sleeps safely tonight. You are, officially, its savior.' : 'Technically you saved humanity. The title committee wants you to hit level 91 first, though. Paperwork.'}</p><p class="small">Battles won: ${G.stats.wins}. Times knocked out: ${G.stats.losses}.</p><button class="btn" data-m="ok">Keep fighting</button></div>`, { noClose: true });
 }
 
-// ---------- hideout, safehouse, shop ----------
-function rest() { G.hp = heroStats().hp; restorePP(); G.status = null; G.rest = { x: P.x, y: P.y, dir: P.dir }; SFX.heal(); saveGame(); }
-async function hideout() {
-  playMusic('hideout');
-  while (true) {
-    const i = await openModal('Your hideout', `<p>A secret base behind a laundromat. It smells like detergent and justice.</p><div class="mlist">
-      <button class="btn" data-m="rest">Rest <small>Heal fully, refill PP, save</small></button><button class="btn" data-m="ward">Wardrobe</button>
-      <button class="btn" data-m="board">Move board</button><button class="btn" data-m="save">Save game</button><button class="btn ghost" data-m="x">Leave</button></div>`);
-    if (i === 'rest') { rest(); await openModal('Your hideout', `<p>You nap on the couch. Fully healed, PP refilled, game saved.</p><button class="btn" data-m="ok">Nice</button>`); }
-    else if (i === 'ward') await wardrobe();
-    else if (i === 'board') await moveBoard();
-    else if (i === 'save') { saveGame(); await openModal('Saved', '<p>Game saved.</p><button class="btn" data-m="ok">OK</button>'); }
-    else break;
-  }
-  playMusic('town');
-}
-async function safehouse() {
-  while (true) {
-    const i = await openModal('Safehouse', `<p>A friendly nurse patches up heroes, no questions asked. Well, some questions.</p><div class="mlist">
-      <button class="btn" data-m="rest">Rest <small>Heal fully, refill PP, save</small></button><button class="btn" data-m="board">Move board</button><button class="btn ghost" data-m="x">Leave</button></div>`);
-    if (i === 'rest') { rest(); await openModal('Safehouse', '<p>All patched up. This is now where you wake up if you get knocked out.</p><button class="btn" data-m="ok">Thanks</button>'); }
-    else if (i === 'board') await moveBoard();
-    else break;
-  }
-}
+// ---------- rest & shop ----------
+function rest() { G.hp = heroStats().hp; restorePP(); G.status = null; SFX.heal(); saveGame(); updateWHud(); }
 async function shop() {
   let note = 'The clerk does not look up from their phone.';
   while (true) {
@@ -391,14 +326,14 @@ async function powerReveal() {
   else await wardrobe('cos');
 }
 async function postBattle() {
-  if (G.cosPending && MODE === 'world') { delete G.cosPending; await wardrobe('cos'); }
+  if (G.cosPending && MODE === 'hub') { delete G.cosPending; await wardrobe('cos'); }
 }
 
 // ---------- creator / wardrobe ----------
 let CR = null;
 function openCreator(mode, tab) {
   return new Promise(res => {
-    CR = { mode, tab: tab || 'body', view: 'front', res, look: JSON.parse(JSON.stringify(mode === 'new' ? randomLook() : G.look)), name: mode === 'new' ? rnd(['Captain Average', 'The Moth', 'Night Pigeon', 'Lady Justice-ish', 'Kid Volt', 'Mister Mild']) : G.name };
+    CR = { mode, tab: tab || 'body', view: 'qr', res, look: JSON.parse(JSON.stringify(mode === 'new' ? randomLook() : G.look)), name: mode === 'new' ? rnd(['Captain Average', 'The Moth', 'Night Pigeon', 'Lady Justice-ish', 'Kid Volt', 'Mister Mild']) : G.name };
     if (mode === 'new') CR.look.mask = 'none';
     setMode('create'); renderCreator();
   });
@@ -407,7 +342,7 @@ async function wardrobe(tab) {
   const back = MODE;
   const look = await openCreator('edit', tab);
   if (look) { G.look = look; saveGame(); }
-  if (back === 'world') { setMode('world'); } else setMode(back);
+  if (back === 'hub') enterHub(); else setMode(back);
 }
 function renderCreator() {
   const L = CR.look, C = L.cos;
@@ -416,7 +351,7 @@ function renderCreator() {
   $('#c-name').value = CR.name; $('#c-namerow').hidden = CR.mode !== 'new';
   $('#c-tabs').innerHTML = [['body', 'Body'], ['clothes', 'Street clothes'], ['cos', lockCos ? 'Costume (Lv 10)' : 'Costume']].map(([k, n]) => `<button class="tab ${CR.tab === k ? 'on' : ''}" data-tab="${k}" ${k === 'cos' && lockCos ? 'disabled' : ''}>${n}</button>`).join('');
   const rows = [];
-  const cyc = (label, key, list, obj = L) => rows.push(`<div class="row"><span>${label}</span><div class="cyc"><button data-cyc="${key}" data-d="-1" data-o="${obj === L ? 'L' : 'C'}" aria-label="Previous ${label}">◀</button><b>${esc(LABEL[obj[key]] || cap(String(obj[key])))}</b><button data-cyc="${key}" data-d="1" data-o="${obj === L ? 'L' : 'C'}" aria-label="Next ${label}">▶</button></div></div>`);
+  const cyc = (label, key, list, obj = L) => rows.push(`<div class="row"><span>${label}</span><div class="cyc"><button data-cyc="${key}" data-d="-1" data-o="${obj === L ? 'L' : 'C'}" aria-label="Previous ${label}">◀</button><b>${esc(LABEL[key + ":" + obj[key]] || LABEL[obj[key]] || cap(String(obj[key])))}</b><button data-cyc="${key}" data-d="1" data-o="${obj === L ? 'L' : 'C'}" aria-label="Next ${label}">▶</button></div></div>`);
   const sw = (label, key, list, obj = L) => rows.push(`<div class="row"><span>${label}</span><div class="sw">${list.map(c => `<button style="background:${c}" class="${obj[key] === c ? 'on' : ''}" data-sw="${key}" data-c="${c}" data-o="${obj === L ? 'L' : 'C'}" aria-label="${label} ${c}"></button>`).join('')}</div></div>`);
   if (CR.tab === 'body') { cyc('Figure', 'fig', OPT.fig); cyc('Body type', 'body', OPT.body); cyc('Hair', 'hair', OPT.hair); sw('Hair colour', 'hairC', OPT.hairC); sw('Eyes', 'eye', OPT.eye); sw('Skin', 'skin', OPT.skin); }
   else if (CR.tab === 'clothes') { cyc('Top', 'top', OPT.top); sw('Top colour', 'shirt', OPT.shirt); cyc('Bottoms', 'bottom', OPT.bottom); sw('Bottoms colour', 'pants', OPT.pants); sw('Shoes', 'shoes', OPT.shoes); cyc('Disguise', 'mask', OPT.civMask); if (G && G.power != null) rows.push(`<div class="row"><span>Wear</span><div class="seg"><button class="${L.outfit === 'civ' ? 'on' : ''}" data-act="wearciv">Street clothes</button><button class="${L.outfit === 'costume' ? 'on' : ''}" data-act="wearcos">Costume</button></div></div>`); }
@@ -440,7 +375,7 @@ function drawPreview() {
   c.clearRect(0, 0, cv.width, cv.height);
   const g = c.createRadialGradient(48, 120, 4, 48, 100, 70); g.addColorStop(0, '#3a2a6a'); g.addColorStop(1, '#1a1230'); c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height);
   c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(48, 121, 20, 4, 0, 0, 7); c.fill();
-  drawSprite(c, sprite(CR.look, { view: CR.view, scale: 1.05, pose: CR.view === 'front' ? 'idle' : 'idle', sway: 0 }), 48, 122);
+  drawSprite(c, sprite(CR.look, { view: CR.view, scale: 1.05, pose: CR.view === 'front' || CR.view === 'back' ? 'idle' : 'guard', sway: 0 }), 48, 122);
 }
 function creatorClick(e) {
   const b = e.target.closest('button'); if (!b) return;
@@ -449,7 +384,7 @@ function creatorClick(e) {
   else if (b.dataset.cyc) { const o = b.dataset.o === 'L' ? L : C, key = b.dataset.cyc, list = OPT[{ mask: o === L ? 'civMask' : 'cosMask' }[key] || key]; const i = list.indexOf(o[key]); o[key] = list[(i + +b.dataset.d + list.length) % list.length]; }
   else if (b.dataset.sw) { const o = b.dataset.o === 'L' ? L : C; o[b.dataset.sw] = b.dataset.c; }
   else if (b.dataset.act) { const a = b.dataset.act; if (a === 'wearciv') L.outfit = 'civ'; if (a === 'wearcos') L.outfit = 'costume'; if (a === 'briefs1') C.briefs = true; if (a === 'briefs0') C.briefs = false; }
-  else if (b.dataset.rot) { const vs = ['front', 'right', 'back', 'left']; CR.view = vs[(vs.indexOf(CR.view) + +b.dataset.rot + 4) % 4]; }
+  else if (b.dataset.rot) { const vs = ['qr', 'front', 'q', 'left', 'qb', 'back', 'right']; CR.view = vs[(vs.indexOf(CR.view) + +b.dataset.rot + 4) % 4]; }
   else if (b.id === 'c-rand') { const keep = { outfit: L.outfit, cos: L.cos }; if (CR.tab === 'cos') L.cos = randomCostume(); else { CR.look = Object.assign(randomLook(), CR.tab === 'body' || CR.mode !== 'new' ? keep : {}); if (CR.mode === 'new') CR.look.mask = 'none'; } }
   else if (b.id === 'c-next') { CR.name = ($('#c-name').value || '').trim().slice(0, 18) || 'Nameless Hero'; const r = CR.res; CR.res = null; r(CR.look); return; }
   else if (b.id === 'c-cancel') { const r = CR.res; CR.res = null; r(null); return; }
@@ -482,30 +417,33 @@ async function startNewGame() {
   }
   newGame(look, CR.name, picks);
   saveGame();
-  enterWorld();
-  P.busy = true;
-  await talk([`This is Old Town. Somebody has to keep it safe. Today, that somebody is <b>${esc(G.name)}</b>.`, 'Walk into the dark, grimy alleys to find trouble. Talk to people with <kbd>Z</kbd> or <kbd>A</kbd>.', 'Hurt? Your hideout is the purple door right behind you. Reach level 10 and you will get a real superpower.']);
-  P.busy = false;
+  enterHub();
+  HUB.busy = true;
+  await talk([`This is Old Town. Somebody has to keep it safe. Today, that somebody is <b>${esc(G.name)}</b>.`, 'Go on <b>Patrol</b> to find street fights, take on your district\'s two <b>rivals</b>, then call out its <b>boss</b> to open the next district.', 'Resting is free. Reach level 10 and you will get a real superpower.']);
+  HUB.busy = false; renderHub();
 }
 function confirmBox(text) { return openModal('Are you sure?', `<p>${esc(text)}</p><div class="mlist"><button class="btn" data-m="yes">Yes</button><button class="btn ghost" data-m="no">No</button></div>`).then(v => v === 'yes'); }
 
 // ---------- menus ----------
 async function pauseMenu() {
-  if (P.busy || MODE !== 'world') return;
-  P.busy = true; held.up = held.down = held.left = held.right = false;
+  if (HUB.busy || MODE !== 'hub') return;
+  HUB.busy = true;
   while (true) {
     const st = heroStats();
-    const i = await openModal('Menu', `<div class="herocard"><canvas id="hc-cv" width="72" height="104"></canvas><div><h3>${esc(G.name)}</h3><p class="rank">${esc(rankOf(G.lv))}</p><p>Level ${G.lv} · HP ${G.hp}/${st.hp} · $${G.cash}</p><div class="xbar big"><i style="width:${G.xp / xpNeed(G.lv) * 100}%"></i></div><p class="small">${G.xp}/${xpNeed(G.lv)} XP to next level</p><p class="small">Attack ${st.atk} · Defense ${st.def} · Speed ${st.spd} · Power ${st.pow}</p>${G.power != null ? `<p>Superpower: <b>${esc(POWERS[G.power].n)}</b></p>` : '<p class="small">Superpower: unlocks at level 10</p>'}</div></div>
-      <div class="mlist two"><button class="btn" data-m="board">Moves</button><button class="btn" data-m="bag">Bag</button><button class="btn" data-m="ward">Wardrobe</button><button class="btn" data-m="save">Save</button><button class="btn" data-m="set">Settings</button><button class="btn ghost" data-m="title">Quit to title</button></div>`);
+    const pr = openModal('Menu', `<div class="herocard"><canvas id="hc-cv" width="72" height="104"></canvas><div><h3>${esc(G.name)}</h3><p class="rank">${esc(rankOf(G.lv))}</p><p>Level ${G.lv} · HP ${G.hp}/${st.hp} · $${G.cash}</p><div class="xbar big"><i style="width:${G.xp / xpNeed(G.lv) * 100}%"></i></div><p class="small">${G.xp}/${xpNeed(G.lv)} XP to next level</p><p class="small">Attack ${st.atk} · Defense ${st.def} · Speed ${st.spd} · Power ${st.pow}</p>${G.power != null ? `<p>Superpower: <b>${esc(POWERS[G.power].n)}</b></p>` : '<p class="small">Superpower: unlocks at level 10</p>'}</div></div>
+      <div class="mlist two"><button class="btn" data-m="board">Moves</button><button class="btn" data-m="bag">Bag</button><button class="btn" data-m="ward">Wardrobe</button><button class="btn" data-m="save">Save</button><button class="btn" data-m="set">Settings</button><button class="btn ghost" data-m="title">Quit to title</button></div>`);    drawCard($('#hc-cv'));
+    const i = await pr;
+
     if (i === 'board') await moveBoard();
     else if (i === 'bag') await bagMenu();
-    else if (i === 'ward') { await wardrobe(); break; }
+    else if (i === 'ward') { HUB.busy = false; await wardrobe(); return; }
     else if (i === 'save') { saveGame(); await openModal('Saved', '<p>Game saved.</p><button class="btn" data-m="ok">OK</button>'); }
     else if (i === 'set') await settingsMenu();
-    else if (i === 'title') { saveGame(); showTitle(); P.busy = false; return; }
+    else if (i === 'title') { saveGame(); showTitle(); HUB.busy = false; return; }
     else break;
   }
-  P.busy = false;
+  HUB.busy = false;
+  if (MODE === 'hub') renderHub();
 }
 async function bagMenu() {
   while (true) {
@@ -521,8 +459,8 @@ async function settingsMenu() {
   const chk = (k, l) => `<label class="srow"><span>${l}</span><input type="checkbox" data-set="${k}" ${SET[k] ? 'checked' : ''}></label>`;
   const rng = (k, l) => `<label class="srow"><span>${l}</span><input type="range" min="0" max="1" step="0.05" data-set="${k}" value="${SET[k]}"></label>`;
   const sel = (k, l, o) => `<label class="srow"><span>${l}</span><select data-set="${k}">${o.map(([v, n]) => `<option value="${v}" ${SET[k] === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`;
-  await openModal('Settings', `${chk('sfx', 'Sound effects')}${chk('music', 'Music')}${rng('vol', 'Master volume')}${rng('mvol', 'Music volume')}${sel('text', 'Battle text speed', [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']])}${chk('shake', 'Screen shake')}${sel('pad', 'Touch controls', [['auto', 'Automatic'], ['on', 'Always show'], ['off', 'Hide']])}
-    <p class="small">Keys: arrows or WASD to move, Shift to run, Z / Enter to talk and confirm, X / Esc for the menu and to go back, M to mute.</p><button class="btn" data-m="ok">Done</button>`);
+  await openModal('Settings', `${chk('sfx', 'Sound effects')}${chk('music', 'Music')}${rng('vol', 'Master volume')}${rng('mvol', 'Music volume')}${sel('text', 'Battle text speed', [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']])}${chk('shake', 'Screen shake')}
+    <p class="small">Keys: arrows or WASD to pick, Z / Enter to confirm, X / Esc for the menu and to go back, M to mute. Or just click and tap.</p><button class="btn" data-m="ok">Done</button>`);
 }
 function onSettingChange(e) {
   const el = e.target.closest('[data-set]'); if (!el) return;
@@ -530,10 +468,15 @@ function onSettingChange(e) {
   saveSettings(); fitStage();
 }
 function applySettings() { $('#mute').textContent = SET.muted ? 'Sound off' : 'Sound on'; }
+function drawCard(cv) {
+  if (!cv) return; const c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
+  const g = c.createRadialGradient(36, 90, 4, 36, 70, 60); g.addColorStop(0, '#3a2a6a'); g.addColorStop(1, '#1a1230'); c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height);
+  drawSprite(c, sprite(G.look, { view: 'qr', scale: 0.82, pose: 'guard' }), 36, 100);
+}
 function updateWHud() {
   if (!G) return;
   const st = heroStats(), p = G.hp / st.hp;
-  $('#whud').innerHTML = `<div class="hb hero mini"><div class="hbn"><b>${esc(G.name)}</b><span>Lv${G.lv}</span></div><div class="bar"><i class="${hpCol(p)}" style="width:${p * 100}%"></i></div><div class="hpn">${G.hp}/${st.hp} · ${esc(rankOf(G.lv))}</div></div>`;
+  $('#whud').innerHTML = `<div class="hb hero mini"><div class="hbn"><b>${esc(G.name)}</b><span>Lv${G.lv}</span></div><div class="bar"><i class="${hpCol(p)}" style="width:${p * 100}%"></i></div><div class="hpn">${G.hp}/${st.hp} · ${esc(rankOf(G.lv))}</div><div class="xbar"><i style="width:${G.xp / xpNeed(G.lv) * 100}%"></i></div></div>`;
 }
 
 // ---------- title ----------
@@ -548,10 +491,10 @@ function drawTitleArt() {
   const cv = $('#t-cv'), c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height);
   const s = loadSave(), looks = [s ? Object.assign({}, s.look, { outfit: s.power != null ? 'costume' : s.look.outfit }) : null, FOES.punk.look(), FOES.sentry.look(), FOES.ghost.look()];
   const hero = looks[0] || Object.assign(randomLook(), { outfit: 'costume', mask: 'none' });
-  drawSprite(c, sprite(looks[1], { view: 'front', scale: 0.9, pose: 'guard' }), 150, 118);
-  drawSprite(c, sprite(looks[2], { view: 'front', scale: 0.8, pose: 'guard' }), 196, 112);
-  drawSprite(c, sprite(looks[3], { view: 'front', scale: 0.8 }), 236, 104);
-  drawSprite(c, sprite(hero, { view: 'back', scale: 1.4, pose: 'guard' }), 60, 196);
+  drawSprite(c, sprite(looks[1], { view: 'q', scale: 0.9, pose: 'guard' }), 158, 118);
+  drawSprite(c, sprite(looks[2], { view: 'q', scale: 0.8, pose: 'guard' }), 208, 112);
+  drawSprite(c, sprite(looks[3], { view: 'q', scale: 0.8 }), 252, 104);
+  drawSprite(c, sprite(hero, { view: 'qb', scale: 1.4, pose: 'guard' }), 66, 200);
 }
 
 // ---------- render loop ----------
@@ -561,85 +504,66 @@ function frame(now) {
   const c = $('#cv').getContext('2d');
   c.imageSmoothingEnabled = false;
   if (MODE === 'battle' && B) drawBattle(c, now);
-  else if (MODE === 'world' && G) { updateWorld(dt); drawWorld(c, now / 1000); }
+  else if (MODE === 'hub' && G) drawHub(c, now / 1000);
   requestAnimationFrame(frame);
 }
-function drawWorld(c, t) {
-  if (!MAP_CV) renderMap();
-  const fx = P.moving ? P.x + (P.tx - P.x) * P.prog : P.x, fy = P.moving ? P.y + (P.ty - P.y) * P.prog : P.y;
-  const cx = Math.round(Math.max(0, Math.min(MAP_W * TS - 320, fx * TS + 8 - 160))), cy = Math.round(Math.max(0, Math.min(MAP_H * TS - 180, fy * TS + 8 - 96)));
-  c.fillStyle = '#000'; c.fillRect(0, 0, 320, 180);
-  c.drawImage(MAP_CV, cx, cy, 320, 180, 0, 0, 320, 180);
-  drawMapLive(c, cx, cy, t);
-  // barricades
-  for (let x = 19; x < MAP_W; x += 20) if (!barrierOpen(x)) for (let y = 10; y <= 13; y++) objectTile(c, 'X', x * TS - cx, y * TS - cy, x, y, DSTYLE[0], 0);
-  // entities sorted by y
-  const ents = NPCS.map(n => {
-    let nx = n.x, ny = n.y;
-    if (n.walkFrom) { const k = Math.min(1, (performance.now() - n.walkT) / 200); nx = n.walkFrom[0] + (n.x - n.walkFrom[0]) * k; ny = n.walkFrom[1] + (n.y - n.walkFrom[1]) * k; }
-    return { y: ny, x: nx, L: n.L, dir: n.dir, n, walk: !!n.walkFrom };
-  });
-  ents.push({ y: fy, x: fx, L: G.look, dir: P.dir, me: 1, walk: P.moving });
-  ents.sort((a, b) => a.y - b.y);
-  const VIEW = { down: 'front', up: 'back', left: 'left', right: 'right' };
-  for (const e of ents) {
-    const X = Math.round(e.x * TS + 8 - cx), Y = Math.round(e.y * TS + 15 - cy);
-    if (X < -20 || X > 340 || Y < -10 || Y > 210) continue;
-    c.fillStyle = 'rgba(0,0,0,0.28)'; c.beginPath(); c.ellipse(X, Y - 1, 6, 2.5, 0, 0, 7); c.fill();
-    const kind = e.L.kind || 'human';
-    if (kind !== 'human') { drawSprite(c, sprite(e.L, { view: 'front', scale: kind === 'blob' ? 0.5 : 0.36, ph: (Math.floor(t * 4) % 4) * Math.PI / 2 }), X, Y - (kind === 'drone' ? 2 : 0)); }
-    else {
-      const ph = e.walk ? [0, Math.PI / 2, Math.PI, Math.PI * 1.5][(e.me ? P.frame * 2 + (P.prog > 0.5 ? 1 : 0) : Math.floor(t * 8)) % 4] : 0;
-      drawSprite(c, sprite(e.L, { view: VIEW[e.dir], scale: 0.42, chibi: true, pose: e.walk ? 'walk' : 'idle', ph }), X, Y);
-    }
-    if (e.n && e.n.alert) { c.fillStyle = '#fff'; c.fillRect(X - 3, Y - 40, 7, 10); c.fillStyle = '#d6262e'; c.fillRect(X - 1, Y - 38, 3, 5); c.fillRect(X - 1, Y - 32, 3, 1); }
-    if (e.n && e.n.kind === 'boss') { c.font = '8px Silkscreen'; c.fillStyle = '#ffd23f'; c.textAlign = 'center'; c.fillText('BOSS', X, Y - 32 - Math.round(Math.abs(Math.sin(t * 3)) * 2)); c.textAlign = 'left'; }
+function drawHub(c, t) {
+  c.drawImage(battleBG(G.d), 0, 0);
+  if (!drawHub.vig) { const v = document.createElement('canvas'); v.width = 320; v.height = 180; const vc = v.getContext('2d'); const g = vc.createRadialGradient(90, 120, 30, 140, 100, 230); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(10,4,24,0.6)'); vc.fillStyle = g; vc.fillRect(0, 0, 320, 180); drawHub.vig = v; }
+  c.drawImage(drawHub.vig, 0, 0);
+  const bob = Math.round(Math.sin(t * 2.2) * 0.8);
+  c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(78, 168, 30, 6, 0, 0, 7); c.fill();
+  drawSprite(c, sprite(G.look, { view: 'qr', scale: 1.4, pose: 'guard' }), 78, 168 + bob);
+  if (HUB.guest) {
+    const k = HUB.guest.kind || 'human';
+    c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(236, 150, 26, 5, 0, 0, 7); c.fill();
+    drawSprite(c, sprite(HUB.guest, { view: 'q', scale: 1.15, pose: 'guard', ph: k === 'human' ? 0 : (Math.floor(t * 6) % 6) * Math.PI / 3 }), 236, 150 + bob);
   }
-  // lighting by district (blend between districts)
-  const d = fx / 20, d0 = Math.max(0, Math.min(4, Math.floor(d - 0.5))), k = Math.max(0, Math.min(1, d - 0.5 - d0));
-  c.fillStyle = DSTYLE[d0].tint; c.fillRect(0, 0, 320, 180);
-  if (k > 0 && d0 < 4) { c.globalAlpha = k; c.fillStyle = DSTYLE[d0 + 1].tint; c.fillRect(0, 0, 320, 180); c.globalAlpha = 1; }
-  if (!drawWorld.vig) { const v = document.createElement('canvas'); v.width = 320; v.height = 180; const vc = v.getContext('2d'); const g = vc.createRadialGradient(160, 90, 90, 160, 90, 200); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(10,4,24,0.45)'); vc.fillStyle = g; vc.fillRect(0, 0, 320, 180); drawWorld.vig = v; }
-  c.drawImage(drawWorld.vig, 0, 0);
-  if (tileAt(P.x, P.y) === '"') { c.fillStyle = 'rgba(80,20,80,0.12)'; c.fillRect(0, 0, 320, 180); }
-  if (Math.floor(t * 4) % 8 === 0) updateWHud();
 }
 
 // ---------- input ----------
 const KEYMAP = { ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down', ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right' };
+const DIRV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+function navHub(dx, dy) {
+  const bs = $$('#hub .hbtn'); if (!bs.length) return;
+  let i = bs.indexOf(document.activeElement); if (i < 0) { const f = bs.find(b => !b.disabled); if (f) f.focus(); return; }
+  const st = dx + dy * 2;
+  for (let j = i + st; j >= 0 && j < bs.length; j += st) if (!bs[j].disabled) { bs[j].focus({ preventScroll: true }); return; }
+}
 function pressA() {
   if (!$('#modal').hidden) return;
   if (sayRes) { sayRes(); return; }
   if (cmdList) { const f = document.activeElement; if (f && f.classList.contains('cmd')) f.click(); return; }
-  if (MODE === 'world' && !P.busy && !P.moving) interact();
+  if (MODE === 'hub') { const f = document.activeElement; if (f && f.classList.contains('hbtn')) f.click(); }
 }
 function pressB() {
   if (!$('#modal').hidden) { if (!$('#m-close').hidden) closeModal('x'); return; }
   if (sayRes) { sayRes(); return; }
   if (cmdList) { const b = cmdList.find(c => c.c === 'back'); if (b) { SFX.click(); b.f(); } return; }
-  if (MODE === 'world') pauseMenu();
+  if (MODE === 'hub') pauseMenu();
 }
 function onKey(e) {
   if (e.target.closest && e.target.closest('input[type=text], select')) { if (e.key === 'Escape') e.target.blur(); return; }
   const k = e.key;
   if (k === 'm' || k === 'M') { SET.muted = !SET.muted; saveSettings(); return; }
-  if (KEYMAP[k] && MODE === 'world' && !cmdList && $('#modal').hidden) { held[KEYMAP[k]] = true; e.preventDefault(); return; }
-  if (KEYMAP[k] && cmdList) { e.preventDefault(); const v = DIRV[KEYMAP[k]]; navCmds(v[0], v[1]); return; }
-  if (k === 'Shift') held.run = true;
+  if (KEYMAP[k] && $('#modal').hidden) {
+    const v = DIRV[KEYMAP[k]];
+    if (cmdList) { e.preventDefault(); navCmds(v[0], v[1]); return; }
+    if (MODE === 'hub' && !sayRes) { e.preventDefault(); navHub(v[0], v[1]); return; }
+  }
   if (['z', 'Z', 'Enter', ' '].includes(k)) {
     if (!$('#modal').hidden || MODE === 'create' || MODE === 'moves' || MODE === 'title') return;
-    if (cmdList && document.activeElement && document.activeElement.classList.contains('cmd') && k !== 'z' && k !== 'Z') return;
+    const f = document.activeElement;
+    if (f && (f.classList.contains('cmd') || f.classList.contains('hbtn')) && k !== 'z' && k !== 'Z') return;
     e.preventDefault(); pressA();
   }
-  if (['x', 'X', 'Escape', 'Backspace'].includes(k)) { if (MODE === 'world' || MODE === 'battle' || !$('#modal').hidden) { e.preventDefault(); pressB(); } }
+  if (['x', 'X', 'Escape', 'Backspace'].includes(k)) { if (MODE === 'hub' || MODE === 'battle' || !$('#modal').hidden) { e.preventDefault(); pressB(); } }
 }
-function onKeyUp(e) { if (KEYMAP[e.key]) held[KEYMAP[e.key]] = false; if (e.key === 'Shift') held.run = false; }
 
 // ---------- boot ----------
 function init() {
-  document.addEventListener('keydown', onKey); document.addEventListener('keyup', onKeyUp);
+  document.addEventListener('keydown', onKey);
   window.addEventListener('resize', fitStage);
-  window.addEventListener('blur', () => { for (const k in held) held[k] = false; });
   $('#cmds').addEventListener('click', onCmdClick);
   $('#panel').addEventListener('click', e => { if (!e.target.closest('.cmd') && sayRes) sayRes(); });
   $('#cv').addEventListener('click', e => {
@@ -650,18 +574,11 @@ function init() {
   $('#m-body').addEventListener('input', onSettingChange); $('#m-body').addEventListener('change', onSettingChange);
   $('#s-create').addEventListener('click', creatorClick);
   $('#t-new').onclick = () => { SFX.click(); startNewGame(); };
-  $('#t-cont').onclick = () => { SFX.click(); G = loadSave(); if (G) enterWorld(); };
+  $('#t-cont').onclick = () => { SFX.click(); G = loadSave(); if (G) enterHub(); };
   $('#t-set').onclick = () => { SFX.click(); settingsMenu(); };
   $('#mute').onclick = () => { SET.muted = !SET.muted; saveSettings(); };
-  $('#menu-btn').onclick = () => { SFX.click(); if (MODE === 'world') pauseMenu(); };
-  // touch pad
-  $$('#pad [data-dir]').forEach(b => {
-    const d = b.dataset.dir;
-    b.addEventListener('pointerdown', e => { e.preventDefault(); if (cmdList) { const v = DIRV[d]; navCmds(v[0], v[1]); return; } held[d] = true; b.setPointerCapture(e.pointerId); });
-    b.addEventListener('pointerup', () => held[d] = false); b.addEventListener('pointercancel', () => held[d] = false); b.addEventListener('lostpointercapture', () => held[d] = false);
-  });
-  $('#pad-a').addEventListener('pointerdown', e => { e.preventDefault(); pressA(); });
-  $('#pad-b').addEventListener('pointerdown', e => { e.preventDefault(); pressB(); });
+  $('#menu-btn').onclick = () => { SFX.click(); if (MODE === 'hub') pauseMenu(); };
+  $('#hub').addEventListener('click', e => { const b = e.target.closest('.hbtn'); if (b && !b.disabled) { SFX.click(); hubAction(b.dataset.h); } });
   const kick = () => { audio(); playMusic(MUS.track || 'title'); };
   document.addEventListener('pointerdown', kick, { once: true }); document.addEventListener('keydown', kick, { once: true });
   applySettings();

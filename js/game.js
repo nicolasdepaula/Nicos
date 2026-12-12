@@ -20,7 +20,7 @@ const xpNeed = lv => 12 + lv * 12;
 function randomLook() {
   const fig = rnd(OPT.fig);
   return {
-    fig, body: rnd(OPT.body.slice(0, 4)), hair: rnd(fig === 'fem' ? ['long', 'bob', 'ponytail', 'bun', 'messy', 'afro'] : ['messy', 'messy', 'short', 'spiky', 'quiff', 'afro', 'mohawk']), hairC: rnd(OPT.hairC.slice(0, 6)),
+    fig, body: rnd(OPT.body.slice(0, 4)), hair: rnd(fig === 'fem' ? ['ponytail', 'bun', 'loose', 'bob', 'braid', 'twinbraids', 'halfup', 'updo', 'afro'] : ['messy', 'short', 'spiky', 'wavy', 'sidepart', 'tied', 'manbun', 'shaven', 'afro']), hairC: rnd(OPT.hairC.slice(0, 8)),
     eye: rnd(OPT.eye), skin: rnd(OPT.skin.slice(0, 6)), top: rnd(OPT.top), shirt: rnd(OPT.shirt), bottom: rnd(['jeans', 'jeans', 'shorts', fig === 'fem' ? 'skirt' : 'jeans']), pants: rnd(OPT.pants),
     shoes: rnd(OPT.shoes), mask: rnd(OPT.civMask.slice(1)), outfit: 'civ', cos: randomCostume(),
   };

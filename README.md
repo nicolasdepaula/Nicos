@@ -29,6 +29,7 @@ Open `index.html` in a browser. There is no build step.
 
 ## Code layout
 - `js/figdata.js`: six traced templates from the reference sheet: the fighting stance (masculine and feminine builds), the back-view bust used in battle, and the portrait head used on the hero card. Each pixel stores which body part it belongs to (hair, face, shirt, jacket, sleeve, fist, belt, thigh, shoe, ...) and its shade (ink, dark, shadow, base, light).
+- `js/hairdata.js`: sixteen hair styles traced from the hair reference sheet (front and back), already fitted to each template's head. Shading digits only, so any hair colour works.
 - `js/sprite.js`: the sprite engine. Every human character is one of those templates, recoloured part by part (skin, hair, shirt, jacket, trousers, costume) with clothing rules, plus extra pieces painted on top with the same shading and ink edges: hair styles (retextured from the traced hair), hats, masks, capes, shoulder pads. Body types and the punch pose are edits of the fighter grid. New costume pieces are data: add an option to `OPT` and a branch in `dressRule` or `frontGrid`/`backGrid`/`portraitGrid`.
 - `js/powers.js`: the 204 powers and their 29 effect tags.
 - `js/moves.js`: starter pools, the level-up learnset, superpower moves, enemy moves, statuses and type matchups.

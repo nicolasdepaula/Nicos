@@ -23,6 +23,7 @@ function hsl2rgb(h, s, l) {
 }
 const hueTo = (h, t, amt) => { const d = ((t - h + 540) % 360) - 180; return h + Math.max(-amt, Math.min(amt, d)); };
 const shadeHex = (c, d) => { const [h, s, l] = rgb2hsl(...hex2rgb(c)); return rgb2hex(...hsl2rgb(d < 0 ? hueTo(h, 250, -d * 30) : hueTo(h, 55, d * 20), s, l + d)); };
+const mixHex = (a, b, f) => { const A = hex2rgb(a), B = hex2rgb(b); return rgb2hex(...A.map((v, i) => v + (B[i] - v) * f)); };
 const hash2 = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const INK = [24, 14, 18];
 const RAMPS = {};
@@ -48,8 +49,8 @@ function ramp(base) {
 const OPT = {
   fig: ['masc', 'fem'],
   body: ['average', 'skinny', 'buff', 'round', 'tiny'],
-  hair: ['messy', 'short', 'spiky', 'mohawk', 'afro', 'long', 'bob', 'bowl', 'ponytail', 'bun', 'quiff', 'bald'],
-  hairC: ['#2a2024', '#5b3a1e', '#8a5530', '#e8c15a', '#c4561f', '#9a9a9a', '#f2f2f2', '#ff6fb5', '#3d7bff', '#37c35b', '#8f4bd6'],
+  hair: ['messy', 'short', 'spiky', 'wavy', 'sidepart', 'tied', 'manbun', 'shaven', 'ponytail', 'bun', 'loose', 'bob', 'braid', 'twinbraids', 'halfup', 'updo', 'afro', 'mohawk', 'bald'],
+  hairC: ['#4a3c44', '#6e4538', '#8c5748', '#b97a4e', '#ecc47e', '#cfa577', '#a84a36', '#e0792f', '#eadfc6', '#b8b2ae', '#f4efe6', '#4f7cc4', '#7f9a4e', '#8f5aa8', '#f093a8'],
   eye: ['#5a3a1a', '#2f7de1', '#2fa24a', '#7d8a93', '#d99a1e', '#d6262e', '#8b3fd9'],
   skin: ['#ffe0c8', '#f6c9a0', '#e0a878', '#c08050', '#8f5a36', '#5e3a22', '#8fd16a', '#8ab4ff'],
   top: ['tee', 'long', 'hoodie', 'jacket', 'tank'],
@@ -70,7 +71,8 @@ const OPT = {
   costumeC: ['#e23b3b', '#2f7de1', '#2fa24a', '#f5c400', '#ff8a1e', '#8f4bd6', '#f2f2f2', '#25252e', '#ff6fb5', '#1fb5a8', '#7a1f3a', '#b8bcc8'],
 };
 const LABEL = {
-  masc: 'Masculine', fem: 'Feminine', messy: 'Messy', 'hair:long': 'Long', 'hair:short': 'Short', 'cape:long': 'Long', 'cape:short': 'Short',
+  masc: 'Masculine', fem: 'Feminine', messy: 'Messy', 'hair:short': 'Short', wavy: 'Wavy', sidepart: 'Side part', tied: 'Long (tied)', manbun: 'Man bun', shaven: 'Shaven',
+  ponytail: 'Ponytail', bun: 'Bun', loose: 'Loose', bob: 'Short bob', braid: 'Braid', twinbraids: 'Twin braids', halfup: 'Half-up', updo: 'Braided updo', 'cape:long': 'Long', 'cape:short': 'Short',
   bag: 'Paper bag', ski: 'Ski mask', sock: 'Sock', groucho: 'Fake nose', undies: 'Undies on head', bucket: 'Bucket',
   shades: 'Shades', pumpkin: 'Pumpkin', domino: 'Domino', cowl: 'Cowl', helmet: 'Helmet', bandana: 'Bandana', lucha: 'Luchador', none: 'None',
   tee: 'T-shirt', long: 'Long sleeves', hoodie: 'Hoodie', jacket: 'Jacket', tank: 'Tank top', jeans: 'Trousers', shorts: 'Shorts', skirt: 'Skirt',
@@ -109,7 +111,7 @@ function palette(L, cos) {
     belt: '#4a3226', gold: '#e8b830', white: '#f6f0e4', steel: '#b8bccc', wood: '#9a6a3a', bag: '#c8a06a', ski: L.maskC || '#d6262e', sock: '#f2f2f2', sockS: '#e23b3b',
     pumpkin: '#ff8a1e', stem: '#4f6b3a', glow: '#ffd84a', bucket: '#9aa4b0', glass: '#2a2a3a', fakenose: '#ff9a8a', undies: '#f6f2ea', heart: '#ff6fb5',
     hat: L.hatC || '#33333d', brim: L.hatC || '#33333d', held: L.heldC || '#8a6a4a', visor: '#2a3a5a', helmet: (cos && cos.maskC) || '#b8bcc8', nose: '#ff9a8a', scarf: '#a83a3e', goggle: '#4a3226',
-    iris: L.eye || '#5a3a1a', brow: shadeHex(L.hairC || '#2a2024', -0.05), brass: '#c8a060', sole: '#efe6d6', pouch: '#7a5a34', under: L.under || '#efe4cc',
+    iris: L.eye || '#5a3a1a', brow: shadeHex(L.hairC || '#2a2024', -0.05), brass: '#c8a060', sole: '#efe6d6', stub: mixHex(L.skin || '#f6c9a0', L.hairC || '#2a2024', 0.55), pouch: '#7a5a34', under: L.under || '#efe4cc',
   };
   if (cos) Object.assign(p, {
     c1: cos.c1, c2: cos.c2, cape: cos.capeC || cos.c2, briefs: cos.briefsC || cos.c2, mask: cos.maskC || '#25252e',
@@ -350,16 +352,11 @@ const HEAD = {
 };
 // How far each style reaches. R: outer radius (skull = 1). fr: the fringe line over the forehead, sd: the line
 // between ear and temple, bk: the line at the back of the neck (all as v, skull units downward). drop: hair below the head.
+const HAIR_ALIAS = { long: 'loose', bowl: 'short', quiff: 'sidepart' };
+const hairOf = (L) => HAIR_ALIAS[L.hair] || L.hair || 'messy';
 const HSTYLE = {
-  short: { R: 1.1, fr: -0.45, sd: 0.15, bk: 0.62 },
-  spiky: { R: 1.08, fr: -0.4, sd: 0.15, bk: 0.62, spikes: 7 },
   mohawk: { R: 1.0, fr: -9, sd: -9, bk: -9, mohawk: true },
   afro: { R: 1.5, fr: -0.3, sd: 0.3, bk: 0.85, bumpy: true, oy: -0.18 },
-  bowl: { R: 1.13, fr: -0.08, sd: 0.25, bk: 0.5, flat: true },
-  quiff: { R: 1.08, fr: -0.45, sd: 0.15, bk: 0.6, quiff: true },
-  bob: { R: 1.16, fr: -0.32, sd: 1.3, bk: 1.3, cheek: true, drop: 1.35 },
-  long: { R: 1.14, fr: -0.35, sd: 1.0, bk: 1.0, cheek: true, drop: 2.7 },
-  bun: { R: 1.04, fr: -0.5, sd: 0.15, bk: 0.62, bun: true },
   bald: { R: 0 },
 };
 // Strip the template's own hair, put back a bare head (scalp, face sides, ear), then the chosen style.
@@ -378,9 +375,11 @@ function styleHair(S, k, style) {
   const colTone = (x) => { const c = colT[x]; if (!c) return 0; let b = 2; for (let t = 3; t <= 4; t++) if (c[t] >= c[b]) b = t; return b; };
   const skin = (x, u, v) => back ? (v < -0.6 && u < 0.3 ? 4 : u > 0.62 ? 2 : 3) : (v < -0.7 && u > -0.4 ? 4 : u > G.uL ? 4 : u < (G.ear[0] - G.cx) / rx - 0.1 ? 2 : 3);
   if (M.face) { XF = null; paint(S, M.face.map(([x, y]) => [x + ax, y + ay]), 'H', { over: '_', ink: false, tone: (x, y, has) => (!has(x + 1, y) ? 2 : skin(x, ...UV(x, y))) }); }
+  // from behind, traced hair shapes the whole head: only the nape is bare skin
+  const traced = typeof HAIRTPL !== 'undefined' && HAIRTPL[style] && HAIRTPL[style][k];
   box((j, x, y) => {
     const [u, v] = UV(x, y);
-    if (u * u + v * v > 1 || S.P[j]) return;
+    if (u * u + v * v > 1 || S.P[j] || (traced && (back ? v < 0.55 || Math.abs(u) > 0.6 : v < -0.45))) return;
     S.P[j] = 'H'; S.T[j] = skin(x, u, v);
   });
   // ink that only edged the old hair, now inside the skin, becomes skin too
@@ -401,6 +400,7 @@ function styleHair(S, k, style) {
   });
   if (!back) brows(S, k);
   despeckle(S);
+  if (typeof HAIRTPL !== 'undefined' && HAIRTPL[style] && HAIRTPL[style][k]) { tracedHair(S, k, style); despeckle(S); return; }
   const st = HSTYLE[style]; if (!st || !st.R) return;
   // which pixels are hair
   const uE = back ? 0 : (G.ear[0] - G.cx) / rx, set = new Set();
@@ -450,6 +450,32 @@ function styleHair(S, k, style) {
   }
   if (back) shadeHair(S, set, cx - rx * 0.1, cy - ry * 0.8, cx, cy, ry); else texHair(S, set, k);
   despeckle(S);
+}
+// Hair traced from the hair sheet (hairdata.js), already fitted to template k. Hair may cover the face's sides and
+// the scalp, never the eyes; below the chin it lies on the neck and clothes, never on the arms.
+// Its outer ink edge is left to the outline, so only ink lines inside the hair or along the face are kept.
+function tracedHair(S, k, style) {
+  const g = HAIRTPL[style][k], M = META[k], [ax, ay] = M.at, back = k[0] === 'b';
+  const part = style === 'shaven' ? 'stub' : 'h2', chinY = HEAD[k].chin + ay;
+  const ok = (p, y) => {
+    if (back) return '_HNTvdfbrow'.includes(p);
+    if (y > chinY) return '_NTvd'.includes(p);
+    return '_HNfbrow'.includes(p);
+  };
+  const at = (x, y) => { const r = g.rows[y - g.y]; return r && x >= g.x && x - g.x < r.length ? r[x - g.x] : '.'; };
+  for (const pass of [1, 0]) g.rows.forEach((row, r) => [...row].forEach((c, i) => {
+    if (c === '.' || (c === '0') !== (pass === 0)) return;
+    const x = g.x + i, y = g.y + r, j = jOf(x + ax, y + ay); if (j < 0) return;
+    const p = S.P[j];
+    if (!ok(p === '' ? '_' : p, y + ay)) return;
+    if (pass === 0) {
+      // ink: only between hair and something else that is drawn, and next to real hair
+      let hair = 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = at(x + dx, y + dy); if (q > '0') hair++; }
+      if (!p || hair === 0) return;
+    }
+    S.P[j] = part; S.T[j] = +c;
+  }));
 }
 // Hair seen from behind: clumps fan out from the crown and fall down the back. Each clump has a lit edge
 // on the left and a dark parting on the right; the lower half of the head is in shadow, the tips darker still.
@@ -557,11 +583,10 @@ function frontGrid(L, cos, pose) {
     });
   }
   // hair: each template wears its own style; others start from a bare scalp
-  const hid = hairHidden(L, cos), style = hid ? 'none' : (L.hair || 'messy');
-  const own = k === 'fm' ? 'messy' : 'ponytail', swap = k === 'fm' ? 'ponytail' : 'messy';
+  const hid = hairHidden(L, cos), style = hid ? 'none' : hairOf(L);
+  const own = k === 'fm' ? 'messy' : 'ponytail';
   if (style !== own) {
-    if (style === swap) { XF = HX; stripHair(S, k, null); addHair(S, k, M.other, '_Hhf'); }
-    else styleHair(S, k, style);
+    styleHair(S, k, style);
   }
   S = bodyType(S, L.body || 'average', k);
   // shapes behind the body
@@ -690,17 +715,13 @@ function backGrid(L, cos) {
   const m = cos ? cos.mask : (L.mask || 'none'), top = L.top || 'tee';
   dressLayers(S, L, cos, k);
   if (!cos && top === 'tank') eachPx(S, (j, x, y) => { if (S.P[j] === 'T' && y < ay + 34 && Math.abs(x - (M.cx + ax)) > 7) { S.P[j] = 'N'; } });
-  const hid = hairHidden(L, cos), style = hid ? 'none' : (L.hair || 'messy');
-  const own = k === 'bm' ? 'messy' : 'ponytail', swap = k === 'bm' ? 'ponytail' : 'messy';
+  const hid = hairHidden(L, cos), style = hid ? 'none' : hairOf(L);
+  const own = k === 'bm' ? 'messy' : 'ponytail';
   // old back-view shapes were drawn for a head one pixel left and two down of HEADB (HEADS below)
   const XB = HX; XF = XB;
   const HEADS = HEADB.map(([x, y]) => [x - 1, y + 2]);
   if (style !== own) {
-    if (style === swap) {
-      eachPx(S, (j) => { if (S.P[j] === 'h') { S.P[j] = ''; S.T[j] = 0; } });
-      XF = null; paint(S, M.ear.map(([x, y]) => [x + ax, y + ay]), 'H', { over: '_', ink: false, tone: (x) => (x >= M.ear[1][0] + ax - 1 ? 2 : 3) });
-      addHair(S, k, M.other, '_Hvd');
-    } else styleHair(S, k, style);
+    styleHair(S, k, style);
     XF = XB;
   }
   XF = XB;
@@ -759,11 +780,10 @@ function portraitGrid(L, cos) {
   const S = tplGrid(k), HX = xfOf(k, 'hxf');
   const m = cos ? cos.mask : (L.mask || 'none');
   dressLayers(S, L, cos, k);
-  const hid = hairHidden(L, cos), style = hid ? 'none' : (L.hair || 'messy');
-  const own = k === 'pm' ? 'messy' : 'ponytail', swap = k === 'pm' ? 'ponytail' : 'messy';
+  const hid = hairHidden(L, cos), style = hid ? 'none' : hairOf(L);
+  const own = k === 'pm' ? 'messy' : 'ponytail';
   if (style !== own) {
-    if (style === swap) { XF = HX; stripHair(S, k, null); addHair(S, k, M.other, '_Hhfv'); }
-    else styleHair(S, k, style);
+    styleHair(S, k, style);
   }
   XF = HX;
   if (cos && cos.cape !== 'none') { XF = null; eachPx(S, (j) => { if (S.P[j] === 'v') S.P[j] = 'cape'; }); XF = HX; }
@@ -885,7 +905,7 @@ function renderFigure(L, view, pose) {
     }
     const t = S.T[j];
     if (t === 0 || p === 'f') { set(j, INK); continue; }
-    const key = dress(p, x, y);
+    const key = p === 'stub' ? 'stub' : dress(p, x, y);
     set(j, ramp(pal[key] || '#ff00ff')[t]);
   }
   // chest emblem (the stance only)

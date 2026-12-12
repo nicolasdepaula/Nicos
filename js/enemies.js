@@ -6,11 +6,11 @@ const rankOf = lv => RANKS[Math.min(9, Math.floor((Math.max(1, lv) - 1) / 10))];
 
 const R = a => a[Math.floor(Math.random() * a.length)];
 const SKINS = ['#ffe0c8', '#f6c9a0', '#e0a878', '#c08050', '#8f5a36', '#5e3a22'];
-const HAIRC = ['#2a2024', '#5b3a1e', '#a0622d', '#e8c15a', '#9a9a9a', '#c4561f'];
+const HAIRC = ['#4a3c44', '#6e4538', '#8c5748', '#b97a4e', '#ecc47e', '#cfa577', '#a84a36', '#e0792f', '#eadfc6', '#b8b2ae', '#f4efe6'];
 function person(o) {
   const fig = o.fig || R(['masc', 'masc', 'fem']);
   return Object.assign({
-    kind: 'human', fig, body: R(['average', 'skinny', 'buff', 'round']), hair: R(fig === 'fem' ? ['long', 'ponytail', 'bob', 'bun', 'short'] : ['short', 'spiky', 'bald', 'quiff', 'mohawk', 'afro']),
+    kind: 'human', fig, body: R(['average', 'skinny', 'buff', 'round']), hair: R(fig === 'fem' ? ['loose', 'ponytail', 'bob', 'bun', 'braid', 'twinbraids', 'halfup', 'updo', 'short'] : ['short', 'spiky', 'bald', 'shaven', 'sidepart', 'wavy', 'tied', 'manbun', 'mohawk', 'afro']),
     hairC: R(HAIRC), eye: R(['#5a3a1a', '#2f7de1', '#2fa24a', '#7d8a93']), skin: R(SKINS), top: R(['tee', 'long', 'hoodie', 'jacket', 'tank']),
     shirt: R(['#3a3a44', '#7a1f3a', '#4f6b3a', '#6b4a2a', '#2a4d8f', '#d6262e']), bottom: 'jeans', pants: R(['#2a4d8f', '#33333d', '#4f4a44']), shoes: R(['#2a2a30', '#f2f2f2', '#6b4a2a']), expr: 'angry',
   }, o);
@@ -22,7 +22,7 @@ const FOES = {
   goon: { n: 'Graffiti Goon', kind: 'human', b: [55, 50, 50, 50, 45], mv: ['spray', 'punch', 'bottle'], look: () => person({ hat: 'cap', hatC: R(['#d6262e', '#2f7de1', '#f5c400']), top: 'hoodie' }) },
   thug: { n: 'Alley Thug', kind: 'human', b: [65, 60, 55, 40, 35], mv: ['bat', 'punch', 'taunt'], look: () => person({ body: R(['buff', 'round']), top: 'tank', shirt: '#f2f2f2', held: 'bat', stache: Math.random() < 0.5 ? 1 : 0, hair: R(['bald', 'short']) }) },
   dock: { n: 'Dock Thug', kind: 'human', b: [70, 65, 60, 45, 40], mv: ['hook', 'punch', 'grog'], look: () => person({ hat: 'beanie', hatC: '#7a1f3a', body: 'buff', top: 'long', shirt: '#2a4d8f', beard: 1, held: 'pipe' }) },
-  biker: { n: 'Biker', kind: 'human', b: [65, 70, 55, 65, 40], mv: ['chain', 'kick', 'taunt'], look: () => person({ top: 'jacket', shirt: '#25252e', pants: '#25252e', hair: R(['long', 'bald']), beard: Math.random() < 0.6 ? 1 : 0, mask: 'shades' }) },
+  biker: { n: 'Biker', kind: 'human', b: [65, 70, 55, 65, 40], mv: ['chain', 'kick', 'taunt'], look: () => person({ top: 'jacket', shirt: '#25252e', pants: '#25252e', hair: R(['tied', 'bald', 'shaven']), beard: Math.random() < 0.6 ? 1 : 0, mask: 'shades' }) },
   smuggler: { n: 'Smuggler', kind: 'human', b: [55, 60, 50, 70, 55], mv: ['knife', 'net', 'sneer'], look: () => person({ hat: 'fedora', hatC: '#4f4a44', top: 'jacket', shirt: '#6b4a2a', held: 'knife', scar: 1 }) },
   slime: { n: 'Sewer Slime', kind: 'blob', build: 'blob', b: [80, 50, 55, 30, 60], mv: ['slime', 'ooze', 'absorb'], look: () => ({ kind: 'blob', c1: R(['#7dd83a', '#a0e040', '#5ac8a0']) }) },
   sentry: { n: 'Robo-Sentry', kind: 'robot', build: 'robot', b: [70, 70, 80, 40, 60], mv: ['laser', 'grind', 'scan'], look: () => ({ kind: 'robot', c1: R(['#b8bcc8', '#8a96a8', '#c8a878']), c2: R(['#f5c400', '#ff8a1e']), eye: '#ff3a3a' }) },
@@ -41,11 +41,11 @@ const FOES = {
 const BOSSES = [
   { id: 'b1', n: '"Knuckles" Malone', lv: 12, foe: 'thug', look: () => person({ fig: 'masc', body: 'buff', hair: 'bald', skin: '#e0a878', top: 'tank', shirt: '#d6262e', pants: '#25252e', stache: 1, scar: 1, expr: 'angry' }), b: [95, 80, 70, 55, 45], mv: ['bat', 'punch', 'taunt', 'sneer'], team: ['punk', 'punk'],
     hi: 'So you\'re the new "hero" everyone keeps tweeting about. Cute. Let\'s see how you take a punch.', lo: 'Okay, okay! I give! The Harbor road is all yours. Ugh, my knuckles.' },
-  { id: 'b2', n: 'Captain Barnacle', lv: 30, foe: 'dock', look: () => person({ fig: 'masc', body: 'round', hair: 'long', hairC: '#9a9a9a', beard: 1, hat: 'fedora', hatC: '#1d1d26', top: 'jacket', shirt: '#2a4d8f', under: '#f2f2f2', held: 'pipe', expr: 'angry' }), b: [110, 90, 80, 55, 60], mv: ['hook', 'net', 'grog', 'chain'], team: ['dock', 'smuggler'],
+  { id: 'b2', n: 'Captain Barnacle', lv: 30, foe: 'dock', look: () => person({ fig: 'masc', body: 'round', hair: 'tied', hairC: '#b8b2ae', beard: 1, hat: 'fedora', hatC: '#1d1d26', top: 'jacket', shirt: '#2a4d8f', under: '#f2f2f2', held: 'pipe', expr: 'angry' }), b: [110, 90, 80, 55, 60], mv: ['hook', 'net', 'grog', 'chain'], team: ['dock', 'smuggler'],
     hi: 'Yarr. Nobody leaves this harbor without paying the Barnacle tax. Pay up in bruises!', lo: 'Blast ye! Fine, go poke around the factories. Doctor Sprocket will rust ye good.' },
   { id: 'b3', n: 'Doctor Sprocket', lv: 55, foe: 'sentry', look: () => person({ fig: 'fem', body: 'skinny', hair: 'afro', hairC: '#f2f2f2', top: 'long', shirt: '#f2f2f2', pants: '#3a3a44', mask: 'shades', expr: 'happy' }), b: [100, 70, 90, 75, 110], mv: ['zap', 'laser', 'repair', 'missile'], team: ['sentry', 'drone'],
     hi: 'A hero! For my experiments! Hold still, this will only hurt scientifically.', lo: 'Fascinating... You beat my bots with THAT? Go then. Uptown is haunted, by the way. Literally.' },
-  { id: 'b4', n: 'Madame Mirage', lv: 78, foe: 'dandy', look: () => person({ fig: 'fem', body: 'average', hair: 'long', hairC: '#8f4bd6', skin: '#ffe0c8', outfit: 'costume', cos: { suit: 'spandex', c1: '#5b2a8f', c2: '#f5c400', pat: 'chevron', cape: 'long', capeC: '#1d1d26', briefs: false, belt: 'champion', emblem: 'eye', gloves: 'long', boots: 'tall', mask: 'domino', maskC: '#f5c400', extra: 'none' }, expr: 'happy' }), b: [115, 80, 90, 95, 125], mv: ['mirror', 'void', 'fan', 'monologue'], team: ['ghost', 'dandy'],
+  { id: 'b4', n: 'Madame Mirage', lv: 78, foe: 'dandy', look: () => person({ fig: 'fem', body: 'average', hair: 'loose', hairC: '#8f5aa8', skin: '#ffe0c8', outfit: 'costume', cos: { suit: 'spandex', c1: '#5b2a8f', c2: '#f5c400', pat: 'chevron', cape: 'long', capeC: '#1d1d26', briefs: false, belt: 'champion', emblem: 'eye', gloves: 'long', boots: 'tall', mask: 'domino', maskC: '#f5c400', extra: 'none' }, expr: 'happy' }), b: [115, 80, 90, 95, 125], mv: ['mirror', 'void', 'fan', 'monologue'], team: ['ghost', 'dandy'],
     hi: 'Darling. Everyone in Uptown already works for me. Soon you will too.', lo: 'Impossible! My mind tricks... Very well. Overlord Null awaits in the Tower. He is much less pleasant than me.' },
   { id: 'b5', n: 'Overlord Null', lv: 100, foe: 'lieutenant', look: () => person({ fig: 'masc', body: 'buff', hair: 'bald', skin: '#c9b8ff', eye: '#ff3a3a', outfit: 'costume', cos: { suit: 'armor', c1: '#25252e', c2: '#ff3a3a', pat: 'bolt', cape: 'tattered', capeC: '#1d1d26', briefs: false, belt: 'champion', emblem: 'skull', gloves: 'long', boots: 'tall', mask: 'none', maskC: '#25252e', extra: 'spikes' }, expr: 'angry' }), b: [150, 120, 110, 95, 130], mv: ['void', 'crush', 'monologue', 'laser'], team: ['cyber', 'wraith'],
     hi: 'Humanity is a rounding error. I am the correction. You are... a person in a costume. Begin.', lo: 'No... NO! The math was perfect! How does a person in a costume...' },

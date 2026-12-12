@@ -139,16 +139,17 @@ const jOf = (x, y) => (x < 0 || x >= GW || y + OY < 0 || y + OY >= GH) ? -1 : (y
 // META: where each template sits in its grid (at), how old head and body coordinates map onto it
 // (hxf, bxf: [scale x, scale y, offset x, offset y], template coordinates), and a few landmarks.
 const META = {
-  fm: { grid: [72, 116], at: [5, 8], hxf: [1.2, 1.1, -13, 1.5], bxf: [1.22, 1.22, -15, 0], cx: 31, chestY: 38, knee: 71, eyes: [[32, 19], [38, 20]], mouth: [35, 26], chin: 29, farX: 41,
+  fm: { grid: [72, 116], at: [5, 8], hxf: [1.18, 1.15, -12.6, 1.5], bxf: [1.22, 1.22, -15, 0], cx: 31, chestY: 38, knee: 71, eyes: [[36, 18], [42, 18]], mouth: [35, 25], chin: 28, farX: 41,
     face: [[23, 14], [41, 13], [42, 24], [38, 29], [30, 29], [25, 26]], other: 'ff', hairD: [3, 1] },
-  ff: { grid: [72, 116], at: [11, 14], hxf: [1.3, 1.1, -21.75, 2.35], bxf: [1.0, 1.08, -11, 5.3], cx: 26, chestY: 38, knee: 69, eyes: [[27, 20], [34, 21]], mouth: [32, 26], chin: 28, farX: 33,
+  ff: { grid: [72, 116], at: [11, 14], hxf: [1.1, 1.09, -15, 3.2], bxf: [1.0, 1.08, -11, 5.3], cx: 26, chestY: 38, knee: 69, eyes: [[30, 19], [36, 19]], mouth: [30, 26], chin: 28, farX: 33,
     face: [[21, 15], [37, 14], [38, 24], [34, 28], [26, 28], [22, 25]], other: 'fm', hairD: [-3, -1] },
   bm: { grid: [42, 54], at: [6, 9], hxf: [1.235, 1.05, -32.06, -0.15], other: 'bf', hairD: [-1, 1], ear: [[20, 15], [23, 15], [23, 24], [20, 24]], cx: 15 },
   bf: { grid: [42, 54], at: [6, 9], hxf: [1.235, 1.05, -31.06, -1.15], other: 'bm', hairD: [1, -1], ear: [[20, 14], [24, 14], [24, 23], [20, 23]], cx: 16 },
-  pm: { grid: [40, 46], at: [3, 6], hxf: [1.4, 1.05, -33.8, 0.2], eyes: [[18, 18], [25, 17]], mouth: [22, 24], chin: 27, other: 'pf', hairD: [1, 2],
-    face: [[11, 13], [29, 11], [30, 22], [26, 27], [18, 28], [12, 24]] },
-  pf: { grid: [40, 46], at: [4, 8], hxf: [1.4, 1.05, -33.8, -1.3], eyes: [[17, 17], [26, 15]], mouth: [23, 23], chin: 26, other: 'pm', hairD: [-1, -2],
-    face: [[12, 12], [28, 10], [29, 21], [25, 26], [17, 26], [12, 22]] },
+  // portraits: bald base faces traced from the hair sheet; every hair style is laid on them as drawn
+  pm: { grid: [44, 40], at: [0, 1], hxf: [1.21, 1.19, -22.1, 2.6], eyes: [[28, 19], [34, 19]], mouth: [27, 27], chin: 30, other: 'pf',
+    face: [[18, 15], [36, 15], [36, 24], [31, 30], [22, 30], [18, 26]] },
+  pf: { grid: [44, 40], at: [0, 1], hxf: [1.21, 1.19, -22.1, 2.6], eyes: [[27, 19], [34, 19]], mouth: [27, 27], chin: 30, other: 'pm',
+    face: [[19, 15], [36, 15], [36, 24], [30, 30], [23, 30], [20, 26]] },
 };
 let XF = null;   // [sx, sy, bx, by] grid coordinates = old coordinates * scale + offset
 const xfP = ([x, y]) => XF ? [XF[2] + XF[0] * x, XF[3] + XF[1] * y] : [x, y];
@@ -299,6 +300,11 @@ function addHair(S, k, from, over) {
 }
 // The texture of the traced messy hair, placed on template k: grid index -> shade.
 function hairTex(k) {
+  if (HEAD[k] && HEAD[k].base) {   // portraits: the traced messy hair layer
+    const g = HAIRTPL.messy.p, [ax, ay] = META[k].at, tex = new Map(); let sx = 0, sy = 0;
+    g.rows.forEach((row, r) => [...row].forEach((c, i) => { if (c === '.') return; const x = g.x + i + ax, y = g.y + r + ay, j = jOf(x, y); if (j < 0) return; tex.set(j, +c); sx += x; sy += y; }));
+    tex.cx = sx / tex.size; tex.cy = sy / tex.size; return tex;
+  }
   const src = k[1] === 'f' || k[1] === 'b' || k[1] === 'p' ? (k[0] === 'p' ? 'pm' : k[0] === 'b' ? 'bm' : 'fm') : k;
   const t = TPL[src], [ax, ay] = META[k].at, [dx, dy] = src === k ? [0, 0] : META[k].hairD, tex = new Map();
   let sx = 0, sy = 0;
@@ -343,10 +349,10 @@ function brows(S, k) {
 // HEAD: the skull of each template as an ellipse (template coordinates), the visible ear,
 // the temple (where the face starts, in skull units u, toward the face) and the chin.
 const HEAD = {
-  fm: { cx: 31.5, cy: 13.5, rx: 10.5, ry: 9.5, ear: [25.5, 19.5], uL: 0.14, uT: -0.2, chin: 29 },
-  ff: { cx: 26.5, cy: 14, rx: 10.5, ry: 10, ear: [20.5, 20.5], uL: 0.14, uT: -0.3, chin: 28 },
-  pm: { cx: 17.5, cy: 12.5, rx: 12, ry: 10.5, ear: [10, 18.5], uL: -0.2, uT: -0.3, chin: 27 },
-  pf: { cx: 18.5, cy: 12, rx: 10.5, ry: 10.5, ear: [13, 18.5], uL: 0.05, uT: -0.45, chin: 26 },
+  fm: { cx: 32.8, cy: 14.6, rx: 11.2, ry: 10.8, ear: [25.5, 19.5], uL: 0.1, uT: -0.3, chin: 28, base: 'hm', layer: 'fm' },
+  ff: { cx: 27.4, cy: 15.9, rx: 10.5, ry: 10, ear: [20.5, 20.5], uL: 0.1, uT: -0.3, chin: 28, base: 'hf', layer: 'ff' },
+  pm: { cx: 24.5, cy: 16, rx: 11.5, ry: 11, ear: [17, 21], uL: 0.1, uT: -0.3, chin: 30, base: true, layer: 'p' },
+  pf: { cx: 24.5, cy: 16, rx: 11.5, ry: 11, ear: [17, 21], uL: 0.1, uT: -0.3, chin: 30, base: true, layer: 'p' },
   bm: { cx: 15, cy: 13.5, rx: 9.5, ry: 10, ear: [21.5, 18.5], back: true, chin: 25 },
   bf: { cx: 15.5, cy: 13.5, rx: 9.5, ry: 10, ear: [21.5, 19], back: true, chin: 25 },
 };
@@ -360,14 +366,22 @@ const HSTYLE = {
   bald: { R: 0 },
 };
 // Strip the template's own hair, put back a bare head (scalp, face sides, ear), then the chosen style.
-function styleHair(S, k, style) {
+function styleHair(S, k, style, hairOnly) {
   const M = META[k], G = HEAD[k], [ax, ay] = M.at, back = !!G.back;
   const cx = G.cx + ax, cy = G.cy + ay, rx = G.rx, ry = G.ry;
-  const was = new Set();
-  eachPx(S, (j) => { if (S.P[j] === 'h') { S.P[j] = ''; S.T[j] = 0; was.add(j); } });
+  if (G.base && !hairOnly) {   // the portrait templates are already bald faces: lay the style on as drawn
+    if (typeof HAIRTPL !== 'undefined' && HAIRTPL[style] && HAIRTPL[style][G.layer]) tracedHair(S, k, style);
+    else if (HSTYLE[style] && HSTYLE[style].R) styleHair(S, k, style, true);
+    return;
+  }
   const UV = (x, y) => [(x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry];
   const x0 = Math.floor(cx - rx * 1.8), x1 = Math.ceil(cx + rx * 1.8), y0 = Math.floor(cy - ry * 1.9), y1 = Math.ceil(cy + ry * 3);
   const box = (f) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const j = jOf(x, y); if (j >= 0) f(j, x, y); } };
+  const ear = new Set();
+  if (!hairOnly) bareHead();
+  function bareHead() {
+  const was = new Set();
+  eachPx(S, (j) => { if (S.P[j] === 'h') { S.P[j] = ''; S.T[j] = 0; was.add(j); } });
   // bare head: the skull and the cheeks under it are skin, lit from the face side (from the upper left seen from behind)
   // the face's own shading carries up each column onto the bare forehead
   const colT = {};
@@ -390,7 +404,7 @@ function styleHair(S, k, style) {
     S.P[j] = 'H'; S.T[j] = skin(x, ...UV(x, y)) || 3;
   });
   // the ear
-  const [ex, ey] = [G.ear[0] + ax, G.ear[1] + ay], ear = new Set();
+  const [ex, ey] = [G.ear[0] + ax, G.ear[1] + ay];
   box((j, x, y) => {
     const dx = (x + 0.5 - ex) / 1.7, dy = (y + 0.5 - ey) / 2.6;
     if (dx * dx + dy * dy > 1) return;
@@ -400,7 +414,8 @@ function styleHair(S, k, style) {
   });
   if (!back) brows(S, k);
   despeckle(S);
-  if (typeof HAIRTPL !== 'undefined' && HAIRTPL[style] && HAIRTPL[style][k]) { tracedHair(S, k, style); despeckle(S); return; }
+  }
+  if (!hairOnly && typeof HAIRTPL !== 'undefined' && HAIRTPL[style] && HAIRTPL[style][k]) { tracedHair(S, k, style); despeckle(S); return; }
   const st = HSTYLE[style]; if (!st || !st.R) return;
   // which pixels are hair
   const uE = back ? 0 : (G.ear[0] - G.cx) / rx, set = new Set();
@@ -455,27 +470,36 @@ function styleHair(S, k, style) {
 // the scalp, never the eyes; below the chin it lies on the neck and clothes, never on the arms.
 // Its outer ink edge is left to the outline, so only ink lines inside the hair or along the face are kept.
 function tracedHair(S, k, style) {
-  const g = HAIRTPL[style][k], M = META[k], [ax, ay] = M.at, back = k[0] === 'b';
+  const M = META[k], [ax, ay] = M.at, back = k[0] === 'b', por = !!HEAD[k].base;
+  const g = HAIRTPL[style][por ? HEAD[k].layer : k];
   const part = style === 'shaven' ? 'stub' : 'h2', chinY = HEAD[k].chin + ay;
   const ok = (p, y) => {
+    if (por && y > chinY + 1 && k[0] === 'f') return '_NTvd'.includes(p);
+    if (por) return !'eiABCDFGy'.includes(p);   // drawn on this very face: it goes where the sheet put it
     if (back) return '_HNTvdfbrow'.includes(p);
     if (y > chinY) return '_NTvd'.includes(p);
     return '_HNfbrow'.includes(p);
   };
   const at = (x, y) => { const r = g.rows[y - g.y]; return r && x >= g.x && x - g.x < r.length ? r[x - g.x] : '.'; };
+  const placed = new Set();
   for (const pass of [1, 0]) g.rows.forEach((row, r) => [...row].forEach((c, i) => {
     if (c === '.' || (c === '0') !== (pass === 0)) return;
     const x = g.x + i, y = g.y + r, j = jOf(x + ax, y + ay); if (j < 0) return;
     const p = S.P[j];
     if (!ok(p === '' ? '_' : p, y + ay)) return;
     if (pass === 0) {
-      // ink: only between hair and something else that is drawn, and next to real hair
-      let hair = 0;
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = at(x + dx, y + dy); if (q > '0') hair++; }
-      if (!p || hair === 0) return;
+      // ink lines inside the hair or along the face stay; on the outer edge the outline draws it
+      let hair = 0, open = false;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const q = at(x + dx, y + dy), n = jOf(x + ax + dx, y + ay + dy);
+        if (q > '0') hair++;
+        if (q === '.' && (n < 0 || !S.P[n])) open = true;
+      }
+      if (hair === 0 || (!p && open)) return;
     }
-    S.P[j] = part; S.T[j] = +c;
+    S.P[j] = part; S.T[j] = +c; placed.add(j);
   }));
+  return placed;
 }
 // Hair seen from behind: clumps fan out from the crown and fall down the back. Each clump has a lit edge
 // on the left and a dark parting on the right; the lower half of the head is in shadow, the tips darker still.
@@ -536,6 +560,18 @@ function bodyType(S, body, k) {
 
 // ---------- the fighting stance ----------
 const HEADP = [[29, 12], [30, 6], [33, 3], [38, 2], [43, 3], [47, 6], [48, 11], [47, 15], [45, 17], [45, 20], [42, 22], [38, 23], [33, 22], [30, 19]];
+// The fighting stance wears the head from the hair sheet (TPL.hm, TPL.hf): the template's own head comes off
+// down to the chin, and the bald sheet head goes on in its place; hair styles are then laid on it as drawn.
+function sheetHead(S, k) {
+  const G = HEAD[k], M = META[k], [ax, ay] = M.at, t = TPL[G.base], cut = Math.round(G.chin) + 1 + ay;
+  eachPx(S, (j, x, y) => { const p = S.P[j]; if (p === 'h' || ('Heif'.includes(p) && y <= cut) || (p === 'N' && y <= cut - 2)) { S.P[j] = ''; S.T[j] = 0; } });
+  for (let y = 0; y < t.h; y++) for (let x = 0; x < t.w; x++) {
+    const ch = t.part[y][x]; if (ch === '.') continue;
+    const j = jOf(x + ax, y + ay); if (j < 0) continue;
+    if (S.P[j] && !'NdvT'.includes(S.P[j])) continue;
+    S.P[j] = ch; S.T[j] = +t.tone[y][x];
+  }
+}
 // the far arm punches: shift it forward and up, and fill the gap at the shoulder
 function punchArm(S, k) {
   const M = META[k], ax = M.farX + M.at[0], kx = 7, ky = -2, arm = 'DFG';
@@ -584,10 +620,8 @@ function frontGrid(L, cos, pose) {
   }
   // hair: each template wears its own style; others start from a bare scalp
   const hid = hairHidden(L, cos), style = hid ? 'none' : hairOf(L);
-  const own = k === 'fm' ? 'messy' : 'ponytail';
-  if (style !== own) {
-    styleHair(S, k, style);
-  }
+  sheetHead(S, k);
+  styleHair(S, k, style);
   S = bodyType(S, L.body || 'average', k);
   // shapes behind the body
   XF = BX;
@@ -781,10 +815,7 @@ function portraitGrid(L, cos) {
   const m = cos ? cos.mask : (L.mask || 'none');
   dressLayers(S, L, cos, k);
   const hid = hairHidden(L, cos), style = hid ? 'none' : hairOf(L);
-  const own = k === 'pm' ? 'messy' : 'ponytail';
-  if (style !== own) {
-    styleHair(S, k, style);
-  }
+  styleHair(S, k, style);
   XF = HX;
   if (cos && cos.cape !== 'none') { XF = null; eachPx(S, (j) => { if (S.P[j] === 'v') S.P[j] = 'cape'; }); XF = HX; }
   if (cos && cos.extra === 'scarf') paint(S, [[29, 21], [46, 20], [48, 26], [28, 27]], 'scarf', { over: 'NTvdhcape' });

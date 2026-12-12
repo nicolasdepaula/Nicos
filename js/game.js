@@ -473,7 +473,7 @@ function drawCard(cv) {
   if (!cv) return; const c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
   const g = c.createRadialGradient(36, 70, 4, 36, 60, 60); g.addColorStop(0, '#3a2a6a'); g.addColorStop(1, '#1a1230'); c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height);
   // the hero's portrait
-  drawSprite(c, sprite(G.look, { view: 'portrait', scale: 2 }), -4, cv.height - 92);
+  drawSprite(c, sprite(G.look, { view: 'portrait', scale: 2 }), -14, cv.height - 80);
 }
 function updateWHud() {
   if (!G) return;

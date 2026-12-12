@@ -230,3 +230,51 @@ function nextRank(hero, villain) {
   const pts = Math.max(hero, villain) - Math.floor(Math.min(hero, villain) / 2), n = RANK_AT[r.i + 1] - pts;
   return `Next: ${RANKS[r.side][r.i + 1]} (${n} more ${r.side === 'H' ? 'heroic' : 'villainous'} act${n === 1 ? '' : 's'})`;
 }
+
+// ---------------- per-job wording ----------------
+// Generic goal lines ("Crime: stopped.") don't fit every job: saving a stroller is not an arrest.
+const JOB_TXT = {
+  'Runaway Stroller': { win: ['The stroller stops. The baby demands to go again.', 'Baby secured. Baby rates the ride five stars.'], lose: 'The stroller rolls off into the sunset. The baby waves goodbye.' },
+  'Runaway Ice Cream Truck': { win: ['The truck stops. Free sprinkles for everyone!', 'Brakes restored. The jingle plays on, triumphant.'], lose: 'The ice cream truck vanishes downhill, still playing its song.' },
+  'Possessed Shopping Cart': { win: ['The cart is back in the corral, where evil belongs.', 'Cart stopped. Its wobbly wheel sighs in relief.'], lose: 'The cart escapes to the parking lot. It will never be returned.' },
+  'Toaster Uprising': { win: ['The toaster powers down. It dreams of bagels.', 'Rebellion unplugged.'], lose: 'The toaster-bot escapes. Breakfast will never be safe again.' },
+  'Blob on Main Street': { win: ['The blob jiggles to a halt. Someone fetches a very big jar.', 'Blob contained. Main Street smells like lime.'], lose: 'The blob oozes into the sewers. It will be back. Blobs always are.' },
+  'Seagull Thief': { win: ['The gull drops the fries. Justice tastes salty.', 'The seagull flees, fry-less and humiliated.'], lose: 'The gull gets away with every single fry.' },
+  'Pie-Throwing Clown': { win: ['Out of pies, the clown honks sadly and gives up.', 'No more pies. The cream-covered crowd cheers.'], lose: 'The clown escapes, honking. Pie season continues.' },
+  'Playground Bully': { win: ['The bully gives the swing back and mumbles sorry.', 'Bully behaviour: cancelled. Recess is saved.'], lose: 'The bully keeps the swing. Recess is ruined.' },
+  'Cow on the Highway': { win: ['Bessie is safe and back in her field. Moo.', 'Traffic flows again. Bessie is annoyed but fine.'], lose: 'Bessie wanders off down the highway. Cars honk at her all day.' },
+  'Parade Balloon Escape': { win: ['The balloon is tied down. The parade marches on!', 'Balloon caught. The kids go wild.'], lose: 'The balloon floats off to space. Astronauts will be confused.' },
+  'Grumpy Croc on the Loose': { win: ['Chompers is back in his pond, still grumpy.'], lose: 'Chompers slips into the river. Nobody swims for a month.' },
+  'Lion on the Loose': { win: ['Gerald is back in his enclosure, purring.'], lose: 'Gerald strolls into town. He seems happy, at least.' },
+  'The Rooftop Goose': { win: ['The goose is caught. It honks one last threat.'], lose: 'The goose escapes. It will remember your face.' },
+  'Raccoon Raid': { win: ['The trash panda boss surrenders its sandwich.'], lose: 'The raccoons get away with the whole bin.' },
+  'Lost Kid at the Supermarket': { win: ['Found by the cookies, obviously. Reunited with mom!', 'The kid is back with their parents, sticky but happy.'], lose: 'The kid is still lost. Last seen near the cookie aisle.' },
+  "Grandpa's Dentures": { win: ['The dog gives them back. Grandpa can smile again. Ew.', 'Dentures recovered. Please wash them first.'], lose: "Grandpa's dentures are gone. He eats soup for a month." },
+  'Lost Dog': { win: ['Sir Barksworth is home! Tail wagging at maximum.', 'Good boy located. Very good boy.'], lose: 'Sir Barksworth is still out there, having the time of his life.' },
+  'Ring Down the Drain': { win: ['The ring is back on its finger. The wedding is on!', 'Ring rescued. Someone is crying happy tears.'], lose: 'The ring is lost to the fountain forever. Make a wish, I guess.' },
+  'Lost Wallet': { win: ['The wallet is back with its owner. Every coupon still inside.', 'Returned! The owner gives you a reward: one stick of gum.'], lose: 'The wallet is never seen again. Neither are its coupons.' },
+  'Crossing the Street': { win: ['Granny Edna made it across! She gives you a butterscotch.', 'Safe on the other side. Edna pinches your cheek.'], lose: 'Granny Edna is still waiting at the curb. She will tell everyone at bingo.' },
+  'Cat Up a Tree': { win: ['Mr. Whiskers is down! He pretends he had it under control.'], lose: 'Mr. Whiskers stays in the tree. He seems fine with that.' },
+  'Kite Emergency': { win: ['Timmy has his kite back! He immediately gets it stuck again.'], lose: "Timmy's kite stays in the tree forever. Timmy writes a sad poem." },
+  'Wedding Cake Delivery': { win: ['The cake arrives in one piece! The couple cries.'], lose: 'No cake. The wedding serves crackers.' },
+  'Swimmer in Trouble': { win: ['The tourist is safe on the sand, coughing up seaweed.'], lose: 'The lifeguard gets there first. You stood there for some reason.' },
+  'Trapped in the Sewer': { win: ['The sewer worker is free! They smell terrible but are very grateful.'], lose: 'The sewer worker is still trapped. They start a new life down there.' },
+  'Mime in a Real Box': { win: ['The mime is free! They mime a thank-you. It takes ten minutes.'], lose: 'The mime is still in the box. Nobody can tell the difference.' },
+};
+const jobWin = ev => (JOB_TXT[ev.t] && JOB_TXT[ev.t].win) || GOALS[ev.g].win;
+const jobLose = ev => (JOB_TXT[ev.t] && JOB_TXT[ev.t].lose) || GOALS[ev.g].lose;
+// Only actual baddies get knocked flat when stopped; everyone else is stopped gently.
+const KNOCKABLE = new Set('thief pirate drc monster robot capw kidw raccoon clown'.split(' '));
+// Effects that don't make sense as a "success" on someone you're supposed to protect.
+const SOFT_DROP = { precious: ['burn', 'shock', 'break', 'freeze', 'scare', 'transform', 'gross'], innocent: ['burn', 'shock', 'break', 'gross'] };
+// Tricks that only make sense on a baddie. Dropping a piano on a stroller is not a rescue.
+const BRUTAL = /lands? (right )?on top|right on target|bullseye|lightning|piano falls|whacks|TIMBER|to the face|attack in formation|missile|bees\.|crashing down|collapses|tidal wave|tsunami|avalanche|cracks open|ROARS/i;
+const ROUGH_LINES = {
+  precious: ['It worked, technically. But {t} was supposed to come out of this in one piece. The crowd is horrified.', 'You stopped {t}. With violence. Someone calls the real heroes.', 'Every phone in the street films the moment you flatten {t}. Your hero license is revoked.'],
+  innocent: ["Overkill! {T} is fine, but shaken, and so is everyone watching. That doesn't count. (Conscience -1)", '{T} did not deserve that. The crowd boos. (Conscience -1)'],
+};
+function tooRough(ev, goal, text) {
+  if (ev.boss || ev.side !== 'H' || !BRUTAL.test(text)) return null;
+  const k = KIND[goal.k];
+  return k === 'precious' ? 'precious' : k === 'innocent' && !KNOCKABLE.has(goal.k) ? 'innocent' : null;
+}

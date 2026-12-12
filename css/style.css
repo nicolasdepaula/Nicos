@@ -235,3 +235,5 @@ body.playing #app{max-width:none;padding:8px 12px;height:100vh;height:100dvh;ove
   .pw.wing span{display:none}
   .mini{min-height:32px;padding:4px 8px}
 }
+#h-cards{grid-template-columns:minmax(0,560px);justify-content:center}
+#h-cards .card .btn{font-size:1.1em}

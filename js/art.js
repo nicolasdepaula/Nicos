@@ -18,6 +18,7 @@ function shade(hex, f) {
 
 // ---------- customization options ----------
 const OPT = {
+  fig: ['masc', 'fem'],
   body: ['average', 'skinny', 'buff', 'round', 'tiny'],
   hair: ['short', 'spiky', 'mohawk', 'afro', 'long', 'bowl', 'ponytail', 'bun', 'quiff', 'bald'],
   hairC: ['#1d1a1a', '#5b3a1e', '#e8c15a', '#c4561f', '#9a9a9a', '#f2f2f2', '#ff6fb5', '#3d7bff', '#37c35b', '#8f4bd6'],
@@ -37,6 +38,7 @@ const OPT = {
 const LABEL = {
   bag: 'Paper bag', sock: 'Sock', ski: 'Ski mask', groucho: 'Fake nose', undies: 'Undies on head', lucha: 'Luchador', pumpkin: 'Pumpkin',
   bucket: 'Bucket', cereal: 'Cereal box', shades: 'Shades', fishbowl: 'Fishbowl', domino: 'Domino', cowl: 'Cowl', helmet: 'Helmet', bandana: 'Bandana', none: 'None',
+  masc: 'Masculine', fem: 'Feminine',
   spikes: 'Shoulder spikes', monocle: 'Evil monocle', goggles: 'Goggles', goatee: 'Evil goatee', antenna: 'Antenna',
 };
 
@@ -95,6 +97,9 @@ function drawChar(c, L, o = {}) {
   // torso
   px(c, -hw, y0, tw, th, shirt); px(c, hw - 1, y0, 1, th, shade(shirt, -0.2)); px(c, -hw, y0, tw, 1, shade(shirt, 0.15));
   if (b.belly) px(c, -hw - 1, y0 + 3, tw + 2, th - 3, shirt);
+  const fem = L.fig === 'fem', masc = L.fig === 'masc';
+  if (masc && !b.belly) { px(c, -hw - 1, y0, tw + 2, 2, shirt); px(c, hw, y0, 1, 2, shade(shirt, -0.2)); }
+  if (fem && L.pat !== 'dress' && !b.belly) px(c, -hw - 1, -lh - 1, tw + 2, 2, cos && cos.briefs ? cos.briefsC : pants);
   if (L.pat === 'stripes') for (let j = 1; j < th; j += 2) px(c, -hw - (b.belly && j > 2 ? 1 : 0), y0 + j, tw + (b.belly && j > 2 ? 2 : 0), 1, L.pc || '#111');
   if (L.pat === 'hawaii') for (let j = 0; j < th; j += 2) px(c, -hw + ((j * 3) % 5), y0 + j, 1, 1, L.pc || '#ffe066'), px(c, -hw + ((j * 5 + 3) % tw), y0 + j + 1, 1, 1, L.pc2 || '#ff6fb5');
   if (L.pat === 'labcoat') { px(c, -hw - 1, y0, 3, th + 3, '#f4f4f4'); px(c, hw - 2, y0, 3, th + 3, '#f4f4f4'); }
@@ -102,6 +107,7 @@ function drawChar(c, L, o = {}) {
   if (L.pat === 'vest') { px(c, -hw, y0 + 3, tw, 1, '#f5f500'); }
   if (L.pat === 'sash') for (let j = 0; j < th; j++) px(c, -hw + Math.round(j * tw / th), y0 + j, 2, 1, L.pc || '#d6262e');
   if (L.pat === 'dress') px(c, -hw - 2, -lh - 1, tw + 4, lh - 1, shirt);
+  if (fem && !b.belly) { px(c, -hw + 1, y0 + 3, tw - 2, 1, shade(shirt, -0.16)); px(c, -hw, y0 + th - 3, 1, 2, shade(shirt, -0.3)); px(c, hw - 1, y0 + th - 3, 1, 2, shade(shirt, -0.35)); }
   if (L.pat === 'bare') px(c, -hw, -lh - 2, tw, 3, L.pc || '#d6262e');
   if (cos) {
     if (cos.suit === 'armor') { px(c, -hw, y0 + 2, tw, 1, shade(cos.c1, -0.3)); px(c, -hw, y0 + 5, tw, 1, shade(cos.c1, -0.3)); }
@@ -143,14 +149,18 @@ function drawChar(c, L, o = {}) {
   if (!L.noEyes) {
     px(c, -3, hy + 2, 2, 3, '#ffffff'); px(c, 1, hy + 2, 2, 3, '#ffffff');
     px(c, -2, hy + 3, 1, 2, L.eye || '#5a3a1a'); px(c, 2, hy + 3, 1, 2, L.eye || '#5a3a1a');
-    px(c, -4, hy + 5, 1, 1, '#ff9a8a'); 
+    px(c, -4, hy + 5, 1, 1, '#ff9a8a');
+    if (fem) { px(c, -4, hy + 1, 1, 2, '#1d1a1a'); px(c, 3, hy + 2, 1, 1, '#1d1a1a'); px(c, -3, hy + 1, 2, 1, '#1d1a1a'); px(c, 1, hy + 1, 2, 1, '#1d1a1a'); px(c, 1, hy + 5, 1, 1, '#ff9a8a'); }
+    if (masc) { px(c, -3, hy + 1, 3, 1, shade(hairC, -0.1)); px(c, 1, hy + 1, 3, 1, shade(hairC, -0.1)); }
   }
+  if (masc && !L.chin) px(c, -4, hy + 9, 8, 1, shade(skin, -0.12));
   if (L.bigEyes) { px(c, -4, hy + 2, 3, 4, '#111'); px(c, 1, hy + 2, 3, 4, '#111'); }
   // nose & mouth
   px(c, 3, hy + 5, 2, 1, shade(skin, -0.2));
   if (pose === 'win') { px(c, -2, hy + 6, 5, 2, '#6a1a1a'); px(c, -1, hy + 6, 3, 1, '#ffffff'); }
   else if (pose === 'sad') { px(c, -1, hy + 7, 3, 1, '#4a1a1a'); px(c, -2, hy + 8, 1, 1, '#4a1a1a'); px(c, 2, hy + 8, 1, 1, '#4a1a1a'); }
   else if (pose === 'cast') px(c, -1, hy + 6, 2, 2, '#4a1a1a');
+  else if (fem) { px(c, -1, hy + 7, 3, 1, '#c2304e'); px(c, 0, hy + 7, 1, 1, '#e0566e'); }
   else px(c, -1, hy + 7, 3, 1, '#4a1a1a');
   const face = L.face || [];
   if (face.includes('paint')) { px(c, -5, hy, 10, 9, '#f4f4f4'); px(c, -3, hy + 3, 2, 2, '#111'); px(c, 1, hy + 3, 2, 2, '#111'); px(c, -1, hy + 7, 3, 1, '#d6262e'); }
@@ -234,12 +244,12 @@ function drawMask(c, m, hy, mc, L) {
 // ---------- NPC looks ----------
 const NPC = {
   thief: { body: 'skinny', hair: 'bald', skin: '#f1c27d', mask: 'ski', shirt: '#f4f4f4', pat: 'stripes', pc: '#1d1d1d', pants: '#1d1d1d', held: 'sack', eye: '#5a3a1a' },
-  granny: { body: 'round', hair: 'bun', hairC: '#d8d8d8', skin: '#ffe0c2', shirt: '#8f4bd6', pat: 'dress', pants: '#8f4bd6', held: 'cane', face: ['glasses'], eye: '#2f7de1' },
+  granny: { fig: 'fem', body: 'round', hair: 'bun', hairC: '#d8d8d8', skin: '#ffe0c2', shirt: '#8f4bd6', pat: 'dress', pants: '#8f4bd6', held: 'cane', face: ['glasses'], eye: '#2f7de1' },
   cop: { body: 'round', hair: 'short', skin: '#d9a066', shirt: '#2b4fa8', pants: '#1c2f66', hat: 'cop', face: ['mustache'], hairC: '#3a2a1a' },
   kid: { body: 'tiny', hair: 'short', hairC: '#5b3a1e', skin: '#ffe0c2', shirt: '#e23b3b', pants: '#2a4d8f', hat: 'cap', hc: '#2f7de1', eye: '#2fa24a' },
   chef: { body: 'round', hair: 'short', skin: '#f1c27d', shirt: '#f4f4f4', pants: '#333', hat: 'chef', face: ['mustache'] },
   biz: { body: 'average', hair: 'quiff', hairC: '#3a2a1a', skin: '#d9a066', shirt: '#333', pat: 'suit', pc: '#d6262e', pants: '#333', held: 'brief' },
-  bride: { body: 'skinny', hair: 'long', hairC: '#e8c15a', skin: '#ffe0c2', shirt: '#f8f8f8', pat: 'dress', pants: '#f8f8f8', hat: 'veil', eye: '#2f7de1' },
+  bride: { fig: 'fem', body: 'skinny', hair: 'long', hairC: '#e8c15a', skin: '#ffe0c2', shirt: '#f8f8f8', pat: 'dress', pants: '#f8f8f8', hat: 'veil', eye: '#2f7de1' },
   clown: { body: 'round', hair: 'afro', hairC: '#ff8a1e', skin: '#ffe0c2', shirt: '#f5c400', pat: 'hawaii', pc: '#d6262e', pc2: '#2f7de1', pants: '#2fa24a', face: ['nose'], shoes: '#d6262e' },
   mayor: { body: 'round', hair: 'short', hairC: '#9a9a9a', skin: '#ffe0c2', shirt: '#1d1d1d', pat: 'sash', pc: '#d6262e', pants: '#1d1d1d', hat: 'top', face: ['mustache'] },
   sci: { body: 'skinny', hair: 'afro', hairC: '#e8e8e8', skin: '#ffe0c2', shirt: '#2fa24a', pat: 'labcoat', pants: '#333', face: ['glasses'] },
@@ -252,7 +262,7 @@ const NPC = {
   teen: { body: 'skinny', hair: 'spiky', hairC: '#37c35b', skin: '#f1c27d', shirt: '#555', pants: '#2a4d8f', held: 'phone', hat: 'hood' },
   worker: { body: 'buff', hair: 'short', skin: '#b07040', shirt: '#ff8a1e', pat: 'vest', pants: '#2a4d8f', hat: 'hard', face: ['beard'], hairC: '#3a2a1a' },
   alien: { body: 'skinny', hair: 'bald', skin: '#8fd16a', shirt: '#c0c0c0', pants: '#c0c0c0', hat: 'ant', noEyes: true, bigEyes: true },
-  singer: { body: 'round', hair: 'long', hairC: '#c4561f', skin: '#ffe0c2', shirt: '#d6262e', pat: 'dress', pants: '#d6262e', held: 'mic' },
+  singer: { fig: 'fem', body: 'round', hair: 'long', hairC: '#c4561f', skin: '#ffe0c2', shirt: '#d6262e', pat: 'dress', pants: '#d6262e', held: 'mic' },
   capw: { body: 'buff', hair: 'quiff', hairC: '#e8c15a', skin: '#ffe0c2', eye: '#2f7de1', chin: true, outfit: 'costume', cos: { suit: 'spandex', c1: '#2f7de1', c2: '#d6262e', cape: 'long', capeC: '#d6262e', briefs: true, briefsC: '#d6262e', belt: 'champion', emblem: 'star', mask: 'none', maskC: '#2f7de1', extra: 'none' } },
   kidw: { body: 'tiny', hair: 'bowl', hairC: '#e8c15a', skin: '#ffe0c2', eye: '#2f7de1', outfit: 'costume', cos: { suit: 'spandex', c1: '#f5c400', c2: '#2f7de1', cape: 'short', capeC: '#2f7de1', briefs: true, briefsC: '#2f7de1', belt: 'utility', emblem: 'heart', mask: 'domino', maskC: '#2f7de1', extra: 'none' } },
   drc: { body: 'skinny', hair: 'bald', skin: '#c9b8ff', eye: '#d6262e', hat: 'dome', outfit: 'costume', cos: { suit: 'armor', c1: '#5b2a8f', c2: '#1d1d1d', cape: 'tattered', capeC: '#1d1d1d', briefs: false, belt: 'utility', emblem: 'skull', mask: 'none', maskC: '#5b2a8f', extra: 'spikes' } },

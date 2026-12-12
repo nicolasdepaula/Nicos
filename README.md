@@ -3,9 +3,9 @@
 A silly pixel-art game: you get a random superpower and use it to be a hero or a villain in short, timed point-and-click scenes. Open `index.html` in a browser; there is no build step.
 
 ## How it plays
-1. Make your character (body type, hair, hair colour, eye colour, skin colour). You start in civilian clothes and can grab a random funny mask.
+1. Make your character (masculine or feminine figure, body type, hair, hair colour, eye colour, skin colour). You start in civilian clothes and can grab a random funny mask.
 2. Spin for a random superpower (204 of them).
-3. Pick a job from the hub: heroic or villainous.
+3. The hub hands you one random job. No rerolls: you get what the city throws at you.
 4. In the scene, pick a power, then click anything: people, props, or the map itself (the sky, the floor, the pond, the oven, the big red button...). Every target reacts to every power. Some solve the job directly, some through props and map tricks (banana peels, hydrants, a lightning storm, a flooded floor), and some just cause chaos.
 5. Mind your conscience. A hero who zaps innocents gets a strike (3 strikes = fail), and one who hurts a granny, a kid or a pet is **DISGRACED** on the spot. A villain who heals, feeds or cheers people up loses villain cred, and being nice to a granny or a kitten means **TOO NICE!**: mission failed.
 6. **Combos:** use one power, then a different one within 6 seconds. If their effects pair up (water + zap, fire + ice, grow + food...), they combine into something bigger, like ELECTRO-PUDDLE, STEAM EXPLOSION or GIANT SANDWICH. Sometimes your powers tangle up on their own. A combo deals double damage to a boss.
@@ -21,6 +21,8 @@ A silly pixel-art game: you get a random superpower and use it to be a hero or a
 - Settings: sound effects, music, volumes, timer (normal, relaxed, off), hover labels, screen shake, flashing effects, larger text, fullscreen, delete save.
 - Pause menu (Esc). Keys: 1-4 powers, W wing it, Enter continue, M mute, F fullscreen.
 - Landscape layout: the scene and the power panel fit the screen side by side. Phones get a hint to turn sideways.
+- Chiptune soundtrack with drums, bass, arpeggios and a melody: separate tracks for the menu, jobs, the boss fight and interludes.
+- Job-specific wording: stopping a runaway stroller is a rescue, not an arrest. Only real baddies get knocked flat, and dropping a piano on something you are meant to protect counts against you.
 - Villain jobs are switched off for now (`VILLAINS` flag in `js/game.js`).
 
 ## How the combinations work

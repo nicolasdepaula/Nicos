@@ -16,7 +16,7 @@ const FLIP = { cat: 1, lion: 1, dog: 1, raccoon: 1, bird: 1, goose: 1, gull: 1, 
 // ---------------- sound ----------------
 const SET_DEF = { muted: false, vol: 0.8, sfx: true, music: true, mvol: 0.5, shake: true, flash: true, timer: 'normal', tips: true, big: false };
 const SET = Object.assign({}, SET_DEF, (() => { try { return JSON.parse(localStorage.getItem('sr-settings')) || {}; } catch (e) { return {}; } })());
-function saveSettings() { try { localStorage.setItem('sr-settings', JSON.stringify(SET)); } catch (e) { } applySettings(); }
+function saveSettings() { try { localStorage.setItem('sr-settings', JSON.stringify(SET)); } catch (e) { } applySettings(); if (typeof MUS !== 'undefined' && MUS.gain) musicBus(); }
 let AC = null;
 function audio() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { } return AC; }
 function tone(f, d, type = 'square', vol = 0.06, slide = 0, delay = 0, music = false) {
@@ -45,34 +45,102 @@ const SFX = {
   boom: () => { tone(90, 0.6, 'sawtooth', 0.1, 30); tone(60, 0.5, 'square', 0.06, 25, 0.05); },
   whoosh: () => tone(300, 0.4, 'triangle', 0.06, 1200),
 };
-// ---------------- music (tiny procedural chiptune) ----------------
-const mf = m => 440 * Math.pow(2, (m - 69) / 12);
-const TRACKS = {
-  menu: { bpm: 104, prog: [[60, 64, 67, 71], [57, 60, 64, 67], [53, 57, 60, 64], [55, 59, 62, 65]], lead: [0, 2, 1, 3, 2, 1, 0, 1] },
-  play: { bpm: 138, prog: [[62, 65, 69], [60, 64, 67], [58, 62, 65], [60, 64, 67]], lead: [0, 1, 2, 1, 0, 2, 1, 2] },
-  boss: { bpm: 156, prog: [[57, 60, 64], [57, 60, 64], [53, 57, 60], [56, 59, 62]], lead: [0, 2, 0, 1, 0, 2, 1, 2] },
-  inter: { bpm: 96, prog: [[65, 69, 72], [64, 67, 71], [62, 65, 69], [60, 64, 67]], lead: [2, 1, 0, 1, 2, 1, 0, 0] },
+// ---------------- music: a tiny chiptune tracker ----------------
+// Melodies are written on an 8th-note grid ('-' holds, '.' rests). Chords drive the bass and arpeggio.
+const SONGS = {
+  menu: { bpm: 122, swing: 0, drums: 'pop', chords: 'C Am F G C Am F|G C',
+    mel: 'E5 G5 C6 - B5 G5 E5 G5 | A5 - G5 E5 C5 E5 A5 G5 | F5 A5 C6 - A5 F5 C6 A5 | G5 - B5 D6 - B5 G5 F5 | E5 G5 C6 - E6 D6 C6 B5 | A5 C6 E6 - D6 C6 A5 G5 | F5 A5 C6 A5 G5 B5 D6 B5 | C6 - G5 E5 C5 - . .' },
+  play: { bpm: 144, swing: 0, drums: 'drive', chords: 'Dm Bb C A Dm Bb Gm A',
+    mel: 'D5 . F5 A5 . F5 D5 . | D5 . F5 Bb5 - A5 F5 . | E5 . G5 C6 - G5 E5 G5 | A5 - C#6 - E6 - C#6 A5 | D6 - A5 F5 D5 F5 A5 D6 | C6 Bb5 A5 F5 D5 F5 Bb5 - | G5 Bb5 D6 Bb5 G5 A5 Bb5 C6 | C#6 - A5 - E5 - . .' },
+  boss: { bpm: 162, swing: 0, drums: 'boss', chords: 'Am Am F E Am Am G E',
+    mel: 'A4 A4 C5 A4 E5 A4 D5 C5 | A4 A4 C5 A4 G5 F5 E5 D5 | F5 - E5 - C5 - A4 - | E5 G#5 B5 G#5 E5 - D5 - | A5 - A5 G5 A5 - C6 B5 | A5 G5 E5 C5 A4 - . A4 | G5 - D5 - B4 - G4 - | E5 - G#5 - B5 - E6 -' },
+  inter: { bpm: 108, swing: 0.18, drums: 'tiptoe', chords: 'F G Em Am Dm G C C',
+    mel: 'A5 . C6 . A5 . F5 G5 | B5 . D6 . B5 . G5 A5 | G5 . B5 . E6 - D6 B5 | C6 - A5 - E5 - . . | F5 A5 D6 A5 F5 A5 D6 E6 | D6 B5 G5 B5 D6 - . . | E6 D6 C6 G5 E5 G5 C6 E6 | C6 - . . G5 . C5 .' },
 };
-const MUS = { id: null, track: null, step: 0 };
-function playMusic(name) {
-  if (MUS.track === name && MUS.id) return;
-  clearInterval(MUS.id); MUS.id = null; MUS.track = name; MUS.step = 0;
-  const tr = TRACKS[name]; if (!tr) return;
-  MUS.id = setInterval(() => {
-    if (!SET.music || SET.muted || document.hidden || (AC && AC.state !== 'running')) { MUS.step++; return; }
-    const st = MUS.step++, ch = tr.prog[Math.floor(st / 8) % tr.prog.length];
-    if (st % 4 === 0) tone(mf(ch[0] - 24), 0.28, 'triangle', 0.07, 0, 0, true);
-    if (st % 4 === 2) tone(mf(ch[0] - 12), 0.14, 'triangle', 0.04, 0, 0, true);
-    if (st % 2 === 0 || Math.random() < 0.3) tone(mf(ch[tr.lead[st % 8] % ch.length] + 12), 0.1, 'square', 0.018, 0, 0, true);
-    if (st % 8 === 4) tone(2000, 0.03, 'square', 0.01, 900, 0, true);
-  }, 60000 / tr.bpm / 2);
+const mf = m => 440 * Math.pow(2, (m - 69) / 12);
+const NOTE_I = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const midiOf = n => { const m = n.match(/^([A-G])([#b]?)(\d)$/); return m ? 12 * (+m[3] + 1) + NOTE_I[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) : null; };
+const chordOf = n => { const m = n.match(/^([A-G][#b]?)(m?)$/); const r = midiOf(m[1] + '3'); return [r, r + (m[2] ? 3 : 4), r + 7]; };
+function compile(sg) {
+  const mel = sg.mel.split('|').map(b => b.trim().split(/\s+/)).flat();
+  const chords = sg.chords.split(/\s+/).map(c => c.split('|').map(chordOf));
+  return Object.assign({}, sg, { melN: mel, chordN: chords, bars: chords.length });
 }
-
+const MUS = { track: null, song: null, step: 0, next: 0, timer: null, gain: null, noise: null, pulse: null };
+function musicBus() {
+  if (!audio()) return null;
+  if (!MUS.gain) {
+    MUS.gain = AC.createGain(); MUS.gain.connect(AC.destination);
+    const len = AC.sampleRate * 0.5, buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; MUS.noise = buf;
+    const n = 32, re = new Float32Array(n), im = new Float32Array(n); for (let k = 1; k < n; k++) im[k] = (2 / (k * Math.PI)) * Math.sin(k * Math.PI * 0.25); MUS.pulse = AC.createPeriodicWave(re, im);
+  }
+  MUS.gain.gain.setTargetAtTime(SET.muted || !SET.music ? 0 : SET.vol * SET.mvol * 0.9, AC.currentTime, 0.05);
+  return MUS.gain;
+}
+function voice(t, freq, dur, type, vol, opt = {}) {
+  const o = AC.createOscillator(), g = AC.createGain();
+  if (type === 'pulse') o.setPeriodicWave(MUS.pulse); else o.type = type;
+  o.frequency.setValueAtTime(freq, t);
+  if (opt.slide) o.frequency.exponentialRampToValueAtTime(opt.slide, t + dur);
+  if (opt.vib) { const l = AC.createOscillator(), lg = AC.createGain(); l.frequency.value = 6; lg.gain.value = freq * 0.012; l.connect(lg); lg.connect(o.frequency); l.start(t + 0.08); l.stop(t + dur + 0.05); }
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.setValueAtTime(vol, t + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(MUS.gain); o.start(t); o.stop(t + dur + 0.02);
+}
+function drum(t, kind) {
+  if (kind === 'kick') { voice(t, 150, 0.18, 'sine', 0.5, { slide: 40 }); return; }
+  const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = MUS.noise;
+  f.type = kind === 'hat' ? 'highpass' : 'bandpass'; f.frequency.value = kind === 'hat' ? 7000 : 1800;
+  const d = kind === 'hat' ? 0.04 : 0.14, v = kind === 'hat' ? 0.06 : 0.22;
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  s.connect(f); f.connect(g); g.connect(MUS.gain); s.start(t); s.stop(t + d + 0.02);
+  if (kind === 'snare') voice(t, 220, 0.08, 'triangle', 0.12, { slide: 120 });
+}
+const DRUMS = {
+  pop: { kick: [0, 8, 10], snare: [4, 12], hat: [0, 2, 4, 6, 8, 10, 12, 14] },
+  drive: { kick: [0, 6, 8, 14], snare: [4, 12], hat: [0, 2, 3, 4, 6, 8, 10, 11, 12, 14] },
+  boss: { kick: [0, 4, 8, 12, 14], snare: [4, 12, 15], hat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] },
+  tiptoe: { kick: [0, 10], snare: [6, 14], hat: [0, 4, 8, 12] },
+};
+function scheduleStep(sg, st, t) {
+  const bar = Math.floor(st / 16) % sg.bars, s16 = st % 16, ch = sg.chordN[bar], chord = ch.length > 1 && s16 >= 8 ? ch[1] : ch[0];
+  const dr = DRUMS[sg.drums];
+  if (dr.kick.includes(s16)) drum(t, 'kick'); if (dr.snare.includes(s16)) drum(t, 'snare'); if (dr.hat.includes(s16)) drum(t, 'hat');
+  const sixteenth = 60 / sg.bpm / 4;
+  // bass: bouncy octaves on 8ths
+  if (s16 % 2 === 0) { const r = chord[0] - 12 + ((s16 / 2) % 2 ? 12 : 0) + (sg.drums === 'pop' && s16 % 8 === 4 ? 7 - 12 : 0); voice(t, mf(r), sixteenth * 1.8, 'triangle', 0.2); }
+  // arpeggio: quiet 16ths of the chord
+  if (sg.drums !== 'boss' || s16 % 2) voice(t, mf(chord[s16 % 3] + 12 + (s16 % 6 > 2 ? 12 : 0)), sixteenth * 0.9, 'pulse', 0.035);
+  // melody on the 8th grid
+  if (s16 % 2 === 0) {
+    const i = (bar * 8 + s16 / 2) % sg.melN.length, tok = sg.melN[i];
+    if (tok !== '.' && tok !== '-') {
+      let len = 1; while (sg.melN[(i + len) % sg.melN.length] === '-' && len < 8) len++;
+      const f = mf(midiOf(tok)); voice(t, f, sixteenth * 2 * len * 0.95, 'square', 0.07, { vib: len > 1 }); voice(t, f * 1.004, sixteenth * 2 * len * 0.95, 'pulse', 0.03);
+    }
+  }
+}
+function musicTick() {
+  if (!MUS.song || !AC) return;
+  const sg = MUS.song, sixteenth = 60 / sg.bpm / 4;
+  if (MUS.next < AC.currentTime - 0.2) MUS.next = AC.currentTime + 0.05;
+  while (MUS.next < AC.currentTime + 0.12) {
+    const sw = MUS.step % 2 ? sixteenth * sg.swing : 0;
+    if (!SET.muted && SET.music && !document.hidden) scheduleStep(sg, MUS.step, MUS.next + sw);
+    MUS.next += sixteenth; MUS.step++;
+  }
+}
+function playMusic(name) {
+  if (MUS.track === name && MUS.timer) { musicBus(); return; }
+  MUS.track = name; MUS.song = SONGS[name] ? compile(SONGS[name]) : null; MUS.step = 0;
+  if (!musicBus()) return;
+  MUS.next = AC.currentTime + 0.08;
+  if (!MUS.timer) MUS.timer = setInterval(musicTick, 30);
+}
 // ---------------- state ----------------
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
 function randomLook() {
   return {
-    body: rnd(OPT.body), hair: rnd(OPT.hair), hairC: rnd(OPT.hairC.slice(0, 6)), eye: rnd(OPT.eye), skin: rnd(OPT.skin.slice(0, 6)),
+    fig: rnd(OPT.fig), body: rnd(OPT.body), hair: rnd(OPT.hair), hairC: rnd(OPT.hairC.slice(0, 6)), eye: rnd(OPT.eye), skin: rnd(OPT.skin.slice(0, 6)),
     shirt: rnd(OPT.shirt), pants: rnd(OPT.pants), mask: 'none', outfit: 'civ', cos: randomCostume(),
   };
 }
@@ -93,6 +161,7 @@ function loadGame() {
 function newGame() {
   const saved = store.get('sr-look');
   G = { look: saved || randomLook(), level: 1, lvActs: 0, hero: 0, villain: 0, powers: [], collateral: 0, evil: 0, fails: 0, done: new Set(), bossReady: false, endless: false, reroll: 1, lives: 3, deaths: 0, combos: new Set(), hints: new Set(), bonusT: 0, inters: 0 };
+  if (!G.look.fig) G.look.fig = rnd(OPT.fig);
   G.look.outfit = 'civ';
 }
 
@@ -148,7 +217,7 @@ function renderWardrobe() {
   const cyc = (label, key, list, obj = L) => rows.push(`<div class="row"><span>${label}</span><div class="cyc"><button data-cyc="${key}" data-d="-1" data-o="${obj === L ? 'L' : 'C'}" aria-label="Previous ${label}">&lt;</button><b>${esc(LABEL[obj[key]] || cap(String(obj[key])))}</b><button data-cyc="${key}" data-d="1" data-o="${obj === L ? 'L' : 'C'}" aria-label="Next ${label}">&gt;</button></div></div>`);
   const sw = (label, key, list, obj = L) => rows.push(`<div class="row"><span>${label}</span><div class="sw">${list.map(c => `<button style="background:${c}" class="${obj[key] === c ? 'on' : ''}" data-sw="${key}" data-c="${c}" data-o="${obj === L ? 'L' : 'C'}" aria-label="${label} ${c}"></button>`).join('')}</div></div>`);
   if (wardTab === 'you') {
-    cyc('Body type', 'body'); cyc('Hair', 'hair'); sw('Hair colour', 'hairC', OPT.hairC); sw('Eye colour', 'eye', OPT.eye); sw('Skin colour', 'skin', OPT.skin);
+    cyc('Figure', 'fig'); cyc('Body type', 'body'); cyc('Hair', 'hair'); sw('Hair colour', 'hairC', OPT.hairC); sw('Eye colour', 'eye', OPT.eye); sw('Skin colour', 'skin', OPT.skin);
   } else if (wardTab === 'civ') {
     sw('Shirt', 'shirt', OPT.shirt); sw('Trousers', 'pants', OPT.pants);
     rows.push(`<div class="row"><span>Disguise</span><div class="cyc"><b>${esc(LABEL[L.mask] || 'None')}</b></div></div>
@@ -169,7 +238,7 @@ function renderWardrobe() {
   $('#w-note').textContent = G.level < 2 ? 'Beginners wear civilian clothes. A costume unlocks at level 2.' : (L.outfit === 'costume' ? 'Looking super.' : 'Your costume is ready in the Costume tab.');
   $('#w-done').textContent = wardNext === 'roll' ? 'Get my superpower' : 'Done';
 }
-const OPTKEY = { body: 'body', hair: 'hair', suit: 'suit', cape: 'cape', belt: 'belt', emblem: 'emblem', mask: 'cosMask', extra: 'extra' };
+const OPTKEY = { fig: 'fig', body: 'body', hair: 'hair', suit: 'suit', cape: 'cape', belt: 'belt', emblem: 'emblem', mask: 'cosMask', extra: 'extra' };
 function wardClick(e) {
   const b = e.target.closest('button'); if (!b) return;
   const L = G.look; SFX.click();
@@ -232,7 +301,7 @@ function acceptPower() {
 function solvable(ev) {
   const go = { k: ev.o, role: 'goal', L: LIB[ev.o] };
   const fx = new Set(G.powers.filter(i => !nicheFail(POWERS[i], go, ev.bg)).flatMap(i => POWERS[i].e).filter(e => !immuneLine(go, e)));
-  const need = ev.need || GOALS[ev.g].need;
+  const need = needOf(ev);
   if (need.some(e => fx.has(e))) return true;
   return ev.props.some(k => (LIB[k].tr || []).some(t => t.g.includes(ev.g) && t.fx.some(e => fx.has(e))));
 }
@@ -256,15 +325,20 @@ function pickEvent(side, exclude) {
 function goHub() {
   if (G.bossReady) cards = EVENTS.filter(e => e.boss && (VILLAINS || e.side === 'H'));
   else if (VILLAINS) { const a = pickEvent('H', []), b = pickEvent('V', [a.id]); cards = [a, b]; if (G.level >= 2) cards.push(pickEvent('*', [a.id, b.id])); }
-  else { const a = pickEvent('H', []), b = pickEvent('H', [a.id]); cards = [a, b]; if (G.level >= 2) cards.push(pickEvent('H', [a.id, b.id])); }
+  else {
+    // One job, picked for you. It's remembered in the save so reloading doesn't reroll it.
+    const kept = EVENTS[G.nextJob];
+    const job = kept && !kept.boss && kept.side === 'H' && !G.done.has(kept.id) ? kept : pickEvent('H', []);
+    G.nextJob = job.id; cards = [job];
+  }
   $('#h-powers').innerHTML = G.powers.map(i => `<li><b>${esc(POWERS[i].n)}</b><div class="chips">${chips(POWERS[i])}</div></li>`).join('');
   renderComboList();
   { const rk = rankOf(G.hero, G.villain); $('#h-rank').innerHTML = `<b class="rank r${rk.side}">${esc(rk.n)}</b><span class="small">${esc(nextRank(G.hero, G.villain))}</span>`; }
-  $('#h-msg').textContent = G.bossReady ? (VILLAINS ? 'The final showdown. Pick your side.' : 'The final showdown.') : G.level === 1 ? (VILLAINS ? 'Pick a job. Heroic or villainous, your call.' : 'Pick a job, hero.') : 'Pick your next job.';
+  $('#h-msg').textContent = G.bossReady ? (VILLAINS ? 'The final showdown. Pick your side.' : 'The final showdown.') : VILLAINS ? 'Pick your next job.' : rnd(['The hero hotline is ringing. Your next job:', 'Dispatch has something for you:', 'No time to rest. Your next job:', 'The city needs you. Probably. Your next job:']);
   $('#h-cards').innerHTML = cards.map((e, i) => `<article class="card ${e.side === 'H' ? 'hero' : 'villain'}">
       <canvas width="256" height="144" data-thumb="${i}"></canvas>
       <div><em>${e.boss ? 'BOSS · ' : ''}${e.side === 'H' ? 'Heroic' : 'Villainous'}${isDeadly(e) ? ' <span class="skull">· Deadly</span>' : ''}</em><h3>${esc(e.t)}</h3><p>${esc(e.b)}</p>
-      <button class="btn" data-go="${i}">${e.side === 'H' ? 'Save the day' : 'Do crimes'}</button></div></article>`).join('');
+      <button class="btn" data-go="${i}">${e.side === 'H' ? (e.boss ? 'Face the villain' : "Let's go!") : 'Do crimes'}</button></div></article>`).join('');
   scenes = cards.map(buildScene);
   G.pendingRoll = null; saveGame();
   $$('#h-cards canvas').forEach(cv => { const i = +cv.dataset.thumb; renderScene(cv.getContext('2d'), scenes[i], 0.5); });
@@ -359,11 +433,17 @@ function renderScene(c, sc, t) {
 // ---------------- play ----------------
 let S = null;
 const cv = () => $('#cv'), ctx = () => cv().getContext('2d');
+function needOf(ev) {
+  const need = ev.need || GOALS[ev.g].need, soft = !ev.boss && ev.side === 'H' && SOFT_DROP[KIND[ev.o]];
+  if (!soft) return need;
+  const n = need.filter(e => !soft.includes(e)); return n.length >= 3 ? n : need;
+}
 function startEvent(ev, sc) {
+  G.nextJob = null;
   S = sc || buildScene(ev);
   S.time = S.max = Math.round((ev.boss ? BOSS_TIME : TIME) * (SET.timer === 'relaxed' ? 1.5 : 1)) + G.bonusT; G.bonusT = 0; S.clock = 0; S.last = null; S.cready = '';
   S.hp = ev.hp || 1; S.used = new Set(); S.lock = 0; S.done = false; S.sel = 0; S.bossT = 6; S.strikes = 0;
-  S.need = ev.need || GOALS[ev.g].need;
+  S.need = needOf(ev);
   const side = ev.side === 'H' ? 'hero' : 'villain';
   $('#s-play').className = 'screen ' + side;
   $('#p-title').textContent = ev.t;
@@ -506,6 +586,11 @@ function strike(txt) {
   return ' ' + txt;
 }
 function disgrace(txt) { S.pendingFail = txt; return ''; }
+function roughLine(r) {
+  const t = fill(rnd(ROUGH_LINES[r]), S.goal.name);
+  if (r === 'precious') return disgrace(t);
+  G.collateral++; return strike(t);
+}
 function karma(o, eff) {
   const kind = KIND[o.k] || 'property', hero = S.ev.side === 'H';
   if (hero) {
@@ -552,6 +637,8 @@ function resolveMap(a) {
   if (tr.hit) applyVisual(S.goal, tr.hit, a.flv);
   if (tr.g.includes(ev.g)) {
     if (ev.boss) { const d = bossHit('map:' + hs.k + tr.glob); if (d === null) return say(lead + txt + ' You already pulled that trick.'); if (!d) { SFX.win(); return say(lead + txt + ` <b>It hurts ${esc(art(S.goal.name))}!</b> ${S.hp} to go.`); } }
+    const r = tooRough(ev, S.goal, tr.s);
+    if (r) { const ex = roughLine(r); if (S.pendingFail) return failKarma(lead + txt); return say(lead + txt + ex); }
     return win(lead + txt);
   }
   if (dth) return die(lead + txt, dth, m);
@@ -614,7 +701,7 @@ function resolve(a) {
     if (tr) {
       applyVisual(S.goal, 'stop');
       if (ev.boss) { const d = bossHit('prop:' + o.k); if (d === null) extra = ' You already used that trick.'; else { ok = d; extra = ' ' + tr.s + (ok ? '' : ` <b>It hurts ${esc(art(S.goal.name))}!</b> ${S.hp} to go.`); if (!ok) SFX.win(); } }
-      else { ok = true; extra = ' ' + tr.s; }
+      else { const r = tooRough(ev, S.goal, tr.s); if (r) extra = ' ' + tr.s + ' ' + roughLine(r); else { ok = true; extra = ' ' + tr.s; } }
     } else { const d = deathFor(o, eff, S.ev); if (d) return die(lead, d, o); extra = karma(o, eff) || ' ' + fill(rnd(NOPE_PROP), o.name); }
   }
   if (S.pendingFail) return failKarma(lead);
@@ -630,7 +717,8 @@ function finishGoal(type) {
   else if (type === 'escape') { P.flee = 1; }
   else if (['calm', 'cheer', 'fix', 'find', 'defuse'].includes(type)) { g.st.happy = 1; g.st.defused = 1; g.st.cloud = 0; g.st.ex = 0; }
   else if (type === 'clean') { g.fade = 1; }
-  else { if (g.L.npc || FLIP[g.k]) g.rot = -1.4; g.st.dizzy = 1; }
+  else if (KNOCKABLE.has(g.k)) { if (g.L.npc || FLIP[g.k]) g.rot = -1.4; g.st.dizzy = 1; }
+  else { g.vx = 0; g.run = 0; g.st.happy = 1; g.st.cloud = 0; }
 }
 function win(text) {
   S.done = true; SFX.win();
@@ -638,13 +726,13 @@ function win(text) {
   finishGoal(ev.g);
   P.pose = 'win';
   burst(W / 2, 30, ['#ffd23f', '#ff4d5e', '#3a86ff', '#7dff7a', '#ff6fd8'], 70, { sp: 240, g: 140, s: 2 });
-  pop(ev.side === 'H' ? 'SAVED!' : 'MWAHAHA!', W / 2, 40, '#ffd23f');
+  pop(ev.side === 'H' ? (KNOCKABLE.has(ev.o) || ev.g === 'defeat' ? rnd(['GOTCHA!', 'BUSTED!', 'SAVED!']) : rnd(['SAVED!', 'PHEW!', 'NICE!'])) : 'MWAHAHA!', W / 2, 40, '#ffd23f');
   const before = rankOf(G.hero, G.villain);
   const gain = ev.boss ? 3 : 1;
   if (ev.side === 'H') G.hero += gain; else G.villain += gain;
   const after = rankOf(G.hero, G.villain);
   if (after.n !== before.n) { G.promo = after.n; setTimeout(() => pop(after.side === 'N' ? 'NEW TITLE!' : 'PROMOTED!', W / 2, 56, after.side === 'V' ? '#ff4d5e' : after.side === 'H' ? '#3a86ff' : '#ff6fd8'), 500); }
-  say(text + ' <b>' + esc(rnd(GOALS[ev.g].win)) + '</b>' + (after.n !== before.n ? ` <b class="rank r${after.side}">New rank: ${esc(after.n)}!</b>` : ''));
+  say(text + ' <b>' + esc(rnd(jobWin(ev))) + '</b>' + (after.n !== before.n ? ` <b class="rank r${after.side}">New rank: ${esc(after.n)}!</b>` : ''));
   G.done.add(ev.id);
   const beatBoss = !!ev.boss;
   if (!beatBoss && !G.endless) G.lvActs++;
@@ -667,7 +755,8 @@ function lose() {
   S.done = true; G.fails++; SFX.lose();
   const g = S.goal; S.player.pose = 'sad';
   if (['stop', 'catch'].includes(S.ev.g)) g.run = 1;
-  say(`<b>Time's up!</b> ${esc(fill(GOALS[S.ev.g].lose, S.ev.name))}`);
+  if (!KNOCKABLE.has(g.k)) g.st.happy = 0;
+  say(`<b>Time's up!</b> ${esc(fill(jobLose(S.ev), S.ev.name))}`);
   showStamp('FAILED', false, afterMission);
 }
 function showStamp(txt, good, next, label) {
@@ -911,7 +1000,7 @@ function onSettingChange(e) {
   const k = el.dataset.s;
   SET[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value / 100 : el.value;
   saveSettings();
-  if (k === 'music' || k === 'mvol') { if (SET.music) { const t = MUS.track; MUS.track = null; playMusic(t || 'menu'); } }
+  if (k === 'music' || k === 'mvol' || k === 'vol') musicBus();
   if (k === 'sfx' || k === 'vol') SFX.click();
 }
 function applySettings() {
@@ -931,7 +1020,7 @@ function refreshTitle() {
 }
 function continueGame() {
   const d = loadGame(); if (!d) return;
-  G = d; const saved = store.get('sr-look'); if (saved) { G.look = Object.assign(G.look || {}, saved); }
+  G = d; const saved = store.get('sr-look'); if (saved) { G.look = Object.assign(G.look || {}, saved); } if (G.look && !G.look.fig) G.look.fig = rnd(OPT.fig);
   if (G.pendingRoll) openRoll(G.pendingRoll); else goHub();
 }
 function startNewGame() { newGame(); try { localStorage.removeItem('sr-save'); } catch (e) { } openWardrobe('roll', 'you'); }
@@ -963,7 +1052,7 @@ function onKey(e) {
   if (screen === 'play' && S && !S.done) {
     if (/^[1-4]$/.test(k)) { const i = +k - 1; S.sel = i < G.powers.length ? i : -1; SFX.click(); renderPowerBar(); }
     else if (k === 'w' || k === 'W' || k === '0') { S.sel = -1; SFX.click(); renderPowerBar(); }
-  } else if (screen === 'hub' && /^[1-3]$/.test(k)) { const b = $(`[data-go="${+k - 1}"]`); if (b) b.click(); }
+  } else if (screen === 'hub' && /^([1-3]|Enter| )$/.test(k)) { e.preventDefault(); const b = $(`[data-go="${/\d/.test(k) ? +k - 1 : 0}"]`); if (b) b.click(); }
   else if (screen === 'inter' && /^[1-4]$/.test(k) && !$('#i-choices').hidden) { const b = $(`[data-ch="${+k - 1}"]`); if (b) b.click(); }
 }
 
@@ -994,7 +1083,7 @@ function init() {
   $('#rot-ok').onclick = () => { $('#rotate').hidden = true; };
   addEventListener('resize', () => requestAnimationFrame(fitStage));
   document.addEventListener('visibilitychange', () => { if (document.hidden && screen === 'play' && S && !S.done && $('#modal').hidden) openMenu(); });
-  document.addEventListener('pointerdown', () => audio(), { once: true });
+  const kick = () => { audio(); playMusic(MUS.track || 'menu'); }; document.addEventListener('pointerdown', kick, { once: true }); document.addEventListener('keydown', kick, { once: true });
   $('#t-align').parentElement.querySelector('#t-align').hidden = !VILLAINS;
   applySettings();
   $('#go-rand').onclick = () => { SFX.click(); G.look = randomLook(); G.look.outfit = 'civ'; store.set('sr-look', G.look); };
@@ -1005,7 +1094,6 @@ function init() {
   $('#r-reroll').onclick = () => { if (G.reroll < 1) return; G.reroll--; SFX.click(); spin(); };
   $('#h-ward').onclick = () => { SFX.click(); openWardrobe('hub', G.level >= 2 ? 'cos' : 'you'); };
   $('#h-cards').onclick = e => { const b = e.target.closest('[data-go]'); if (b) { SFX.click(); startEvent(cards[+b.dataset.go], scenes[+b.dataset.go]); } };
-  $('#h-shuffle').onclick = () => { SFX.click(); goHub(); };
   $('#pbar').onclick = e => { const b = e.target.closest('[data-pw]'); if (!b || !S) return; S.sel = +b.dataset.pw; SFX.click(); renderPowerBar(); };
   $('#i-choices').onclick = e => { const b = e.target.closest('[data-ch]'); if (b) { SFX.click(); chooseInterlude(+b.dataset.ch); } };
   $('#e-more').onclick = () => { SFX.click(); G.endless = true; goHub(); };

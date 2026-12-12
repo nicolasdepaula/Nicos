@@ -13,7 +13,7 @@ const DSTYLE = [
 function px(c, x, y, w, h, col) { c.fillStyle = col; c.fillRect(x, y, w, h); }
 function ell(c, cx, cy, rx, ry, col) { c.fillStyle = col; for (let y = -ry; y <= ry; y++) { const w = Math.round(rx * Math.sqrt(1 - (y / ry) ** 2)); c.fillRect(cx - w, cy + y, w * 2, 1); } }
 const FOE_POS = [[[234, 104]], [[200, 100], [272, 108]], [[178, 98], [234, 108], [292, 100]]];
-const HERO_POS = [84, 238];
+const HERO_POS = [84, 226];
 const STAT_N = { atk: 'Attack', def: 'Defense', spd: 'Speed', pow: 'Power', acc: 'Accuracy', eva: 'Evasion' };
 
 function newStages() { return { atk: 0, def: 0, spd: 0, pow: 0, acc: 0, eva: 0 }; }

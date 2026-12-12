@@ -225,10 +225,211 @@ function hairHidden(L, cos) {
   return false;
 }
 
+// Change the shade of the pixels along a line (only on the given parts, and never over ink).
+function stroke(S, pts, t, parts) {
+  for (let i = 0; i + 1 < pts.length; i++) line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], (x, y) => {
+    const j = jOf(x, y);
+    if (j >= 0 && S.P[j] && (!parts || parts.includes(S.P[j])) && S.T[j] > 0) S.T[j] = t;
+  });
+}
+// Hair texture: strand lines fan out from the crown and split the hair into clumps;
+// the side of each clump facing the light gets a highlight.
+function hairDetail(S, set, cx, cy, o = {}) {
+  if (!set || !set.size) return;
+  const has = (x, y) => { const j = jOf(x, y); return j >= 0 && set.has(j); };
+  const n = o.n || 9, a0 = o.a0 ?? 0.1, a1 = o.a1 ?? Math.PI - 0.1;
+  for (let i = 0; i < n; i++) {
+    const a = a0 + (a1 - a0) * (i + 0.5) / n, dx = Math.cos(a), dy = Math.sin(a);
+    let len = 0;
+    while (len < 40 && has(Math.round(cx + dx * (len + 1)), Math.round(cy + dy * (len + 1)))) len++;
+    const s = Math.max(2, Math.round(len * (0.25 + (i % 3) * 0.15)));
+    for (let r = s; r < len; r++) {
+      const x = Math.round(cx + dx * r), y = Math.round(cy + dy * r), j = jOf(x, y);
+      if (j < 0 || !set.has(j) || S.T[j] === 0) continue;
+      S.T[j] = Math.min(S.T[j], r >= len - 2 ? 1 : 2);
+      const hx = Math.round(x - dy), hy = Math.round(y + dx), h = jOf(hx, hy);
+      if (h >= 0 && set.has(h) && S.T[h] === 3 && r < len - 2 && (o.lit ? o.lit(hx, hy) : hx < cx + 4)) S.T[h] = 4;
+    }
+  }
+}
+// Shading for big cloth areas: a lit rim on the upper left, a wide shadow band on the right.
+const clothTone = (w = 3) => (x, y, has) => {
+  if (!has(x - 1, y) || !has(x, y - 1)) return 4;
+  for (let i = 1; i <= w; i++) if (!has(x + i, y)) return i === 1 ? 1 : 2;
+  if (!has(x, y + 1)) return 2;
+  return 3;
+};
+
+// ---------- body types (shared by both views) ----------
+function bodyType(S, body, back) {
+  if (body === 'tiny') S = shiftRows(S, -OY, 53, 6);
+  if (body === 'buff' || body === 'round') {
+    const grow = body === 'buff' ? 'ABCDFGyT' : 'T';
+    const R = { P: S.P.slice(), T: S.T.slice(), O: S.O.slice() };
+    for (let j = 0; j < N_PX; j++) {
+      if (S.P[j]) continue;
+      const x = j % GW, y = Math.floor(j / GW) - OY;
+      if (body === 'round' && (y < 26 || y > 44)) continue;
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+        const n = jOf(x + dx, y + dy);
+        if (n >= 0 && S.P[n] && grow.includes(S.P[n])) { R.P[j] = S.P[n]; R.T[j] = dx < 0 ? 2 : dy > 0 ? 4 : 3; break; }
+      }
+    }
+    S = R;
+  }
+  if (body === 'round' && !back) paint(S, [[34, 31], [44, 29], [49, 34], [50, 41], [46, 46], [34, 46]], 'T', { over: 'Tvc_W' });
+  if (body === 'skinny') {
+    const R = { P: S.P.slice(), T: S.T.slice(), O: S.O.slice() };
+    for (let j = 0; j < N_PX; j++) {
+      if (!S.P[j] || !'ABDFLMQR'.includes(S.P[j])) continue;
+      const x = j % GW, y = Math.floor(j / GW) - OY;
+      const l = jOf(x - 1, y), r = jOf(x + 1, y);
+      if (l >= 0 && !S.P[l] && x % 2 === 0) R.P[j] = '';
+      else if (r >= 0 && !S.P[r] && y % 2 === 0) R.P[j] = '';
+    }
+    S = R;
+  }
+  return S;
+}
+
+// ---------- seen from behind ----------
+// The battle view: the hero's back, fists up beside the head, looking toward the enemies at the upper right.
+// We see the back of the head (and the right ear and cheek, as the head turns right), the shoulder blades and spine.
+const HEADB = [[31, 9], [32, 4], [36, 1], [41, 1], [46, 3], [48, 7], [48, 12], [47, 17], [44, 20], [39, 21], [34, 20], [31, 16]];
+const HAIRS_B = {
+  messy: [[29, 13], [30, 7], [28, 3], [32, 2], [33, -1], [37, 0], [40, -3], [43, 0], [47, -1], [47, 3], [51, 4], [49, 8], [50, 11], [47, 11], [46, 16], [44, 19], [43, 17], [41, 21], [39, 18], [37, 22], [35, 18], [33, 21], [32, 17], [30, 18]],
+  short: [[30, 15], [30, 6], [33, 2], [38, 0], [43, 1], [47, 4], [48, 9], [46, 11], [46, 15], [44, 18], [40, 19], [35, 19], [32, 17]],
+  spiky: [[29, 14], [28, 8], [25, 5], [30, 4], [29, -1], [34, 1], [36, -4], [39, 0], [42, -4], [44, 1], [49, -1], [48, 4], [52, 6], [48, 10], [46, 11], [46, 15], [44, 18], [40, 19], [35, 19], [32, 17]],
+  mohawk: [[36, 2], [35, -4], [39, -6], [43, -4], [43, 2], [42, 17], [37, 17]],
+  afro: [[27, 16], [25, 9], [27, 2], [32, -3], [39, -4], [46, -3], [51, 1], [53, 8], [51, 11], [48, 11], [47, 17], [44, 21], [36, 22], [31, 21]],
+  bowl: [[29, 16], [30, 6], [33, 2], [39, 0], [45, 2], [48, 6], [49, 10], [47, 11], [47, 16], [34, 16], [31, 17]],
+  quiff: [[30, 15], [30, 6], [33, 2], [37, 1], [41, -2], [47, -2], [50, 1], [48, 5], [48, 9], [46, 11], [46, 15], [44, 18], [40, 19], [35, 19], [32, 17]],
+  bob: [[29, 23], [29, 8], [32, 2], [39, 0], [45, 2], [48, 7], [49, 10], [47, 11], [47, 17], [49, 23], [39, 24]],
+  long: [[29, 9], [32, 2], [39, 0], [45, 2], [48, 7], [49, 10], [47, 11], [47, 17], [49, 24], [48, 33], [43, 36], [35, 36], [30, 33], [29, 22]],
+};
+HAIRS_B.ponytail = HAIRS_B.bun = HAIRS_B.short;
+const TORSO_B = [[25, 25], [31, 22], [35, 20], [43, 20], [47, 22], [53, 25], [55, 29], [53, 34], [50, 38], [49, 44], [28, 44], [27, 38], [24, 34], [22, 29]];
+
+function backGrid(L, cos, pose) {
+  const S = newGrid();
+  const m = cos ? cos.mask : (L.mask || 'none'), top = L.top || 'tee';
+  const punch = pose === 'punch' || pose === 'cast', dx = punch ? 7 : 0, dy = punch ? -7 : 0;
+  const scarf = cos && cos.extra === 'scarf';
+  const vest = cos ? cos.suit === 'tactical' || cos.suit === 'armor' : top === 'jacket';
+  // legs and belt come from the base figure (trousers look much the same from behind)
+  for (let y = 42; y < FIG.h; y++) for (let x = 0; x < FIG.w; x++) {
+    let ch = FIG.part[y][x];
+    if (ch === '.' || !'LMOQRSWu'.includes(ch)) continue;
+    const j = jOf(x, y); S.P[j] = ch === 'u' ? 'W' : ch; S.T[j] = ch === 'u' ? 2 : +FIG.tone[y][x];
+  }
+  // fists and forearms, behind the shoulders
+  paint(S, [[22, 27], [28, 27], [29, 21], [24, 21]], 'B');
+  paint(S, [[24, 16], [27, 14], [31, 15], [32, 18], [31, 22], [26, 23], [24, 20]], 'C');
+  stroke(S, [[25, 18], [31, 18]], 2, 'C'); stroke(S, [[25, 20], [30, 20]], 2, 'C'); stroke(S, [[27, 15], [29, 15]], 4, 'C');
+  paint(S, [[51, 27], [57, 27], [57 + dx, 20 + dy], [52 + dx, 20 + dy]], 'F');
+  paint(S, [[51 + dx, 20 + dy], [57 + dx, 20 + dy], [57 + dx, 23 + dy], [51 + dx, 23 + dy]], 'y', { over: 'F_' });
+  paint(S, [[49, 13], [52, 11], [56, 12], [58, 15], [57, 20], [51, 21], [49, 18]].map(([x, y]) => [x + dx, y + dy]), 'G');
+  stroke(S, [[50 + dx, 15 + dy], [57 + dx, 15 + dy]], 2, 'G'); stroke(S, [[50 + dx, 17 + dy], [56 + dx, 17 + dy]], 2, 'G'); stroke(S, [[53 + dx, 12 + dy], [55 + dx, 12 + dy]], 4, 'G');
+  // the back
+  paint(S, TORSO_B, vest ? 'v' : 'T', { over: 'BCFGyW_', tone: clothTone(3) });
+  const cloth = vest ? 'v' : 'T';
+  stroke(S, [[38, 27], [38, 32], [39, 37], [39, 41]], 2, cloth);
+  stroke(S, [[29, 27], [31, 30], [33, 34]], 2, cloth); stroke(S, [[47, 27], [45, 30], [44, 34]], 2, cloth);
+  stroke(S, [[30, 28], [31, 29]], 4, cloth); stroke(S, [[40, 28], [41, 33]], 4, cloth);
+  stroke(S, [[30, 40], [34, 43]], 2, cloth); stroke(S, [[47, 39], [44, 43]], 2, cloth);
+  if (vest && !cos) stroke(S, [[38, 22], [38, 43]], 1, 'v');   // jacket back seam
+  if (!cos && top === 'tank') for (let j = 0; j < N_PX; j++) { const x = j % GW, y = Math.floor(j / GW) - OY; if (S.P[j] === 'T' && y < 29 && (x < 32 || x > 45)) S.P[j] = 'N'; }
+  // cape hangs over the back
+  if (cos && cos.cape !== 'none') {
+    const long = cos.cape !== 'short';
+    let p = long ? [[26, 22], [50, 22], [54, 40], [58, 70], [52, 73], [46, 71], [40, 74], [34, 71], [28, 74], [19, 70], [23, 40]] : [[26, 22], [50, 22], [53, 33], [47, 38], [38, 36], [30, 38], [24, 33]];
+    if (cos.cape === 'tattered') p = p.map(([x, y], i) => [x, y > 40 ? y - (i % 2) * 6 : y]);
+    paint(S, p, 'cape', { over: 'TvWLQMROS_', tone: clothTone(3) });
+    const bot = long ? 70 : 34;
+    for (const [x0, x1] of [[31, 28], [38, 37], [45, 48]]) stroke(S, [[x0, 27], [x1, bot]], 2, 'cape');
+    for (const [x0, x1] of [[33, 31], [41, 41]]) stroke(S, [[x0, 30], [x1, bot - 4]], 4, 'cape');
+  }
+  // upper arms and elbows
+  paint(S, [[22, 24], [27, 23], [30, 27], [28, 33], [26, 37], [19, 37], [18, 31], [19, 27]], 'A', { over: 'TvBC_cape' });
+  paint(S, [[19, 35], [26, 35], [25, 39], [21, 40], [18, 38]], 'B', { over: 'TvB_cape' });
+  paint(S, [[50, 24], [55, 23], [59, 27], [59, 33], [58, 37], [52, 37], [50, 31]], 'D', { over: 'TvFG_cape' });
+  paint(S, [[52, 35], [59, 35], [59, 39], [56, 40], [52, 39]], 'F', { over: 'TvF_cape' });
+  stroke(S, [[21, 38], [23, 38]], 2, 'B'); stroke(S, [[54, 38], [56, 38]], 2, 'F');
+  stroke(S, [[21, 27], [20, 32]], 4, 'A'); stroke(S, [[51, 26], [53, 25]], 4, 'D'); stroke(S, [[27, 28], [27, 32]], 2, 'A');
+  // neck, hood, head
+  paint(S, [[35, 16], [43, 16], [44, 24], [34, 24]], 'N', { over: 'Tv_', tone: (x, y) => y <= 19 ? 2 : x > 41 ? 2 : 3 });
+  if (!cos && top === 'hoodie') { const hs = paint(S, [[30, 19], [47, 19], [48, 26], [43, 31], [34, 31], [29, 26]], 'hood', { over: 'TNv' }); stroke(S, [[33, 21], [44, 21]], 1, 'hood'); stroke(S, [[35, 27], [42, 27]], 2, 'hood'); }
+  if (scarf) {
+    paint(S, [[33, 18], [45, 18], [46, 24], [32, 24]], 'c', { over: 'NTv_' });
+    paint(S, [[34, 23], [39, 23], [37, 31], [34, 40], [30, 41], [31, 33]], 'z', { over: 'Tv_capeW' });
+    stroke(S, [[35, 20], [43, 21]], 2, 'c'); stroke(S, [[35, 27], [33, 37]], 2, 'z');
+  }
+  const hid = hairHidden(L, cos), style = hid ? 'none' : (L.hair || 'messy');
+  paint(S, HEADB, 'H', { tone: (x, y) => y < 5 || x < 33 ? 4 : x > 45 ? 2 : 3 });
+  // the right ear and a sliver of cheek: the head is turned toward the enemy
+  paint(S, [[46, 9], [49, 9], [50, 12], [49, 15], [47, 16], [46, 14]], 'H', { tone: (x, y) => x === 48 && y >= 11 && y <= 13 ? 2 : x === 46 ? 2 : 3 });
+  stroke(S, [[47, 16], [46, 19]], 2, 'H');
+  // hair
+  const crown = [39, 4];
+  if (style === 'mohawk' || style === 'bald' || style === 'none') stroke(S, [[33, 5], [36, 3]], 4, 'H');
+  if (HAIRS_B[style]) {
+    const hs = paint(S, HAIRS_B[style], 'h2', { over: 'HNcz_TvhoodCGAD', tone: clothTone(2), skip: style === 'mohawk' ? null : (x, y) => x >= 46 && y >= 9 && y <= 16 && style !== 'afro' && style !== 'bob' && style !== 'long' });
+    hairDetail(S, hs, crown[0], crown[1], { n: style === 'mohawk' ? 4 : 11, a0: style === 'mohawk' ? 1.2 : 0.15, a1: style === 'mohawk' ? 1.9 : Math.PI - 0.15 });
+  }
+  if (style === 'ponytail') { const t = paint(S, [[36, 8], [41, 8], [42, 16], [41, 29], [38, 34], [36, 28], [35, 16]], 'h2', { tone: clothTone(2) }); paint(S, [[36, 15], [41, 15], [41, 17], [36, 17]], 'hat'); hairDetail(S, t, 38, 9, { n: 3, a0: 1.4, a1: 1.75 }); }
+  if (style === 'bun') { const t = paint(S, [[35, -3], [39, -5], [43, -3], [43, 1], [36, 2]], 'h2'); hairDetail(S, t, 39, -4, { n: 4 }); }
+  // hats
+  const h = L.hat, HB = (p, part = 'hat', o) => paint(S, p, part, o);
+  if (h === 'cap') { HB([[30, 10], [31, 3], [35, 0], [42, 0], [47, 3], [48, 10]]); HB([[47, 7], [53, 7], [53, 10], [47, 10]], 'brim'); stroke(S, [[36, 9], [41, 9]], 1, 'hat'); stroke(S, [[39, 0], [39, 8]], 2, 'hat'); }
+  if (h === 'beanie') { HB([[30, 11], [30, 4], [34, 0], [43, -1], [47, 3], [48, 11]]); for (let x = 31; x < 48; x += 2) stroke(S, [[x, 9], [x, 11]], 2, 'hat'); }
+  if (h === 'fedora') { HB([[32, 5], [33, -4], [45, -4], [46, 5]]); HB([[25, 6], [53, 5], [52, 9], [26, 9]], 'brim'); stroke(S, [[33, 3], [45, 3]], 1, 'hat'); }
+  if (h === 'hard') { HB([[30, 8], [31, 2], [38, -2], [45, 1], [47, 8]]); HB([[27, 8], [52, 7], [52, 10], [27, 11]], 'brim'); stroke(S, [[38, -1], [38, 7]], 4, 'hat'); }
+  if (h === 'top') { HB([[33, 4], [33, -7], [45, -7], [45, 4]]); HB([[27, 4], [51, 3], [51, 7], [27, 7]], 'brim'); stroke(S, [[34, 1], [44, 1]], 1, 'hat'); }
+  if (h === 'hood' || h === 'ninja') { HB([[29, 23], [28, 8], [32, 1], [39, -1], [46, 1], [50, 7], [50, 18], [46, 24]]); stroke(S, [[39, 0], [38, 22]], 2, 'hat'); }
+  if (h === 'ninja') { HB([[37, 13], [41, 13], [44, 25], [41, 26], [39, 17], [36, 26], [33, 25]]); }
+  // masks
+  const head = 'HhNh2hat';
+  const HEADM = HEADB.map(([x, y]) => [x + (x < 39 ? -1 : 1), y + (y < 10 ? -1 : 1)]);
+  if (m === 'ski' || m === 'lucha' || m === 'cowl' || (cos && cos.suit === 'onesie')) {
+    const part = cos ? (cos.suit === 'onesie' && m !== 'cowl' ? 'c1' : 'mask') : 'ski';
+    paint(S, HEADM, part, { over: head + '_' });
+    paint(S, [[46, 9], [49, 9], [50, 12], [49, 15], [47, 16], [46, 14]], part, { tone: (x) => x === 46 ? 2 : 3 });
+    if (m === 'lucha') for (let y = 4; y <= 17; y += 3) { stroke(S, [[37, y], [41, y + 2]], 0, 'mask'); stroke(S, [[41, y], [37, y + 2]], 0, 'mask'); }
+    if (m === 'cowl' || (cos && cos.suit === 'onesie')) { paint(S, [[32, 5], [31, -4], [36, 3]], part); paint(S, [[42, 3], [46, -4], [47, 5]], part); }
+    if (m === 'ski') stroke(S, [[31, 18], [47, 18]], 2, part);
+  }
+  if (m === 'domino') { paint(S, [[30, 11], [48, 10], [48, 12], [30, 13]], 'mask', { over: head }); paint(S, [[30, 11], [26, 14], [27, 16], [31, 13]], 'mask'); }
+  if (m === 'bandana') { paint(S, [[30, 16], [48, 15], [48, 18], [30, 19]], 'mask', { over: head }); paint(S, [[33, 18], [37, 18], [36, 26], [32, 25]], 'mask'); }
+  if (m === 'shades') stroke(S, [[47, 11], [49, 11]], 1, 'H');
+  if (m === 'bag') { paint(S, [[29, 1], [49, 1], [49, 24], [29, 24]], 'bag', { over: head + '_' }); stroke(S, [[33, 1], [32, 23]], 2, 'bag'); stroke(S, [[45, 1], [46, 23]], 2, 'bag'); stroke(S, [[29, 20], [49, 20]], 2, 'bag'); }
+  if (m === 'bucket') { paint(S, [[28, 16], [29, 0], [48, 0], [49, 16]], 'bucket', { over: head + '_' }); stroke(S, [[29, 4], [48, 4]], 2, 'bucket'); stroke(S, [[28, 14], [49, 14]], 4, 'bucket'); }
+  if (m === 'pumpkin') { paint(S, [[27, 14], [28, 6], [32, 1], [44, 1], [49, 6], [50, 14], [47, 22], [30, 22]], 'pumpkin', { over: head + '_' }); for (const x of [33, 38, 44]) stroke(S, [[x, 2], [x + (x - 38) * 0.2, 21]], 2, 'pumpkin'); paint(S, [[37, 2], [40, 2], [40, -3], [37, -3]], 'stem'); }
+  if (m === 'helmet') { paint(S, [[30, 22], [29, 9], [32, 3], [39, 1], [46, 3], [49, 8], [49, 20], [45, 22]], 'helmet', { over: head + '_' }); stroke(S, [[38, 2], [38, 21]], 4, 'helmet'); stroke(S, [[40, 2], [40, 21]], 2, 'helmet'); }
+  if (m === 'sock') { paint(S, HEADM, 'sock', { over: head + '_' }); paint(S, [[33, 4], [27, -2], [24, 1], [31, 6]], 'sock'); for (let j = 0; j < N_PX; j++) { const y = Math.floor(j / GW) - OY; if (S.P[j] === 'sock' && (y === 8 || y === 9)) S.P[j] = 'sockS'; } }
+  if (m === 'undies') paint(S, [[29, 11], [30, 4], [34, 1], [42, 1], [47, 4], [48, 11], [44, 9], [40, 8], [34, 9]], 'undies', { over: head });
+  // costume extras
+  if (cos && (cos.extra === 'pads' || cos.extra === 'spikes')) {
+    for (const p of [[[20, 26], [22, 22], [28, 21], [30, 25], [25, 28]], [[48, 25], [50, 21], [56, 22], [58, 26], [53, 28]]]) {
+      paint(S, p, 'pad', { over: 'TvcADN_cape' });
+      if (cos.extra === 'spikes') { const cx = Math.round(p[2][0] - 2); paint(S, [[cx - 2, p[2][1] + 1], [cx, p[2][1] - 6], [cx + 2, p[2][1] + 1]], 'spike', { behind: true }); }
+    }
+  }
+  if (cos && cos.extra === 'antenna') for (const x of [35, 42]) { paint(S, [[x, 4], [x + 1, -3], [x + 2, -3], [x + 1, 4]], 'steel'); paint(S, [[x, -6], [x + 3, -6], [x + 3, -3], [x, -3]], 'c2'); }
+  if (cos && cos.extra === 'goggles') paint(S, [[30, 8], [48, 7], [48, 10], [30, 11]], 'goggle', { over: head + 'h2hat' });
+  if (L.held) {
+    const gx = 53 + dx, gy = 12 + dy;
+    if (L.held === 'bat') paint(S, [[gx - 1, gy + 2], [gx + 2, gy - 15], [gx + 6, gy - 14], [gx + 3, gy + 3]], 'wood', { over: '_' });
+    if (L.held === 'pipe') paint(S, [[gx, gy + 2], [gx + 2, gy - 13], [gx + 4, gy - 13], [gx + 2, gy + 2]], 'steel', { over: '_' });
+    if (L.held === 'knife') paint(S, [[gx + 1, gy + 1], [gx + 5, gy - 6], [gx + 6, gy - 5], [gx + 3, gy + 2]], 'steel', { over: '_' });
+  }
+  return { S, scarf, vest };
+}
+
 // Build the part grid for a look: base figure, pose, clothing layers, hair, body type, then shapes on top.
 function figureGrid(L, view, pose) {
   const cos = L.outfit === 'costume' && L.cos ? L.cos : null, back = view === 'qb';
   const m = cos ? cos.mask : (L.mask || 'none'), top = L.top || 'tee', bot = L.bottom || 'jeans';
+  if (back) { const r = backGrid(L, cos, pose); return { S: bodyType(r.S, L.body || 'average', true), cos, back, scarf: r.scarf, vest: r.vest }; }
   let S = baseGrid();
   const each = f => { for (let j = 0; j < N_PX; j++) if (S.P[j]) f(j, j % GW, Math.floor(j / GW) - OY); };
   // punch: the far arm reaches forward
@@ -268,43 +469,17 @@ function figureGrid(L, view, pose) {
     paint(S, [[21, 17], [49, 17], [49, 42], [21, 42]], vest ? 'v' : 'T', { over: 'Tcvu' });
     for (let j = 0; j < N_PX; j++) if (S.P[j] === 'u') S.P[j] = 'W';
   }
-  // body types
-  const body = L.body || 'average';
-  if (body === 'tiny') S = shiftRows(S, -OY, 53, 6);
-  if (body === 'buff' || body === 'round') {
-    const grow = body === 'buff' ? 'ABCDFGyT' : 'T';
-    const R = { P: S.P.slice(), T: S.T.slice(), O: S.O.slice() };
-    for (let j = 0; j < N_PX; j++) {
-      if (S.P[j]) continue;
-      const x = j % GW, y = Math.floor(j / GW) - OY;
-      if (body === 'round' && (y < 26 || y > 44)) continue;
-      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-        const n = jOf(x + dx, y + dy);
-        if (n >= 0 && S.P[n] && grow.includes(S.P[n])) { R.P[j] = S.P[n]; R.T[j] = dx < 0 ? 2 : dy > 0 ? 4 : 3; break; }
-      }
-    }
-    S = R;
-  }
-  if (body === 'round') paint(S, [[34, 31], [44, 29], [49, 34], [50, 41], [46, 46], [34, 46]], 'T', { over: 'Tvc_W' });
-  if (body === 'skinny') {
-    const R = { P: S.P.slice(), T: S.T.slice(), O: S.O.slice() };
-    for (let j = 0; j < N_PX; j++) {
-      if (!'ABDFLMQR'.includes(S.P[j]) || !S.P[j]) continue;
-      const x = j % GW, y = Math.floor(j / GW) - OY;
-      const l = jOf(x - 1, y), r = jOf(x + 1, y);
-      if ((l >= 0 && !S.P[l]) && (x % 2 === 0)) { R.P[j] = ''; }
-      else if ((r >= 0 && !S.P[r]) && (y % 2 === 0)) { R.P[j] = ''; }
-    }
-    S = R;
-  }
+  S = bodyType(S, L.body || 'average', false);
   // shapes behind the body
   if (cos && cos.cape !== 'none' && !back) {
     const long = cos.cape !== 'short';
     let p = long ? [[25, 22], [33, 21], [30, 34], [24, 52], [17, 70], [6, 73], [4, 64], [11, 44], [17, 30]] : [[25, 22], [33, 21], [28, 35], [19, 45], [12, 43], [16, 30]];
     if (cos.cape === 'tattered') p = p.map(([x, y], i) => [x, y > 40 ? y - (i % 2) * 5 : y]);
-    paint(S, p, 'cape', { behind: true });
+    paint(S, p, 'cape', { behind: true, tone: clothTone(2) });
+    if (long) { stroke(S, [[22, 30], [14, 66]], 2, 'cape'); stroke(S, [[26, 32], [20, 62]], 4, 'cape'); stroke(S, [[18, 40], [9, 68]], 2, 'cape'); }
+    else stroke(S, [[22, 30], [17, 40]], 2, 'cape');
   }
-  if (!hid && HAIR_BACK[style] && !back) paint(S, HAIR_BACK[style], 'h2', { behind: true, strands: true });
+  if (!hid && HAIR_BACK[style] && !back) hairDetail(S, paint(S, HAIR_BACK[style], 'h2', { behind: true, tone: clothTone(2) }), 30, 8, { n: 4, a0: 1.6, a1: 2.3 });
   if (!cos && top === 'hoodie') paint(S, back ? [[30, 18], [44, 18], [45, 25], [31, 27]] : [[26, 22], [29, 15], [33, 17], [34, 24], [29, 27]], 'hood', back ? { over: 'TNhHc' } : { behind: true });
   // shapes on the body
   if (!cos && bot === 'skirt') paint(S, [[26, 45], [47, 45], [53, 59], [21, 59]], 'skirt', { over: 'LQMRWuz_' });
@@ -314,15 +489,18 @@ function figureGrid(L, view, pose) {
     if (cos.cape === 'tattered') p = p.map(([x, y], i) => [x, y > 40 ? y - (i % 2) * 5 : y]);
     paint(S, p, 'cape', { over: 'TvcWuLQMRhHN_z' });
   }
-  if (!hid && HAIRS[style] && style !== 'messy') paint(S, HAIRS[style], 'h2', { over: back ? 'hH_' : 'hHN_', strands: true, skip: (x, y) => !back && y >= 14 && x >= 35 && x <= 44 && y <= 21 });
+  if (!hid && HAIRS[style] && style !== 'messy') {
+    const hs = paint(S, HAIRS[style], 'h2', { over: 'hHN_', tone: clothTone(2), skip: (x, y) => y >= 14 && x >= 35 && x <= 44 && y <= 21 });
+    hairDetail(S, hs, 33, 2, { n: style === 'mohawk' ? 4 : 10, a0: style === 'mohawk' ? -1.2 : -0.35, a1: style === 'mohawk' ? 0.6 : 2.3 });
+  }
   if (!hid && style === 'bun' && back) paint(S, HAIR_BACK.bun, 'h2', { strands: true });
   // hats
   const h = L.hat, H2 = (p, part = 'hat', o) => paint(S, p, part, o);
-  if (h === 'cap') { H2([[29, 10], [29, 4], [33, 1], [42, 0], [47, 4], [48, 9]]); if (!back) H2([[45, 7], [56, 7], [55, 10], [45, 10]], 'brim'); }
-  if (h === 'beanie') H2([[29, 11], [29, 4], [33, 0], [42, -1], [47, 3], [48, 11]]);
-  if (h === 'fedora') { H2([[32, 5], [33, -4], [45, -4], [46, 5]]); H2([[25, 5], [53, 4], [52, 8], [26, 8]], 'brim'); }
+  if (h === 'cap') { H2([[29, 10], [29, 4], [33, 1], [42, 0], [47, 4], [48, 9]]); H2([[45, 7], [56, 7], [55, 10], [45, 10]], 'brim'); stroke(S, [[38, 0], [40, 8]], 2, 'hat'); stroke(S, [[33, 3], [35, 2]], 4, 'hat'); }
+  if (h === 'beanie') { H2([[29, 11], [29, 4], [33, 0], [42, -1], [47, 3], [48, 11]]); for (let x = 30; x < 48; x += 2) stroke(S, [[x, 9], [x, 11]], 2, 'hat'); }
+  if (h === 'fedora') { H2([[32, 5], [33, -4], [45, -4], [46, 5]]); H2([[25, 5], [53, 4], [52, 8], [26, 8]], 'brim'); stroke(S, [[33, 3], [45, 3]], 1, 'hat'); stroke(S, [[39, -4], [39, 0]], 2, 'hat'); }
   if (h === 'hard') { H2([[30, 8], [31, 2], [38, -2], [45, 1], [47, 8]]); H2([[27, 8], [52, 7], [52, 10], [27, 11]], 'brim'); }
-  if (h === 'top') { H2([[33, 4], [33, -7], [45, -7], [45, 4]]); H2([[27, 4], [51, 3], [51, 7], [27, 7]], 'brim'); }
+  if (h === 'top') { H2([[33, 4], [33, -7], [45, -7], [45, 4]]); H2([[27, 4], [51, 3], [51, 7], [27, 7]], 'brim'); stroke(S, [[34, 1], [44, 1]], 1, 'hat'); stroke(S, [[35, -6], [35, 0]], 4, 'hat'); }
   if (h === 'hood' || h === 'ninja') H2(back ? HEADP.map(([x, y]) => [x + (x < 38 ? -1 : 1), y - 1]) : [[28, 23], [28, 8], [32, 2], [39, 0], [46, 3], [48, 9], [47, 13], [44, 12], [36, 12], [34, 15], [34, 23]]);
   if (h === 'ninja' && !back) H2([[34, 18], [48, 17], [47, 21], [42, 23], [35, 23]], 'hat', { over: 'HfhNe_' });
   // masks
@@ -414,10 +592,10 @@ function dressRule(L, cos, F) {
   };
   const suit = cos.suit === 'tactical' ? 'tact' : 'c1';
   const pat = (p, x, y) => {
-    if (cos.suit === 'tracksuit' && 'LMQR'.includes(p) && F.edge(x, y)) return 'white';
+    if (cos.suit === 'tracksuit' && 'LMQR'.includes(p) && F.edge(x, y, p)) return 'white';
     if (cos.suit === 'armor' && (p === 'T') && y % 5 === 0) return 'c2';
     switch (cos.pat) {
-      case 'sides': if ('Tv'.includes(p) && (x < 28 || x > 44)) return 'c2'; if ('LMQRADBF'.includes(p) && F.edge(x, y)) return 'c2'; break;
+      case 'sides': if ('Tv'.includes(p) && (x < 28 || x > 44)) return 'c2'; if ('LMQR'.includes(p) && F.edge(x, y, p)) return 'c2'; break;
       case 'chevron': if (p === 'T' && Math.abs(y - 23 - Math.abs(x - 37) * 0.6) < 1.3) return 'c2'; break;
       case 'split': if (x < 37) return 'c2'; break;
       case 'bolt': if (p === 'T') { const zz = Math.abs(((y + 40) % 6) - 3); if (Math.abs(x - 34 - zz - (y - 22) * 0.3) < 1) return 'c2'; } break;
@@ -450,8 +628,8 @@ function dressRule(L, cos, F) {
 function renderFigure(L, view, pose) {
   const { S, cos, back } = figureGrid(L, view, pose);
   const pal = palette(L, cos);
-  const isLeg = (x, y) => { const j = jOf(x, y); return j >= 0 && 'LMQR'.includes(S.P[j]) && S.P[j]; };
-  const F = { edge: (x, y) => !isLeg(x + 1, y) || !isLeg(x + 2, y) };
+  const same = (x, y, p) => { const j = jOf(x, y); return j >= 0 && S.P[j] === p; };
+  const F = { edge: (x, y, p) => !same(x + 1, y, p) || !same(x + 2, y, p) };
   const dress = dressRule(L, cos, F);
   const img = new ImageData(GW, GH), d = img.data;
   const set = (j, c) => { d[j * 4] = c[0]; d[j * 4 + 1] = c[1]; d[j * 4 + 2] = c[2]; d[j * 4 + 3] = 255; };
@@ -554,7 +732,7 @@ function renderCreature(L, ph) {
   const k = L.kind, parts = [], add = (kk, p, dd, mat, a) => parts.push({ k: kk, p, d: dd, g: kk, mat, a });
   const face = [], put = (x, y, c, t = 3) => face.push([x, y, c, t]);
   const bob = Math.round(Math.sin(ph || 0) * 1.5);
-  const pal = { c1: L.c1 || '#b8bcc8', c2: L.c2 || '#f5c400', dark: '#3a3e4a', eye: L.eye || '#ff3a3a', white: '#f6f0e4', mouth: '#2a3a10', hole: '#1a1030' };
+  const pal = { c1: L.c1 || '#b8bcc8', c2: L.c2 || '#f5c400', dark: '#3a3e4a', eye: L.eye || '#ff3a3a', white: '#f6f0e4', mouth: '#2a3a10', hole: '#1a1030', heart: '#ff6f8a' };
   if (k === 'robot') {
     const P = ROBOT;
     for (const kk of ['L', 'M', 'Q', 'R', 'D', 'F', 'A', 'B']) add(kk, P[kk].p, P[kk].d, () => 'dark', P[kk].a);
@@ -587,7 +765,6 @@ function renderCreature(L, ph) {
     add('arm2', [[14, 26 + y], [6, 30 + y], [7, 33 + y], [15, 31 + y]], 4, () => 'c1');
     for (const [cx, cy] of [[24, 17], [32, 17]]) for (let x = cx - 2; x <= cx + 1; x++) for (let yy = cy - 2; yy <= cy + 2; yy++) put(x, yy + y, 'hole', 1);
     put(24, 16 + y, 'eye', 4); put(32, 16 + y, 'eye', 4);
-    for (let x = 26; x <= 31; x++) for (let yy = 24; yy <= 27; yy++) if ((x - 28.5) ** 2 / 6 + (yy - 25.5) ** 2 / 3 <= 1) put(x, yy + y, 'hole', 1);
   } else {
     const s = Math.round(Math.sin(ph || 0) * 1.5);
     add('body', [[4, 62], [5, 52 + s], [10, 44 + s], [18, 39 + s], [28, 38 + s], [38, 42 + s], [44, 50 + s], [46, 62]], 5, () => 'c1');
@@ -602,6 +779,37 @@ function renderCreature(L, ph) {
   for (const p of parts) { p.p = p.p.map(([x, y]) => [tx(x), ty(y)]); if (p.a) p.a = [tx(p.a[0]), ty(p.a[1]), tx(p.a[2]), ty(p.a[3])]; }
   const big = [];
   for (const [x, y, c, t] of face) for (let yy = Math.floor(ty(y)); yy < Math.floor(ty(y + 1)); yy++) for (let xx = Math.floor(tx(x)); xx < Math.floor(tx(x + 1)); xx++) big.push([xx, yy, c, t]);
+  // fine detail, drawn at full resolution after scaling
+  const D = (x, y, c, t) => big.push([Math.round(x), Math.round(y), c, t]);
+  const ln = (x0, y0, x1, y1, c, t) => line(Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1), (x, y) => D(x, y, c, t));
+  const ob = Math.round(bob * K);
+  if (k === 'robot') {
+    for (const [x, y] of [[25, 31], [51, 31], [25, 45], [51, 45], [31, 11], [48, 11], [31, 23], [48, 23]]) { D(x, y, 'white', 4); D(x + 1, y + 1, 'dark', 1); }
+    ln(25, 38, 51, 38, 'dark', 1); ln(38, 30, 38, 37, 'dark', 1); ln(26, 39, 50, 39, 'c1', 4);
+    for (const y of [17, 19, 21]) ln(31, y, 34, y, 'dark', 1);
+    ln(39, 13, 44, 13, 'white', 4);
+    for (const x of [27, 30, 33]) ln(x, 41, x, 44, 'dark', 2);
+    ln(24, 48, 52, 48, 'c2', 4); ln(24, 52, 52, 52, 'c2', 2);
+  } else if (k === 'ghost') {
+    ln(28, 30 + ob, 26, 52 + ob, 'c1', 2); ln(47, 34 + ob, 49, 56 + ob, 'c1', 2); ln(37, 44 + ob, 36, 58 + ob, 'c1', 2);
+    ln(26, 20 + ob, 30, 16 + ob, 'white', 4); ln(25, 23 + ob, 26, 21 + ob, 'white', 4);
+    D(35, 25 + ob, 'eye', 4); D(46, 25 + ob, 'eye', 4); D(36, 25 + ob, 'white', 4); D(47, 25 + ob, 'white', 4);
+    ln(31, 31 + ob, 33, 31 + ob, 'c1', 2); ln(49, 31 + ob, 51, 31 + ob, 'c1', 2);
+    for (let yy = -4; yy <= 4; yy++) for (let xx = -3; xx <= 3; xx++) { const d = xx * xx / 9 + yy * yy / 16; if (d <= 1.15) D(42 + xx, 38 + ob + yy, d > 0.6 ? 'ink' : 'hole', 1); }
+  } else if (k === 'drone') {
+    const y0 = ob;
+    ln(22, 46 + y0, 52, 46 + y0, 'dark', 1); ln(26, 42 + y0, 30, 42 + y0, 'white', 4);
+    for (const x of [24, 50]) { D(x, 50 + y0, 'eye', 4); }
+    for (let a = 0; a < 12; a++) { const r = 5; D(43 + Math.round(Math.cos(a / 12 * 6.283) * r), 47 + y0 + Math.round(Math.sin(a / 12 * 6.283) * r * 0.7), 'dark', 1); }
+    D(42, 46 + y0, 'white', 4);
+  } else if (k === 'blob') {
+    const sy = Math.round(Math.sin(ph || 0) * 1.5 * K);
+    for (const [cx, cy] of [[22, 75], [53, 78], [47, 63], [16, 81], [58, 70]]) { D(cx, cy + sy, 'c1', 4); D(cx + 1, cy + sy, 'c1', 4); D(cx, cy + 1 + sy, 'c1', 4); D(cx + 1, cy + 1 + sy, 'c1', 2); }
+    ln(20, 66 + sy, 26, 60 + sy, 'white', 4); ln(18, 69 + sy, 18, 68 + sy, 'white', 4);
+    for (const x of [30, 34, 39, 43]) { D(x, 68 + sy, 'white', 4); D(x, 69 + sy, 'white', 3); }
+    ln(33, 71 + sy, 41, 71 + sy, 'heart', 2);
+    for (const [x, y] of [[26, 41], [46, 41]]) { D(x, y + sy, 'white', 4); }
+  }
   return rasterize(parts, pal, big);
 }
 

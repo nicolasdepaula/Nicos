@@ -10,7 +10,8 @@ const fill = (s, t) => s.replace(/\{T\}/g, cap(t)).replace(/\{t\}/g, t);
 // ---------- state ----------
 let G = null, MODE = 'title';
 const HERO_BASE = { hp: 100, atk: 72, def: 64, spd: 68, pow: 76 };
-const BODY_MOD = { buff: { atk: 8, def: 4, spd: -4 }, skinny: { spd: 8, def: -4 }, round: { hp: 10, def: 6, spd: -6 }, tiny: { spd: 10, hp: -6 }, average: {} };
+const BODY_MOD = { buff: { atk: 8, def: 4, spd: -4 }, skinny: { spd: 8, def: -4 }, round: { hp: 10, def: 6, spd: -6 }, tiny: { spd: 10, hp: -6 }, average: {},
+  lean: { spd: 8, def: -4 }, stocky: { atk: 6, def: 6, hp: 4, spd: -6 }, curvy: { hp: 6, pow: 4, def: -4 } };
 function heroStats() {
   const m = BODY_MOD[G.look.body] || {}, s = {};
   for (const k in HERO_BASE) s[k] = statFrom(HERO_BASE[k] + (m[k] || 0), G.lv, k === 'hp');
@@ -20,8 +21,9 @@ const xpNeed = lv => 12 + lv * 12;
 function randomLook() {
   const fig = rnd(OPT.fig);
   return {
-    fig, body: rnd(OPT.body.slice(0, 4)), hair: rnd(fig === 'fem' ? ['ponytail', 'bun', 'loose', 'bob', 'braid', 'halfup', 'swept', 'fringe', 'afro'] : ['messy', 'short', 'spiky', 'wavy', 'sidepart', 'tied', 'manbun', 'shaven', 'shaggy', 'afro']), hairC: rnd(OPT.hairC.slice(0, 8)),
-    eye: rnd(OPT.eye), skin: rnd(OPT.skin.slice(0, 6)), top: rnd(OPT.top), shirt: rnd(OPT.shirt), bottom: rnd(['jeans', 'jeans', 'shorts', fig === 'fem' ? 'skirt' : 'jeans']), pants: rnd(OPT.pants),
+    fig, body: rnd(BODIES[fig]), hair: rnd(fig === 'fem' ? ['ponytail', 'bun', 'loose', 'bob', 'braid', 'halfup', 'swept', 'fringe', 'afro'] : ['messy', 'short', 'spiky', 'wavy', 'sidepart', 'tied', 'manbun', 'shaven', 'shaggy', 'afro']), hairC: rnd(OPT.hairC.slice(0, 8)),
+    eye: rnd(OPT.eye), skin: rnd(OPT.skin.slice(0, 6)), top: rnd(OPT.top), shirt: rnd(OPT.shirt), bottom: rnd(['jeans', 'cargo', 'shorts', fig === 'fem' ? rnd(['skirt', 'longskirt']) : 'cargo']), pants: rnd(OPT.pants),
+    tie: Math.random() < 0.15 ? 'plaid' : 'none', tieC: rnd(OPT.shirt),
     shoes: rnd(OPT.shoes), mask: rnd(OPT.civMask.slice(1)), outfit: 'civ', cos: randomCostume(),
   };
 }
@@ -351,10 +353,10 @@ function renderCreator() {
   $('#c-name').value = CR.name; $('#c-namerow').hidden = CR.mode !== 'new';
   $('#c-tabs').innerHTML = [['body', 'Body'], ['clothes', 'Street clothes'], ['cos', lockCos ? 'Costume (Lv 10)' : 'Costume']].map(([k, n]) => `<button class="tab ${CR.tab === k ? 'on' : ''}" data-tab="${k}" ${k === 'cos' && lockCos ? 'disabled' : ''}>${n}</button>`).join('');
   const rows = [];
-  const cyc = (label, key, list, obj = L) => rows.push(`<div class="row"><span>${label}</span><div class="cyc"><button data-cyc="${key}" data-d="-1" data-o="${obj === L ? 'L' : 'C'}" aria-label="Previous ${label}">◀</button><b>${esc(LABEL[key + ":" + obj[key]] || LABEL[obj[key]] || cap(String(obj[key])))}</b><button data-cyc="${key}" data-d="1" data-o="${obj === L ? 'L' : 'C'}" aria-label="Next ${label}">▶</button></div></div>`);
+  const cyc = (label, key, list, obj = L) => rows.push(`<div class="row"><span>${label}</span><div class="cyc"><button data-cyc="${key}" data-d="-1" data-o="${obj === L ? 'L' : 'C'}" aria-label="Previous ${label}">◀</button><b>${esc((key === 'body' && bodyLabel(obj)) || LABEL[key + ":" + (obj[key] ?? list[0])] || LABEL[obj[key] ?? list[0]] || cap(String(obj[key] ?? list[0])))}</b><button data-cyc="${key}" data-d="1" data-o="${obj === L ? 'L' : 'C'}" aria-label="Next ${label}">▶</button></div></div>`);
   const sw = (label, key, list, obj = L) => rows.push(`<div class="row"><span>${label}</span><div class="sw">${list.map(c => `<button style="background:${c}" class="${obj[key] === c ? 'on' : ''}" data-sw="${key}" data-c="${c}" data-o="${obj === L ? 'L' : 'C'}" aria-label="${label} ${c}"></button>`).join('')}</div></div>`);
-  if (CR.tab === 'body') { cyc('Figure', 'fig', OPT.fig); cyc('Body type', 'body', OPT.body); cyc('Hair', 'hair', OPT.hair); sw('Hair colour', 'hairC', OPT.hairC); sw('Eyes', 'eye', OPT.eye); sw('Skin', 'skin', OPT.skin); }
-  else if (CR.tab === 'clothes') { cyc('Top', 'top', OPT.top); sw('Top colour', 'shirt', OPT.shirt); cyc('Bottoms', 'bottom', OPT.bottom); sw('Bottoms colour', 'pants', OPT.pants); sw('Shoes', 'shoes', OPT.shoes); cyc('Disguise', 'mask', OPT.civMask); if (G && G.power != null) rows.push(`<div class="row"><span>Wear</span><div class="seg"><button class="${L.outfit === 'civ' ? 'on' : ''}" data-act="wearciv">Street clothes</button><button class="${L.outfit === 'costume' ? 'on' : ''}" data-act="wearcos">Costume</button></div></div>`); }
+  if (CR.tab === 'body') { cyc('Figure', 'fig', OPT.fig); cyc('Body type', 'body', BODIES[L.fig] || BODIES.masc); cyc('Hair', 'hair', OPT.hair); sw('Hair colour', 'hairC', OPT.hairC); sw('Eyes', 'eye', OPT.eye); sw('Skin', 'skin', OPT.skin); }
+  else if (CR.tab === 'clothes') { cyc('Top', 'top', OPT.top); sw('Top colour', 'shirt', OPT.shirt); cyc('Bottoms', 'bottom', OPT.bottom); sw('Bottoms colour', 'pants', OPT.pants); cyc('Round the waist', 'tie', OPT.tie); if (L.tie === 'plaid') sw('Tied shirt colour', 'tieC', OPT.shirt); sw('Shoes', 'shoes', OPT.shoes); cyc('Disguise', 'mask', OPT.civMask); if (G && G.power != null) rows.push(`<div class="row"><span>Wear</span><div class="seg"><button class="${L.outfit === 'civ' ? 'on' : ''}" data-act="wearciv">Street clothes</button><button class="${L.outfit === 'costume' ? 'on' : ''}" data-act="wearcos">Costume</button></div></div>`); }
   else {
     rows.push(`<div class="row"><span>Wear</span><div class="seg"><button class="${L.outfit === 'civ' ? 'on' : ''}" data-act="wearciv">Street clothes</button><button class="${L.outfit === 'costume' ? 'on' : ''}" data-act="wearcos">Costume</button></div></div>`);
     cyc('Suit', 'suit', OPT.suit, C); cyc('Pattern', 'pat', OPT.pat, C); sw('Main colour', 'c1', OPT.costumeC, C); sw('Accent colour', 'c2', OPT.costumeC, C);
@@ -382,7 +384,9 @@ function creatorClick(e) {
   const b = e.target.closest('button'); if (!b) return;
   const L = CR.look, C = L.cos; SFX.click();
   if (b.dataset.tab) { CR.tab = b.dataset.tab; if (CR.tab === 'cos') L.outfit = 'costume'; }
-  else if (b.dataset.cyc) { const o = b.dataset.o === 'L' ? L : C, key = b.dataset.cyc, list = OPT[{ mask: o === L ? 'civMask' : 'cosMask' }[key] || key]; const i = list.indexOf(o[key]); o[key] = list[(i + +b.dataset.d + list.length) % list.length]; }
+  else if (b.dataset.cyc) { const o = b.dataset.o === 'L' ? L : C, key = b.dataset.cyc, list = key === 'body' ? BODIES[L.fig] || BODIES.masc : OPT[{ mask: o === L ? 'civMask' : 'cosMask' }[key] || key]; const i = list.indexOf(o[key] ?? list[0]); o[key] = list[(i + +b.dataset.d + list.length) % list.length];
+    if (key === 'fig' && !BODIES[L.fig].includes(L.body)) L.body = { skinny: 'lean', buff: 'stocky', round: 'stocky' }[L.body] && BODIES[L.fig].includes({ skinny: 'lean', buff: 'stocky', round: 'stocky' }[L.body]) ? { skinny: 'lean', buff: 'stocky', round: 'stocky' }[L.body] : 'average';
+    if (key === 'tie' && !L.tieC) L.tieC = '#a8343a'; }
   else if (b.dataset.sw) { const o = b.dataset.o === 'L' ? L : C; o[b.dataset.sw] = b.dataset.c; }
   else if (b.dataset.act) { const a = b.dataset.act; if (a === 'wearciv') L.outfit = 'civ'; if (a === 'wearcos') L.outfit = 'costume'; if (a === 'briefs1') C.briefs = true; if (a === 'briefs0') C.briefs = false; }
   else if (b.dataset.rot) { const vs = ['qr', 'q', 'qb']; CR.view = vs[(Math.max(0, vs.indexOf(CR.view)) + +b.dataset.rot + 3) % 3]; }

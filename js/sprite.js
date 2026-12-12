@@ -48,21 +48,22 @@ function ramp(base) {
 // ---------- options ----------
 const OPT = {
   fig: ['masc', 'fem'],
-  body: ['average', 'skinny', 'buff', 'round', 'tiny'],
+  body: ['average', 'lean', 'stocky', 'curvy'],
   hair: ['messy', 'short', 'spiky', 'wavy', 'sidepart', 'tied', 'manbun', 'shaven', 'shaggy', 'ponytail', 'bun', 'loose', 'bob', 'braid', 'halfup', 'swept', 'fringe', 'afro', 'mohawk', 'bald'],
   hairC: ['#4a3c44', '#6e4538', '#8c5748', '#b97a4e', '#ecc47e', '#cfa577', '#a84a36', '#e0792f', '#eadfc6', '#b8b2ae', '#f4efe6', '#4f7cc4', '#7f9a4e', '#8f5aa8', '#f093a8'],
   eye: ['#5a3a1a', '#2f7de1', '#2fa24a', '#7d8a93', '#d99a1e', '#d6262e', '#8b3fd9'],
   skin: ['#ffe0c8', '#f6c9a0', '#e0a878', '#c08050', '#8f5a36', '#5e3a22', '#8fd16a', '#8ab4ff'],
-  top: ['tee', 'long', 'hoodie', 'jacket', 'tank'],
+  top: ['tee', 'long', 'button', 'hoodie', 'vest', 'jacket', 'flannel', 'shearling', 'crop', 'tank'],
   shirt: ['#e23b3b', '#2f7de1', '#2fa24a', '#f5c400', '#ff8a1e', '#8f4bd6', '#f2ead8', '#3a3a44', '#ff6fb5', '#1fb5a8'],
-  bottom: ['jeans', 'shorts', 'skirt'],
+  bottom: ['jeans', 'cargo', 'shorts', 'skirt', 'longskirt'],
+  tie: ['none', 'plaid'],
   pants: ['#2a4d8f', '#33333d', '#6b4a2a', '#4f6b3a', '#7a6e72', '#7a1f3a', '#d8c8a0'],
   shoes: ['#f2f2f2', '#2a2a30', '#d6262e', '#7a4a2a', '#2f7de1'],
   civMask: ['none', 'bag', 'ski', 'sock', 'groucho', 'undies', 'bucket', 'shades', 'pumpkin'],
   cosMask: ['domino', 'cowl', 'helmet', 'bandana', 'lucha', 'none', 'bag', 'ski', 'groucho', 'undies', 'bucket', 'shades', 'pumpkin'],
   suit: ['spandex', 'armor', 'tracksuit', 'onesie', 'tactical'],
-  pat: ['none', 'sides', 'chevron', 'split', 'bolt'],
-  cape: ['none', 'short', 'long', 'tattered'],
+  pat: ['none', 'vee', 'chest', 'panels', 'sides', 'chevron', 'split', 'bolt'],
+  cape: ['none', 'short', 'long', 'collar', 'tattered', 'coat'],
   belt: ['utility', 'champion', 'none'],
   emblem: ['bolt', 'star', 'skull', 'heart', 'chili', 'eye', 'fist', 'none'],
   gloves: ['short', 'long', 'none'],
@@ -70,6 +71,8 @@ const OPT = {
   extra: ['none', 'scarf', 'spikes', 'pads', 'goggles', 'antenna'],
   costumeC: ['#e23b3b', '#2f7de1', '#2fa24a', '#f5c400', '#ff8a1e', '#8f4bd6', '#f2f2f2', '#25252e', '#ff6fb5', '#1fb5a8', '#7a1f3a', '#b8bcc8'],
 };
+const BODIES = { masc: ['average', 'lean', 'stocky'], fem: ['average', 'lean', 'curvy'] };
+const bodyLabel = (L) => L.fig === 'fem' && (L.body === 'lean' || L.body === 'skinny') ? 'Slim' : null;
 const LABEL = {
   masc: 'Masculine', fem: 'Feminine', messy: 'Messy', 'hair:short': 'Short', wavy: 'Wavy', sidepart: 'Side part', tied: 'Long (tied)', manbun: 'Man bun', shaven: 'Shaven',
   ponytail: 'Ponytail', bun: 'Bun', loose: 'Loose', bob: 'Short bob', braid: 'Braid', halfup: 'Half-up', swept: 'Swept', fringe: 'Fringe', shaggy: 'Shaggy', 'cape:long': 'Long', 'cape:short': 'Short',
@@ -78,6 +81,10 @@ const LABEL = {
   tee: 'T-shirt', long: 'Long sleeves', hoodie: 'Hoodie', jacket: 'Jacket', tank: 'Tank top', jeans: 'Trousers', shorts: 'Shorts', skirt: 'Skirt',
   sides: 'Side stripes', chevron: 'Chevron', split: 'Two-tone', bolt: 'Lightning', spikes: 'Shoulder spikes', pads: 'Shoulder pads', goggles: 'Goggles', antenna: 'Antenna', scarf: 'Scarf',
   tactical: 'Tactical', tall: 'Tall', short: 'Short',
+  average: 'Average', lean: 'Lean', stocky: 'Stocky', curvy: 'Curvy', skinny: 'Lean', buff: 'Stocky', round: 'Stocky',
+  button: 'Button-up', vest: 'Sleeveless hoodie', flannel: 'Flannel', shearling: 'Shearling jacket', crop: 'Crop top',
+  cargo: 'Cargo pants', longskirt: 'Long skirt', plaid: 'Plaid shirt', 'tie:none': 'None',
+  vee: 'V stripe', chest: 'Chest block', panels: 'Panels', collar: 'High collar', coat: 'Long coat',
 };
 const EMB = {
   bolt: ['..##', '.##.', '####', '.##.', '##..'],
@@ -111,6 +118,7 @@ function palette(L, cos) {
     belt: '#4a3226', gold: '#e8b830', white: '#f6f0e4', steel: '#b8bccc', wood: '#9a6a3a', bag: '#c8a06a', ski: L.maskC || '#d6262e', sock: '#f2f2f2', sockS: '#e23b3b',
     pumpkin: '#ff8a1e', stem: '#4f6b3a', glow: '#ffd84a', bucket: '#9aa4b0', glass: '#2a2a3a', fakenose: '#ff9a8a', undies: '#f6f2ea', heart: '#ff6fb5',
     hat: L.hatC || '#33333d', brim: L.hatC || '#33333d', held: L.heldC || '#8a6a4a', visor: '#2a3a5a', helmet: (cos && cos.maskC) || '#b8bcc8', nose: '#ff9a8a', scarf: '#a83a3e', goggle: '#4a3226',
+    plaid: shadeHex(L.shirt || '#e23b3b', -0.38), tie: L.tieC || '#a8343a', tieD: shadeHex(L.tieC || '#a8343a', -0.4), fleece: '#efe4cc',
     iris: L.eye || '#5a3a1a', brow: shadeHex(L.hairC || '#2a2024', -0.05), brass: '#c8a060', sole: '#efe6d6', stub: mixHex(L.skin || '#f6c9a0', L.hairC || '#2a2024', 0.55), pouch: '#7a5a34', under: L.under || '#efe4cc',
   };
   if (cos) Object.assign(p, {
@@ -525,37 +533,126 @@ function shadeHair(S, set, kx, ky, cx, cy, ry) {
 }
 
 // ---------- body types ----------
-function bodyType(S, body, k) {
-  const M = META[k];
-  if (body === 'tiny') S = shiftRows(S, 0, Math.round(xfP([0, 53])[1]), 7);
-  if (body === 'buff' || body === 'round') {
-    const grow = body === 'buff' ? 'ABCDFGyTvd' : 'Tv';
+// Builds from the body sheet: lean (slim), average, stocky, curvy. Older saves may hold skinny, buff, round or tiny.
+// The traced figure is reshaped: parts grow or shrink sideways, row ranges found from the figure itself.
+function growX(S, parts, rows, n, side = 0) {
+  for (let pass = 0; pass < n; pass++) {
     const R = { P: S.P.slice(), T: S.T.slice(), O: S.O.slice() };
-    const [, wy0] = xfP([0, 26]), [, wy1] = xfP([0, 44]);
     for (let j = 0; j < N_PX; j++) {
       if (S.P[j]) continue;
-      const x = j % GW, y = Math.floor(j / GW);
-      if (body === 'round' && (y < wy0 || y > wy1)) continue;
-      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-        const n = jOf(x + dx, y + dy);
-        if (n >= 0 && S.P[n] && grow.includes(S.P[n])) { R.P[j] = S.P[n]; R.T[j] = dx < 0 ? 2 : dy > 0 ? 4 : 3; break; }
+      const x = j % GW, y = Math.floor(j / GW) - OY;
+      if (rows && !rows(y)) continue;
+      for (const dx of side > 0 ? [-1] : side < 0 ? [1] : [-1, 1]) {
+        const n2 = jOf(x + dx, y);
+        if (n2 >= 0 && S.P[n2] && parts.includes(S.P[n2])) { R.P[j] = S.P[n2]; R.T[j] = S.T[n2] === 0 ? (dx < 0 ? 2 : 3) : dx < 0 ? Math.min(S.T[n2], 2) : S.T[n2]; break; }
       }
     }
     S = R;
   }
-  if (body === 'round' && M.bxf) paint(S, [[34, 31], [44, 29], [49, 34], [50, 41], [46, 46], [34, 46]], 'T', { over: 'Tv_W' });
-  if (body === 'skinny') {
-    const R = { P: S.P.slice(), T: S.T.slice(), O: S.O.slice() };
-    for (let j = 0; j < N_PX; j++) {
-      if (!S.P[j] || !'ABDFLMQR'.includes(S.P[j])) continue;
-      const x = j % GW, y = Math.floor(j / GW);
-      const l = jOf(x - 1, y), r = jOf(x + 1, y);
-      if (l >= 0 && !S.P[l] && x % 2 === 0) R.P[j] = '';
-      else if (r >= 0 && !S.P[r] && y % 2 === 0) R.P[j] = '';
+  return S;
+}
+function shrinkX(S, parts, rows, every = 1) {
+  const R = { P: S.P.slice(), T: S.T.slice(), O: S.O.slice() };
+  for (let j = 0; j < N_PX; j++) {
+    if (!S.P[j] || !parts.includes(S.P[j])) continue;
+    const x = j % GW, y = Math.floor(j / GW) - OY;
+    if ((rows && !rows(y)) || y % every) continue;
+    const l = jOf(x - 1, y), r = jOf(x + 1, y);
+    if ((l >= 0 && !S.P[l]) || (r >= 0 && !S.P[r])) R.P[j] = '';
+  }
+  return R;
+}
+function bodyRows(S) {
+  let w0 = 999, l0 = 999, c0 = 999;
+  eachPx(S, (j, x, y) => { const p = S.P[j]; if (p === 'W' && y < w0) w0 = y; if ((p === 'L' || p === 'Q') && y < l0) l0 = y; if ('TvdAD'.includes(p) && y < c0) c0 = y; });
+  return { waist: w0, hip: l0, chest: c0 };
+}
+// Stretch the body sideways about its centre line, by a factor that can change from row to row.
+// The head (and the neck above the shoulders) stays as it is.
+function scaleBody(S, cx, f, R0) {
+  const head = (j, y) => 'hHeifh2brow'.includes(S.P[j]) || (S.P[j] === 'N' && y < R0.chest);
+  const R = newGrid();
+  eachPx(S, (j, x, y) => { if (head(j, y)) { R.P[j] = S.P[j]; R.T[j] = S.T[j]; R.O[j] = S.O[j]; } });
+  for (let y = -OY; y < GH - OY; y++) {
+    const k = f(y);
+    for (let x = 0; x < GW; x++) {
+      const j = jOf(x, y); if (j < 0 || R.P[j]) continue;
+      const s2 = jOf(Math.round(cx + (x - cx) / k), y);
+      if (s2 < 0 || !S.P[s2] || head(s2, y)) continue;
+      R.P[j] = S.P[s2]; R.T[j] = S.T[s2]; R.O[j] = S.O[s2];
     }
-    S = R;
+  }
+  return R;
+}
+const lerpRows = (pts) => (y) => {   // piecewise linear over [[y, value], ...]
+  if (y <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) if (y <= pts[i][0]) { const [y0, a] = pts[i - 1], [y1, b] = pts[i]; return a + (b - a) * (y - y0) / (y1 - y0); }
+  return pts[pts.length - 1][1];
+};
+function bodyType(S, body, k) {
+  const M = META[k];
+  body = { skinny: 'lean', buff: 'stocky' }[body] || body;
+  if (body === 'tiny') S = shiftRows(S, 0, Math.round(xfP([0, 53])[1]), 7);
+  const R0 = bodyRows(S), cx = (M.cx || 31) + M.at[0];
+  if (body === 'stocky') {
+    // broad shoulders and chest, thick limbs; the stance widens a little less at the feet
+    S = scaleBody(S, cx, lerpRows([[R0.chest, 1.2], [R0.hip, 1.16], [R0.hip + 30, 1.08]]), R0);
+    S = growX(S, 'ABCDFGy', null, 1);
+    S = growX(S, 'LQMR', y => y >= R0.hip, 1);
+  }
+  if (body === 'round') {
+    S = growX(S, 'Tv', y => y >= R0.chest && y <= R0.hip, 2);
+    if (M.bxf) paint(S, [[34, 31], [44, 29], [49, 34], [50, 41], [46, 46], [34, 46]], 'T', { over: 'Tv_W' });
+  }
+  if (body === 'curvy') {
+    // a narrow waist, full hips and thighs
+    S = scaleBody(S, cx, lerpRows([[R0.chest + 6, 1], [R0.chest + 11, 1.05], [R0.waist - 4, 0.9], [R0.waist + 1, 1.0], [R0.hip + 3, 1.16], [R0.hip + 12, 1.12], [R0.hip + 26, 1.03]]), R0);
+    S = growX(S, 'LQ', y => y >= R0.hip - 1 && y <= R0.hip + 10, 1);
+  }
+  if (body === 'lean') {
+    // narrow shoulders and a slim waist, thin limbs
+    S = scaleBody(S, cx, lerpRows([[R0.chest, 0.9], [R0.waist, 0.86], [R0.hip + 30, 0.94]]), R0);
+    S = shrinkX(S, 'ABDFLMQR', null, 1);
   }
   return S;
+}
+
+// reshade the thighs: lit on the left, shadow on the right, no traced cargo pockets
+function smoothThighs(S, R) {
+  const is = (x, y, p) => { const m = jOf(x, y); return m >= 0 && S.P[m] === p; };
+  eachPx(S, (j, x, y) => {
+    const p = S.P[j]; if (!'LQ'.includes(p) || y < R.hip + 1 || y > R.hip + 13) return;
+    const inner = is(x - 1, y, p) && is(x + 1, y, p) && is(x, y - 1, p) && is(x, y + 1, p);
+    if (S.T[j] === 0 && !inner) return;
+    let dl = 0, dr = 0; while (is(x - dl - 1, y, p)) dl++; while (is(x + dr + 1, y, p)) dr++;
+    S.T[j] = dl <= 1 ? 4 : dr <= 2 ? 2 : 3;
+  });
+}
+// Front-view clothing details that sit on the finished body shape (grid coordinates).
+function civDetails(S, L, k) {
+  const M = META[k], top = L.top || 'tee', bot = L.bottom || 'jeans', cx = M.cx + M.at[0], R = bodyRows(S);
+  const near = (x, y, parts, r) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const n = jOf(x + dx, y + dy); if (n >= 0 && parts.includes(S.P[n])) return true; } return false; };
+  if (top === 'crop') eachPx(S, (j, x, y) => { if ('Tv'.includes(S.P[j]) && y >= R.waist - 5 && y < R.waist) { S.P[j] = 'N'; if (S.T[j] > 0) S.T[j] = Math.max(2, S.T[j]); } });
+  if (top === 'button') {
+    eachPx(S, (j, x, y) => { if (S.P[j] === 'T' && S.T[j] > 0 && y < R.chest + 7 && near(x, y, 'N', 1)) S.T[j] = 4; });
+    for (let y = R.chest + 5; y < R.waist; y++) { const j = jOf(cx, y); if (j >= 0 && S.P[j] === 'T' && S.T[j] > 0) S.T[j] = (y - R.chest) % 3 === 0 ? 4 : 2; }
+  }
+  // rolled sleeves: a light cuff where the sleeve meets the forearm (fleece on the shearling jacket)
+  if (['button', 'flannel', 'shearling', 'jacket'].includes(top)) {
+    const cuff = [];
+    eachPx(S, (j, x, y) => { if ('AD'.includes(S.P[j]) && S.T[j] > 0 && near(x, y, 'BF', 2)) cuff.push(j); });
+    for (const j of cuff) { if (top === 'shearling') S.P[j] = 'fleece'; else S.T[j] = 4; }
+  }
+  // the traced legs are cargo pants: plain trousers lose the pocket seams on the thighs
+  if (bot === 'jeans') smoothThighs(S, R);
+  if (false) for (const [p, out] of [['Q', 1], ['L', -1]]) {
+    let x0 = 999, x1 = -1; const y0 = R.hip + 4, y1 = R.hip + 11;
+    eachPx(S, (j, x, y) => { if (S.P[j] === p && y >= y0 && y <= y1) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); } });
+    if (x1 < 0) continue;
+    const px = out > 0 ? x1 - 6 : x0 + 1;
+    paint(S, [[px, y0], [px + 6, y0], [px + 6, y1], [px, y1]], p, { over: p });
+    stroke(S, [[px + 1, y0 + 1], [px + 5, y0 + 1]], 4, p);
+  }
 }
 
 // ---------- the fighting stance ----------
@@ -597,7 +694,7 @@ function dressLayers(S, L, cos, k) {
   const top = L.top || 'tee', M = META[k];
   const suit = cos && cos.suit !== 'tactical' && cos.suit !== 'armor';
   // the traced shirt is lighter cloth than the jacket: one shade down when it joins the same garment
-  if (suit || (!cos && (top === 'tee' || top === 'long' || top === 'tank'))) { eachPx(S, (j) => { if (S.P[j] === 'T' && S.T[j] > 2) S.T[j]--; }); mergeParts(S, 'vd', 'T'); }
+  if (suit || (!cos && ['tee', 'long', 'tank', 'button', 'crop'].includes(top))) { eachPx(S, (j) => { if (S.P[j] === 'T' && S.T[j] > 2) S.T[j]--; }); mergeParts(S, 'vd', 'T'); }
   else if (cos) mergeParts(S, 'd', 'v');
   // a costume covers the chest: skin below the chin becomes suit
   if (cos && M.chin !== undefined && cos.suit !== 'tank') eachPx(S, (j, x, y) => { if (S.P[j] === 'N' && y > M.chin + M.at[1] + 2) S.P[j] = suit ? 'T' : 'v'; });
@@ -623,9 +720,12 @@ function frontGrid(L, cos, pose) {
   sheetHead(S, k);
   styleHair(S, k, style);
   S = bodyType(S, L.body || 'average', k);
+  if (!cos) civDetails(S, L, k);
+  else if (!['tactical', 'armor'].includes(cos.suit)) smoothThighs(S, bodyRows(S));
   // shapes behind the body
   XF = BX;
-  if (cos && cos.cape !== 'none') {
+  if (cos && cos.cape === 'collar') { XF = HX; paint(S, [[25, 26], [23, 13], [27, 7], [31, 13], [33, 24]], 'cape', { behind: true, tone: clothTone(2) }); XF = BX; }
+  if (cos && cos.cape !== 'none' && cos.cape !== 'coat') {
     const long = cos.cape !== 'short';
     let p = long ? [[25, 22], [33, 21], [30, 34], [24, 52], [17, 70], [6, 73], [4, 64], [11, 44], [17, 30]] : [[25, 22], [33, 21], [28, 35], [19, 45], [12, 43], [16, 30]];
     if (cos.cape === 'tattered') p = p.map(([x, y], i) => [x, y > 40 ? y - (i % 2) * 5 : y]);
@@ -637,6 +737,24 @@ function frontGrid(L, cos, pose) {
   // shapes on the body
   XF = BX;
   if (!cos && bot === 'skirt') paint(S, [[26, 45], [47, 45], [53, 59], [21, 59]], 'skirt', { over: 'LQMRWupvT_' });
+  if (!cos && bot === 'longskirt') {
+    paint(S, [[26, 45], [47, 45], [58, 66], [15, 66]], 'skirt', { over: 'LQMRKWupvT_' });
+    for (const [a, b] of [[30, 23], [34, 30], [39, 40], [43, 49]]) stroke(S, [[a, 47], [b, 65]], 2, 'skirt');
+  }
+  if (!cos && L.tie === 'plaid') {   // a shirt tied round the waist: the band, the knotted sleeves, the back hanging down
+    paint(S, [[20, 45], [29, 45], [27, 59], [17, 58]], 'tie', { behind: true });
+    paint(S, [[25, 43], [48, 43], [48, 46.5], [25, 46.5]], 'tie', { over: 'WupvTLQN_skirt' });
+    paint(S, [[32, 45], [37, 45], [38, 54], [34, 55], [31, 52]], 'tie', { over: 'WupvTLQN_skirt' });
+  }
+  if (cos && cos.cape === 'coat') {   // a long open coat: the sides of the torso, the sleeves, and tails to the knee
+    XF = null;
+    const cx = M.cx + M.at[0], R0 = bodyRows(S);
+    eachPx(S, (j, x, y) => { if (('AD'.includes(S.P[j]) || ('Tv'.includes(S.P[j]) && Math.abs(x - cx) > 5)) && y > R0.chest - 1 && S.T[j] > 0) S.P[j] = 'cape'; });
+    XF = BX;
+    paint(S, [[20, 40], [27, 40], [26, 64], [13, 63]], 'cape', { over: 'LQMRKWup_' });
+    paint(S, [[43, 40], [50, 39], [57, 61], [46, 63]], 'cape', { over: 'LQMRKWup_' });
+    stroke(S, [[23, 44], [19, 62]], 2, 'cape'); stroke(S, [[47, 44], [51, 61]], 4, 'cape');
+  }
   if (cos && cos.extra === 'scarf') {
     XF = HX; paint(S, [[30, 21], [44, 20], [46, 25], [41, 27], [33, 27], [29, 24]], 'scarf', { over: 'NTvdh_' });
     XF = BX; paint(S, [[25, 25], [30, 25], [26, 38], [20, 40], [18, 37]], 'scarf', { behind: true });
@@ -761,6 +879,7 @@ function backGrid(L, cos, pose) {
   }
   XF = XB;
   // a cape hangs from the shoulders, with the suit's collar at the neck
+  if (cos && cos.cape === 'collar') { XF = null; for (const p of [[[ax + 23, ay + 26], [ax + 22, ay + 13], [ax + 26, ay + 16], [ax + 27, ay + 26]], [[ax + 3, ay + 26], [ax + 4, ay + 14], [ax + 8, ay + 17], [ax + 8, ay + 26]]]) paint(S, p, 'cape', { behind: true, tone: clothTone(2) }); XF = XB; }
   if (cos && cos.cape !== 'none') {
     XF = null;
     paint(S, [[ax - 1, ay + 30], [ax + 4, ay + 27], [ax + 26, ay + 27], [ax + 32, ay + 31], [ax + 33, ay + 45], [ax - 2, ay + 45]], 'cape', { over: 'Tvd', tone: clothTone(3) });
@@ -888,21 +1007,23 @@ function portraitGrid(L, cos) {
 function dressRule(L, cos, k, F) {
   const top = L.top || 'tee', bot = L.bottom || 'jeans', M = META[k], [ax, ay] = M.at;
   const knee = M.knee !== undefined ? M.knee + ay : 999;
+  const plaid = (x, y) => (x % 5 === 0 || y % 5 === 0 ? 'plaid' : 'shirt');
   if (!cos) return (p, x, y) => {
     switch (p) {
       case 'H': case 'N': case 'C': case 'G': case 'K': return 'skin';
       case 'e': return 'white';
       case 'i': return 'iris';
       case 'h': case 'h2': return 'hair';
-      case 'T': return top === 'jacket' ? 'under' : 'shirt';
-      case 'v': case 'd': case 'hood': return 'shirt';
-      case 'A': case 'D': return top === 'tank' ? 'skin' : 'shirt';
+      case 'T': return top === 'jacket' || top === 'flannel' || top === 'shearling' ? 'under' : 'shirt';
+      case 'v': case 'd': case 'hood': return top === 'flannel' ? plaid(x, y) : top === 'shearling' && p === 'd' ? 'fleece' : 'shirt';
+      case 'A': case 'D': return top === 'tank' || top === 'vest' ? 'skin' : top === 'flannel' ? plaid(x, y) : 'shirt';
       case 'B': case 'F': case 'y': return top === 'long' ? 'shirt' : 'skin';
+      case 'tie': return x % 4 === 0 || y % 4 === 0 ? 'tieD' : 'tie';
       case 'W': return 'belt';
       case 'u': return 'brass';
       case 'p': return 'pouch';
       case 'L': case 'Q': return 'pants';
-      case 'M': case 'R': return bot === 'jeans' ? 'pants' : 'skin';
+      case 'M': case 'R': return bot === 'jeans' || bot === 'cargo' ? 'pants' : 'skin';
       case 'O': case 'S': return 'shoes';
       case 'o': return 'sole';
       case 'skirt': return 'pants';
@@ -916,6 +1037,9 @@ function dressRule(L, cos, k, F) {
     if (cos.suit === 'tracksuit' && 'LMQR'.includes(p) && F.edge(x, y, p)) return 'white';
     if (cos.suit === 'armor' && p === 'T' && y % 6 === 0) return 'c2';
     switch (cos.pat) {
+      case 'vee': if ('Tv'.includes(p)) { const dx = Math.abs(x - cx); if (dx < 12 && Math.abs(y - (cy - 9) - (11 - dx) * 0.9) < 1.6) return 'c2'; } break;
+      case 'chest': if ('TvAD'.includes(p) && y < cy + 3) return 'c2'; break;
+      case 'panels': if ('ADMR'.includes(p) || (p === 'T' && Math.abs(x - cx) > 8)) return 'c2'; break;
       case 'sides': if ('Tv'.includes(p) && Math.abs(x - cx) > 9) return 'c2'; if ('LMQR'.includes(p) && F.edge(x, y, p)) return 'c2'; break;
       case 'chevron': if (p === 'T' && Math.abs(y - cy + 6 - Math.abs(x - cx) * 0.6) < 1.5) return 'c2'; break;
       case 'split': if (x < cx) return 'c2'; break;

@@ -5,7 +5,7 @@ A turn-based pixel-art superhero RPG. You make a hero, patrol the city and fight
 Open `index.html` in a browser. There is no build step.
 
 ## How it plays
-1. **Create your hero.** Choose a masculine or feminine figure, body type, hair, colours and street clothes, plus a ridiculous civilian mask. Body type changes your stats slightly: buff hits harder, skinny is faster, round is tankier.
+1. **Create your hero.** Choose a masculine or feminine figure, body type, hair, colours and street clothes, plus a ridiculous civilian mask. Builds follow the body sheet (lean, average or stocky; slim, average or curvy) and change your stats slightly: stocky hits harder and takes more, lean is faster, curvy has more HP and power. Street clothes include tees, button-ups, hoodies (with or without sleeves), jackets, flannels, shearling jackets, crop tops and tanks; trousers, cargo pants, shorts and two skirts; and a shirt tied round the waist.
 2. **Pick your starting moves.** Choose one attack, one self buff or heal, and one enemy debuff, each from a pool of 4. Slot 4 stays empty for now.
 3. **Pick your next fight.** There is no map: a hub screen shows your hero and the current district, with buttons for everything.
    - The city has 5 districts: Old Town, The Harbor, Factory Row, Uptown and The Tower.
@@ -20,7 +20,7 @@ Open `index.html` in a browser. There is no build step.
    - Weaknesses matter. Robots hate zaps, ghosts shrug off punches but fear light, and blobs ignore pushing.
 5. **Level up from 1 to 100.** You climb 10 ranks, from Street Vigilante to Savior of Humanity. You learn new basic moves along the way.
 6. **Level 10: superpower.** A slot machine picks one of 204 powers. It gives you a signature move for slot 4, and your costume unlocks. Each power has 6 techniques, unlocked at levels 10, 25, 40, 60, 80 and 90. The techniques are built from the power's effect tags (burn, freeze, mind, summon...), so every power fights differently.
-7. **Costumes.** Pick a suit, pattern, colours, cape, briefs over tights, belt, chest emblem, gloves, boots, mask and extras. You can switch between costume and street clothes at any time in the wardrobe.
+7. **Costumes.** Pick a suit, pattern (V stripe, chest block, panels and more), colours, cape (including a high collar or a long coat), briefs over tights, belt, chest emblem, gloves, boots, mask and extras. You can switch between costume and street clothes at any time in the wardrobe.
 8. **Losing** costs half your cash and sends you back to the hub, healed.
 
 ## Controls

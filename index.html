@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Super Random</title>
+<meta name="claude:search" content="Super Random is a silly pixel-art superhero game: you get a random superpower out of 200 and use it to save the day or commit petty crimes in short, timed point-and-click scenes. Design your chunky pixel character, wear a funny mask, unlock a full superhero or supervillain costume at level 2, and fight a boss at level 3. It is a comedic point-and-click arcade game in the spirit of absurd micro-adventure games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <header id="top" hidden>
+    <span class="logo">SUPER RANDOM</span>
+    <div class="lv"><b id="t-level">Level 1</b><div class="xp"><i id="t-xp"></i></div><small id="t-xpl"></small></div>
+    <div class="al"><div id="t-align"><i></i></div><small id="t-alabel">Undecided</small></div>
+    <button id="mute" class="mini">Sound: on</button>
+  </header>
+
+  <section class="screen" id="s-title">
+    <div class="poster">
+      <div class="burst"></div>
+      <canvas id="t-prev" width="40" height="42"></canvas>
+      <div class="ttl">
+        <h1>SUPER<br>RANDOM</h1>
+        <p class="tag">You get one random superpower. Use it to save the day, or to ruin it.</p>
+        <div class="btns"><button class="btn big" id="go-new">New game</button><button class="btn ghost" id="go-rand">Shuffle this guy</button></div>
+        <p class="small" id="t-stats"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="s-ward" hidden>
+    <h2>Wardrobe</h2>
+    <div class="ward">
+      <div class="prevbox"><canvas id="w-prev" width="40" height="42"></canvas><p id="w-note" class="small"></p><button class="btn ghost" id="w-rand">Random look</button></div>
+      <div class="opts"><nav id="w-tabs"></nav><div id="w-rows"></div><button class="btn big" id="w-done">Done</button></div>
+    </div>
+  </section>
+
+  <section class="screen" id="s-roll" hidden>
+    <h2 id="r-title">Your first superpower</h2>
+    <div class="slot"><div id="r-reel">???</div></div>
+    <div id="r-card" class="pcard" hidden></div>
+    <div id="r-btns" class="btns center" hidden><button class="btn big" id="r-ok">Accept fate</button><button class="btn ghost" id="r-reroll">Complain</button></div>
+  </section>
+
+  <section class="screen" id="s-hub" hidden>
+    <div class="hub">
+      <aside>
+        <canvas id="h-prev" width="40" height="42"></canvas>
+        <button class="btn ghost" id="h-ward">Wardrobe</button>
+        <h3>Your powers</h3>
+        <ul id="h-powers" class="plist"></ul>
+      </aside>
+      <div>
+        <h2 id="h-msg">Pick a job</h2>
+        <div id="h-cards" class="cards"></div>
+        <button class="btn ghost" id="h-shuffle">Show me other jobs</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="s-play" hidden>
+    <div class="hud">
+      <div><h2 id="p-title"></h2><p id="p-goal"></p></div>
+      <div class="timer"><div id="p-timer"><i></i></div><b id="p-time"></b><button class="mini" id="p-quit">Give up</button></div>
+    </div>
+    <div class="stage">
+      <canvas id="cv" width="256" height="144"></canvas>
+      <div id="tip" hidden></div>
+      <div id="stamp" hidden></div>
+    </div>
+    <div id="cap"></div>
+    <div id="pbar"></div>
+    <p class="small hint">Tip: keys 1 to 4 switch powers. Every object reacts to every power, so try everything.</p>
+  </section>
+
+  <section class="screen" id="s-end" hidden>
+    <div class="endbox">
+      <canvas id="e-prev" width="40" height="42"></canvas>
+      <div>
+        <h1 id="e-title"></h1>
+        <p id="e-sub"></p>
+        <div id="e-stats" class="stats"></div>
+        <h3>Powers you wielded</h3><ul id="e-powers" class="plist inline"></ul>
+        <p class="small">That is the end of this first draft. You can keep playing in endless mode.</p>
+        <div class="btns"><button class="btn big" id="e-more">Keep playing</button><button class="btn ghost" id="e-new">New character</button></div>
+      </div>
+    </div>
+  </section>
+</div>
+<script src="js/data.js"></script>
+<script src="js/art.js"></script>
+<script src="js/events.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

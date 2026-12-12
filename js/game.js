@@ -375,7 +375,7 @@ function drawPreview() {
   c.clearRect(0, 0, cv.width, cv.height);
   const g = c.createRadialGradient(48, 120, 4, 48, 100, 70); g.addColorStop(0, '#3a2a6a'); g.addColorStop(1, '#1a1230'); c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height);
   c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(48, 121, 20, 4, 0, 0, 7); c.fill();
-  drawSprite(c, sprite(CR.look, { view: CR.view, scale: 1, pose: 'guard' }), 30, 76);
+  drawSprite(c, sprite(CR.look, { view: CR.view, scale: 1, pose: 'guard' }), 38, 94);
 }
 function creatorClick(e) {
   const b = e.target.closest('button'); if (!b) return;
@@ -494,7 +494,7 @@ function drawTitleArt() {
   drawSprite(c, sprite(looks[1], { view: 'q', scale: 1, pose: 'guard' }), 158, 118);
   drawSprite(c, sprite(looks[2], { view: 'q', scale: 1, pose: 'guard' }), 208, 112);
   drawSprite(c, sprite(looks[3], { view: 'q', scale: 1 }), 252, 104);
-  drawSprite(c, sprite(hero, { view: 'qb', scale: 2, pose: 'guard' }), 66, 200);
+  drawSprite(c, sprite(hero, { view: 'qb', scale: 2, pose: 'guard' }), 70, 236);
 }
 
 // ---------- render loop ----------
@@ -512,8 +512,8 @@ function drawHub(c, t) {
   if (!drawHub.vig) { const v = document.createElement('canvas'); v.width = 320; v.height = 180; const vc = v.getContext('2d'); const g = vc.createRadialGradient(90, 120, 30, 140, 100, 230); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(10,4,24,0.6)'); vc.fillStyle = g; vc.fillRect(0, 0, 320, 180); drawHub.vig = v; }
   c.drawImage(drawHub.vig, 0, 0);
   const bob = Math.round(Math.sin(t * 2.2) * 0.8);
-  c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(78, 168, 30, 6, 0, 0, 7); c.fill();
-  drawSprite(c, sprite(G.look, { view: 'qr', scale: 2, pose: 'guard' }), 78, 172 + bob);
+  c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(96, 166, 34, 5, 0, 0, 7); c.fill();
+  drawSprite(c, sprite(G.look, { view: 'qr', scale: 1, pose: 'guard' }), 96, 166 + bob);
   if (HUB.guest) {
     const k = HUB.guest.kind || 'human';
     c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(236, 150, 26, 5, 0, 0, 7); c.fill();

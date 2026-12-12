@@ -31,7 +31,7 @@ kbd{font-family:Silkscreen,monospace;background:var(--panel2);border:2px solid v
 #s-create{background:#1a1230;align-items:start}
 .create{display:grid;grid-template-columns:minmax(220px,340px) minmax(0,560px);gap:24px;width:100%;max-width:960px;align-items:start}
 .pvbox{position:sticky;top:16px;display:flex;flex-direction:column;gap:10px;align-items:stretch}
-#c-pv{width:100%;aspect-ratio:60/80;image-rendering:pixelated;border:3px solid var(--line);background:#1a1230}
+#c-pv{width:100%;aspect-ratio:76/96;image-rendering:pixelated;border:3px solid var(--line);background:#1a1230}
 .rot{display:flex;align-items:center;justify-content:space-between;background:var(--panel);border:3px solid var(--line)}
 .rot button{background:var(--panel2);border:0;min-width:56px;min-height:44px;font-size:18px}
 .rot span{font-family:Silkscreen,monospace;font-size:14px}

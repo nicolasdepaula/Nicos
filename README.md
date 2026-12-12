@@ -28,7 +28,8 @@ Open `index.html` in a browser. There is no build step.
 - Keyboard: arrows or WASD to pick, Z or Enter to confirm, X or Esc for the menu and to go back, M to mute.
 
 ## Code layout
-- `js/sprite.js`: the sprite engine. Characters are flat, hand-placed pixel art on a 48 x 72 grid: body parts are small polygons in a boxer's stance (three-quarter from the front, or from behind for battle), filled with 3-tone cel shading, crease lines and a dark ink outline. Eyes, brows, mouth and painted masks are placed pixel by pixel. Clothing and costumes are rules that recolour body parts plus extra shapes (capes, hats, masks), so new pieces are data: add an option to `OPT` and a branch in `dressRule` or `figure`.
+- `js/figdata.js`: the base fighter, traced from hand-made pixel art. Each pixel stores which body part it belongs to and its shade (ink, dark, shadow, base, light).
+- `js/sprite.js`: the sprite engine. Every human character is that one fighter, recoloured part by part (skin, hair, shirt, trousers, costume) with clothing rules, plus extra pieces painted on top with the same shading and ink edges: hair styles, hats, masks, capes, shoulder pads. Body types, the punch pose and the from-behind battle view are edits of the same grid. New costume pieces are data: add an option to `OPT` and a branch in `dressRule` or `figureGrid`.
 - `js/powers.js`: the 204 powers and their 29 effect tags.
 - `js/moves.js`: starter pools, the level-up learnset, superpower moves, enemy moves, statuses and type matchups.
 - `js/enemies.js`: ranks, enemy archetypes, bosses and districts.

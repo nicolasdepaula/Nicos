@@ -228,7 +228,7 @@ Personal Rain Cloud|water sad|rain on
 Squirrel Diplomacy|summon mind|negotiate with squirrels about
 Giant Bubble Blowing|fly stop|trap in a giant bubble
 Giant Hands|lift break|grab with giant hands
-Weaponized Nostalgia|sad mind|remind of their childhood
+Weaponized Nostalgia|sad mind|hit with weaponized childhood memories
 Pizza Teleportation|food fast|teleport a pizza onto
 Ninja Smoke Bombs|sneak distract|smoke-bomb
 Pocket Black Hole|lift break weird|vacuum up

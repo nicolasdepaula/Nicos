@@ -475,7 +475,7 @@ function resolve(a) {
   const o = a.o, ev = S.ev, gtype = ev.g, eff = a.eff;
   applyVisual(o, eff, a.flv);
   const hit = fill(rnd(EFFECTS[eff].hit), o.name);
-  const lead = `<b>${esc(a.pname)}:</b> You ${esc(a.act)} ${esc(art(o.name))}. ${a.wing ? 'Somehow, ' + hit.charAt(0).toLowerCase() + hit.slice(1) : hit}`;
+  const lead = `<b>${esc(a.pname)}:</b> You ${esc(a.act)} ${esc(art(o.name))}. ${a.wing ? 'Somehow, ' + hit.replace(/^(The|Your|A|It|Everything|Nothing|Something) /, m => m.toLowerCase()) : hit}`;
   let ok = false, extra = '';
   if (o.role === 'goal') {
     if (ev.boss && S.used.has(eff) && S.need.includes(eff)) extra = ` ${cap(art(o.name))} is immune to that now. Try a different kind of power!`;

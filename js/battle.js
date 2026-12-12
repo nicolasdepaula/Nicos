@@ -108,20 +108,18 @@ function checkEnd() { if (G.hp <= 0) return 'lose'; if (!alive().length) return 
 // ---------- player input ----------
 function playerChoose() {
   return new Promise(res => {
+    // One screen: the four moves are the big buttons, the bag and the scan sit small at the side.
+    // There is no running away (a smoke bomb from the bag still gets you out of normal fights).
     const main = () => {
-      setMsg(`What will ${esc(G.name)} do?`);
-      showCmds([
-        { t: 'Fight', c: 'big', f: moves },
-        { t: 'Bag', f: bag },
-        { t: 'Run', dis: !B.canRun, f: () => res({ type: 'run' }) },
-        { t: 'Info', f: info },
-      ], 2);
+      setMsg(`Your move, ${esc(G.name)}.`);
+      const mv = i => {
+        const m = G.moves[i] && moveById(G.moves[i]);
+        return m ? { t: m.n, c: 'mv', sub: `${EFFECTS[m.tag] ? EFFECTS[m.tag].n : ''} · PP ${G.pp[m.id]}/${G.ppMax[m.id]}`, col: EFFECTS[m.tag] && EFFECTS[m.tag].c, dis: G.pp[m.id] <= 0, tip: m.d, f: () => pickTarget(m) }
+          : { t: '—', c: 'mv', sub: i === 3 && !G.power ? 'Superpower at Lv 10' : 'Empty', dis: true };
+      };
+      showCmds([mv(0), mv(1), { t: 'Bag', c: 'mini', f: bag }, mv(2), mv(3), { t: 'Scan', c: 'mini', f: info }], 3, 'bmenu');
     };
-    const moves = () => {
-      setMsg('Choose a move.');
-      const list = G.moves.map(id => id && moveById(id));
-      showCmds(list.map((m, i) => m ? { t: m.n, sub: `${EFFECTS[m.tag] ? EFFECTS[m.tag].n : ''} · ${G.pp[m.id]}/${G.ppMax[m.id]}`, col: EFFECTS[m.tag] && EFFECTS[m.tag].c, dis: G.pp[m.id] <= 0, tip: m.d, f: () => pickTarget(m) } : { t: '—', sub: i === 3 && !G.power ? 'Superpower at Lv 10' : 'Empty', dis: true }).concat([{ t: 'Back', c: 'back', f: main }]), 2);
-    };
+    const moves = main;
     const pickTarget = m => {
       const al = alive();
       if (m.tgt !== 'foe' || al.length === 1) return res({ type: 'move', move: m, tgt: al[0] });
@@ -340,10 +338,25 @@ const ITEMS = [
   { id: 'sauce', n: 'Hot Sauce', d: 'Restores 5 PP to every move.', price: 60, battle: 1, use: async () => { for (const id of G.moves) if (id) G.pp[id] = Math.min(G.ppMax[id], G.pp[id] + 5); await say('Your moves feel spicy again. +5 PP each.'); } },
   { id: 'smoke', n: 'Smoke Bomb', d: 'Escape any normal fight.', price: 40, battle: 1, use: async () => { await say('POOF! You vanish in a cloud of smoke.'); return 'escape'; } },
 ];
+const ITEM_COL = { bar: '#c8823a', burrito: '#e8c070', coffee: '#5a3a24', sauce: '#d6262e', smoke: '#4a4a58' };
+// where the hero's fist is on screen in a back-view punch frame (the sprite is drawn at scale 2)
+const fistXY = pose => { const [x, y] = heroXY(), f = BACK_FIST(pose); return [x + f[0] * 2, y + f[1] * 2]; };
+async function heroBack(ms) { await wait(ms); if (B && B.heroPose === 'recover') B.heroPose = 'guard'; }
 async function useItem(it, inBattle) {
   G.items[it.id]--;
   const u = inBattle ? B.hero : { hero: true, get hp() { return G.hp; }, set hp(v) { G.hp = v; }, st: heroStats(), vol: {}, stage: newStages() };
-  if (inBattle) await say(`${G.name} used ${it.n}.`);
+  if (inBattle) {
+    say(`${G.name} used ${it.n}.`, true);
+    // the hero lifts the item, thrusts it out and pulls back (smoke bombs get thrown)
+    B.held = ITEM_COL[it.id] || '#ffffff';
+    B.heroPose = 'wind'; SFX.whoosh(); await wait(220);
+    B.heroPose = 'strike'; B.swing = it.id === 'smoke' ? performance.now() : 0; await wait(200);
+    const [fx, fy] = fistXY('strike');
+    burst(it.id === 'smoke' ? 'gross' : 'heal', fx, fy, 10);
+    B.held = null; B.heroPose = 'recover'; await wait(180);
+    B.heroPose = 'guard';
+    await wait(250);
+  }
   return it.use(u);
 }
 
@@ -382,23 +395,32 @@ async function animUse(u, m, tgts) {
   const t = tgts[0], self = t === u;
   const col = (EFFECTS[m.tag] && EFFECTS[m.tag].c) || '#ffffff';
   if (m.cat !== 'atk' && self) {
-    if (u.hero) B.heroPose = m.power ? 'cast' : 'win'; else u.pose = 'win';
+    if (u.hero) B.heroPose = 'wind'; else u.pose = 'win';
     const [x, y] = centerOf(u); B.auras = { x, y, col, t0: performance.now(), u };
     SFX.fx(m.tag); burst(m.tag === 'heal' ? 'heal' : m.tag, x, y + 20, 12);
     await wait(550);
-    B.auras = null; if (u.hero) B.heroPose = 'guard'; else u.pose = 'guard';
+    B.auras = null; if (u.hero) { B.heroPose = 'recover'; heroBack(160); } else u.pose = 'guard';
     return;
   }
   const anim = m.anim || 'punch';
-  const [sx, sy] = centerOf(u), [tx, ty] = centerOf(t);
+  const [tx, ty] = centerOf(t);
+  let [sx, sy] = centerOf(u);
   if (anim === 'punch' || anim === 'slam') {
-    if (u.hero) { B.heroPose = 'punch'; await tween(170, p => { B.heroOff.x = p * 34; B.heroOff.y = -p * 22; }); setTimeout(() => tween(220, p => { B.heroOff.x = 34 * (1 - p); B.heroOff.y = -22 * (1 - p); }).then(() => { if (B) B.heroPose = 'guard'; }), 60); }
+    if (u.hero) {
+      // wind-up, strike (with speed lines), recover
+      B.heroPose = 'wind'; await tween(160, p => { B.heroOff.x = -p * 4; B.heroOff.y = p * 2; });
+      B.heroPose = 'strike'; B.swing = performance.now(); SFX.whoosh();
+      await tween(110, p => { B.heroOff.x = -4 + p * 26; B.heroOff.y = 2 - p * 16; });
+      setTimeout(() => { if (!B) return; B.heroPose = 'recover'; tween(220, p => { B.heroOff.x = 22 * (1 - p); B.heroOff.y = -14 * (1 - p); }).then(() => { if (B && B.heroPose === 'recover') B.heroPose = 'guard'; }); }, 90);
+    }
     else { u.pose = 'punch'; await tween(170, p => { u.off.x = -p * 26; u.off.y = p * 18; }); setTimeout(() => tween(220, p => { u.off.x = -26 * (1 - p); u.off.y = 18 * (1 - p); }).then(() => { u.pose = 'guard'; }), 60); }
     if (anim === 'slam') { B.shake = 0.5; SFX.boom(); }
     return;
   }
-  if (u.hero) B.heroPose = anim === 'throw' ? 'punch' : 'cast'; else u.pose = 'cast';
+  if (u.hero) { B.heroPose = 'wind'; await wait(150); B.heroPose = 'strike'; B.swing = anim === 'throw' ? performance.now() : 0; }
+  else u.pose = 'cast';
   SFX.fx(m.tag);
+  if (u.hero && anim !== 'talk') [sx, sy] = fistXY('strike');
   if (anim === 'talk') { B.proj.push({ kind: 'talk', x: sx, y: sy - 10, t0: performance.now(), col }); await wait(500); }
   else {
     const p = { kind: anim === 'beam' || (m.power && m.tag !== 'summon') ? 'beam' : 'ball', sx, sy, tx, ty, t0: performance.now(), dur: 320, col, tag: m.tag };
@@ -406,7 +428,7 @@ async function animUse(u, m, tgts) {
     await wait(p.dur);
     if (m.tgt === 'all') for (const o of tgts.slice(1)) { const [ox, oy] = centerOf(o); burst(m.tag, ox, oy, 12); }
   }
-  if (u.hero) B.heroPose = 'guard'; else u.pose = 'guard';
+  if (u.hero) { B.heroPose = 'recover'; heroBack(160); } else u.pose = 'guard';
 }
 
 // ---------- drawing ----------
@@ -469,6 +491,20 @@ function drawBattle(c, now) {
   const hs = sprite(G.look, { view: 'qb', scale: 2, pose: B.heroPose });
   drawSprite(c, hs, hx - ii * 200, hy + Math.round(Math.sin(t * 2) * 0.8), { alpha: B.heroAlpha, flash: B.heroFlash > 0 && Math.floor(B.heroFlash * 10) % 2 === 0 ? '#ff6a6a' : null });
   if (B.heroFlash > 0) B.heroFlash = Math.max(0, B.heroFlash - 0.04);
+  // speed lines trail the fist while it flies out
+  if (B.heroPose === 'strike' && B.swing && now - B.swing < 320) {
+    const [fx, fy] = fistXY('strike'), k = (now - B.swing) / 320;
+    c.globalAlpha = 1 - k; c.fillStyle = '#2a2340';
+    for (const [dx, dy, w] of [[-38, -18, 22], [-30, -13, 16], [-42, 12, 20], [-34, 17, 14]]) c.fillRect(Math.round(fx + dx - k * 8), Math.round(fy + dy), w, 2);
+    c.globalAlpha = 1;
+  }
+  // an item held up in the fist
+  if (B.held && (B.heroPose === 'wind' || B.heroPose === 'strike')) {
+    const [fx, fy] = fistXY(B.heroPose);
+    c.fillStyle = '#1a1230'; c.fillRect(Math.round(fx) - 6, Math.round(fy) - 20, 12, 10);
+    c.fillStyle = B.held; c.fillRect(Math.round(fx) - 5, Math.round(fy) - 19, 10, 8);
+    c.fillStyle = 'rgba(255,255,255,0.45)'; c.fillRect(Math.round(fx) - 5, Math.round(fy) - 19, 10, 2);
+  }
   // auras
   if (B.auras) { const a = B.auras, p = (now - a.t0) / 550; c.strokeStyle = a.col; c.globalAlpha = Math.max(0, 1 - p); for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(a.x, a.y + 30 - p * 20 - i * 10, 20 + i * 6 + p * 10, 6 + i * 2, 0, 0, 7); c.stroke(); } c.globalAlpha = 1; }
   // projectiles

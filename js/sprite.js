@@ -742,9 +742,10 @@ function faceDetails(S, L, k) {
 // ---------- the battle view: head and shoulders from behind ----------
 // The back of the head in old back-view coordinates (the head spans about x 31-48, y 1-21), for masks.
 const HEADB = [[31, 9], [32, 4], [36, 1], [41, 1], [46, 3], [48, 7], [48, 12], [47, 17], [44, 20], [39, 21], [34, 20], [31, 16]];
-function backGrid(L, cos) {
+function backGrid(L, cos, pose) {
   const k = L.fig === 'fem' ? 'bf' : 'bm', M = META[k];
-  useGrid(M.grid[0], M.grid[1]);
+  // room on the right for the punching arm (the sprite stays anchored on the bust)
+  useGrid(M.grid[0] + BACK_REACH, M.grid[1]);
   const S = tplGrid(k), HX = xfOf(k, 'hxf'), [ax, ay] = M.at;
   const m = cos ? cos.mask : (L.mask || 'none'), top = L.top || 'tee';
   dressLayers(S, L, cos, k);
@@ -804,7 +805,37 @@ function backGrid(L, cos) {
       if (cos.extra === 'spikes') paint(S, [[px - 2, py - 2], [px + s * 2, py - 9], [px + 2, py - 2]], 'spike', { behind: true });
     }
   }
+  if (BACK_ARM[pose]) backArm(S, BACK_ARM[pose]);
   return { S, cos, k };
+}
+// The battle back view throws a punch in three frames: wind-up (fist cocked by the shoulder),
+// strike (arm thrown out toward the enemy, up and to the right) and recover. Grid coordinates.
+const BACK_REACH = 20;
+const BACK_ARM = {
+  wind: { sh: [32, 43], el: [37, 55], fi: [41, 41], face: 'up' },
+  strike: { sh: [31, 41], el: [43, 36], fi: [55, 30], face: 'right' },
+  recover: { sh: [32, 44], el: [38, 56], fi: [43, 44], face: 'up' },
+};
+const BACK_FIST = (p) => p ? [(BACK_ARM[p].fi[0] - BACK_ANCHOR_X), BACK_ARM[p].fi[1] - META.bm.grid[1]] : null;
+const BACK_ANCHOR_X = 21;
+function limb(S, a, b, w, part) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l * w / 2, ny = dx / l * w / 2;
+  return paint(S, [[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny], [a[0] - nx, a[1] - ny]], part);
+}
+function backArm(S, A) {
+  const { sh, el, fi } = A, [fx, fy] = fi;
+  limb(S, sh, el, 8, 'D');
+  // the forearm stops short of the fist's centre so the fist stays a clean round shape
+  const k = 4 / Math.hypot(fi[0] - el[0], fi[1] - el[1]);
+  limb(S, el, [fi[0] + (el[0] - fi[0]) * k, fi[1] + (el[1] - fi[1]) * k], 6, 'B');
+  paint(S, [[fx - 4, fy - 5], [fx + 3, fy - 5], [fx + 5, fy - 3], [fx + 5, fy + 3], [fx + 3, fy + 5], [fx - 4, fy + 5], [fx - 5, fy + 3], [fx - 5, fy - 3]], 'G');
+  if (A.face === 'right') {   // curled fingers face the enemy, thumb wraps underneath
+    for (const y of [fy - 2, fy, fy + 2]) stroke(S, [[fx + 2, y], [fx + 4, y]], 2, 'G');
+    stroke(S, [[fx - 3, fy + 3], [fx + 1, fy + 3]], 2, 'G');
+  } else {                    // knuckles on top, thumb across the front
+    for (const x of [fx - 2, fx, fx + 2]) stroke(S, [[x, fy - 4], [x, fy - 2]], 2, 'G');
+    stroke(S, [[fx - 3, fy + 1], [fx + 2, fy + 1]], 2, 'G');
+  }
 }
 
 // ---------- portraits ----------
@@ -920,7 +951,7 @@ function dressRule(L, cos, k, F) {
 
 function renderFigure(L, view, pose) {
   const cos = L.outfit === 'costume' && L.cos ? L.cos : null;
-  const r = view === 'qb' ? backGrid(L, cos) : view === 'portrait' ? portraitGrid(L, cos) : frontGrid(L, cos, pose);
+  const r = view === 'qb' ? backGrid(L, cos, pose) : view === 'portrait' ? portraitGrid(L, cos) : frontGrid(L, cos, pose);
   const { S, k } = r, M = META[k];
   const pal = palette(L, cos);
   const same = (x, y, p) => { const j = jOf(x, y); return j >= 0 && S.P[j] === p; };
@@ -1115,7 +1146,8 @@ const SPRITE_CACHE = new Map();
 const VIEW_MAP = { qr: 'qr', right: 'qr', front: 'qr', q: 'q', left: 'q', qb: 'qb', back: 'qb', portrait: 'portrait' };
 function sprite(L, o = {}) {
   const view = VIEW_MAP[o.view] || 'qr', sc = Math.max(1, Math.round(o.scale || 1)), kind = L.kind || 'human';
-  const pose = o.pose === 'punch' || o.pose === 'cast' || o.pose === 'win' ? o.pose : 'guard';
+  let pose = ['punch', 'cast', 'win', 'wind', 'strike', 'recover'].includes(o.pose) ? o.pose : 'guard';
+  if (VIEW_MAP[o.view] !== 'qb' && BACK_ARM[pose]) pose = pose === 'strike' ? 'punch' : 'guard';
   const ph = kind === 'human' ? 0 : Math.round((o.ph || 0) * 100) / 100;
   const key = JSON.stringify([L, view, sc, pose, ph]);
   let s = SPRITE_CACHE.get(key);
@@ -1129,7 +1161,7 @@ function sprite(L, o = {}) {
   if (view === 'q') { c.translate(cv.width, 0); c.scale(-1, 1); }
   c.drawImage(base, 0, 0, cv.width, cv.height);
   // anchors: the feet for the stance and for creatures, the bottom middle for the back view, the corner for portraits
-  const [ax, ay] = kind !== 'human' ? [36, 93] : view === 'qb' ? [W / 2, H] : view === 'portrait' ? [0, 0] : [36, 112];
+  const [ax, ay] = kind !== 'human' ? [36, 93] : view === 'qb' ? [BACK_ANCHOR_X, H] : view === 'portrait' ? [0, 0] : [36, 112];
   s = { cv, w: cv.width, h: cv.height, ax: ax * sc, ay: ay * sc };
   SPRITE_CACHE.set(key, s);
   return s;

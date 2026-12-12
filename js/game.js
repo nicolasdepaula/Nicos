@@ -83,9 +83,9 @@ function say(html, noWait) {
 }
 async function talk(lines) { for (const l of [].concat(lines)) await say(l); if (MODE === 'hub') showPanel(false); }
 let cmdList = null, cmdCols = 2;
-function showCmds(list, cols = 2) {
+function showCmds(list, cols = 2, cls = '') {
   cmdList = list; cmdCols = cols;
-  const el = $('#cmds');
+  const el = $('#cmds'); el.className = cls;
   if (!list) { el.hidden = true; el.innerHTML = ''; $('#panel').classList.remove('choosing'); return; }
   $('#panel').classList.add('choosing');
   el.hidden = false; el.style.setProperty('--cols', cols);

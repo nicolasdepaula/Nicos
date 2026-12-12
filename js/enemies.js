@@ -10,7 +10,7 @@ const HAIRC = ['#4a3c44', '#6e4538', '#8c5748', '#b97a4e', '#ecc47e', '#cfa577',
 function person(o) {
   const fig = o.fig || R(['masc', 'masc', 'fem']);
   return Object.assign({
-    kind: 'human', fig, body: R(['average', 'skinny', 'buff', 'round']), hair: R(fig === 'fem' ? ['loose', 'ponytail', 'bob', 'bun', 'braid', 'twinbraids', 'halfup', 'updo', 'short'] : ['short', 'spiky', 'bald', 'shaven', 'sidepart', 'wavy', 'tied', 'manbun', 'mohawk', 'afro']),
+    kind: 'human', fig, body: R(['average', 'skinny', 'buff', 'round']), hair: R(fig === 'fem' ? ['loose', 'ponytail', 'bob', 'bun', 'braid', 'halfup', 'swept', 'fringe', 'short'] : ['short', 'spiky', 'bald', 'shaven', 'sidepart', 'wavy', 'tied', 'manbun', 'mohawk', 'afro']),
     hairC: R(HAIRC), eye: R(['#5a3a1a', '#2f7de1', '#2fa24a', '#7d8a93']), skin: R(SKINS), top: R(['tee', 'long', 'hoodie', 'jacket', 'tank']),
     shirt: R(['#3a3a44', '#7a1f3a', '#4f6b3a', '#6b4a2a', '#2a4d8f', '#d6262e']), bottom: 'jeans', pants: R(['#2a4d8f', '#33333d', '#4f4a44']), shoes: R(['#2a2a30', '#f2f2f2', '#6b4a2a']), expr: 'angry',
   }, o);

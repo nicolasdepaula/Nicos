@@ -49,7 +49,7 @@ function ramp(base) {
 const OPT = {
   fig: ['masc', 'fem'],
   body: ['average', 'skinny', 'buff', 'round', 'tiny'],
-  hair: ['messy', 'short', 'spiky', 'wavy', 'sidepart', 'tied', 'manbun', 'shaven', 'ponytail', 'bun', 'loose', 'bob', 'braid', 'twinbraids', 'halfup', 'updo', 'afro', 'mohawk', 'bald'],
+  hair: ['messy', 'short', 'spiky', 'wavy', 'sidepart', 'tied', 'manbun', 'shaven', 'shaggy', 'ponytail', 'bun', 'loose', 'bob', 'braid', 'halfup', 'swept', 'fringe', 'afro', 'mohawk', 'bald'],
   hairC: ['#4a3c44', '#6e4538', '#8c5748', '#b97a4e', '#ecc47e', '#cfa577', '#a84a36', '#e0792f', '#eadfc6', '#b8b2ae', '#f4efe6', '#4f7cc4', '#7f9a4e', '#8f5aa8', '#f093a8'],
   eye: ['#5a3a1a', '#2f7de1', '#2fa24a', '#7d8a93', '#d99a1e', '#d6262e', '#8b3fd9'],
   skin: ['#ffe0c8', '#f6c9a0', '#e0a878', '#c08050', '#8f5a36', '#5e3a22', '#8fd16a', '#8ab4ff'],
@@ -72,7 +72,7 @@ const OPT = {
 };
 const LABEL = {
   masc: 'Masculine', fem: 'Feminine', messy: 'Messy', 'hair:short': 'Short', wavy: 'Wavy', sidepart: 'Side part', tied: 'Long (tied)', manbun: 'Man bun', shaven: 'Shaven',
-  ponytail: 'Ponytail', bun: 'Bun', loose: 'Loose', bob: 'Short bob', braid: 'Braid', twinbraids: 'Twin braids', halfup: 'Half-up', updo: 'Braided updo', 'cape:long': 'Long', 'cape:short': 'Short',
+  ponytail: 'Ponytail', bun: 'Bun', loose: 'Loose', bob: 'Short bob', braid: 'Braid', halfup: 'Half-up', swept: 'Swept', fringe: 'Fringe', shaggy: 'Shaggy', 'cape:long': 'Long', 'cape:short': 'Short',
   bag: 'Paper bag', ski: 'Ski mask', sock: 'Sock', groucho: 'Fake nose', undies: 'Undies on head', bucket: 'Bucket',
   shades: 'Shades', pumpkin: 'Pumpkin', domino: 'Domino', cowl: 'Cowl', helmet: 'Helmet', bandana: 'Bandana', lucha: 'Luchador', none: 'None',
   tee: 'T-shirt', long: 'Long sleeves', hoodie: 'Hoodie', jacket: 'Jacket', tank: 'Tank top', jeans: 'Trousers', shorts: 'Shorts', skirt: 'Skirt',
@@ -358,7 +358,7 @@ const HEAD = {
 };
 // How far each style reaches. R: outer radius (skull = 1). fr: the fringe line over the forehead, sd: the line
 // between ear and temple, bk: the line at the back of the neck (all as v, skull units downward). drop: hair below the head.
-const HAIR_ALIAS = { long: 'loose', bowl: 'short', quiff: 'sidepart' };
+const HAIR_ALIAS = { long: 'loose', bowl: 'short', quiff: 'sidepart', twinbraids: 'braid', updo: 'bun' };
 const hairOf = (L) => HAIR_ALIAS[L.hair] || L.hair || 'messy';
 const HSTYLE = {
   mohawk: { R: 1.0, fr: -9, sd: -9, bk: -9, mohawk: true },

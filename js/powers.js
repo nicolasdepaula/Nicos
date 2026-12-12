@@ -1,9 +1,8 @@
 // ============================================================
-//  SUPER RANDOM — data: effects (tags), goals, 200 powers
+//  SUPER RANDOM — effect tags and the 200 superpowers
 // ============================================================
-// Every power is a mix of ~30 effect tags. Every event goal
-// accepts a set of tags. That is how 200 powers x 100 events
-// work without writing 20,000 combinations by hand.
+// Every power is a mix of effect tags. Moves, weaknesses and status effects all
+// come from the tags, so 200 powers turn into battle moves without hand-writing each one.
 
 const EFFECTS = {
   lift:     { n: 'Lift',     c: '#b48cff', hit: ['{T} floats helplessly into the air.', '{T} gets hoisted up like a trophy.'] },
@@ -37,39 +36,6 @@ const EFFECTS = {
   weird:    { n: 'Weird',    c: '#ff4fff', hit: ['{T} briefly becomes a disco.', 'Something inexplicable happens to {t}.'] },
 };
 const EFFECT_KEYS = Object.keys(EFFECTS);
-
-// Goal types: which effect tags solve them, plus flavor lines.
-const GOALS = {
-  // hero
-  stop:      { v: 'Stop {t}!',        need: 'stop freeze sticky shrink transform scare mind lift shock sad plant push summon gross', win: ['Crime: stopped.', 'Justice served, lukewarm.', 'The cops arrive just in time to take the credit.'], lose: '{T} got away. They will write a blog about it.' },
-  catch:     { v: 'Catch {t}!',       need: 'stop sticky mind food summon fast lift shrink plant freeze', win: ['Captured! Nobody got bitten. Mostly.', 'Back where it belongs.'], lose: '{T} escaped into the wild. Godspeed.' },
-  rescue:    { v: 'Rescue {t}!',      need: 'fly lift grow plant fast summon food mind luck', win: ['Saved! Somebody take a photo!', 'Rescued! The crowd claps politely.'], lose: 'Nobody rescued {t}. The local news is brutal about it.' },
-  extinguish:{ v: 'Put out {t}!',     need: 'water freeze push stop sad weird', win: ["Fire's out! The fire department looks nervous about their jobs.", 'Extinguished. It smells like toast.'], lose: '{T} won. Everything is charcoal now.' },
-  fix:       { v: 'Fix {t}!',         need: 'heal fast see luck shock weird', win: ['Fixed! Probably. Do not touch it.', 'It works! Nobody knows why.'], lose: '{T} is still broken. You blame the manual.' },
-  calm:      { v: 'Calm down {t}!',   need: 'mind food heal distract weird light luck plant', win: ['Peace returns. Someone starts a slow clap.', 'Calm restored. Namaste.'], lose: '{T} is still losing it. So are you.' },
-  cheer:     { v: 'Cheer up {t}!',    need: 'weird light food transform plant summon heal luck distract grow', win: ['A smile! Your heart grows three sizes.', 'Joy achieved. That is a hero thing.'], lose: '{T} is still sad. Now you are too.' },
-  find:      { v: 'Find {t}!',        need: 'see summon fly fast mind luck food', win: ['Found it! Somehow!', 'Located. Detective skills: questionable but effective.'], lose: '{T} stays lost. Forever, probably.' },
-  clean:     { v: 'Clean up {t}!',    need: 'water push fast shrink summon burn', win: ['Squeaky clean.', 'Spotless! The janitor weeps with gratitude.'], lose: '{T} remains disgusting. The city sighs.' },
-  deliver:   { v: 'Get {t} to safety!', need: 'fly fast lift shrink sneak push luck', win: ['Delivered! Five stars.', 'Special delivery! No tip, though.'], lose: '{T} never arrived. One star.' },
-  defuse:    { v: 'Defuse {t}!',      need: 'freeze stop see lift fly water luck shrink', win: ['Defused! The ticking stops. So does your heart, briefly.', 'Disarmed. Everyone exhales.'], lose: 'KABOOM. Everyone is fine but very sooty.' },
-  // villain
-  steal:     { v: 'Steal {t}!',       need: 'sneak fast lift mind distract fly shrink stop summon see luck transform', win: ['Yoink! It is yours now.', 'Stolen! Crime does pay, apparently.'], lose: 'You leave empty-handed. Embarrassing.' },
-  ruin:      { v: 'Ruin {t}!',        need: 'break burn gross loud sad water summon plant grow freeze weird food sticky', win: ['Ruined! Mwahahaha.', 'Absolutely destroyed. Chef\'s kiss.'], lose: '{T} survived. Everyone had a lovely time. Ugh.' },
-  scare:     { v: 'Scare {t}!',       need: 'scare loud gross transform grow summon weird burn light sneak', win: ['They will need therapy. Excellent.', 'Screams echo. Music to your ears.'], lose: '{T} was not scared. They laughed. At you.' },
-  escape:    { v: 'Escape from {t}!', need: 'fly fast sneak stop push distract transform plant sticky freeze light', win: ['You got away! Catch you never.', 'Escaped! They will never find you. You left a trail.'], lose: 'Caught! You spend the night in a very clean cell.' },
-  trick:     { v: 'Trick {t}!',       need: 'mind transform sneak distract luck weird sad see', win: ['Fooled! They will figure it out in three to five business days.', 'Bamboozled.'], lose: '{T} saw right through you. Rookie.' },
-  annoy:     { v: 'Annoy {t}!',       need: 'loud gross sad distract sticky water weird food summon', win: ['Maximum annoyance reached.', 'They are furious. You are thriving.'], lose: '{T} is weirdly unbothered. You are the annoyed one.' },
-  // bosses
-  defeat:    { v: 'Defeat {t}! (3 hits, a different power effect each time)', need: 'break shock burn freeze lift push shrink transform stop gross sad scare loud mind sticky plant summon water light weird', win: ['VICTORY! The city will name a sandwich after you.'], lose: '{T} wins this round. Dramatic music plays.' },
-};
-for (const k in GOALS) GOALS[k].need = GOALS[k].need.split(' ');
-const HERO_GOALS = ['stop', 'catch', 'rescue', 'extinguish', 'fix', 'calm', 'cheer', 'find', 'clean', 'deliver', 'defuse'];
-
-const NOPE_GOAL = ['It did not help. At all.', '{T} seems unbothered.', 'That was not it, chief.', 'Somewhere, a narrator sighs.', 'Bold. Useless, but bold.'];
-const NOPE_PROP = ['{T} did not need that.', 'Fun, but pointless.', 'Interesting choice. Wrong, but interesting.', 'Nothing useful happens.'];
-const OOPS_HERO = ['That was an innocent bystander. Collateral damage +1.', 'The bystander will be sending you an invoice.', 'A news crew caught that on camera. Great.'];
-const OOPS_VILLAIN = ['Deliciously evil. Also irrelevant.', 'Evil points for style! But the job is not done.', 'Unnecessary cruelty. You love to see it.'];
-const WING = ['flail wildly at', 'throw your shoe at', "yell 'HEY!' at", 'wave your arms at', 'attempt a cartwheel toward', 'throw a pebble at', 'make a weird noise at', 'point dramatically at'];
 
 // ---------- 200 POWERS: name | effect tags | "You ___ the target" ----------
 const POWERS = `Flight|fly lift push|swoop down on

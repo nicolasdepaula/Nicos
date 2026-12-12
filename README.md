@@ -1,50 +1,43 @@
 # Super Random
 
-A silly pixel-art game: you get a random superpower and use it to be a hero or a villain in short, timed point-and-click scenes. Open `index.html` in a browser; there is no build step.
+A turn-based pixel-art superhero RPG. You make a hero, patrol the city and fight street crime in front-on battles: your hero has their back to the camera and the enemies stand in front of you. At level 10 you get a random superpower out of 204.
+
+Open `index.html` in a browser. There is no build step.
 
 ## How it plays
-1. Make your character (masculine or feminine figure, body type, hair, hair colour, eye colour, skin colour). You start in civilian clothes and can grab a random funny mask.
-2. Spin for a random superpower (204 of them).
-3. The hub hands you one random job. No rerolls: you get what the city throws at you.
-4. In the scene, pick a power, then click anything: people, props, or the map itself (the sky, the floor, the pond, the oven, the big red button...). Every target reacts to every power. Some solve the job directly, some through props and map tricks (banana peels, hydrants, a lightning storm, a flooded floor), and some just cause chaos.
-5. Mind your conscience. A hero who zaps innocents gets a strike (3 strikes = fail), and one who hurts a granny, a kid or a pet is **DISGRACED** on the spot. A villain who heals, feeds or cheers people up loses villain cred, and being nice to a granny or a kitten means **TOO NICE!**: mission failed.
-6. **Combos:** use one power, then a different one within 6 seconds. If their effects pair up (water + zap, fire + ice, grow + food...), they combine into something bigger, like ELECTRO-PUDDLE, STEAM EXPLOSION or GIANT SANDWICH. Sometimes your powers tangle up on their own. A combo deals double damage to a boss.
-7. **Death:** some jobs are marked Deadly. Get them VERY wrong (set the bomb on fire, feed the lion while standing next to it, call lightning on a rooftop) and you die. You have 3 lives; lose them all and it is game over.
-8. **Interludes:** between jobs, random stuff can happen: a glowing hot dog, a radioactive spider, a power-swap party, a fortune teller who spills a combo secret. Your choices can give or take lives, swap powers, give a time bonus and more.
-9. **Wrong tool for the job:** powers fail on the wrong target, and failure is part of the joke. You cannot amnesia a car, set fire to a ghost or emotionally hurt a crocodile. About 30 niche powers only work in very specific places (Talking to Pigeons needs pigeons, Plant Control needs to be outdoors, Telekinesis (Spoons Only) needs spoons).
-10. **Ranks:** climb from Concerned Citizen and Amateur Vigilante all the way to LEAGUE OF FAIRNESS MEMBER, or from Mildly Rude Person to SYNDICATE OF UNFAIRNESS MEMBER. Being too balanced makes you an Agent of Pure Chaos. Moral failures cost you rank.
-11. **Busy scenes:** every place is full of moving details and things to click (traffic lights, balconies, paintings, the DJ booth, the DO NOT TOUCH lever...). Most of them cause trouble: a conscience strike, lost time, scene-wide chaos, or a failed mission. A few can help.
-12. Level 1 → 3 acts → Level 2 (new power, costume editor unlocks) → 4 acts → Level 3 (new power) → 4 acts → boss fight → ending, then endless mode.
+1. **Create your hero.** Choose a masculine or feminine figure, body type, hair, colours and street clothes, plus a ridiculous civilian mask. Body type changes your stats slightly: buff hits harder, skinny is faster, round is tankier.
+2. **Pick your starting moves.** Choose one attack, one self buff or heal, and one enemy debuff, each from a pool of 4. Slot 4 stays empty for now.
+3. **Patrol the city.**
+   - The city has 5 districts: Old Town, The Harbor, Factory Row, Uptown and The Tower.
+   - Dark alleys spawn random fights, sometimes against a gang of 2 or 3.
+   - Rival "trainer" fighters challenge you when you walk into their line of sight.
+   - Each district ends in a boss behind a barricade. Beat the boss to open the next district.
+4. **Battle.** Battles are turn-based:
+   - Moves use PP. Turn order follows priority, then Speed.
+   - Stat stages go from -6 to +6. Statuses are Burned, Frozen, Zapped, Nauseous and Chicken.
+   - Crits, misses, multi-hit moves and recoil all work.
+   - Some moves hit every enemy.
+   - Weaknesses matter. Robots hate zaps, ghosts shrug off punches but fear light, and blobs ignore pushing.
+5. **Level up from 1 to 100.** You climb 10 ranks, from Street Vigilante to Savior of Humanity. You learn new basic moves along the way.
+6. **Level 10: superpower.** A slot machine picks one of 204 powers. It gives you a signature move for slot 4, and your costume unlocks. Each power has 6 techniques, unlocked at levels 10, 25, 40, 60, 80 and 90. The techniques are built from the power's effect tags (burn, freeze, mind, summon...), so every power fights differently.
+7. **Costumes.** Pick a suit, pattern, colours, cape, briefs over tights, belt, chest emblem, gloves, boots, mask and extras. You can switch between costume and street clothes at any time in the wardrobe.
+8. **Places in town.**
+   - Your hideout: rest, wardrobe, move board, save.
+   - Safehouses: rest, and they set where you wake up after a loss.
+   - Corner stores: energy bars, burritos, coffee, hot sauce and smoke bombs.
 
-## Quality of life
-- Autosave after every job, with Continue on the title screen. Starting a new game asks before overwriting.
-- Settings: sound effects, music, volumes, timer (normal, relaxed, off), hover labels, screen shake, flashing effects, larger text, fullscreen, delete save.
-- Pause menu (Esc). Keys: 1-4 powers, W wing it, Enter continue, M mute, F fullscreen.
-- Landscape layout: the scene and the power panel fit the screen side by side. Phones get a hint to turn sideways.
-- Chiptune soundtrack with drums, bass, arpeggios and a melody: separate tracks for the menu, jobs, the boss fight and interludes.
-- Job-specific wording: stopping a runaway stroller is a rescue, not an arrest. Only real baddies get knocked flat, and dropping a piano on something you are meant to protect counts against you.
-- Villain jobs are switched off for now (`VILLAINS` flag in `js/game.js`).
+## Controls
+- Arrows or WASD to move, Shift to run.
+- Z or Enter to talk and confirm. X or Esc for the menu and to go back. M to mute.
+- In battle, click or tap the buttons, or click an enemy to target it.
+- Phones get a touch pad in landscape. In battle you tap the menu directly.
 
-## How the combinations work
-Nothing is written per combination. Instead:
-- Each **power** has 1 to 3 **effect tags** out of 29 (`burn`, `freeze`, `mind`, `summon`, `sad`...) plus an action phrase ("crank up the spice level of").
-- Each **job** has a **goal type** (`stop`, `rescue`, `steal`, `ruin`...) that accepts a set of tags. A job can override that set.
-- **Props** carry **tricks**: "these tags on me solve these goal types".
-- Text is built from: action phrase + effect reaction + goal outcome. Visuals come from the effect (fire, ice, chicken, rain cloud, vines...).
-- Each effect has an **FX style** (beam, fireball, swarm, spiral, tractor beam...), and powers named after a thing (pigeons, toast, anvils, bees, mayo...) throw or summon that thing.
-- **Map hotspots** carry tricks too, and many trigger **global events** that change the whole scene (rain, flood, quake, disco, stampede, pigeon storm...).
-- Every target has a **kind** (precious, innocent, baddie, valuable, property) and every effect is harmful, kind or neither. Karma comes from those two.
-
-## Files
-| File | What's in it |
-|---|---|
-| `js/data.js` | Effect tags, goal types, flavour text, the 204 powers |
-| `js/events.js` | 51 heroic jobs, 51 villainous jobs, 2 bosses (one line each) |
-| `js/art.js` | Procedural pixel art: outlined sprite renderer, character drawer, NPCs, objects with prop tricks |
-| `js/world.js` | 14 backgrounds, map hotspots, global events, karma kinds, power FX styles and flavour sprites |
-| `js/extra.js` | Deadly mistakes, 42 power combos, 21 interludes, target immunities, niche powers, ranks |
-| `js/decor.js` | Clickable scene details (mostly traps), ambient animation, lighting |
-| `js/game.js` | Game logic, scenes, wardrobe, power roulette, UI |
-| `css/style.css` | Styling |
-
-To add a power, add one line to `POWERS` in `js/data.js`. To add a job, add one line to `EVENTS` in `js/events.js`.
+## Code layout
+- `js/sprite.js`: the sprite engine. Characters are built from small 3D primitives (capsules, ellipsoids, boxes and cloth sheets), rendered with a z-buffer into 4 views. A per-pixel material rule decides skin, cloth, masks, hair strands, emblems and so on, and shading uses hue-shifted colour ramps. New costume pieces are data: add an option to `OPT` and a branch in the material rule.
+- `js/powers.js`: the 204 powers and their 29 effect tags.
+- `js/moves.js`: starter pools, the level-up learnset, superpower moves, enemy moves, statuses and type matchups.
+- `js/enemies.js`: ranks, enemy archetypes, bosses and districts.
+- `js/map.js`: the procedural city map and tile art.
+- `js/battle.js`: battle engine, AI, animations and HUD.
+- `js/audio.js`: sound effects and the chiptune music engine.
+- `js/game.js`: state, saving, overworld, menus, creator and wardrobe, and progression.

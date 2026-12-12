@@ -54,7 +54,7 @@ function randomCostume() {
 let G;
 function newGame() {
   const saved = store.get('sr-look');
-  G = { look: saved || randomLook(), level: 1, lvActs: 0, hero: 0, villain: 0, powers: [], collateral: 0, evil: 0, fails: 0, done: new Set(), bossReady: false, endless: false, reroll: 1 };
+  G = { look: saved || randomLook(), level: 1, lvActs: 0, hero: 0, villain: 0, powers: [], collateral: 0, evil: 0, fails: 0, done: new Set(), bossReady: false, endless: false, reroll: 1, lives: 3, deaths: 0, combos: new Set(), hints: new Set(), bonusT: 0, inters: 0 };
   G.look.outfit = 'civ';
 }
 
@@ -76,6 +76,7 @@ function updateTop() {
   const tot = G.hero + G.villain, a = tot ? (G.hero - G.villain) / tot : 0;
   $('#t-align i').style.left = (50 - a * 50) + '%';
   $('#t-alabel').textContent = alignTitle();
+  $('#t-lives').innerHTML = '<span>Lives</span>' + [0, 1, 2, 3, 4].slice(0, Math.max(3, G.lives)).map(i => `<i class="${i < G.lives ? 'on' : ''}"></i>`).join('');
 }
 function alignTitle() {
   const tot = G.hero + G.villain; if (!tot) return 'Undecided';
@@ -195,6 +196,16 @@ function solvable(ev) {
   if (need.some(e => fx.has(e))) return true;
   return ev.props.some(k => (LIB[k].tr || []).some(t => t.g.includes(ev.g) && t.fx.some(e => fx.has(e))));
 }
+function powerPairs() {
+  const out = [];
+  for (let i = 0; i < G.powers.length; i++) for (let j = i + 1; j < G.powers.length; j++) { const a = POWERS[G.powers[i]], b = POWERS[G.powers[j]], c = comboOf(a.e, b.e); if (c) out.push({ a, b, c }); }
+  return out;
+}
+function renderComboList() {
+  const pairs = powerPairs();
+  $('#h-combos').innerHTML = !pairs.length ? (G.powers.length > 1 ? '<li class="small">None of your powers combine. Yet.</li>' : '<li class="small">Get a second power to unlock combos.</li>')
+    : pairs.map(({ a, b, c }) => { const known = G.combos.has(c.k) || G.hints.has(c.k); return `<li><b>${esc(a.n)} + ${esc(b.n)}</b><span class="${known ? 'cmb' : 'small'}">${known ? '= ' + c.n : '= ??? (use one, then the other, fast)'}</span></li>`; }).join('');
+}
 let cards = [], scenes = [];
 function pickEvent(side, exclude) {
   let pool = EVENTS.filter(e => !e.boss && (side === '*' || e.side === side) && !G.done.has(e.id) && !exclude.includes(e.id));
@@ -206,10 +217,11 @@ function goHub() {
   if (G.bossReady) cards = EVENTS.filter(e => e.boss);
   else { const a = pickEvent('H', []), b = pickEvent('V', [a.id]); cards = [a, b]; if (G.level >= 2) cards.push(pickEvent('*', [a.id, b.id])); }
   $('#h-powers').innerHTML = G.powers.map(i => `<li><b>${esc(POWERS[i].n)}</b><div class="chips">${chips(POWERS[i])}</div></li>`).join('');
+  renderComboList();
   $('#h-msg').textContent = G.bossReady ? 'The final showdown. Pick your side.' : G.level === 1 ? 'Pick a job. Heroic or villainous, your call.' : 'Pick your next job.';
   $('#h-cards').innerHTML = cards.map((e, i) => `<article class="card ${e.side === 'H' ? 'hero' : 'villain'}">
       <canvas width="256" height="144" data-thumb="${i}"></canvas>
-      <div><em>${e.boss ? 'BOSS · ' : ''}${e.side === 'H' ? 'Heroic' : 'Villainous'}</em><h3>${esc(e.t)}</h3><p>${esc(e.b)}</p>
+      <div><em>${e.boss ? 'BOSS · ' : ''}${e.side === 'H' ? 'Heroic' : 'Villainous'}${isDeadly(e) ? ' <span class="skull">· Deadly</span>' : ''}</em><h3>${esc(e.t)}</h3><p>${esc(e.b)}</p>
       <button class="btn" data-go="${i}">${e.side === 'H' ? 'Save the day' : 'Do crimes'}</button></div></article>`).join('');
   scenes = cards.map(buildScene);
   $$('#h-cards canvas').forEach(cv => { const i = +cv.dataset.thumb; renderScene(cv.getContext('2d'), scenes[i], 0.5); });
@@ -285,7 +297,12 @@ function renderScene(c, sc, t) {
   objs.forEach(o => drawObj(c, o, t));
   const P = sc.player;
   c.globalAlpha = 0.22; px(c, P.x + P.ox - 6, GY - 1, 12, 2, '#000'); c.globalAlpha = 1;
-  drawSprite(c, A => drawChar(A, G.look, { t, pose: P.pose }), P.x + P.ox, P.y + P.oy, { alpha: P.alpha, rot: P.spin });
+  if (P.dead) {
+    const x = P.x + P.ox, k = Math.min(1, P.dead * 2);
+    ol(c, x - 7, GY - 15, 14, 15, '#9a9aaa'); ol(c, x - 5, GY - 18, 10, 4, '#9a9aaa'); px(c, x - 4, GY - 16, 8, 1, '#9a9aaa');
+    px(c, x - 1, GY - 14, 2, 8, '#5a5a6a'); px(c, x - 3, GY - 12, 6, 2, '#5a5a6a'); px(c, x - 6, GY - 2, 12, 2, '#6a5a3a');
+    drawSprite(c, A => drawChar(A, G.look, { t, pose: 'sad' }), x, GY - 6 - Math.min(40, P.dead * 14) + Math.sin(t * 3) * 2, { alpha: 0.55 * k, tint: 'rgba(220,240,255,.6)' });
+  } else drawSprite(c, A => drawChar(A, G.look, { t, pose: P.pose }), P.x + P.ox, P.y + P.oy, { alpha: P.alpha, rot: P.spin });
   objs.forEach(o => drawOverlays(c, o, t));
   drawGlobs(c, sc, t);
   for (const f of sc.fx) FXD[f.style] && FXD[f.style](c, f, f.t / 0.38, t);
@@ -299,7 +316,7 @@ let S = null;
 const cv = () => $('#cv'), ctx = () => cv().getContext('2d');
 function startEvent(ev, sc) {
   S = sc || buildScene(ev);
-  S.time = S.max = ev.boss ? BOSS_TIME : TIME;
+  S.time = S.max = (ev.boss ? BOSS_TIME : TIME) + G.bonusT; G.bonusT = 0; S.clock = 0; S.last = null; S.cready = '';
   S.hp = ev.hp || 1; S.used = new Set(); S.lock = 0; S.done = false; S.sel = 0; S.bossT = 6; S.strikes = 0;
   S.need = ev.need || GOALS[ev.g].need;
   const side = ev.side === 'H' ? 'hero' : 'villain';
@@ -307,7 +324,7 @@ function startEvent(ev, sc) {
   $('#p-title').textContent = ev.t;
   $('#p-goal').textContent = fill(GOALS[ev.g].v, ev.name);
   $('#stamp').hidden = true; $('#pops').innerHTML = '';
-  say(`<b>${esc(ev.b)}</b> Pick a power, then click anything: people, props, even the ${ev.bg === 'street' || ev.bg === 'park' || ev.bg === 'beach' || ev.bg === 'zoo' || ev.bg === 'rooftop' || ev.bg === 'night' ? 'sky or the ground' : 'room itself'}. ${ev.side === 'H' ? 'Heroes do not hurt innocents.' : 'Villains do not do nice things.'}`);
+  say(`<b>${esc(ev.b)}</b> Pick a power, then click anything: people, props, even the ${ev.bg === 'street' || ev.bg === 'park' || ev.bg === 'beach' || ev.bg === 'zoo' || ev.bg === 'rooftop' || ev.bg === 'night' ? 'sky or the ground' : 'room itself'}. ${ev.side === 'H' ? 'Heroes do not hurt innocents.' : 'Villains do not do nice things.'}${isDeadly(ev) ? ' <b class="skull">Careful: something here can kill you.</b>' : ''}`);
   updateKarma(); renderPowerBar();
   if (ev.boss) SFX.boss();
   show('play');
@@ -317,8 +334,27 @@ function updateKarma() {
   $('#p-karma').innerHTML = `<span>${h ? 'Conscience' : 'Villain cred'}</span>` + [0, 1, 2].map(i => `<i class="${i < 3 - S.strikes ? 'on' : ''}"></i>`).join('');
 }
 function renderPowerBar() {
-  $('#pbar').innerHTML = G.powers.map((pi, i) => `<button class="pw ${S.sel === i ? 'on' : ''}" data-pw="${i}"><b>${esc(POWERS[pi].n)}</b><span class="chips">${chips(POWERS[pi])}</span></button>`).join('')
+  const ready = comboReady();
+  $('#pbar').innerHTML = G.powers.map((pi, i) => `<button class="pw ${S.sel === i ? 'on' : ''} ${ready[i] ? 'cready' : ''}" data-pw="${i}"><b>${esc(POWERS[pi].n)}</b><span class="chips">${chips(POWERS[pi])}</span>${ready[i] ? '<u>COMBO READY!</u>' : ''}</button>`).join('')
     + `<button class="pw wing ${S.sel === -1 ? 'on' : ''}" data-pw="-1"><b>Wing it</b><span>Random effect, costs 3 seconds</span></button>`;
+}
+const COMBO_WINDOW = 6;
+function comboReady() {
+  const r = {};
+  if (!S || !S.last || S.clock - S.last.t > COMBO_WINDOW) return r;
+  G.powers.forEach((pi, i) => { if (i !== S.last.i && comboOf(POWERS[G.powers[S.last.i]].e, POWERS[pi].e)) r[i] = 1; });
+  return r;
+}
+function findCombo(sel) {
+  const p = POWERS[G.powers[sel]];
+  if (S.last && S.last.i !== sel && S.clock - S.last.t <= COMBO_WINDOW) {
+    const q = POWERS[G.powers[S.last.i]], c = comboOf(q.e, p.e);
+    if (c) return Object.assign(c, { pa: q.n, pb: p.n });
+  }
+  if (Math.random() < 0.12) { // spontaneous: your powers get tangled up
+    for (let i = 0; i < G.powers.length; i++) { if (i === sel) continue; const q = POWERS[G.powers[i]], c = comboOf(q.e, p.e); if (c) return Object.assign(c, { pa: q.n, pb: p.n, wild: 1 }); }
+  }
+  return null;
 }
 function say(html) { $('#cap').innerHTML = html; }
 function pop(text, x, y, col) {
@@ -358,14 +394,17 @@ function chooseEffect(pe, o) {
 }
 function usePower(sel, o) {
   const wing = sel === -1, p = wing ? null : POWERS[G.powers[sel]];
-  const eff = wing ? rnd(EFFECT_KEYS) : chooseEffect(p.e, o);
+  const combo = wing ? null : findCombo(sel);
+  const eff = wing ? rnd(EFFECT_KEYS) : combo ? chooseEffect(combo.fx[0] === 'wild' ? EFFECT_KEYS : combo.fx, o) : chooseEffect(p.e, o);
+  S.last = wing || combo ? null : { i: sel, t: S.clock };
   const act = wing ? rnd(WING) : p.a, flv = wing ? null : flavorOf(p.n);
   if (wing) S.time -= 3;
   S.lock = 1; SFX.fx(eff);
   const P = S.player, b = box(o);
   P.pose = 'cast';
   const moves = ['fly', 'fast', 'sneak'].includes(eff);
-  S.anim = { t: 0, o, eff, act, wing, flv, pname: wing ? 'Wing it' : p.n, moves, hit: false, tx: Math.min(Math.max(30, b.x - 14), 200) };
+  S.anim = { t: 0, o, eff, act, wing, flv, combo, pname: wing ? 'Wing it' : p.n, moves, hit: false, tx: Math.min(Math.max(30, b.x - 14), 200) };
+  if (combo) { const [ka, kb] = combo.k.split('+'); [ka, kb].forEach((k, i) => S.fx.push({ style: STYLE[k] || 'ball', t: -0.05 * i, x0: P.x + 13, y0: P.y - 19 - i * 6, x1: b.cx, y1: b.cy, ty: b.top, th: b.h, by: b.bot, col: EFFECTS[k].c, flv, arc: 10 + i * 8 })); SFX.zap(); }
   if (!moves) {
     let style = STYLE[eff] || 'ball';
     if (flv === 'anvil') style = 'drop';
@@ -448,13 +487,16 @@ function bossHit(key) { // returns true if boss defeated
 function resolveMap(a) {
   const m = a.o, hs = m.h, ev = S.ev, eff = a.eff, b = box(m), mx = a.mx ?? b.cx, my = a.my ?? b.cy;
   burst(mx, my, EFFECTS[eff].c, 14);
-  const lead = `<b>${esc(a.pname)}:</b> You ${esc(a.act)} ${esc(hs.n)}.`;
+  if (a.combo) comboHit(a);
+  const lead = comboLead(a) + `<b>${esc(a.pname)}:</b> You ${esc(a.act)} ${esc(hs.n)}.`;
   if (hs.any) {
     if (Math.random() < 0.45) { triggerGlob(rnd(['confetti', 'disco', 'frogs', 'snow']), b); applyVisual(S.goal, rnd(S.need)); if (ev.boss) { const d = bossHit('button' + S.hp); if (d) return win(lead + ' The big red button does... something. IT WORKED?!'); return say(lead + ` The big red button zaps ${esc(art(S.goal.name))}! ${S.hp} to go.`); } return win(lead + ' The big red button does... something. And somehow, IT WORKED?!'); }
     triggerGlob(rnd(RED_BUTTON), b); S.time -= 2; SFX.nope();
     return say(lead + ' Nobody knows what the big red button does. Including you. (-2s)');
   }
   const tr = hs.tr.find(t => t.fx.includes(eff) && t.g.includes(ev.g)) || hs.tr.find(t => t.fx.includes(eff));
+  const dth = deathFor(m, eff, S.ev);
+  if (!tr && dth) return die(lead, dth, m);
   if (!tr) { S.time -= 1; SFX.nope(); return say(lead + ' ' + rnd([`${cap(hs.n)} ${/[^s]s$/.test(hs.n) ? 'are' : 'is'} unimpressed.`, 'Nothing happens. The universe shrugs.', 'You feel slightly silly.']) + ' (-1s)'); }
   triggerGlob(tr.glob, b); if (hs.k === 'tower') S.glob.towerbust = { e: 0 };
   const txt = ' ' + tr.s.replace('{goal}', art(S.goal.name));
@@ -463,6 +505,7 @@ function resolveMap(a) {
     if (ev.boss) { const d = bossHit('map:' + hs.k + tr.glob); if (d === null) return say(lead + txt + ' You already pulled that trick.'); if (!d) { SFX.win(); return say(lead + txt + ` <b>It hurts ${esc(art(S.goal.name))}!</b> ${S.hp} to go.`); } }
     return win(lead + txt);
   }
+  if (dth) return die(lead + txt, dth, m);
   let extra = ' It does not help, though.';
   if (tr.deed === 'bad' && ev.side === 'H') extra = strike('Wrecking the place is not very heroic. (Conscience -1)');
   else if (tr.deed === 'good' && ev.side === 'V') extra = strike('That was a lovely gesture. Disgusting. (Villain cred -1)');
@@ -475,21 +518,22 @@ function resolve(a) {
   const o = a.o, ev = S.ev, gtype = ev.g, eff = a.eff;
   applyVisual(o, eff, a.flv);
   const hit = fill(rnd(EFFECTS[eff].hit), o.name);
-  const lead = `<b>${esc(a.pname)}:</b> You ${esc(a.act)} ${esc(art(o.name))}. ${a.wing ? 'Somehow, ' + hit.replace(/^(The|Your|A|It|Everything|Nothing|Something) /, m => m.toLowerCase()) : hit}`;
+  if (a.combo) comboHit(a);
+  const lead = comboLead(a) + `<b>${esc(a.pname)}:</b> You ${esc(a.act)} ${esc(art(o.name))}. ${a.wing ? 'Somehow, ' + hit.replace(/^(The|Your|A|It|Everything|Nothing|Something) /, m => m.toLowerCase()) : hit}`;
   let ok = false, extra = '';
   if (o.role === 'goal') {
     if (ev.boss && S.used.has(eff) && S.need.includes(eff)) extra = ` ${cap(art(o.name))} is immune to that now. Try a different kind of power!`;
     else if (S.need.includes(eff)) {
-      if (ev.boss) { ok = bossHit(eff); if (!ok) { extra = ` <b>Direct hit!</b> ${S.hp} to go.`; SFX.win(); } }
+      if (ev.boss) { ok = bossHit(eff); if (!ok && a.combo) ok = !!bossHit('combo:' + a.combo.k); if (!ok) { extra = ` <b>${a.combo ? 'COMBO DAMAGE! Double hit!' : 'Direct hit!'}</b> ${S.hp} to go.`; SFX.win(); } }
       else ok = true;
-    } else extra = karma(o, eff) || ' ' + fill(rnd(NOPE_GOAL), o.name);
+    } else { const d = deathFor(o, eff, S.ev); if (d) return die(lead, d, o); extra = karma(o, eff) || ' ' + fill(rnd(NOPE_GOAL), o.name); }
   } else {
     const tr = (o.L.tr || []).find(t => t.g.includes(gtype) && t.fx.includes(eff));
     if (tr) {
       applyVisual(S.goal, 'stop');
       if (ev.boss) { const d = bossHit('prop:' + o.k); if (d === null) extra = ' You already used that trick.'; else { ok = d; extra = ' ' + tr.s + (ok ? '' : ` <b>It hurts ${esc(art(S.goal.name))}!</b> ${S.hp} to go.`); if (!ok) SFX.win(); } }
       else { ok = true; extra = ' ' + tr.s; }
-    } else extra = karma(o, eff) || ' ' + fill(rnd(NOPE_PROP), o.name);
+    } else { const d = deathFor(o, eff, S.ev); if (d) return die(lead, d, o); extra = karma(o, eff) || ' ' + fill(rnd(NOPE_PROP), o.name); }
   }
   if (S.pendingFail) return failKarma(lead);
   if (ok) win(lead + extra);
@@ -516,13 +560,11 @@ function win(text) {
   say(text + ' <b>' + esc(rnd(GOALS[ev.g].win)) + '</b>');
   if (ev.side === 'H') G.hero++; else G.villain++;
   G.done.add(ev.id);
-  let levelUp = false;
   const beatBoss = !!ev.boss;
-  if (!beatBoss && !G.endless) { G.lvActs++; if (G.level < 3 && G.lvActs >= NEED[G.level]) levelUp = true; if (G.level === 3 && G.lvActs >= NEED[3]) G.bossReady = true; }
+  if (!beatBoss && !G.endless) G.lvActs++;
   showStamp(ev.side === 'H' ? (ev.boss ? 'HERO OF THE CITY' : 'HEROIC!') : (ev.boss ? 'SUPREME VILLAIN' : 'VILLAINOUS!'), true, () => {
     if (beatBoss) { G.bossReady = false; G.won = ev.side; showEnd(); }
-    else if (levelUp) { G.level++; G.lvActs = 0; G.reroll = 1; openRoll(`LEVEL ${G.level}! A new power awaits`); }
-    else goHub();
+    else afterMission();
   });
   updateTop();
 }
@@ -531,24 +573,118 @@ function failKarma(lead) {
   S.done = true; G.fails++; G.disgraced = (G.disgraced || 0) + 1; SFX.lose();
   S.player.pose = 'sad';
   say(`${lead} <b>${esc(S.pendingFail)}</b>`);
-  showStamp(h ? 'DISGRACED!' : 'TOO NICE!', false, () => goHub());
+  showStamp(h ? 'DISGRACED!' : 'TOO NICE!', false, afterMission);
 }
 function lose() {
   S.done = true; G.fails++; SFX.lose();
   const g = S.goal; S.player.pose = 'sad';
   if (['stop', 'catch'].includes(S.ev.g)) g.run = 1;
   say(`<b>Time's up!</b> ${esc(fill(GOALS[S.ev.g].lose, S.ev.name))}`);
-  showStamp('FAILED', false, () => goHub());
+  showStamp('FAILED', false, afterMission);
 }
-function showStamp(txt, good, next) {
+function showStamp(txt, good, next, label) {
   const st = $('#stamp');
   st.className = good ? 'good' : 'bad';
-  st.innerHTML = `<strong>${txt}</strong><button class="btn" id="st-go">${good ? 'Continue' : 'Walk it off'}</button>`;
+  st.innerHTML = `<strong>${txt}</strong><button class="btn" id="st-go">${label || (good ? 'Continue' : 'Walk it off')}</button>`;
   setTimeout(() => { st.hidden = false; $('#st-go').onclick = () => { SFX.click(); st.hidden = true; next(); }; }, 900);
 }
+// ----- combos -----
+function comboLead(a) { return a.combo ? `<b class="cmb">${a.combo.wild ? 'Your powers get tangled up! ' : ''}COMBO! ${esc(a.combo.pa)} + ${esc(a.combo.pb)} = ${esc(a.combo.n)}!</b> ${esc(a.combo.s)} ` : ''; }
+function comboHit(a) {
+  const b = box(a.o), c = a.combo;
+  triggerGlob(c.glob, b); S.flash = 0.25; S.shake = 0.6;
+  burst(b.cx, b.cy, c.k.split('+').map(k => EFFECTS[k].c).concat('#ffffff'), 40, { sp: 200, s: 2 });
+  setTimeout(() => pop(c.n + '!', W / 2, 22, '#ffd23f'), 150);
+  if (!G.combos.has(c.k)) { G.combos.add(c.k); setTimeout(() => pop('NEW COMBO!', W / 2, 36, '#ff6fd8'), 400); }
+  SFX.boom();
+}
+// ----- death -----
+function die(lead, d, o) {
+  S.done = true; G.lives--; G.deaths++; G.fails++;
+  const P = S.player, b = box(o);
+  triggerGlob(d.glob, b); S.shake = 1; S.flash = 0.35; SFX.boom(); setTimeout(SFX.lose, 300);
+  burst(P.x, P.y - 12, ['#ffffff', '#ff4d5e', '#1a1024'], 30, { sp: 160 });
+  P.pose = 'sad'; P.dead = 0.001; P.anim = null;
+  pop('NOOOO!', P.x + 10, P.y - 34, '#ff4d5e');
+  const over = G.lives <= 0;
+  say(`${lead} ${esc(d.s)} <b class="skull">You died.</b> ${over ? 'And this time, the writers did not bring you back.' : esc(rnd(DEATH_OUTRO)) + ` (${G.lives} ${G.lives === 1 ? 'life' : 'lives'} left)`}`);
+  updateTop();
+  showStamp('R.I.P.', false, over ? gameOver : afterMission, over ? 'Game over' : 'Respawn');
+}
+function gameOver() {
+  G.won = 'dead'; showEnd();
+}
+// ----- after a mission: maybe an interlude, then level up or hub -----
+function afterMission() {
+  const chance = G.lastInter ? 0.2 : 0.45;
+  if (Math.random() < chance) { G.lastInter = true; openInterlude(); }
+  else { G.lastInter = false; progress(); }
+}
+function progress() {
+  if (G.lives <= 0) return gameOver();
+  if (!G.endless && !G.bossReady) {
+    if (G.level < 3 && G.lvActs >= NEED[G.level]) { G.level++; G.lvActs = 0; G.reroll = 1; return openRoll(`LEVEL ${G.level}! A new power awaits`); }
+    if (G.level === 3 && G.lvActs >= NEED[3]) G.bossReady = true;
+  }
+  goHub();
+}
+let IS = null; // interlude scene
+function openInterlude() {
+  const it = rnd(INTERLUDES.filter(x => x !== G.lastIt)); G.lastIt = it; G.inters++;
+  const o = mkObj(it.o, 168, null, 'prop');
+  IS = { bg: it.bg, objs: [o], maps: [], glob: {}, parts: [], fx: [], shake: 0, player: { x: 92, y: GY, pose: 'idle', ox: 0, oy: 0, alpha: 1 }, it };
+  $('#i-title').textContent = it.t; $('#i-text').textContent = it.txt; $('#i-res').hidden = true; $('#i-res').innerHTML = '';
+  $('#i-choices').innerHTML = it.ch.map((c, i) => `<button class="btn" data-ch="${i}">${esc(c[0])}</button>`).join('');
+  $('#i-choices').hidden = false;
+  show('inter');
+}
+function chooseInterlude(i) {
+  const [txt, fx] = rnd(IS.it.ch[i][1]);
+  const notes = applyInterFx(fx || '');
+  $('#i-choices').hidden = true;
+  const dead = /life-/.test(fx || '');
+  IS.player.pose = dead ? 'sad' : /time-|swap/.test(fx || '') ? 'cast' : 'win';
+  if (dead) IS.player.dead = 0.001;
+  if (/time\+|life\+|power|reroll/.test(fx || '')) burst2(IS, ['#ffd23f', '#7dff7a', '#ffffff']);
+  $('#i-res').innerHTML = `<p>${esc(txt)}</p>${notes.length ? `<ul>${notes.map(n => `<li>${n}</li>`).join('')}</ul>` : ''}<button class="btn big" id="i-go">${G.lives <= 0 ? 'Game over' : 'Onward'}</button>`;
+  $('#i-res').hidden = false;
+  $('#i-go').onclick = () => { SFX.click(); IS = null; progress(); };
+  updateTop();
+}
+function burst2(sc, cols) { for (let i = 0; i < 40; i++) sc.parts.push({ x: sc.player.x, y: sc.player.y - 20, vx: (Math.random() - .5) * 160, vy: -Math.random() * 120, g: 140, life: 1 + Math.random(), col: rnd(cols), s: 2 }); }
+function newPowerIndex() { const owned = new Set(G.powers); let k; do k = Math.floor(Math.random() * POWERS.length); while (owned.has(k)); return k; }
+function applyInterFx(fx) {
+  const notes = [];
+  for (const f of fx.split(' ').filter(Boolean)) {
+    let m;
+    if ((m = f.match(/^time([+-]\d+)$/))) { const n = +m[1]; G.bonusT += n; notes.push(`${n > 0 ? '+' : ''}${n} seconds on your next job`); SFX[n > 0 ? 'win' : 'oops'](); }
+    else if (f === 'life+1') { G.lives = Math.min(5, G.lives + 1); notes.push('+1 life'); SFX.lvl(); }
+    else if (f === 'life-1') { G.lives--; G.deaths++; notes.push(G.lives > 0 ? `-1 life (${G.lives} left). You got better.` : 'That was your last life.'); SFX.lose(); }
+    else if (f === 'swap') { const i = Math.floor(Math.random() * G.powers.length), old = POWERS[G.powers[i]], k = newPowerIndex(); G.powers[i] = k; notes.push(`Lost <b>${esc(old.n)}</b>, got <b>${esc(POWERS[k].n)}</b> (${POWERS[k].e.map(e => EFFECTS[e].n).join(', ')})`); SFX.zap(); }
+    else if (f === 'power') { const k = newPowerIndex(); if (G.powers.length < 4) { G.powers.push(k); notes.push(`New power: <b>${esc(POWERS[k].n)}</b> (${POWERS[k].e.map(e => EFFECTS[e].n).join(', ')})`); } else { const i = Math.floor(Math.random() * 4), old = POWERS[G.powers[i]]; G.powers[i] = k; notes.push(`Your hands are full, so <b>${esc(old.n)}</b> became <b>${esc(POWERS[k].n)}</b>`); } SFX.lvl(); }
+    else if (f === 'hero') { G.hero++; notes.push('Reputation: more heroic'); }
+    else if (f === 'villain') { G.villain++; notes.push('Reputation: more villainous'); }
+    else if (f === 'evil') { G.evil++; notes.push('+1 gratuitous evil'); }
+    else if (f === 'reroll') { G.reroll++; notes.push('+1 power reroll for your next spin'); }
+    else if (f === 'act') { if (!G.endless && !G.bossReady) { G.lvActs++; notes.push('+1 act toward the next level'); } }
+    else if (f === 'mask') { G.look.mask = rnd(OPT.civMask.slice(1)); G.look.outfit = 'civ'; store.set('sr-look', G.look); notes.push(`New disguise: ${esc(LABEL[G.look.mask] || G.look.mask)}`); }
+    else if (f === 'cos') { if (G.level >= 2) { G.look.cos = randomCostume(); G.look.cos.suit = rnd(OPT.suit); G.look.cos.extra = rnd(OPT.extra); G.look.outfit = 'costume'; } else { G.look.shirt = rnd(OPT.shirt); G.look.pants = rnd(OPT.pants); } store.set('sr-look', G.look); notes.push('New outfit'); }
+    else if (f === 'combo') {
+      const pairs = powerPairs().filter(p => !G.combos.has(p.c.k) && !G.hints.has(p.c.k));
+      if (pairs.length) { const p = rnd(pairs); G.hints.add(p.c.k); notes.push(`Combo secret: use <b>${esc(p.a.n)}</b>, then <b>${esc(p.b.n)}</b> within ${COMBO_WINDOW} seconds = <b>${esc(p.c.n)}</b>`); }
+      else { const k = rnd(Object.keys(COMBOS)); notes.push(`Combo secret: any <b>${k.split('+').map(e => EFFECTS[e].n).join('</b> power followed by a <b>')}</b> power makes <b>${esc(COMBOS[k].n)}</b>`); }
+    }
+  }
+  return notes;
+}
 function update(dt, t) {
+  if (IS && screen === 'inter') { tickScene(IS, dt); return; }
   if (!S || screen !== 'play') return;
   const P = S.player;
+  S.clock += dt;
+  const cr = Object.keys(comboReady()).join();
+  if (cr !== S.cready) { S.cready = cr; renderPowerBar(); }
+  if (P.dead) P.dead += dt;
   if (!S.done && !S.lock) {
     S.time -= dt;
     if (S.ev.boss) { S.bossT -= dt; if (S.bossT <= 0) { S.bossT = 7; S.time -= 2; S.shake = 0.5; P.pose = 'sad'; P.hurt = 0.6; burst(P.x, P.y - 14, '#ff4fff', 22); pop('OOF!', P.x, P.y - 30, '#ff4fff'); SFX.oops(); say(`<b>${esc(cap(art(S.goal.name)))}</b> ${S.ev.side === 'H' ? 'fires a beam of mild inconvenience at you!' : 'hits you with a devastating motivational speech!'} (-2s)`); } }
@@ -597,17 +733,25 @@ function update(dt, t) {
   $('#p-timer').classList.toggle('low', f < 0.25);
   $('#p-time').textContent = Math.ceil(S.time) + 's';
 }
+function tickScene(sc, dt) {
+  if (sc.player.dead) sc.player.dead += dt;
+  for (const k in sc.glob) sc.glob[k].e += dt;
+  for (const p of sc.parts) { p.life -= dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.y > GY + 2 && p.g > 0) { p.y = GY + 2; p.vy *= -0.3; p.vx *= .5; } }
+  sc.parts = sc.parts.filter(p => p.life > 0);
+}
 function drawPlay(t) {
+  if (IS && screen === 'inter') { renderScene($('#i-cv').getContext('2d'), IS, t); return; }
   if (!S || screen !== 'play') return;
   renderScene(ctx(), S, t);
 }
 
 // ---------------- end ----------------
 function showEnd() {
-  const heroWin = G.won === 'H';
-  $('#e-title').textContent = heroWin ? 'The city is saved!' : 'The city is yours!';
-  $('#e-sub').textContent = heroWin ? 'Doctor Calamity is in jail, and the city is naming a sandwich after you.' : 'Captain Wholesome is crying in a phone booth. You rule now.';
-  const stats = [['Heroic acts', G.hero], ['Villainous acts', G.villain], ['Collateral damage', G.collateral], ['Gratuitous evil', G.evil], ['Failed jobs', G.fails], ['Moral failures', G.disgraced || 0], ['Final reputation', alignTitle()]];
+  const heroWin = G.won === 'H', dead = G.won === 'dead';
+  $('#e-title').textContent = dead ? 'GAME OVER' : heroWin ? 'The city is saved!' : 'The city is yours!';
+  $('#e-sub').textContent = dead ? 'You ran out of lives. The city holds a small, confused funeral. Your mask is displayed in a museum, next to a T-rex.' : heroWin ? 'Doctor Calamity is in jail, and the city is naming a sandwich after you.' : 'Captain Wholesome is crying in a phone booth. You rule now.';
+  $('#e-more').hidden = dead; $('#e-note').hidden = dead;
+  const stats = [['Heroic acts', G.hero], ['Villainous acts', G.villain], ['Collateral damage', G.collateral], ['Gratuitous evil', G.evil], ['Failed jobs', G.fails], ['Moral failures', G.disgraced || 0], ['Deaths', G.deaths], ['Combos discovered', `${G.combos.size} / ${Object.keys(COMBOS).length}`], ['Weird interludes', G.inters], ['Final reputation', alignTitle()]];
   $('#e-stats').innerHTML = stats.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
   $('#e-powers').innerHTML = G.powers.map(i => `<li>${esc(POWERS[i].n)}</li>`).join('');
   show('end');
@@ -640,12 +784,13 @@ function init() {
   $('#h-shuffle').onclick = () => { SFX.click(); goHub(); };
   $('#pbar').onclick = e => { const b = e.target.closest('[data-pw]'); if (!b || !S) return; S.sel = +b.dataset.pw; SFX.click(); renderPowerBar(); };
   $('#p-quit').onclick = () => { if (S && !S.done) { SFX.click(); S.done = true; G.fails++; goHub(); } };
+  $('#i-choices').onclick = e => { const b = e.target.closest('[data-ch]'); if (b) { SFX.click(); chooseInterlude(+b.dataset.ch); } };
   $('#e-more').onclick = () => { SFX.click(); G.endless = true; goHub(); };
   $('#e-new').onclick = () => { SFX.click(); show('title'); };
   $('#mute').onclick = () => { muted = !muted; $('#mute').textContent = muted ? 'Sound: off' : 'Sound: on'; };
   const c = cv(); c.addEventListener('mousemove', onMove); c.addEventListener('click', onClick); c.addEventListener('mouseleave', () => $('#tip').hidden = true);
   document.addEventListener('keydown', e => { if (screen === 'play' && S && /^[1-4]$/.test(e.key)) { const i = +e.key - 1; S.sel = i < G.powers.length ? i : -1; renderPowerBar(); } });
-  $('#t-stats').textContent = `${POWERS.length} random powers · ${EVENTS.filter(e => e.side === 'H' && !e.boss).length} heroic jobs · ${EVENTS.filter(e => e.side === 'V' && !e.boss).length} villainous jobs · 2 bosses`;
+  $('#t-stats').textContent = `${POWERS.length} random powers · ${EVENTS.filter(e => e.side === 'H' && !e.boss).length} heroic jobs · ${EVENTS.filter(e => e.side === 'V' && !e.boss).length} villainous jobs · ${Object.keys(COMBOS).length} power combos · ${INTERLUDES.length} weird interludes · 2 bosses`;
   show('title');
   requestAnimationFrame(loop);
 }

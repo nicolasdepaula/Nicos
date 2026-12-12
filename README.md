@@ -8,7 +8,10 @@ A silly pixel-art game: you get a random superpower and use it to be a hero or a
 3. Pick a job from the hub: heroic or villainous.
 4. In the scene, pick a power, then click anything: people, props, or the map itself (the sky, the floor, the pond, the oven, the big red button...). Every target reacts to every power. Some solve the job directly, some through props and map tricks (banana peels, hydrants, a lightning storm, a flooded floor), and some just cause chaos.
 5. Mind your conscience. A hero who zaps innocents gets a strike (3 strikes = fail), and one who hurts a granny, a kid or a pet is **DISGRACED** on the spot. A villain who heals, feeds or cheers people up loses villain cred, and being nice to a granny or a kitten means **TOO NICE!**: mission failed.
-6. Level 1 → 3 acts → Level 2 (new power, costume editor unlocks) → 4 acts → Level 3 (new power) → 4 acts → boss fight → ending, then endless mode.
+6. **Combos:** use one power, then a different one within 6 seconds. If their effects pair up (water + zap, fire + ice, grow + food...), they combine into something bigger, like ELECTRO-PUDDLE, STEAM EXPLOSION or GIANT SANDWICH. Sometimes your powers tangle up on their own. A combo deals double damage to a boss.
+7. **Death:** some jobs are marked Deadly. Get them VERY wrong (set the bomb on fire, feed the lion while standing next to it, call lightning on a rooftop) and you die. You have 3 lives; lose them all and it is game over.
+8. **Interludes:** between jobs, random stuff can happen: a glowing hot dog, a radioactive spider, a power-swap party, a fortune teller who spills a combo secret. Your choices can give or take lives, swap powers, give a time bonus and more.
+9. Level 1 → 3 acts → Level 2 (new power, costume editor unlocks) → 4 acts → Level 3 (new power) → 4 acts → boss fight → ending, then endless mode.
 
 ## How the combinations work
 Nothing is written per combination. Instead:
@@ -27,6 +30,7 @@ Nothing is written per combination. Instead:
 | `js/events.js` | 51 heroic jobs, 51 villainous jobs, 2 bosses (one line each) |
 | `js/art.js` | Procedural pixel art: outlined sprite renderer, character drawer, NPCs, objects with prop tricks |
 | `js/world.js` | 14 backgrounds, map hotspots, global events, karma kinds, power FX styles and flavour sprites |
+| `js/extra.js` | Deadly mistakes, 42 power combos, 21 interludes |
 | `js/game.js` | Game logic, scenes, wardrobe, power roulette, UI |
 | `css/style.css` | Styling |
 

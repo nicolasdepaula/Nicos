@@ -16,6 +16,7 @@
     <span class="logo">SUPER RANDOM</span>
     <div class="lv"><b id="t-level">Level 1</b><div class="xp"><i id="t-xp"></i></div><small id="t-xpl"></small></div>
     <div class="al"><div id="t-align"><i></i></div><small id="t-alabel">Undecided</small></div>
+    <div id="t-lives" class="lives"></div>
     <button id="mute" class="mini">Sound: on</button>
   </header>
 
@@ -54,6 +55,8 @@
         <button class="btn ghost" id="h-ward">Wardrobe</button>
         <h3>Your powers</h3>
         <ul id="h-powers" class="plist"></ul>
+        <h3>Power combos</h3>
+        <ul id="h-combos" class="plist combos"></ul>
       </aside>
       <div>
         <h2 id="h-msg">Pick a job</h2>
@@ -76,7 +79,20 @@
     </div>
     <div id="cap"></div>
     <div id="pbar"></div>
-    <p class="small hint">Tip: keys 1 to 4 switch powers. Every person, prop, and even the sky or floor reacts to your powers. Heroes who hurt innocents (or villains who do nice things) lose the mission.</p>
+    <p class="small hint">Tip: keys 1 to 4 switch powers. Every person, prop, and even the sky or floor reacts to your powers. Heroes who hurt innocents (or villains who do nice things) lose the mission. Use two different powers quickly, one after the other, to try a combo. Some jobs are deadly if you get them very wrong.</p>
+  </section>
+
+  <section class="screen" id="s-inter" hidden>
+    <div class="inter">
+      <canvas id="i-cv" width="256" height="144"></canvas>
+      <div class="ibox">
+        <em>Meanwhile, between jobs...</em>
+        <h2 id="i-title"></h2>
+        <p id="i-text"></p>
+        <div id="i-choices" class="btns"></div>
+        <div id="i-res" hidden></div>
+      </div>
+    </div>
   </section>
 
   <section class="screen" id="s-end" hidden>
@@ -87,7 +103,7 @@
         <p id="e-sub"></p>
         <div id="e-stats" class="stats"></div>
         <h3>Powers you wielded</h3><ul id="e-powers" class="plist inline"></ul>
-        <p class="small">That is the end of this first draft. You can keep playing in endless mode.</p>
+        <p class="small" id="e-note">That is the end of this first draft. You can keep playing in endless mode.</p>
         <div class="btns"><button class="btn big" id="e-more">Keep playing</button><button class="btn ghost" id="e-new">New character</button></div>
       </div>
     </div>
@@ -97,6 +113,7 @@
 <script src="js/art.js"></script>
 <script src="js/events.js"></script>
 <script src="js/world.js"></script>
+<script src="js/extra.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

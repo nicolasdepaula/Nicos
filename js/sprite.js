@@ -337,6 +337,143 @@ function brows(S, k) {
   }
 }
 
+// ---------- hair styles built on each template's head ----------
+// HEAD: the skull of each template as an ellipse (template coordinates), the visible ear,
+// the temple (where the face starts, in skull units u, toward the face) and the chin.
+const HEAD = {
+  fm: { cx: 31.5, cy: 13.5, rx: 10.5, ry: 9.5, ear: [25.5, 19.5], uL: 0.14, uT: -0.2, chin: 29 },
+  ff: { cx: 26.5, cy: 14, rx: 10.5, ry: 10, ear: [20.5, 20.5], uL: 0.14, uT: -0.3, chin: 28 },
+  pm: { cx: 17.5, cy: 12.5, rx: 12, ry: 10.5, ear: [10, 18.5], uL: -0.2, uT: -0.3, chin: 27 },
+  pf: { cx: 18.5, cy: 12, rx: 10.5, ry: 10.5, ear: [13, 18.5], uL: 0.05, uT: -0.45, chin: 26 },
+  bm: { cx: 15, cy: 13.5, rx: 9.5, ry: 10, ear: [21.5, 18.5], back: true, chin: 25 },
+  bf: { cx: 15.5, cy: 13.5, rx: 9.5, ry: 10, ear: [21.5, 19], back: true, chin: 25 },
+};
+// How far each style reaches. R: outer radius (skull = 1). fr: the fringe line over the forehead, sd: the line
+// between ear and temple, bk: the line at the back of the neck (all as v, skull units downward). drop: hair below the head.
+const HSTYLE = {
+  short: { R: 1.1, fr: -0.45, sd: 0.15, bk: 0.62 },
+  spiky: { R: 1.08, fr: -0.4, sd: 0.15, bk: 0.62, spikes: 7 },
+  mohawk: { R: 1.0, fr: -9, sd: -9, bk: -9, mohawk: true },
+  afro: { R: 1.5, fr: -0.3, sd: 0.3, bk: 0.85, bumpy: true, oy: -0.18 },
+  bowl: { R: 1.13, fr: -0.08, sd: 0.25, bk: 0.5, flat: true },
+  quiff: { R: 1.08, fr: -0.45, sd: 0.15, bk: 0.6, quiff: true },
+  bob: { R: 1.16, fr: -0.32, sd: 1.3, bk: 1.3, cheek: true, drop: 1.35 },
+  long: { R: 1.14, fr: -0.35, sd: 1.0, bk: 1.0, cheek: true, drop: 2.7 },
+  bun: { R: 1.04, fr: -0.5, sd: 0.15, bk: 0.62, bun: true },
+  bald: { R: 0 },
+};
+// Strip the template's own hair, put back a bare head (scalp, face sides, ear), then the chosen style.
+function styleHair(S, k, style) {
+  const M = META[k], G = HEAD[k], [ax, ay] = M.at, back = !!G.back;
+  const cx = G.cx + ax, cy = G.cy + ay, rx = G.rx, ry = G.ry;
+  const was = new Set();
+  eachPx(S, (j) => { if (S.P[j] === 'h') { S.P[j] = ''; S.T[j] = 0; was.add(j); } });
+  const UV = (x, y) => [(x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry];
+  const x0 = Math.floor(cx - rx * 1.8), x1 = Math.ceil(cx + rx * 1.8), y0 = Math.floor(cy - ry * 1.9), y1 = Math.ceil(cy + ry * 3);
+  const box = (f) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const j = jOf(x, y); if (j >= 0) f(j, x, y); } };
+  // bare head: the skull and the cheeks under it are skin, lit from the face side (from the upper left seen from behind)
+  // the face's own shading carries up each column onto the bare forehead
+  const colT = {};
+  eachPx(S, (j, x) => { if (S.P[j] === 'H' && S.T[j] >= 2) { const c = colT[x] || (colT[x] = [0, 0, 0, 0, 0]); c[S.T[j]]++; } });
+  const colTone = (x) => { const c = colT[x]; if (!c) return 0; let b = 2; for (let t = 3; t <= 4; t++) if (c[t] >= c[b]) b = t; return b; };
+  const skin = (x, u, v) => back ? (v < -0.6 && u < 0.3 ? 4 : u > 0.62 ? 2 : 3) : (v < -0.7 && u > -0.4 ? 4 : u > G.uL ? 4 : u < (G.ear[0] - G.cx) / rx - 0.1 ? 2 : 3);
+  if (M.face) { XF = null; paint(S, M.face.map(([x, y]) => [x + ax, y + ay]), 'H', { over: '_', ink: false, tone: (x, y, has) => (!has(x + 1, y) ? 2 : skin(x, ...UV(x, y))) }); }
+  box((j, x, y) => {
+    const [u, v] = UV(x, y);
+    if (u * u + v * v > 1 || S.P[j]) return;
+    S.P[j] = 'H'; S.T[j] = skin(x, u, v);
+  });
+  // ink that only edged the old hair, now inside the skin, becomes skin too
+  box((j, x, y) => {
+    if (!(S.P[j] === 'H' || S.P[j] === 'f') || S.T[j] > 1 || y > G.chin + ay - 3) return;
+    if (![[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([dx, dy]) => was.has(jOf(x + dx, y + dy)))) return;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = jOf(x + dx, y + dy); if (n < 0 || S.P[n] !== 'H') return; }
+    S.P[j] = 'H'; S.T[j] = skin(x, ...UV(x, y)) || 3;
+  });
+  // the ear
+  const [ex, ey] = [G.ear[0] + ax, G.ear[1] + ay], ear = new Set();
+  box((j, x, y) => {
+    const dx = (x + 0.5 - ex) / 1.7, dy = (y + 0.5 - ey) / 2.6;
+    if (dx * dx + dy * dy > 1) return;
+    if (S.P[j] && !'H'.includes(S.P[j])) return;
+    ear.add(j); S.P[j] = 'H';
+    S.T[j] = Math.abs(dx) < 0.45 && Math.abs(dy) < 0.6 ? 2 : (back ? dx > 0.3 : dx < -0.3) ? 2 : 3;
+  });
+  if (!back) brows(S, k);
+  despeckle(S);
+  const st = HSTYLE[style]; if (!st || !st.R) return;
+  // which pixels are hair
+  const uE = back ? 0 : (G.ear[0] - G.cx) / rx, set = new Set();
+  const dropY = cy + ry * (st.drop || 0);
+  const onHead = (x, y) => {
+    let [u, v] = UV(x, y); v -= st.oy || 0;
+    const a = Math.atan2(v, u), r = Math.hypot(u, v);
+    let R = st.R;
+    if (st.bumpy) R += 0.07 * Math.sin(a * 9) + 0.04 * Math.sin(a * 14 + 1);
+    if (st.spikes && v < 0.25) { const t = ((a + Math.PI) * st.spikes / Math.PI) % 1; R += 0.42 * (1 - Math.abs(t * 2 - 1)) * Math.min(1, (0.25 - v) * 1.4); }
+    if (st.mohawk) {
+      if (back) return Math.abs(u) < 0.38 && v < 0.6 && r < 1.0 + Math.max(0, -v) * 0.28;
+      return v < -0.25 && u > -0.95 && u < 0.6 && r > 0.72 && r < 1.0 + 0.5 * Math.max(0, -v - 0.25) * (1 - Math.abs(u - 0.05));
+    }
+    if (st.quiff && Math.hypot((u - (back ? 0 : 0.5)) / 0.55, (v + 1.0) / 0.42) < 1) return true;
+    if (st.bun && Math.hypot(u - (back ? 0 : -0.35), v + 1.08) < 0.4) return true;
+    if (r > R) {
+      // hair that hangs below the head: behind the ear down to `drop`, rounded at the bottom
+      if (!st.drop || v < 0) return false;
+      const w = back ? 1.08 : 1.05, uu = back ? Math.abs(u) : -u;
+      if (y + 0.5 > dropY || uu > w + (st.long ? 0.1 : 0) || (!back && u > uE + 0.15)) return false;
+      if (y + 0.5 > dropY - 2 && uu > w - 0.15) return false;
+      return true;
+    }
+    if (back) return v < st.bk - (Math.floor((u + 2) * 6) % 2) * 0.1 || !!st.drop;
+    if (u > G.uT) return v < st.fr + (st.flat ? 0 : 0.18 * (u - G.uT));
+    if (u > uE - 0.2) return v < st.sd;
+    return v < st.bk;
+  };
+  const allowed = back ? '_HNTvd' : '_HN';
+  box((j, x, y) => {
+    if (!onHead(x, y)) return;
+    const p = S.P[j];
+    if (!allowed.includes(p === '' ? '_' : p) && !(p === 'brow' && st.flat)) return;
+    // below the chin, front views: only behind the body
+    if (!back && y > G.chin + ay && p) return;
+    if (ear.has(j) && !st.cheek && !st.bumpy) return;
+    set.add(j); S.P[j] = 'h2'; S.T[j] = 3;
+  });
+  // ink where the hair meets the face or the background
+  for (const j of set) {
+    const x = j % GW, y = Math.floor(j / GW);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const n = (x + dx >= 0 && x + dx < GW && y + dy >= 0 && y + dy < GH) ? (y + dy) * GW + x + dx : -1;
+      if (n >= 0 && S.P[n] && !set.has(n)) { S.T[j] = 0; break; }
+    }
+  }
+  if (back) shadeHair(S, set, cx - rx * 0.1, cy - ry * 0.8, cx, cy, ry); else texHair(S, set, k);
+  despeckle(S);
+}
+// Hair seen from behind: clumps fan out from the crown and fall down the back. Each clump has a lit edge
+// on the left and a dark parting on the right; the lower half of the head is in shadow, the tips darker still.
+function shadeHair(S, set, kx, ky, cx, cy, ry) {
+  const has = (x, y) => set.has(jOf(x, y));
+  for (const j of set) {
+    if (S.T[j] === 0) continue;
+    const x = j % GW, y = Math.floor(j / GW) - OY, dx = x + 0.5 - kx, dy = y + 0.5 - ky, d = Math.hypot(dx, dy);
+    if (d < 1.6) { S.T[j] = 2; continue; }
+    // below the head the strands hang straight; above, they follow the angle from the crown
+    const below = y + 0.5 > cy + ry * 0.9;
+    const a = below ? (x + 0.5 - cx) / 4.5 : Math.atan2(dy, dx) * 4.5 / Math.PI;
+    const w = a + 0.12 * Math.sin(d * 0.5), f = w - Math.floor(w);
+    let t = f < 0.2 ? 4 : f > 0.86 ? 1 : 3;
+    const lo = (y + 0.5 - cy) / ry;
+    if (lo > 0.25 && t > 2) t--;              // the lower head turns away from the light
+    if (lo > 0.6 && t === 4) t = 3;
+    if (dx > ry * 0.55 && t > 2) t--;        // the right side is in shadow
+    if (!has(x, y + 1) || !has(x, y + 2)) t = Math.min(t, 2);
+    if (!has(x, y - 1) && t > 2 && dx < ry * 0.3) t = 4;   // a lit rim along the top
+    S.T[j] = t;
+  }
+}
+
 // ---------- body types ----------
 function bodyType(S, body, k) {
   const M = META[k];
@@ -373,22 +510,6 @@ function bodyType(S, body, k) {
 
 // ---------- the fighting stance ----------
 const HEADP = [[29, 12], [30, 6], [33, 3], [38, 2], [43, 3], [47, 6], [48, 11], [47, 15], [45, 17], [45, 20], [42, 22], [38, 23], [33, 22], [30, 19]];
-const SKULL = [[30, 7], [33, 4], [38, 3], [43, 4], [46, 7], [47, 11], [46, 14], [44, 16], [44, 19], [41, 21], [38, 22], [34, 21], [31, 19], [30, 14]];
-const HAIRS = {
-  short: [[30, 15], [29, 9], [31, 4], [36, 1], [42, 1], [46, 4], [48, 8], [47, 12], [43, 11], [38, 11], [35, 12], [33, 13], [32, 15]],
-  spiky: [[30, 15], [28, 9], [25, 5], [30, 4], [30, -1], [34, 2], [36, -3], [39, 1], [42, -3], [44, 2], [49, 0], [47, 5], [51, 8], [47, 12], [43, 11], [38, 11], [35, 12], [33, 13], [32, 15]],
-  mohawk: [[35, 6], [34, -3], [39, -5], [45, -2], [46, 6], [40, 4]],
-  afro: [[27, 20], [25, 13], [25, 5], [29, 0], [36, -3], [44, -2], [50, 2], [52, 8], [51, 13], [47, 12], [42, 11], [37, 12], [34, 14], [33, 20], [30, 22]],
-  bowl: [[29, 16], [29, 7], [32, 3], [38, 1], [44, 2], [48, 6], [48, 13], [40, 12], [36, 13], [34, 17], [31, 17]],
-  quiff: [[30, 15], [29, 9], [31, 4], [36, 2], [40, 0], [44, -3], [50, -2], [51, 2], [48, 6], [48, 9], [47, 12], [43, 11], [38, 11], [35, 12], [33, 13], [32, 15]],
-  bob: [[28, 24], [28, 10], [30, 4], [36, 1], [43, 1], [47, 5], [48, 11], [44, 11], [39, 11], [35, 12], [34, 17], [33, 24]],
-  long: [[29, 17], [28, 10], [30, 4], [36, 1], [43, 1], [47, 5], [48, 11], [44, 11], [39, 11], [35, 12], [34, 15], [32, 17]],
-};
-HAIRS.bun = HAIRS.short;
-const HAIR_BACK = {
-  long: [[29, 10], [34, 12], [35, 22], [34, 30], [30, 36], [24, 35], [24, 24], [26, 14]],
-  bun: [[26, 8], [26, 3], [30, 0], [34, 2], [33, 7], [29, 9]],
-};
 // the far arm punches: shift it forward and up, and fill the gap at the shoulder
 function punchArm(S, k) {
   const M = META[k], ax = M.farX + M.at[0], kx = 7, ky = -2, arm = 'DFG';
@@ -439,9 +560,8 @@ function frontGrid(L, cos, pose) {
   const hid = hairHidden(L, cos), style = hid ? 'none' : (L.hair || 'messy');
   const own = k === 'fm' ? 'messy' : 'ponytail', swap = k === 'fm' ? 'ponytail' : 'messy';
   if (style !== own) {
-    XF = HX; stripHair(S, k, style === swap ? null : SKULL);
-    if (style === swap) { addHair(S, k, M.other, '_Hhf'); }
-    else brows(S, k);
+    if (style === swap) { XF = HX; stripHair(S, k, null); addHair(S, k, M.other, '_Hhf'); }
+    else styleHair(S, k, style);
   }
   S = bodyType(S, L.body || 'average', k);
   // shapes behind the body
@@ -455,7 +575,6 @@ function frontGrid(L, cos, pose) {
     else stroke(S, [[22, 30], [17, 40]], 2, 'cape');
   }
   XF = HX;
-  if (!hid && HAIR_BACK[style]) texHair(S, paint(S, HAIR_BACK[style], 'h2', { behind: true }), k);
   // shapes on the body
   XF = BX;
   if (!cos && bot === 'skirt') paint(S, [[26, 45], [47, 45], [53, 59], [21, 59]], 'skirt', { over: 'LQMRWupvT_' });
@@ -464,8 +583,6 @@ function frontGrid(L, cos, pose) {
     XF = BX; paint(S, [[25, 25], [30, 25], [26, 38], [20, 40], [18, 37]], 'scarf', { behind: true });
   }
   XF = HX;
-  if (!hid && HAIRS[style]) texHair(S, paint(S, HAIRS[style], 'h2', { over: 'hHN_', skip: (x, y) => y >= 14 && x >= 35 && x <= 44 && y <= 21 }), k);
-  if (!hid && style === 'bun') texHair(S, paint(S, [[30, 2], [32, -4], [37, -5], [39, -1], [36, 3]], 'h2'), k);
   // hats
   const h = L.hat, H2 = (p, part = 'hat', o) => paint(S, p, part, o);
   if (h === 'cap') { H2([[29, 10], [29, 4], [33, 1], [42, 0], [47, 4], [48, 9]]); H2([[45, 7], [56, 7], [55, 10], [45, 10]], 'brim'); stroke(S, [[38, 0], [40, 8]], 2, 'hat'); stroke(S, [[33, 3], [35, 2]], 4, 'hat'); }
@@ -564,19 +681,8 @@ function faceDetails(S, L, k) {
 }
 
 // ---------- the battle view: head and shoulders from behind ----------
-// Shapes for the back of the head, in old back-view coordinates (the head spans about x 31-48, y 1-21).
+// The back of the head in old back-view coordinates (the head spans about x 31-48, y 1-21), for masks.
 const HEADB = [[31, 9], [32, 4], [36, 1], [41, 1], [46, 3], [48, 7], [48, 12], [47, 17], [44, 20], [39, 21], [34, 20], [31, 16]];
-const HAIRS_B = {
-  short: [[30, 15], [30, 6], [33, 2], [38, 0], [43, 1], [47, 4], [48, 9], [46, 11], [46, 15], [44, 18], [40, 19], [35, 19], [32, 17]],
-  spiky: [[29, 14], [28, 8], [25, 5], [30, 4], [29, -1], [34, 1], [36, -4], [39, 0], [42, -4], [44, 1], [49, -1], [48, 4], [52, 6], [48, 10], [46, 11], [46, 15], [44, 18], [40, 19], [35, 19], [32, 17]],
-  mohawk: [[36, 2], [35, -4], [39, -6], [43, -4], [43, 2], [42, 17], [37, 17]],
-  afro: [[27, 16], [25, 9], [27, 2], [32, -3], [39, -4], [46, -3], [51, 1], [53, 8], [51, 11], [48, 11], [47, 17], [44, 21], [36, 22], [31, 21]],
-  bowl: [[29, 16], [30, 6], [33, 2], [39, 0], [45, 2], [48, 6], [49, 10], [47, 11], [47, 16], [34, 16], [31, 17]],
-  quiff: [[30, 15], [30, 6], [33, 2], [37, 1], [41, -2], [47, -2], [50, 1], [48, 5], [48, 9], [46, 11], [46, 15], [44, 18], [40, 19], [35, 19], [32, 17]],
-  bob: [[29, 23], [29, 8], [32, 2], [39, 0], [45, 2], [48, 7], [49, 10], [47, 11], [47, 17], [49, 23], [39, 24]],
-  long: [[29, 9], [32, 2], [39, 0], [45, 2], [48, 7], [49, 10], [47, 11], [47, 17], [49, 24], [48, 33], [43, 36], [35, 36], [30, 33], [29, 22]],
-};
-HAIRS_B.bun = HAIRS_B.short;
 function backGrid(L, cos) {
   const k = L.fig === 'fem' ? 'bf' : 'bm', M = META[k];
   useGrid(M.grid[0], M.grid[1]);
@@ -590,13 +696,12 @@ function backGrid(L, cos) {
   const XB = HX; XF = XB;
   const HEADS = HEADB.map(([x, y]) => [x - 1, y + 2]);
   if (style !== own) {
-    eachPx(S, (j) => { if (S.P[j] === 'h') { S.P[j] = ''; S.T[j] = 0; } });
-    if (style !== swap) paint(S, HEADS, 'H', { over: '_', ink: false, tone: (x, y, has, lx, ly) => (ly < 8 || lx < 34 ? 4 : lx > 43 ? 2 : 3) });
-    XF = null; paint(S, M.ear.map(([x, y]) => [x + ax, y + ay]), 'H', { over: '_', ink: false, tone: (x) => (x >= M.ear[1][0] + ax - 1 ? 2 : 3) });
-    if (style === swap) addHair(S, k, M.other, '_Hvd');
+    if (style === swap) {
+      eachPx(S, (j) => { if (S.P[j] === 'h') { S.P[j] = ''; S.T[j] = 0; } });
+      XF = null; paint(S, M.ear.map(([x, y]) => [x + ax, y + ay]), 'H', { over: '_', ink: false, tone: (x) => (x >= M.ear[1][0] + ax - 1 ? 2 : 3) });
+      addHair(S, k, M.other, '_Hvd');
+    } else styleHair(S, k, style);
     XF = XB;
-    if (HAIRS_B[style]) texHair(S, paint(S, HAIRS_B[style], 'h2', { over: 'H_vdT', skip: style === 'afro' || style === 'long' || style === 'bob' ? null : (x, y) => x >= 45.5 && y >= 8 && y <= 16 }), k);
-    if (style === 'bun') texHair(S, paint(S, [[35, -3], [39, -5], [43, -3], [43, 1], [36, 2]], 'h2'), k);
   }
   XF = XB;
   // a cape hangs from the shoulders, with the suit's collar at the neck
@@ -657,14 +762,10 @@ function portraitGrid(L, cos) {
   const hid = hairHidden(L, cos), style = hid ? 'none' : (L.hair || 'messy');
   const own = k === 'pm' ? 'messy' : 'ponytail', swap = k === 'pm' ? 'ponytail' : 'messy';
   if (style !== own) {
-    XF = HX; stripHair(S, k, style === swap ? null : SKULL);
-    if (style === swap) addHair(S, k, M.other, '_Hhfv');
-    else brows(S, k);
+    if (style === swap) { XF = HX; stripHair(S, k, null); addHair(S, k, M.other, '_Hhfv'); }
+    else styleHair(S, k, style);
   }
   XF = HX;
-  if (!hid && HAIR_BACK[style]) texHair(S, paint(S, HAIR_BACK[style], 'h2', { behind: true }), k);
-  if (!hid && HAIRS[style]) texHair(S, paint(S, HAIRS[style], 'h2', { over: 'hHN_', skip: (x, y) => y >= 14 && x >= 35 && x <= 44 && y <= 21 }), k);
-  if (!hid && style === 'bun') texHair(S, paint(S, [[30, 2], [32, -4], [37, -5], [39, -1], [36, 3]], 'h2'), k);
   if (cos && cos.cape !== 'none') { XF = null; eachPx(S, (j) => { if (S.P[j] === 'v') S.P[j] = 'cape'; }); XF = HX; }
   if (cos && cos.extra === 'scarf') paint(S, [[29, 21], [46, 20], [48, 26], [28, 27]], 'scarf', { over: 'NTvdhcape' });
   const h = L.hat, H2 = (p, part = 'hat', o) => paint(S, p, part, o);

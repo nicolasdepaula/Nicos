@@ -26,7 +26,7 @@ const Nc = u => { const s = N(u); return s[0].toUpperCase() + s.slice(1); };
 const alive = () => B.foes.filter(f => f.hp > 0);
 const foeXY = f => { const P = FOE_POS[B.foes.length - 1][f.slot]; return [P[0] + f.off.x, P[1] + f.off.y]; };
 const heroXY = () => [HERO_POS[0] + B.heroOff.x, HERO_POS[1] + B.heroOff.y];
-const centerOf = u => { if (u.hero) { const [x, y] = heroXY(); return [x + 6, y - 96]; } const [x, y] = foeXY(u); return [x, y - (u.L.kind === 'blob' ? 16 : u.L.kind === 'drone' ? 42 : 46)]; };
+const centerOf = u => { if (u.hero) { const [x, y] = heroXY(); return [x + 4, y - 66]; } const [x, y] = foeXY(u); return [x, y - (u.L.kind === 'blob' ? 14 : u.L.kind === 'drone' ? 38 : 34)]; };
 
 // ---------- flow ----------
 async function startBattle(o) {
@@ -456,17 +456,17 @@ function drawBattle(c, now) {
     const [x, y] = foeXY(f), kind = f.L.kind || 'human';
     const anim = kind !== 'human' && kind !== 'robot' ? (Math.floor(t * 6) % 6) * Math.PI / 3 : kind === 'robot' ? (Math.floor(t * 2) % 4) * Math.PI / 4 : 0;
     const L = Object.assign({}, f.L, { expr: f.pose === 'hurt' ? 'hurt' : f.L.expr || 'angry' });
-    const s = sprite(L, { view: 'q', scale: 0.8, pose: f.pose === 'win' ? 'win' : f.pose === 'hurt' ? 'hurt' : f.pose === 'punch' ? 'punch' : f.pose === 'cast' ? 'cast' : 'guard', ph: anim });
+    const s = sprite(L, { view: 'q', scale: 1, pose: f.pose === 'win' ? 'win' : f.pose === 'hurt' ? 'hurt' : f.pose === 'punch' ? 'punch' : f.pose === 'cast' ? 'cast' : 'guard', ph: anim });
     const bob = kind === 'human' ? Math.round(Math.sin(t * 2.4 + f.slot) * 0.8) : 0;
     c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.ellipse(x, y, kind === 'blob' ? 22 : 16, 4, 0, 0, 7); c.fill();
     drawSprite(c, s, x + ii * 200, y + bob, { alpha: f.alpha, flash: f.flash > 0 && Math.floor(f.flash * 10) % 2 === 0 ? '#ffffff' : null });
     if (f.flash > 0) f.flash = Math.max(0, f.flash - 0.04);
-    if (f.status === 'chicken') { c.font = '10px Silkscreen'; c.fillStyle = '#fff3c4'; c.fillText('BAWK', x - 12, y - 58 - Math.abs(Math.sin(t * 6)) * 3); }
-    if (B.picking && B.picking.includes(f)) { const ay = y - (kind === 'blob' ? 40 : 96) - Math.abs(Math.sin(t * 5)) * 4; c.fillStyle = '#ffd23f'; c.beginPath(); c.moveTo(x - 5, ay); c.lineTo(x + 5, ay); c.lineTo(x, ay + 6); c.fill(); }
+    if (f.status === 'chicken') { c.font = '10px Silkscreen'; c.fillStyle = '#fff3c4'; c.fillText('BAWK', x - 12, y - 70 - Math.abs(Math.sin(t * 6)) * 3); }
+    if (B.picking && B.picking.includes(f)) { const ay = y - (kind === 'blob' ? 30 : 72) - Math.abs(Math.sin(t * 5)) * 4; c.fillStyle = '#ffd23f'; c.beginPath(); c.moveTo(x - 5, ay); c.lineTo(x + 5, ay); c.lineTo(x, ay + 6); c.fill(); }
   }
   // hero
   const [hx, hy] = heroXY();
-  const hs = sprite(G.look, { view: 'qb', scale: 1.5, pose: B.heroPose });
+  const hs = sprite(G.look, { view: 'qb', scale: 2, pose: B.heroPose });
   drawSprite(c, hs, hx - ii * 200, hy + Math.round(Math.sin(t * 2) * 0.8), { alpha: B.heroAlpha, flash: B.heroFlash > 0 && Math.floor(B.heroFlash * 10) % 2 === 0 ? '#ff6a6a' : null });
   if (B.heroFlash > 0) B.heroFlash = Math.max(0, B.heroFlash - 0.04);
   // auras

@@ -375,7 +375,7 @@ function drawPreview() {
   c.clearRect(0, 0, cv.width, cv.height);
   const g = c.createRadialGradient(48, 120, 4, 48, 100, 70); g.addColorStop(0, '#3a2a6a'); g.addColorStop(1, '#1a1230'); c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height);
   c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(48, 121, 20, 4, 0, 0, 7); c.fill();
-  drawSprite(c, sprite(CR.look, { view: CR.view, scale: 1.05, pose: CR.view === 'front' || CR.view === 'back' ? 'idle' : 'guard', sway: 0 }), 48, 122);
+  drawSprite(c, sprite(CR.look, { view: CR.view, scale: 1, pose: 'guard' }), 30, 76);
 }
 function creatorClick(e) {
   const b = e.target.closest('button'); if (!b) return;
@@ -384,7 +384,7 @@ function creatorClick(e) {
   else if (b.dataset.cyc) { const o = b.dataset.o === 'L' ? L : C, key = b.dataset.cyc, list = OPT[{ mask: o === L ? 'civMask' : 'cosMask' }[key] || key]; const i = list.indexOf(o[key]); o[key] = list[(i + +b.dataset.d + list.length) % list.length]; }
   else if (b.dataset.sw) { const o = b.dataset.o === 'L' ? L : C; o[b.dataset.sw] = b.dataset.c; }
   else if (b.dataset.act) { const a = b.dataset.act; if (a === 'wearciv') L.outfit = 'civ'; if (a === 'wearcos') L.outfit = 'costume'; if (a === 'briefs1') C.briefs = true; if (a === 'briefs0') C.briefs = false; }
-  else if (b.dataset.rot) { const vs = ['qr', 'front', 'q', 'left', 'qb', 'back', 'right']; CR.view = vs[(vs.indexOf(CR.view) + +b.dataset.rot + 4) % 4]; }
+  else if (b.dataset.rot) { const vs = ['qr', 'q', 'qb']; CR.view = vs[(Math.max(0, vs.indexOf(CR.view)) + +b.dataset.rot + 3) % 3]; }
   else if (b.id === 'c-rand') { const keep = { outfit: L.outfit, cos: L.cos }; if (CR.tab === 'cos') L.cos = randomCostume(); else { CR.look = Object.assign(randomLook(), CR.tab === 'body' || CR.mode !== 'new' ? keep : {}); if (CR.mode === 'new') CR.look.mask = 'none'; } }
   else if (b.id === 'c-next') { CR.name = ($('#c-name').value || '').trim().slice(0, 18) || 'Nameless Hero'; const r = CR.res; CR.res = null; r(CR.look); return; }
   else if (b.id === 'c-cancel') { const r = CR.res; CR.res = null; r(null); return; }
@@ -471,7 +471,7 @@ function applySettings() { $('#mute').textContent = SET.muted ? 'Sound off' : 'S
 function drawCard(cv) {
   if (!cv) return; const c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
   const g = c.createRadialGradient(36, 90, 4, 36, 70, 60); g.addColorStop(0, '#3a2a6a'); g.addColorStop(1, '#1a1230'); c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height);
-  drawSprite(c, sprite(G.look, { view: 'qr', scale: 0.82, pose: 'guard' }), 36, 100);
+  drawSprite(c, sprite(G.look, { view: 'qr', scale: 1, pose: 'guard' }), 36, 100);
 }
 function updateWHud() {
   if (!G) return;
@@ -491,10 +491,10 @@ function drawTitleArt() {
   const cv = $('#t-cv'), c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height);
   const s = loadSave(), looks = [s ? Object.assign({}, s.look, { outfit: s.power != null ? 'costume' : s.look.outfit }) : null, FOES.punk.look(), FOES.sentry.look(), FOES.ghost.look()];
   const hero = looks[0] || Object.assign(randomLook(), { outfit: 'costume', mask: 'none' });
-  drawSprite(c, sprite(looks[1], { view: 'q', scale: 0.9, pose: 'guard' }), 158, 118);
-  drawSprite(c, sprite(looks[2], { view: 'q', scale: 0.8, pose: 'guard' }), 208, 112);
-  drawSprite(c, sprite(looks[3], { view: 'q', scale: 0.8 }), 252, 104);
-  drawSprite(c, sprite(hero, { view: 'qb', scale: 1.4, pose: 'guard' }), 66, 200);
+  drawSprite(c, sprite(looks[1], { view: 'q', scale: 1, pose: 'guard' }), 158, 118);
+  drawSprite(c, sprite(looks[2], { view: 'q', scale: 1, pose: 'guard' }), 208, 112);
+  drawSprite(c, sprite(looks[3], { view: 'q', scale: 1 }), 252, 104);
+  drawSprite(c, sprite(hero, { view: 'qb', scale: 2, pose: 'guard' }), 66, 200);
 }
 
 // ---------- render loop ----------
@@ -513,11 +513,11 @@ function drawHub(c, t) {
   c.drawImage(drawHub.vig, 0, 0);
   const bob = Math.round(Math.sin(t * 2.2) * 0.8);
   c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(78, 168, 30, 6, 0, 0, 7); c.fill();
-  drawSprite(c, sprite(G.look, { view: 'qr', scale: 1.4, pose: 'guard' }), 78, 168 + bob);
+  drawSprite(c, sprite(G.look, { view: 'qr', scale: 2, pose: 'guard' }), 78, 172 + bob);
   if (HUB.guest) {
     const k = HUB.guest.kind || 'human';
     c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(236, 150, 26, 5, 0, 0, 7); c.fill();
-    drawSprite(c, sprite(HUB.guest, { view: 'q', scale: 1.15, pose: 'guard', ph: k === 'human' ? 0 : (Math.floor(t * 6) % 6) * Math.PI / 3 }), 236, 150 + bob);
+    drawSprite(c, sprite(HUB.guest, { view: 'q', scale: 1, pose: 'guard', ph: k === 'human' ? 0 : (Math.floor(t * 6) % 6) * Math.PI / 3 }), 236, 150 + bob);
   }
 }
 

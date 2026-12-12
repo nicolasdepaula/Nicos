@@ -8,16 +8,23 @@ const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const art = n => /^([A-Z]|the |your |a )/.test(n) ? n : 'the ' + n;
 const fill = (s, n) => s.replace(/\{T\}/g, cap(art(n))).replace(/\{t\}/g, art(n));
 const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+const VILLAINS = false;          // villain jobs are switched off for now
 const NEED = [0, 3, 4, 4];       // acts needed per level (level 3 then unlocks the boss)
 const TIME = 35, BOSS_TIME = 50;
 const FLIP = { cat: 1, lion: 1, dog: 1, raccoon: 1, bird: 1, goose: 1, gull: 1, croc: 1, cow: 1, pigeons: 1 };
 
 // ---------------- sound ----------------
-let AC = null, muted = false;
-function tone(f, d, type = 'square', vol = 0.06, slide = 0, delay = 0) {
-  if (muted) return;
+const SET_DEF = { muted: false, vol: 0.8, sfx: true, music: true, mvol: 0.5, shake: true, flash: true, timer: 'normal', tips: true, big: false };
+const SET = Object.assign({}, SET_DEF, (() => { try { return JSON.parse(localStorage.getItem('sr-settings')) || {}; } catch (e) { return {}; } })());
+function saveSettings() { try { localStorage.setItem('sr-settings', JSON.stringify(SET)); } catch (e) { } applySettings(); }
+let AC = null;
+function audio() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { } return AC; }
+function tone(f, d, type = 'square', vol = 0.06, slide = 0, delay = 0, music = false) {
+  if (SET.muted || (music ? !SET.music : !SET.sfx)) return;
+  vol *= SET.vol * (music ? SET.mvol : 1);
+  if (vol <= 0) return;
   try {
-    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (!audio()) return;
     const o = AC.createOscillator(), g = AC.createGain(), t0 = AC.currentTime + delay;
     o.type = type; o.frequency.setValueAtTime(f, t0); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t0 + d);
     g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
@@ -38,6 +45,28 @@ const SFX = {
   boom: () => { tone(90, 0.6, 'sawtooth', 0.1, 30); tone(60, 0.5, 'square', 0.06, 25, 0.05); },
   whoosh: () => tone(300, 0.4, 'triangle', 0.06, 1200),
 };
+// ---------------- music (tiny procedural chiptune) ----------------
+const mf = m => 440 * Math.pow(2, (m - 69) / 12);
+const TRACKS = {
+  menu: { bpm: 104, prog: [[60, 64, 67, 71], [57, 60, 64, 67], [53, 57, 60, 64], [55, 59, 62, 65]], lead: [0, 2, 1, 3, 2, 1, 0, 1] },
+  play: { bpm: 138, prog: [[62, 65, 69], [60, 64, 67], [58, 62, 65], [60, 64, 67]], lead: [0, 1, 2, 1, 0, 2, 1, 2] },
+  boss: { bpm: 156, prog: [[57, 60, 64], [57, 60, 64], [53, 57, 60], [56, 59, 62]], lead: [0, 2, 0, 1, 0, 2, 1, 2] },
+  inter: { bpm: 96, prog: [[65, 69, 72], [64, 67, 71], [62, 65, 69], [60, 64, 67]], lead: [2, 1, 0, 1, 2, 1, 0, 0] },
+};
+const MUS = { id: null, track: null, step: 0 };
+function playMusic(name) {
+  if (MUS.track === name && MUS.id) return;
+  clearInterval(MUS.id); MUS.id = null; MUS.track = name; MUS.step = 0;
+  const tr = TRACKS[name]; if (!tr) return;
+  MUS.id = setInterval(() => {
+    if (!SET.music || SET.muted || document.hidden || (AC && AC.state !== 'running')) { MUS.step++; return; }
+    const st = MUS.step++, ch = tr.prog[Math.floor(st / 8) % tr.prog.length];
+    if (st % 4 === 0) tone(mf(ch[0] - 24), 0.28, 'triangle', 0.07, 0, 0, true);
+    if (st % 4 === 2) tone(mf(ch[0] - 12), 0.14, 'triangle', 0.04, 0, 0, true);
+    if (st % 2 === 0 || Math.random() < 0.3) tone(mf(ch[tr.lead[st % 8] % ch.length] + 12), 0.1, 'square', 0.018, 0, 0, true);
+    if (st % 8 === 4) tone(2000, 0.03, 'square', 0.01, 900, 0, true);
+  }, 60000 / tr.bpm / 2);
+}
 
 // ---------------- state ----------------
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
@@ -52,6 +81,15 @@ function randomCostume() {
   return { suit: 'spandex', c1, c2, cape: rnd(['short', 'long', 'tattered']), capeC: c2, briefs: true, briefsC: c2, belt: 'utility', emblem: rnd(OPT.emblem.slice(0, 6)), mask: 'domino', maskC: c2, extra: 'none' };
 }
 let G;
+function saveGame() {
+  if (!G || !G.powers.length) return;
+  if (G.lives <= 0) { try { localStorage.removeItem('sr-save'); } catch (e) { } return; }
+  store.set('sr-save', Object.assign({}, G, { done: [...G.done], combos: [...G.combos], hints: [...G.hints], lastIt: null, v: 1 }));
+}
+function loadGame() {
+  const d = store.get('sr-save'); if (!d || d.v !== 1 || !d.powers || !d.powers.length || d.lives <= 0) return null;
+  d.done = new Set(d.done || []); d.combos = new Set(d.combos || []); d.hints = new Set(d.hints || []); return d;
+}
 function newGame() {
   const saved = store.get('sr-look');
   G = { look: saved || randomLook(), level: 1, lvActs: 0, hero: 0, villain: 0, powers: [], collateral: 0, evil: 0, fails: 0, done: new Set(), bossReady: false, endless: false, reroll: 1, lives: 3, deaths: 0, combos: new Set(), hints: new Set(), bonusT: 0, inters: 0 };
@@ -63,9 +101,13 @@ let screen = '';
 function show(id) {
   screen = id;
   $$('.screen').forEach(s => s.hidden = s.id !== 's-' + id);
-  $('#top').hidden = id === 'title';
+  $('#top').hidden = id === 'title' || id === 'play';
+  document.body.classList.toggle('playing', id === 'play');
   updateTop();
   window.scrollTo(0, 0);
+  playMusic(id === 'play' ? (S && S.ev.boss ? 'boss' : 'play') : id === 'inter' ? 'inter' : 'menu');
+  if (id === 'play') { requestAnimationFrame(fitStage); maybeRotateHint(); }
+  if (id === 'title') refreshTitle();
 }
 function updateTop() {
   if (!G) return;
@@ -76,7 +118,8 @@ function updateTop() {
   const tot = G.hero + G.villain, a = tot ? (G.hero - G.villain) / tot : 0;
   $('#t-align i').style.left = (50 - a * 50) + '%';
   const rk = rankOf(G.hero, G.villain); $('#t-alabel').textContent = rk.n; $('#t-alabel').className = 'rank r' + rk.side;
-  $('#t-lives').innerHTML = '<span>Lives</span>' + [0, 1, 2, 3, 4].slice(0, Math.max(3, G.lives)).map(i => `<i class="${i < G.lives ? 'on' : ''}"></i>`).join('');
+  const hearts = [0, 1, 2, 3, 4].slice(0, Math.max(3, G.lives)).map(i => `<i class="${i < G.lives ? 'on' : ''}"></i>`).join('');
+  $('#t-lives').innerHTML = '<span>Lives</span>' + hearts; $('#p-lives').innerHTML = hearts;
 }
 function alignTitle() { return rankOf(G.hero, G.villain).n; }
 
@@ -180,7 +223,7 @@ function revealPower(i) {
   $('#r-reroll').textContent = `Complain to the Power Bureau (${G.reroll} left)`;
 }
 function acceptPower() {
-  G.powers.push(G.pending); G.pending = null; SFX.click();
+  G.powers.push(G.pending); G.pending = null; G.pendingRoll = null; SFX.click(); saveGame();
   if (G.level === 2 && !G.costumeSeen) { G.costumeSeen = true; G.look.outfit = 'costume'; openWardrobe('hub', 'cos'); $('#w-note').textContent = 'Level 2! Time to design a real costume.'; }
   else goHub();
 }
@@ -211,17 +254,19 @@ function pickEvent(side, exclude) {
   return rnd(good.length && Math.random() < 0.8 ? good : pool);
 }
 function goHub() {
-  if (G.bossReady) cards = EVENTS.filter(e => e.boss);
-  else { const a = pickEvent('H', []), b = pickEvent('V', [a.id]); cards = [a, b]; if (G.level >= 2) cards.push(pickEvent('*', [a.id, b.id])); }
+  if (G.bossReady) cards = EVENTS.filter(e => e.boss && (VILLAINS || e.side === 'H'));
+  else if (VILLAINS) { const a = pickEvent('H', []), b = pickEvent('V', [a.id]); cards = [a, b]; if (G.level >= 2) cards.push(pickEvent('*', [a.id, b.id])); }
+  else { const a = pickEvent('H', []), b = pickEvent('H', [a.id]); cards = [a, b]; if (G.level >= 2) cards.push(pickEvent('H', [a.id, b.id])); }
   $('#h-powers').innerHTML = G.powers.map(i => `<li><b>${esc(POWERS[i].n)}</b><div class="chips">${chips(POWERS[i])}</div></li>`).join('');
   renderComboList();
   { const rk = rankOf(G.hero, G.villain); $('#h-rank').innerHTML = `<b class="rank r${rk.side}">${esc(rk.n)}</b><span class="small">${esc(nextRank(G.hero, G.villain))}</span>`; }
-  $('#h-msg').textContent = G.bossReady ? 'The final showdown. Pick your side.' : G.level === 1 ? 'Pick a job. Heroic or villainous, your call.' : 'Pick your next job.';
+  $('#h-msg').textContent = G.bossReady ? (VILLAINS ? 'The final showdown. Pick your side.' : 'The final showdown.') : G.level === 1 ? (VILLAINS ? 'Pick a job. Heroic or villainous, your call.' : 'Pick a job, hero.') : 'Pick your next job.';
   $('#h-cards').innerHTML = cards.map((e, i) => `<article class="card ${e.side === 'H' ? 'hero' : 'villain'}">
       <canvas width="256" height="144" data-thumb="${i}"></canvas>
       <div><em>${e.boss ? 'BOSS · ' : ''}${e.side === 'H' ? 'Heroic' : 'Villainous'}${isDeadly(e) ? ' <span class="skull">· Deadly</span>' : ''}</em><h3>${esc(e.t)}</h3><p>${esc(e.b)}</p>
       <button class="btn" data-go="${i}">${e.side === 'H' ? 'Save the day' : 'Do crimes'}</button></div></article>`).join('');
   scenes = cards.map(buildScene);
+  G.pendingRoll = null; saveGame();
   $$('#h-cards canvas').forEach(cv => { const i = +cv.dataset.thumb; renderScene(cv.getContext('2d'), scenes[i], 0.5); });
   show('hub');
 }
@@ -242,7 +287,7 @@ function buildScene(ev) {
   let si = 0;
   props.forEach(k => { if (k === 'tree' && ev.hi) objs.push(mkObj(k, gx, null, 'prop')); else if (si < slots.length) objs.push(mkObj(k, slots[si++], null, 'prop')); });
   objs.push(goal);
-  const maps = (MAP[ev.bg] || []).map(h => ({ role: 'map', h, k: h.k, name: h.n }));
+  const maps = [...(DECOR[ev.bg] || []), ...(MAP[ev.bg] || [])].map(h => ({ role: 'map', h, k: h.k, name: h.n })).sort((a, b) => a.h.w * a.h.h - b.h.w * b.h.h);
   return { ev, objs, goal, maps, bg: ev.bg, glob: {}, parts: [], fx: [], shake: 0, player: { x: 30, y: GY, pose: 'idle', ox: 0, oy: 0, alpha: 1 } };
 }
 function objFn(o, t) {
@@ -288,9 +333,10 @@ function drawOverlays(c, o, t) {
 function renderScene(c, sc, t) {
   c.imageSmoothingEnabled = false;
   c.save();
-  if (sc.shake > 0) c.translate(Math.round(Math.sin(t * 70) * 2), Math.round(Math.cos(t * 53)));
+  if (sc.shake > 0 && SET.shake) c.translate(Math.round(Math.sin(t * 70) * 2), Math.round(Math.cos(t * 53)));
   BG[sc.bg](c, t);
-  sc.maps.forEach(m => m.h.draw && m.h.draw(c, t, sc));
+  drawAmbient(c, sc.bg, t);
+  [...sc.maps].sort((a, b) => b.h.w * b.h.h - a.h.w * a.h.h).forEach(m => m.h.draw && m.h.draw(c, t, sc));
   const objs = [...sc.objs].sort((a, b) => (a.L.z || 0) - (b.L.z || 0));
   objs.forEach(o => drawObj(c, o, t));
   const P = sc.player;
@@ -306,7 +352,8 @@ function renderScene(c, sc, t) {
   for (const f of sc.fx) FXD[f.style] && FXD[f.style](c, f, f.t / 0.38, t);
   for (const p of sc.parts) { if (p.flv) drawFlv(c, p.flv, p.x, p.y); else px(c, p.x, p.y, p.s, p.s, p.col); }
   c.restore();
-  if (sc.flash > 0) { c.globalAlpha = Math.min(1, sc.flash * 4); c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
+  drawGrade(c, sc.bg);
+  if (sc.flash > 0 && SET.flash) { c.globalAlpha = Math.min(1, sc.flash * 4); c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
 }
 
 // ---------------- play ----------------
@@ -314,7 +361,7 @@ let S = null;
 const cv = () => $('#cv'), ctx = () => cv().getContext('2d');
 function startEvent(ev, sc) {
   S = sc || buildScene(ev);
-  S.time = S.max = (ev.boss ? BOSS_TIME : TIME) + G.bonusT; G.bonusT = 0; S.clock = 0; S.last = null; S.cready = '';
+  S.time = S.max = Math.round((ev.boss ? BOSS_TIME : TIME) * (SET.timer === 'relaxed' ? 1.5 : 1)) + G.bonusT; G.bonusT = 0; S.clock = 0; S.last = null; S.cready = '';
   S.hp = ev.hp || 1; S.used = new Set(); S.lock = 0; S.done = false; S.sel = 0; S.bossT = 6; S.strikes = 0;
   S.need = ev.need || GOALS[ev.g].need;
   const side = ev.side === 'H' ? 'hero' : 'villain';
@@ -333,8 +380,8 @@ function updateKarma() {
 }
 function renderPowerBar() {
   const ready = comboReady();
-  $('#pbar').innerHTML = G.powers.map((pi, i) => `<button class="pw ${S.sel === i ? 'on' : ''} ${ready[i] ? 'cready' : ''}" data-pw="${i}"><b>${esc(POWERS[pi].n)}</b><span class="chips">${chips(POWERS[pi])}</span>${ready[i] ? '<u>COMBO READY!</u>' : ''}</button>`).join('')
-    + `<button class="pw wing ${S.sel === -1 ? 'on' : ''}" data-pw="-1"><b>Wing it</b><span>Random effect, costs 3 seconds</span></button>`;
+  $('#pbar').innerHTML = G.powers.map((pi, i) => `<button class="pw ${S.sel === i ? 'on' : ''} ${ready[i] ? 'cready' : ''}" data-pw="${i}"><b><kbd>${i + 1}</kbd>${esc(POWERS[pi].n)}</b><span class="chips">${chips(POWERS[pi])}</span>${ready[i] ? '<u>COMBO READY!</u>' : ''}</button>`).join('')
+    + `<button class="pw wing ${S.sel === -1 ? 'on' : ''}" data-pw="-1"><b><kbd>W</kbd>Wing it</b><span>Random effect, costs 3 seconds</span></button>`;
 }
 const COMBO_WINDOW = 6;
 function comboReady() {
@@ -373,18 +420,18 @@ function onMove(e) {
   if (screen !== 'play' || !S) return;
   const o = hitTest(canvasPos(e)), tip = $('#tip');
   cv().style.cursor = o && !S.lock && !S.done ? 'pointer' : 'default';
-  if (o && !S.done) { const r = cv().getBoundingClientRect(), b = box(o), p = canvasPos(e); tip.hidden = false; tip.textContent = cap(o.name); tip.style.left = ((o.role === 'map' ? p.x : b.cx) / W * r.width) + 'px'; tip.style.top = ((o.role === 'map' ? p.y - 4 : b.top) / H * r.height) + 'px'; }
+  if (o && !S.done && SET.tips) { const r = cv().getBoundingClientRect(), b = box(o), p = canvasPos(e); tip.hidden = false; tip.textContent = cap(o.name); tip.style.left = ((o.role === 'map' ? p.x : b.cx) / W * r.width) + 'px'; tip.style.top = ((o.role === 'map' ? p.y - 4 : b.top) / H * r.height) + 'px'; }
   else tip.hidden = true;
 }
 function onClick(e) {
-  if (screen !== 'play' || !S || S.lock || S.done) return;
+  if (screen !== 'play' || !S || S.lock || S.done || paused) return;
   const o = hitTest(canvasPos(e)); if (!o) return;
   usePower(S.sel, o);
 }
 function chooseEffect(pe, o) {
   if (o.role === 'goal') { const m = pe.filter(e => S.need.includes(e) && !S.used.has(e) && !immuneLine(o, e)); if (m.length) return rnd(m); }
   else {
-    const trs = o.role === 'map' ? o.h.tr : (o.L.tr || []);
+    const trs = o.role === 'map' ? (o.h.tr || []) : (o.L.tr || []);
     for (const tr of trs) { if (!tr.g.includes(S.ev.g)) continue; const m = pe.filter(e => tr.fx.includes(e)); if (m.length) return rnd(m); }
     if (o.role === 'map') for (const tr of trs) { const m = pe.filter(e => tr.fx.includes(e)); if (m.length) return rnd(m); }
   }
@@ -490,6 +537,7 @@ function resolveMap(a) {
   burst(mx, my, EFFECTS[eff].c, 14);
   if (a.combo) comboHit(a);
   const lead = comboLead(a) + `<b>${esc(a.pname)}:</b> You ${esc(a.act)} ${esc(hs.n)}.`;
+  if (hs.decor) return resolveDecor(a, lead, b);
   if (hs.any) {
     if (Math.random() < 0.45) { triggerGlob(rnd(['confetti', 'disco', 'frogs', 'snow']), b); applyVisual(S.goal, rnd(S.need)); if (ev.boss) { const d = bossHit('button' + S.hp); if (d) return win(lead + ' The big red button does... something. IT WORKED?!'); return say(lead + ` The big red button zaps ${esc(art(S.goal.name))}! ${S.hp} to go.`); } return win(lead + ' The big red button does... something. And somehow, IT WORKED?!'); }
     triggerGlob(rnd(RED_BUTTON), b); S.time -= 2; SFX.nope();
@@ -522,6 +570,28 @@ function fizzle(a) {
   setTimeout(() => pop(rnd(['PFFT.', '...nope.', 'meh.', '*crickets*', 'fzzt.']), b.cx, Math.max(16, b.top - 10), '#b8b8c8'), 120);
   const tgt = o.role === 'map' ? o.name : art(o.name);
   say(`${comboLead(a)}<b>${esc(a.pname)}:</b> You ${esc(a.act)} ${esc(tgt)}. <b>${esc(a.useless)}</b> (-1s)`);
+}
+function resolveDecor(a, lead, b) {
+  const hs = a.o.h, ev = S.ev, tr = hs.traps.find(t => t.fx.includes(a.eff));
+  if (!tr) { S.time -= 1; SFX.nope(); return say(lead + ' ' + esc(rnd(hs.meh.length ? hs.meh : MEH)) + ' (-1s)'); }
+  if (tr.glob) triggerGlob(tr.glob, b);
+  const txt = ' ' + esc(tr.s);
+  if (tr.kind === 'win') {
+    if (!tr.g.includes(ev.g)) return say(lead + txt + ' It does not help with this job, though.');
+    if (ev.boss) { const d = bossHit('decor:' + hs.k); if (d === null) return say(lead + ' You already pulled that trick.'); if (!d) { SFX.win(); return say(lead + txt + ` <b>It hurts ${esc(art(S.goal.name))}!</b> ${S.hp} to go.`); } }
+    return win(lead + txt);
+  }
+  if (tr.kind === 'fail') return failMission(lead + txt);
+  if (tr.kind === 'strike') { G.collateral++; const ex = strike(tr.s); if (S.pendingFail) return failKarma(lead); return say(lead + esc(ex)); }
+  if (tr.kind === 'chaos') { S.time -= 2; SFX.whoosh(); return say(lead + txt + ' (-2s)'); }
+  S.time -= 3; SFX.oops(); S.player.pose = 'sad'; S.player.hurt = 0.8; pop(rnd(['OOPS!', 'UGH!', 'WHOOPS!']), S.player.x + 10, S.player.y - 34, '#ffb347');
+  say(lead + txt + ' (-3s)');
+}
+function failMission(text) {
+  S.done = true; G.fails++; G.collateral++; SFX.lose(); S.shake = 0.6;
+  S.player.pose = 'sad';
+  say(text);
+  showStamp('MISSION FAILED', false, afterMission);
 }
 function resolve(a) {
   if (a.useless) return fizzle(a);
@@ -641,7 +711,7 @@ function afterMission() {
 function progress() {
   if (G.lives <= 0) return gameOver();
   if (!G.endless && !G.bossReady) {
-    if (G.level < 3 && G.lvActs >= NEED[G.level]) { G.level++; G.lvActs = 0; G.reroll = 1; return openRoll(`LEVEL ${G.level}! A new power awaits`); }
+    if (G.level < 3 && G.lvActs >= NEED[G.level]) { G.level++; G.lvActs = 0; G.reroll = 1; G.pendingRoll = `LEVEL ${G.level}! A new power awaits`; saveGame(); return openRoll(G.pendingRoll); }
     if (G.level === 3 && G.lvActs >= NEED[3]) G.bossReady = true;
   }
   goHub();
@@ -681,7 +751,7 @@ function applyInterFx(fx) {
     else if (f === 'swap') { const i = Math.floor(Math.random() * G.powers.length), old = POWERS[G.powers[i]], k = newPowerIndex(); G.powers[i] = k; notes.push(`Lost <b>${esc(old.n)}</b>, got <b>${esc(POWERS[k].n)}</b> (${POWERS[k].e.map(e => EFFECTS[e].n).join(', ')})`); SFX.zap(); }
     else if (f === 'power') { const k = newPowerIndex(); if (G.powers.length < 4) { G.powers.push(k); notes.push(`New power: <b>${esc(POWERS[k].n)}</b> (${POWERS[k].e.map(e => EFFECTS[e].n).join(', ')})`); } else { const i = Math.floor(Math.random() * 4), old = POWERS[G.powers[i]]; G.powers[i] = k; notes.push(`Your hands are full, so <b>${esc(old.n)}</b> became <b>${esc(POWERS[k].n)}</b>`); } SFX.lvl(); }
     else if (f === 'hero') { G.hero++; notes.push('Reputation: more heroic'); }
-    else if (f === 'villain') { G.villain++; notes.push('Reputation: more villainous'); }
+    else if (f === 'villain') { if (VILLAINS) { G.villain++; notes.push('Reputation: more villainous'); } else { G.hero = Math.max(0, G.hero - 1); notes.push('Your hero reputation takes a hit (-1 toward your rank)'); } }
     else if (f === 'evil') { G.evil++; notes.push('+1 gratuitous evil'); }
     else if (f === 'reroll') { G.reroll++; notes.push('+1 power reroll for your next spin'); }
     else if (f === 'act') { if (!G.endless && !G.bossReady) { G.lvActs++; notes.push('+1 act toward the next level'); } }
@@ -696,6 +766,7 @@ function applyInterFx(fx) {
   return notes;
 }
 function update(dt, t) {
+  if (paused) return;
   if (IS && screen === 'inter') { tickScene(IS, dt); return; }
   if (!S || screen !== 'play') return;
   const P = S.player;
@@ -704,9 +775,9 @@ function update(dt, t) {
   if (cr !== S.cready) { S.cready = cr; renderPowerBar(); }
   if (P.dead) P.dead += dt;
   if (!S.done && !S.lock) {
-    S.time -= dt;
+    if (SET.timer !== 'off') S.time -= dt;
     if (S.ev.boss) { S.bossT -= dt; if (S.bossT <= 0) { S.bossT = 7; S.time -= 2; S.shake = 0.5; P.pose = 'sad'; P.hurt = 0.6; burst(P.x, P.y - 14, '#ff4fff', 22); pop('OOF!', P.x, P.y - 30, '#ff4fff'); SFX.oops(); say(`<b>${esc(cap(art(S.goal.name)))}</b> ${S.ev.side === 'H' ? 'fires a beam of mild inconvenience at you!' : 'hits you with a devastating motivational speech!'} (-2s)`); } }
-    if (S.time <= 0) { S.time = 0; lose(); }
+    if (S.time <= 0) { if (SET.timer === 'off') S.time = 0.01; else { S.time = 0; lose(); } }
   }
   if (P.hurt > 0) { P.hurt -= dt; if (P.hurt <= 0 && P.pose === 'sad' && !S.done) P.pose = 'idle'; }
   const a = S.anim;
@@ -749,7 +820,8 @@ function update(dt, t) {
   const f = Math.max(0, S.time / S.max);
   $('#p-timer i').style.width = (f * 100) + '%';
   $('#p-timer').classList.toggle('low', f < 0.25);
-  $('#p-time').textContent = Math.ceil(S.time) + 's';
+  $('#p-time').textContent = SET.timer === 'off' ? 'No timer' : Math.ceil(S.time) + 's';
+  if (SET.timer === 'off') $('#p-timer i').style.width = '100%';
 }
 function tickScene(sc, dt) {
   if (sc.player.dead) sc.player.dead += dt;
@@ -769,10 +841,130 @@ function showEnd() {
   $('#e-title').textContent = dead ? 'GAME OVER' : heroWin ? 'The city is saved!' : 'The city is yours!';
   $('#e-sub').textContent = dead ? 'You ran out of lives. The city holds a small, confused funeral. Your mask is displayed in a museum, next to a T-rex.' : heroWin ? 'Doctor Calamity is in jail, and the city is naming a sandwich after you.' : 'Captain Wholesome is crying in a phone booth. You rule now.';
   $('#e-more').hidden = dead; $('#e-note').hidden = dead;
-  const stats = [['Heroic acts', G.hero], ['Villainous acts', G.villain], ['Collateral damage', G.collateral], ['Gratuitous evil', G.evil], ['Failed jobs', G.fails], ['Moral failures', G.disgraced || 0], ['Deaths', G.deaths], ['Combos discovered', `${G.combos.size} / ${Object.keys(COMBOS).length}`], ['Weird interludes', G.inters], ['Final rank', alignTitle()]];
+  const stats = [['Heroic acts', G.hero], ...(VILLAINS ? [['Villainous acts', G.villain]] : []), ['Collateral damage', G.collateral], ['Gratuitous evil', G.evil], ['Failed jobs', G.fails], ['Moral failures', G.disgraced || 0], ['Deaths', G.deaths], ['Combos discovered', `${G.combos.size} / ${Object.keys(COMBOS).length}`], ['Weird interludes', G.inters], ['Final rank', alignTitle()]];
   $('#e-stats').innerHTML = stats.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
   $('#e-powers').innerHTML = G.powers.map(i => `<li>${esc(POWERS[i].n)}</li>`).join('');
+  if (!dead) G.endless = true;
+  saveGame();
   show('end');
+}
+
+// ---------------- menus, settings, pause ----------------
+let paused = false, modalBack = null;
+function openModal(title, html, back) {
+  $('#m-title').textContent = title; $('#m-body').innerHTML = html; $('#modal').hidden = false; modalBack = back || null;
+  paused = screen === 'play';
+  const f = $('#m-body button, #m-body input, #m-body select'); if (f) f.focus();
+}
+function closeModal() { $('#modal').hidden = true; paused = false; const b = modalBack; modalBack = null; if (b) b(); }
+function openMenu() {
+  const inPlay = screen === 'play' && S && !S.done;
+  const items = [['resume', inPlay ? 'Resume' : 'Back to the game'], ['settings', 'Settings'], ['help', 'How to play']];
+  if (inPlay) items.push(['giveup', 'Give up this job']);
+  if (screen !== 'title') items.push(['quit', 'Save and quit to title']);
+  openModal(inPlay ? 'Paused' : 'Menu', `<div class="mlist">${items.map(([k, n]) => `<button class="btn ${k === 'resume' ? '' : 'ghost'}" data-m="${k}">${n}</button>`).join('')}</div><p class="small">Your progress saves automatically after every job.</p>`);
+}
+function settingsHTML() {
+  const chk = (k, label, sub) => `<label class="srow"><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><input type="checkbox" data-s="${k}" ${SET[k] ? 'checked' : ''}></label>`;
+  const rng = (k, label) => `<label class="srow"><span>${label}</span><input type="range" min="0" max="100" step="5" data-s="${k}" value="${Math.round(SET[k] * 100)}"></label>`;
+  return `<div class="sgrid">
+    <h3>Sound</h3>${chk('sfx', 'Sound effects')}${chk('music', 'Music')}${rng('vol', 'Master volume')}${rng('mvol', 'Music volume')}
+    <h3>Gameplay</h3><label class="srow"><span>Timer<small>Relaxed gives 50% more time. Off removes it.</small></span><select data-s="timer">${[['normal', 'Normal'], ['relaxed', 'Relaxed'], ['off', 'Off']].map(([v, n]) => `<option value="${v}" ${SET.timer === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    ${chk('tips', 'Show names on hover', 'Turn off for extra guessing')}
+    <h3>Display and comfort</h3>${chk('shake', 'Screen shake')}${chk('flash', 'Flashing effects', 'Turn off if bright flashes bother you')}${chk('big', 'Larger text')}
+    <div class="btns"><button class="btn ghost" data-m="fullscreen">Toggle fullscreen</button><button class="btn ghost danger" data-m="reset">Delete saved game</button></div>
+  </div><div class="btns"><button class="btn" data-m="back">Done</button></div>`;
+}
+function openSettings(back) { openModal('Settings', settingsHTML(), back); }
+function helpHTML() {
+  return `<div class="help">
+    <p><b>The idea:</b> you get random superpowers and have to save the day with them. Pick a power, then click anything in the scene: people, props, the sky, the floor, a painting...</p>
+    <ul>
+      <li>Some powers fit a job, some don't. You can't give a car amnesia or set fire to a ghost. Failure is part of the fun.</li>
+      <li>Not everything is helpful. Breaking the wrong thing or hurting a bystander costs you a conscience point (3 and you fail). Some things end the mission on the spot.</li>
+      <li>Jobs marked <b class="skull">Deadly</b> can kill you if you get them very wrong. You have 3 lives.</li>
+      <li>Use two different powers quickly, one after the other, to try a <b class="cmb">combo</b>.</li>
+      <li><b>Wing it</b> uses a random effect, for 3 seconds of your time.</li>
+      <li>Finish jobs to level up, get new powers, unlock costumes and climb the hero ranks.</li>
+    </ul>
+    <h3>Controls</h3>
+    <table class="keys"><tr><td><kbd>1</kbd>-<kbd>4</kbd></td><td>Pick a power (or a job, or a choice)</td></tr><tr><td><kbd>W</kbd></td><td>Wing it</td></tr><tr><td><kbd>Enter</kbd></td><td>Continue</td></tr><tr><td><kbd>Esc</kbd></td><td>Pause / menu</td></tr><tr><td><kbd>M</kbd></td><td>Mute</td></tr><tr><td><kbd>F</kbd></td><td>Fullscreen</td></tr></table>
+  </div><div class="btns"><button class="btn" data-m="back">Got it</button></div>`;
+}
+function confirmBox(title, text, yes, onYes, back) {
+  openModal(title, `<p>${text}</p><div class="btns"><button class="btn danger" data-m="yes">${yes}</button><button class="btn ghost" data-m="back">Cancel</button></div>`, back);
+  $('#m-body [data-m="yes"]').onclick = () => { $('#modal').hidden = true; paused = false; modalBack = null; onYes(); };
+}
+function onModalClick(e) {
+  const b = e.target.closest('[data-m]'); if (!b || b.dataset.m === 'yes') return; SFX.click();
+  const m = b.dataset.m;
+  if (m === 'resume' || m === 'back') return closeModal();
+  if (m === 'settings') return openSettings(openMenu);
+  if (m === 'help') return openModal('How to play', helpHTML(), screen === 'title' ? null : openMenu);
+  if (m === 'giveup') { closeModal(); if (S && !S.done) { S.done = true; G.fails++; say('<b>You give up.</b> Someone else will deal with it. Probably.'); showStamp('GAVE UP', false, afterMission); } return; }
+  if (m === 'quit') { closeModal(); if (S && !S.done && screen === 'play') { S.done = true; } saveGame(); S = null; IS = null; show('title'); return; }
+  if (m === 'fullscreen') return toggleFullscreen();
+  if (m === 'reset') return confirmBox('Delete saved game?', 'This removes your saved progress. Your character look and settings stay.', 'Delete it', () => { try { localStorage.removeItem('sr-save'); } catch (e) { } refreshTitle(); openSettings(); }, openSettings);
+}
+function onSettingChange(e) {
+  const el = e.target.closest('[data-s]'); if (!el) return;
+  const k = el.dataset.s;
+  SET[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value / 100 : el.value;
+  saveSettings();
+  if (k === 'music' || k === 'mvol') { if (SET.music) { const t = MUS.track; MUS.track = null; playMusic(t || 'menu'); } }
+  if (k === 'sfx' || k === 'vol') SFX.click();
+}
+function applySettings() {
+  document.body.classList.toggle('bigtext', !!SET.big);
+  const b = $('#mute'); if (b) { b.textContent = SET.muted ? 'MUTED' : 'SND'; b.classList.toggle('off', SET.muted); }
+  if (screen === 'play' && S) { $('#p-time').textContent = SET.timer === 'off' ? 'No timer' : Math.ceil(S.time) + 's'; }
+}
+function toggleFullscreen() {
+  const d = document;
+  if (!d.fullscreenElement) { const r = d.documentElement.requestFullscreen && d.documentElement.requestFullscreen(); if (r && r.then) r.then(() => { try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => { }); } catch (e) { } }).catch(() => { }); }
+  else if (d.exitFullscreen) d.exitFullscreen();
+}
+function refreshTitle() {
+  const d = loadGame(), b = $('#go-cont');
+  b.hidden = !d;
+  if (d) $('#go-cont-info').textContent = `Level ${d.level} · ${rankOf(d.hero, d.villain).n} · ${d.powers.length} power${d.powers.length > 1 ? 's' : ''} · ${d.lives} ${d.lives === 1 ? 'life' : 'lives'}`;
+}
+function continueGame() {
+  const d = loadGame(); if (!d) return;
+  G = d; const saved = store.get('sr-look'); if (saved) { G.look = Object.assign(G.look || {}, saved); }
+  if (G.pendingRoll) openRoll(G.pendingRoll); else goHub();
+}
+function startNewGame() { newGame(); try { localStorage.removeItem('sr-save'); } catch (e) { } openWardrobe('roll', 'you'); }
+function fitStage() {
+  if (screen !== 'play') return;
+  const wrap = $('.stagewrap'), st = $('.stage'); if (!wrap || !st) return;
+  const r = wrap.getBoundingClientRect(), narrow = getComputedStyle($('.playmain')).gridTemplateColumns.split(' ').length < 2;
+  let w = narrow ? r.width : Math.min(r.width, (r.height - 8) * 16 / 9);
+  st.style.width = Math.max(240, Math.floor(w - 8)) + 'px';
+}
+let rotateSeen = false;
+function maybeRotateHint() {
+  if (rotateSeen) return;
+  if (matchMedia('(orientation: portrait) and (max-width: 820px)').matches) { rotateSeen = true; $('#rotate').hidden = false; }
+}
+function onKey(e) {
+  if (e.target.closest && e.target.closest('input, select, textarea')) { if (e.key === 'Escape') closeModal(); return; }
+  const k = e.key;
+  if (!$('#modal').hidden) { if (k === 'Escape') { e.preventDefault(); closeModal(); } return; }
+  if (!$('#rotate').hidden) { if (k === 'Escape' || k === 'Enter') $('#rotate').hidden = true; return; }
+  if (k === 'Escape' || k === 'p' || k === 'P') { if (screen !== 'title') { e.preventDefault(); openMenu(); } return; }
+  if (k === 'm' || k === 'M') { SET.muted = !SET.muted; saveSettings(); return; }
+  if (k === 'f' || k === 'F') { toggleFullscreen(); return; }
+  if (k === 'Enter' || k === ' ') {
+    const go = $('#stamp:not([hidden]) #st-go') || (screen === 'inter' && !$('#i-res').hidden && $('#i-go')) || (screen === 'roll' && !$('#r-btns').hidden && $('#r-ok'));
+    if (go) { e.preventDefault(); go.click(); }
+    return;
+  }
+  if (screen === 'play' && S && !S.done) {
+    if (/^[1-4]$/.test(k)) { const i = +k - 1; S.sel = i < G.powers.length ? i : -1; SFX.click(); renderPowerBar(); }
+    else if (k === 'w' || k === 'W' || k === '0') { S.sel = -1; SFX.click(); renderPowerBar(); }
+  } else if (screen === 'hub' && /^[1-3]$/.test(k)) { const b = $(`[data-go="${+k - 1}"]`); if (b) b.click(); }
+  else if (screen === 'inter' && /^[1-4]$/.test(k) && !$('#i-choices').hidden) { const b = $(`[data-ch="${+k - 1}"]`); if (b) b.click(); }
 }
 
 // ---------------- loop ----------------
@@ -790,7 +982,21 @@ function init() {
   makePreview($('#h-prev'), () => G.look, { bg: '#3a2a6a' });
   makePreview($('#t-prev'), () => G.look, { bg: '#ff4d5e', pose: 'win' });
   makePreview($('#e-prev'), () => G.look, { bg: '#ffd23f', pose: 'win' });
-  $('#go-new').onclick = () => { SFX.click(); newGame(); openWardrobe('roll', 'you'); };
+  $('#go-new').onclick = () => { SFX.click(); if (loadGame()) confirmBox('Start a new game?', 'Your current save will be overwritten. Your character look is kept.', 'Start over', startNewGame); else startNewGame(); };
+  $('#go-cont').onclick = () => { SFX.click(); continueGame(); };
+  $('#go-set').onclick = () => { SFX.click(); openSettings(); };
+  $('#go-help').onclick = () => { SFX.click(); openModal('How to play', helpHTML()); };
+  $('#t-set').onclick = () => { SFX.click(); openSettings(); };
+  $('#t-menu').onclick = () => { SFX.click(); openMenu(); };
+  $('#p-pause').onclick = () => { SFX.click(); openMenu(); };
+  $('#m-body').addEventListener('click', onModalClick); $('#m-body').addEventListener('input', onSettingChange); $('#m-body').addEventListener('change', onSettingChange);
+  $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+  $('#rot-ok').onclick = () => { $('#rotate').hidden = true; };
+  addEventListener('resize', () => requestAnimationFrame(fitStage));
+  document.addEventListener('visibilitychange', () => { if (document.hidden && screen === 'play' && S && !S.done && $('#modal').hidden) openMenu(); });
+  document.addEventListener('pointerdown', () => audio(), { once: true });
+  $('#t-align').parentElement.querySelector('#t-align').hidden = !VILLAINS;
+  applySettings();
   $('#go-rand').onclick = () => { SFX.click(); G.look = randomLook(); G.look.outfit = 'civ'; store.set('sr-look', G.look); };
   $('#w-tabs').onclick = wardClick; $('#w-rows').onclick = wardClick;
   $('#w-rand').onclick = () => { SFX.click(); const keep = G.look; G.look = randomLook(); G.look.cos = keep.cos; G.look.outfit = keep.outfit; store.set('sr-look', G.look); renderWardrobe(); };
@@ -801,14 +1007,14 @@ function init() {
   $('#h-cards').onclick = e => { const b = e.target.closest('[data-go]'); if (b) { SFX.click(); startEvent(cards[+b.dataset.go], scenes[+b.dataset.go]); } };
   $('#h-shuffle').onclick = () => { SFX.click(); goHub(); };
   $('#pbar').onclick = e => { const b = e.target.closest('[data-pw]'); if (!b || !S) return; S.sel = +b.dataset.pw; SFX.click(); renderPowerBar(); };
-  $('#p-quit').onclick = () => { if (S && !S.done) { SFX.click(); S.done = true; G.fails++; goHub(); } };
   $('#i-choices').onclick = e => { const b = e.target.closest('[data-ch]'); if (b) { SFX.click(); chooseInterlude(+b.dataset.ch); } };
   $('#e-more').onclick = () => { SFX.click(); G.endless = true; goHub(); };
   $('#e-new').onclick = () => { SFX.click(); show('title'); };
-  $('#mute').onclick = () => { muted = !muted; $('#mute').textContent = muted ? 'Sound: off' : 'Sound: on'; };
+  $('#e-new').textContent = 'Back to title';
+  $('#mute').onclick = () => { SET.muted = !SET.muted; saveSettings(); };
   const c = cv(); c.addEventListener('mousemove', onMove); c.addEventListener('click', onClick); c.addEventListener('mouseleave', () => $('#tip').hidden = true);
-  document.addEventListener('keydown', e => { if (screen === 'play' && S && /^[1-4]$/.test(e.key)) { const i = +e.key - 1; S.sel = i < G.powers.length ? i : -1; renderPowerBar(); } });
-  $('#t-stats').textContent = `${POWERS.length} random powers · ${EVENTS.filter(e => e.side === 'H' && !e.boss).length} heroic jobs · ${EVENTS.filter(e => e.side === 'V' && !e.boss).length} villainous jobs · ${Object.keys(COMBOS).length} power combos · ${INTERLUDES.length} weird interludes · 2 bosses`;
+  document.addEventListener('keydown', onKey);
+  $('#t-stats').textContent = `${POWERS.length} random powers · ${EVENTS.filter(e => e.side === 'H' && !e.boss).length} heroic jobs${VILLAINS ? ` · ${EVENTS.filter(e => e.side === 'V' && !e.boss).length} villainous jobs` : ''} · ${Object.keys(COMBOS).length} power combos · ${INTERLUDES.length} weird interludes`;
   show('title');
   requestAnimationFrame(loop);
 }

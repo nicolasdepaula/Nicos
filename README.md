@@ -13,7 +13,15 @@ A silly pixel-art game: you get a random superpower and use it to be a hero or a
 8. **Interludes:** between jobs, random stuff can happen: a glowing hot dog, a radioactive spider, a power-swap party, a fortune teller who spills a combo secret. Your choices can give or take lives, swap powers, give a time bonus and more.
 9. **Wrong tool for the job:** powers fail on the wrong target, and failure is part of the joke. You cannot amnesia a car, set fire to a ghost or emotionally hurt a crocodile. About 30 niche powers only work in very specific places (Talking to Pigeons needs pigeons, Plant Control needs to be outdoors, Telekinesis (Spoons Only) needs spoons).
 10. **Ranks:** climb from Concerned Citizen and Amateur Vigilante all the way to LEAGUE OF FAIRNESS MEMBER, or from Mildly Rude Person to SYNDICATE OF UNFAIRNESS MEMBER. Being too balanced makes you an Agent of Pure Chaos. Moral failures cost you rank.
-11. Level 1 → 3 acts → Level 2 (new power, costume editor unlocks) → 4 acts → Level 3 (new power) → 4 acts → boss fight → ending, then endless mode.
+11. **Busy scenes:** every place is full of moving details and things to click (traffic lights, balconies, paintings, the DJ booth, the DO NOT TOUCH lever...). Most of them cause trouble: a conscience strike, lost time, scene-wide chaos, or a failed mission. A few can help.
+12. Level 1 → 3 acts → Level 2 (new power, costume editor unlocks) → 4 acts → Level 3 (new power) → 4 acts → boss fight → ending, then endless mode.
+
+## Quality of life
+- Autosave after every job, with Continue on the title screen. Starting a new game asks before overwriting.
+- Settings: sound effects, music, volumes, timer (normal, relaxed, off), hover labels, screen shake, flashing effects, larger text, fullscreen, delete save.
+- Pause menu (Esc). Keys: 1-4 powers, W wing it, Enter continue, M mute, F fullscreen.
+- Landscape layout: the scene and the power panel fit the screen side by side. Phones get a hint to turn sideways.
+- Villain jobs are switched off for now (`VILLAINS` flag in `js/game.js`).
 
 ## How the combinations work
 Nothing is written per combination. Instead:
@@ -33,6 +41,7 @@ Nothing is written per combination. Instead:
 | `js/art.js` | Procedural pixel art: outlined sprite renderer, character drawer, NPCs, objects with prop tricks |
 | `js/world.js` | 14 backgrounds, map hotspots, global events, karma kinds, power FX styles and flavour sprites |
 | `js/extra.js` | Deadly mistakes, 42 power combos, 21 interludes, target immunities, niche powers, ranks |
+| `js/decor.js` | Clickable scene details (mostly traps), ambient animation, lighting |
 | `js/game.js` | Game logic, scenes, wardrobe, power roulette, UI |
 | `css/style.css` | Styling |
 

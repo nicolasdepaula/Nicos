@@ -105,7 +105,7 @@ const INTERLUDES = [
   { t: 'Radioactive Spider', bg: 'lab', o: 'sci', txt: 'A glowing spider is crawling up your arm. It looks ambitious.',
     ch: [['Let it bite you', [['You got a brand new power!', 'power'], ['You got a rash. Just a rash.', 'time-4'], ['It was a regular spider. You scream. People film it.', '']]], ['Flick it away', [['The spider lands on a scientist, who becomes a supervillain. Not your problem.', 'villain'], ['Good call. Spiders are for nerds.', '']]]] },
   { t: 'A Kid Wants an Autograph', bg: 'park', o: 'kid', txt: 'A kid in a homemade costume of YOU asks for an autograph.',
-    ch: [['Sign it with flair', [['The kid cries tears of joy. You feel heroic.', 'hero time+5']]], ['Sign it "your nightmare"', [['The kid is delighted and slightly scared. Your villain cred goes up.', 'villain evil']]], ['Steal his ice cream', [['Pure evil. Delicious, though.', 'villain evil time+3']]]] },
+    ch: [['Sign it with flair', [['The kid cries tears of joy. You feel heroic.', 'hero time+5']]], ['Sign it "your nightmare"', [['The kid is delighted and slightly scared. Your hero reputation wobbles.', 'villain evil']]], ['Steal his ice cream', [['Pure evil. Delicious, though.', 'villain evil time+3']]]] },
   { t: 'Wardrobe Malfunction', bg: 'street', o: 'tourist', txt: 'Your costume got stuck in a revolving door.',
     ch: [['Improvise a new look', [['You now wear something completely different. Bold choice.', 'cos']]], ['Grab a random mask from a shop', [['Nobody will recognize you now.', 'mask']]]] },
   { t: 'Sidekick Applicant', bg: 'rooftop', o: 'teen', txt: 'A teenager in a cape wants to be your sidekick. His power is "knowing a guy".',

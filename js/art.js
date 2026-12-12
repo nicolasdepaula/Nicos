@@ -382,17 +382,37 @@ for (const k in LIB) { const L = LIB[k]; if (L.npc) { L.w = 16; L.h = 30; } if (
 // ---------- outlined sprite renderer ----------
 // Draws a sprite into a scratch canvas, then stamps a dark silhouette 1px around it: chunky cartoon outlines for everything.
 const SPR = typeof document !== 'undefined' ? (() => {
-  const a = document.createElement('canvas'), b = document.createElement('canvas'); a.width = a.height = b.width = b.height = 120;
-  return { a, b, A: a.getContext('2d'), B: b.getContext('2d') };
+  const mk = () => { const c = document.createElement('canvas'); c.width = c.height = 120; return c; };
+  const a = mk(), b = mk(), e = mk();
+  return { a, b, e, A: a.getContext('2d', { willReadFrequently: false }), B: b.getContext('2d'), E: e.getContext('2d') };
 })() : null;
+// Light comes from the top left. Every sprite gets: a soft highlight on its top and left edges, a shadow on its
+// bottom and right edges, a little ambient occlusion near the feet, and a coloured outline (a dark version of
+// the pixel it surrounds, instead of flat black).
+function edgeShade(dx, dy, col, alpha) {
+  const { a, e, A, E } = SPR;
+  E.globalCompositeOperation = 'source-over'; E.clearRect(0, 0, 120, 120); E.drawImage(a, 0, 0);
+  E.globalCompositeOperation = 'destination-out'; E.drawImage(a, dx, dy);
+  E.globalCompositeOperation = 'source-in'; E.fillStyle = col; E.fillRect(0, 0, 120, 120);
+  A.globalCompositeOperation = 'source-atop'; A.globalAlpha = alpha; A.drawImage(e, 0, 0); A.globalAlpha = 1; A.globalCompositeOperation = 'source-over';
+}
+let AO_GRAD = null;
 function outlined(fn, flip, tint, olc = '#1a1024') {
   const { a, b, A, B } = SPR;
-  A.setTransform(1, 0, 0, 1, 0, 0); A.globalCompositeOperation = 'source-over'; A.clearRect(0, 0, 120, 120);
+  A.setTransform(1, 0, 0, 1, 0, 0); A.globalCompositeOperation = 'source-over'; A.globalAlpha = 1; A.clearRect(0, 0, 120, 120);
   A.save(); A.translate(60, 110); if (flip) A.scale(-1, 1); fn(A); A.restore();
   if (tint) { A.globalCompositeOperation = 'source-atop'; A.fillStyle = tint; A.fillRect(0, 0, 120, 120); A.globalCompositeOperation = 'source-over'; }
-  B.globalCompositeOperation = 'source-over'; B.clearRect(0, 0, 120, 120);
+  // shading
+  edgeShade(0, 1, '#fff6d8', 0.32);   // top highlight
+  edgeShade(1, 0, '#fff6d8', 0.14);   // left highlight
+  edgeShade(-1, 0, '#24104a', 0.28);  // right shadow
+  edgeShade(0, -1, '#24104a', 0.34);  // bottom shadow
+  if (!AO_GRAD) { AO_GRAD = A.createLinearGradient(0, 80, 0, 111); AO_GRAD.addColorStop(0, 'rgba(36,16,74,0)'); AO_GRAD.addColorStop(1, 'rgba(36,16,74,0.28)'); }
+  A.globalCompositeOperation = 'source-atop'; A.fillStyle = AO_GRAD; A.fillRect(0, 80, 120, 31); A.globalCompositeOperation = 'source-over';
+  // coloured outline
+  B.globalCompositeOperation = 'source-over'; B.globalAlpha = 1; B.clearRect(0, 0, 120, 120);
   for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) B.drawImage(a, dx, dy);
-  B.globalCompositeOperation = 'source-in'; B.fillStyle = olc; B.fillRect(0, 0, 120, 120);
+  B.globalCompositeOperation = 'source-atop'; B.globalAlpha = 0.82; B.fillStyle = olc; B.fillRect(0, 0, 120, 120); B.globalAlpha = 1;
   B.globalCompositeOperation = 'source-over'; B.drawImage(a, 0, 0);
   return b;
 }

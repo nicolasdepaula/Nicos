@@ -17,7 +17,7 @@
     <div class="lv"><b id="t-level">Level 1</b><div class="xp"><i id="t-xp"></i></div><small id="t-xpl"></small></div>
     <div class="al"><div id="t-align"><i></i></div><small id="t-alabel">Undecided</small></div>
     <div id="t-lives" class="lives"></div>
-    <button id="mute" class="mini">Sound: on</button>
+    <div class="tbtns"><button id="mute" class="mini icon" aria-label="Toggle sound" title="Sound (M)">SND</button><button id="t-set" class="mini icon" aria-label="Settings" title="Settings">SET</button><button id="t-menu" class="mini icon" aria-label="Menu" title="Menu (Esc)">MENU</button></div>
   </header>
 
   <section class="screen" id="s-title">
@@ -26,8 +26,12 @@
       <canvas id="t-prev" width="40" height="42"></canvas>
       <div class="ttl">
         <h1>SUPER<br>RANDOM</h1>
-        <p class="tag">You get one random superpower. Use it to save the day, or to ruin it.</p>
-        <div class="btns"><button class="btn big" id="go-new">New game</button><button class="btn ghost" id="go-rand">Shuffle this guy</button></div>
+        <p class="tag">You get one random superpower. Use it to save the day. Or try to.</p>
+        <div class="tmenu">
+          <button class="btn big" id="go-cont" hidden>Continue<small id="go-cont-info"></small></button>
+          <button class="btn big" id="go-new">New game</button>
+          <div class="btns"><button class="btn ghost" id="go-set">Settings</button><button class="btn ghost" id="go-help">How to play</button><button class="btn ghost" id="go-rand">Shuffle this guy</button></div>
+        </div>
         <p class="small" id="t-stats"></p>
       </div>
     </div>
@@ -69,18 +73,23 @@
 
   <section class="screen" id="s-play" hidden>
     <div class="hud">
-      <div><h2 id="p-title"></h2><p id="p-goal"></p></div>
-      <div class="timer"><div id="p-karma" class="karma"></div><div id="p-timer"><i></i></div><b id="p-time"></b><button class="mini" id="p-quit">Give up</button></div>
+      <div class="hud-t"><h2 id="p-title"></h2><p id="p-goal"></p></div>
+      <div class="timer"><div id="p-lives" class="lives"></div><div id="p-karma" class="karma"></div><div id="p-timer"><i></i></div><b id="p-time"></b><button class="mini" id="p-pause" aria-label="Pause" title="Pause (Esc)">II</button></div>
     </div>
-    <div class="stage">
-      <canvas id="cv" width="256" height="144"></canvas>
-      <div id="pops"></div>
-      <div id="tip" hidden></div>
-      <div id="stamp" hidden></div>
+    <div class="playmain">
+      <div class="stagewrap">
+        <div class="stage">
+          <canvas id="cv" width="256" height="144"></canvas>
+          <div id="pops"></div>
+          <div id="tip" hidden></div>
+          <div id="stamp" hidden></div>
+        </div>
+      </div>
+      <div class="side">
+        <div id="cap"></div>
+        <div id="pbar"></div>
+      </div>
     </div>
-    <div id="cap"></div>
-    <div id="pbar"></div>
-    <p class="small hint">Tip: keys 1 to 4 switch powers. Every person, prop, and even the sky or floor reacts to your powers. Heroes who hurt innocents (or villains who do nice things) lose the mission. Use two different powers quickly, one after the other, to try a combo. Some jobs are deadly if you get them very wrong.</p>
   </section>
 
   <section class="screen" id="s-inter" hidden>
@@ -110,11 +119,15 @@
     </div>
   </section>
 </div>
+
+<div id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="m-title"><h2 id="m-title"></h2><div id="m-body"></div></div></div>
+<div id="rotate" hidden><div><b>Turn your phone sideways</b><p>Super Random plays best in landscape.</p><button class="btn" id="rot-ok">Play anyway</button></div></div>
 <script src="js/data.js"></script>
 <script src="js/art.js"></script>
 <script src="js/events.js"></script>
 <script src="js/world.js"></script>
 <script src="js/extra.js"></script>
+<script src="js/decor.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

@@ -141,3 +141,92 @@ const INTERLUDES = [
   { t: 'Nothing Happens', bg: 'street', o: 'bench', txt: 'You sit on a bench between jobs. For once, absolutely nothing happens.',
     ch: [['Enjoy the peace', [['It was nice. Very nice. Suspiciously nice.', 'time+2']]]] },
 ];
+
+// ---------- Immunities: good powers that are useless on the wrong target ----------
+const NATURE = {};
+'car cart atm vault computer speaker piano bomb lamp hydrant trampoline fountain'.split(' ').forEach(k => NATURE[k] = 'machine');
+'crate statue painting gem crown trophy money scroll banana bench trash tree balloons kite icecream ladder manhole cake pie'.split(' ').forEach(k => NATURE[k] = 'object');
+'cat lion dog raccoon bird goose gull croc cow'.split(' ').forEach(k => NATURE[k] = 'animal');
+Object.assign(NATURE, { robot: 'robot', fire: 'fire', ghost: 'ghost', slime: 'blob', monster: 'blob', pigeons: 'swarm', hive: 'swarm' });
+const I = (fx, s) => ({ fx: fx.split(' '), s });
+const IMMUNE = {
+  machine: I('mind sad scare distract food', ['{T} is a machine. It has no mind, no feelings and no memories. It just keeps doing machine things.', '{T} beeps indifferently.', 'You cannot emotionally manipulate {t}. You tried, though, and that is the sad part.']),
+  robot: I('food gross sad', ['{T} has no mouth, no nose and no feelings. It processes your attempt as spam.', '{T}: "ERROR. EMOTION NOT FOUND."']),
+  object: I('mind sad scare distract food loud', ['{T} is an object. It does not think, feel, hear or care.', '{T} remains an inanimate object. Nothing happens. Obviously.', 'You stare at {t}. It does not stare back.']),
+  fire: I('mind scare distract food heal light loud lift summon sticky', ['{T} does not have a brain. It is fire.', '{T} is unimpressed. It is busy being on fire.', 'Fire does not care. Fire only burns.']),
+  ghost: I('break push burn freeze sticky lift shock water gross', ['Your attack goes right through {t}. It is a ghost. That is the whole point of ghosts.', '{T} is incorporeal. It laughs a spooky little laugh.']),
+  blob: I('mind sad scare distract', ['{T} has no brain to work with. It is mostly goo.', '{T} blorps at you. It does not understand.']),
+  animal: I('sad', ['{T} does not understand existential sadness. It is an animal. It is thriving.', '{T} cannot be disappointed. It has never had expectations.']),
+  swarm: I('sad mind', ['There are too many tiny brains in {t}. You cannot get through to all of them.', '{T} does not care about your feelings. Not even collectively.']),
+};
+function immuneLine(o, eff) {
+  const n = NATURE[o.k], r = n && IMMUNE[n];
+  return r && r.fx.includes(eff) ? rnd(r.s) : null;
+}
+
+// ---------- Niche powers: useless except in very specific situations ----------
+// Works if: background in bg, OR target key in k, OR target nature in nat. Otherwise it fizzles.
+const OUTDOOR = ['street', 'night', 'park', 'rooftop', 'beach', 'zoo'];
+const N = (bg, k, nat, fail) => ({ bg: bg ? bg.split(' ') : [], k: k ? k.split(' ') : [], nat: nat ? nat.split(' ') : [], fail });
+const ONLY = {
+  'Talking to Pigeons': N('street park rooftop night', 'pigeons bird gull', '', 'There are no pigeons around. You coo into the void.'),
+  'Squirrel Diplomacy': N('park zoo', '', '', 'No squirrels here. You negotiate with a dust bunny. It declines.'),
+  'Crab Summoning': N('beach sewer', '', '', 'You summon crabs. The nearest crab is 40 km away. It sets off walking.'),
+  'Duck Army': N('park beach sewer', '', '', 'Your duck army needs water nearby. They are stuck in traffic.'),
+  'Wise Owl Summoning': N('night park zoo', '', '', 'Owls are nocturnal and very busy. Your owl sends a polite decline.'),
+  'Animal Whispering': N('zoo park', '', 'animal swarm', 'You whisper at a non-animal. It feels awkward for everyone.'),
+  'Laser Pointer Finger': N('', '', 'animal', 'The laser dot dances around. Only cats care about the laser dot. There are no cats here.'),
+  'Talking to Furniture': N('', '', 'machine object', 'You try to talk to {t} like it is furniture. It is not furniture. You both feel weird.'),
+  'Technopathy': N('lab office bank', '', 'machine robot', 'You reach out with your mind for electronics. {T} is not electronic.'),
+  "Mechanic's Touch": N('', '', 'machine robot', 'You try to fix {t} with a wrench. {T} is not a machine.'),
+  'Plumbing Mastery': N('kitchen sewer office', 'hydrant fountain', '', 'There are no pipes around. You fix an imaginary leak.'),
+  'Shopping Cart Command': N('market', 'cart', '', 'There are no shopping carts here. You command an empty parking space.'),
+  'Perfect Parallel Parking': N('street night', 'car', '', 'There is nothing to park here. Your talent goes to waste, as usual.'),
+  'Telekinesis (Spoons Only)': N('kitchen market party', '', '', 'There are no spoons nearby. Your power is exactly as limited as it sounds.'),
+  'Medieval Spoon Expertise': N('kitchen museum', '', '', 'No spoons here, medieval or otherwise.'),
+  'Wi-Fi Password Sense': N('office lab bank party', 'computer', '', 'No Wi-Fi here. You feel naked.'),
+  'Bread Command': N('kitchen market park', '', '', 'No bread in sight. Your power is fully loafless.'),
+  'Cheese Manipulation': N('kitchen market party', '', '', 'There is no cheese nearby. This is your weakness.'),
+  'Spice-Level Control': N('kitchen market party', 'cake pie icecream chef critic', '', '{T} has no spice level to control. You check twice.'),
+  'Paper Airplane Mastery': N('office bank lab', '', '', 'You need paper for this. There is no paper. You fold a leaf. It falls.'),
+  'Moonwalk Speed': N('party street night', '', '', 'The floor here is wrong for moonwalking. You just walk backwards, slowly.'),
+  'Plant Control': N(OUTDOOR.join(' '), 'tree', '', 'There are no plants here. Just one sad plastic ficus.'),
+  'Flower Power': N(OUTDOOR.join(' '), 'tree', '', 'No flowers indoors. You produce a single sad daisy.'),
+  'Weather Control': N(OUTDOOR.join(' '), '', '', 'You are indoors. The weather happens without you.'),
+  'Cloud Riding': N(OUTDOOR.join(' '), '', '', 'There are no clouds indoors. You hop onto a vent. It is not the same.'),
+  'Wind Control': N(OUTDOOR.join(' '), '', '', 'You summon a mighty wind indoors. It is basically a draft.'),
+  'Instant Amnesia': N('', '', 'person animal', '{T} has no memories to erase. It carries on, blissfully.'),
+  'Excessive Politeness': N('', '', 'person', 'You apologize profusely to {t}. It is not a person.'),
+  'Weaponized Small Talk': N('', '', 'person', 'You ask {t} about the weather. It does not answer. Not a person.'),
+  'Pun Mastery': N('', '', 'person', '{T} does not get puns. It does not get anything.'),
+  'Dad Joke Generation': N('', '', 'person', '{T} does not laugh. Not because the joke is bad. Because it is {t}.'),
+};
+const natureOf = o => o.role === 'map' ? 'map' : (NATURE[o.k] || (o.L && o.L.npc ? 'person' : 'object'));
+function nicheFail(p, o, bg) {
+  const r = ONLY[p.n]; if (!r) return null;
+  if (r.bg.includes(bg) || (o.role !== 'map' && r.k.includes(o.k)) || r.nat.includes(natureOf(o))) return null;
+  return r.fail;
+}
+const LOC_NOPE = { sewer: I('fly', ['The sewer ceiling is two meters high. You bonk your head.']) };
+
+// ---------- Ranks ----------
+const RANKS = {
+  H: ['Concerned Citizen', 'Amateur Vigilante', 'Neighborhood Watch Volunteer', 'Hall Monitor of Justice', 'Part-Time Crimefighter', 'Local Legend', 'Certified Hero (Laminated Card)', 'Sidekick Mentor', 'Guardian of the City', 'LEAGUE OF FAIRNESS MEMBER', 'League of Fairness CHAIRPERSON'],
+  V: ['Mildly Rude Person', 'Petty Troublemaker', 'Jaywalker Supreme', 'Shopping Cart Abandoner', 'Henchperson Intern', 'Neighborhood Menace', 'Certified Supervillain', 'Lair Owner (Mortgaged)', 'Evil Mastermind', 'SYNDICATE OF UNFAIRNESS MEMBER', 'Supreme Overlord of Unfairness'],
+  N: ['Confused Bystander', 'Morally Flexible Freelancer', 'Chaotic Neutral Contractor', 'Agent of Pure Chaos', 'Walking Plot Twist'],
+};
+const RANK_AT = [0, 1, 2, 3, 5, 6, 8, 10, 12, 15, 20];
+function rankOf(hero, villain) {
+  const tot = hero + villain;
+  if (tot >= 2 && Math.abs(hero - villain) <= tot * 0.15) return { side: 'N', i: Math.min(4, Math.floor(tot / 4)), n: RANKS.N[Math.min(4, Math.floor(tot / 4))] };
+  const side = hero >= villain ? 'H' : 'V', pts = Math.max(hero, villain) - Math.floor(Math.min(hero, villain) / 2);
+  let i = 0; while (i + 1 < RANK_AT.length && pts >= RANK_AT[i + 1]) i++;
+  return { side, i, n: RANKS[side][i] };
+}
+function nextRank(hero, villain) {
+  const r = rankOf(hero, villain);
+  if (r.side === 'N') return 'Pick a side to climb the ranks.';
+  if (r.i + 1 >= RANK_AT.length) return 'You are at the very top. Nowhere left to climb.';
+  const pts = Math.max(hero, villain) - Math.floor(Math.min(hero, villain) / 2), n = RANK_AT[r.i + 1] - pts;
+  return `Next: ${RANKS[r.side][r.i + 1]} (${n} more ${r.side === 'H' ? 'heroic' : 'villainous'} act${n === 1 ? '' : 's'})`;
+}

@@ -75,14 +75,10 @@ function updateTop() {
   $('#t-xpl').textContent = G.bossReady ? 'BOSS UNLOCKED' : G.endless ? 'Endless mode' : `${G.lvActs}/${need} acts`;
   const tot = G.hero + G.villain, a = tot ? (G.hero - G.villain) / tot : 0;
   $('#t-align i').style.left = (50 - a * 50) + '%';
-  $('#t-alabel').textContent = alignTitle();
+  const rk = rankOf(G.hero, G.villain); $('#t-alabel').textContent = rk.n; $('#t-alabel').className = 'rank r' + rk.side;
   $('#t-lives').innerHTML = '<span>Lives</span>' + [0, 1, 2, 3, 4].slice(0, Math.max(3, G.lives)).map(i => `<i class="${i < G.lives ? 'on' : ''}"></i>`).join('');
 }
-function alignTitle() {
-  const tot = G.hero + G.villain; if (!tot) return 'Undecided';
-  const a = (G.hero - G.villain) / tot;
-  return a > 0.7 ? 'Pure Hero' : a > 0.2 ? 'Hero-ish' : a >= -0.2 ? 'Chaotic Neutral' : a >= -0.7 ? 'Villain-ish' : 'Supervillain';
-}
+function alignTitle() { return rankOf(G.hero, G.villain).n; }
 
 // ---------------- preview canvases ----------------
 const previews = [];
@@ -191,7 +187,8 @@ function acceptPower() {
 
 // ---------------- hub ----------------
 function solvable(ev) {
-  const fx = new Set(G.powers.flatMap(i => POWERS[i].e));
+  const go = { k: ev.o, role: 'goal', L: LIB[ev.o] };
+  const fx = new Set(G.powers.filter(i => !nicheFail(POWERS[i], go, ev.bg)).flatMap(i => POWERS[i].e).filter(e => !immuneLine(go, e)));
   const need = ev.need || GOALS[ev.g].need;
   if (need.some(e => fx.has(e))) return true;
   return ev.props.some(k => (LIB[k].tr || []).some(t => t.g.includes(ev.g) && t.fx.some(e => fx.has(e))));
@@ -218,6 +215,7 @@ function goHub() {
   else { const a = pickEvent('H', []), b = pickEvent('V', [a.id]); cards = [a, b]; if (G.level >= 2) cards.push(pickEvent('*', [a.id, b.id])); }
   $('#h-powers').innerHTML = G.powers.map(i => `<li><b>${esc(POWERS[i].n)}</b><div class="chips">${chips(POWERS[i])}</div></li>`).join('');
   renderComboList();
+  { const rk = rankOf(G.hero, G.villain); $('#h-rank').innerHTML = `<b class="rank r${rk.side}">${esc(rk.n)}</b><span class="small">${esc(nextRank(G.hero, G.villain))}</span>`; }
   $('#h-msg').textContent = G.bossReady ? 'The final showdown. Pick your side.' : G.level === 1 ? 'Pick a job. Heroic or villainous, your call.' : 'Pick your next job.';
   $('#h-cards').innerHTML = cards.map((e, i) => `<article class="card ${e.side === 'H' ? 'hero' : 'villain'}">
       <canvas width="256" height="144" data-thumb="${i}"></canvas>
@@ -384,26 +382,29 @@ function onClick(e) {
   usePower(S.sel, o);
 }
 function chooseEffect(pe, o) {
-  if (o.role === 'goal') { const m = pe.filter(e => S.need.includes(e) && !S.used.has(e)); if (m.length) return rnd(m); }
+  if (o.role === 'goal') { const m = pe.filter(e => S.need.includes(e) && !S.used.has(e) && !immuneLine(o, e)); if (m.length) return rnd(m); }
   else {
     const trs = o.role === 'map' ? o.h.tr : (o.L.tr || []);
     for (const tr of trs) { if (!tr.g.includes(S.ev.g)) continue; const m = pe.filter(e => tr.fx.includes(e)); if (m.length) return rnd(m); }
     if (o.role === 'map') for (const tr of trs) { const m = pe.filter(e => tr.fx.includes(e)); if (m.length) return rnd(m); }
   }
-  return rnd(pe);
+  const ok = o.role === 'map' ? pe : pe.filter(e => !immuneLine(o, e));
+  return rnd(ok.length ? ok : pe);
 }
 function usePower(sel, o) {
   const wing = sel === -1, p = wing ? null : POWERS[G.powers[sel]];
   const combo = wing ? null : findCombo(sel);
   const eff = wing ? rnd(EFFECT_KEYS) : combo ? chooseEffect(combo.fx[0] === 'wild' ? EFFECT_KEYS : combo.fx, o) : chooseEffect(p.e, o);
   S.last = wing || combo ? null : { i: sel, t: S.clock };
+  let useless = (!wing && !combo && nicheFail(p, o, S.bg)) || (o.role !== 'map' && immuneLine(o, eff)) || (LOC_NOPE[S.bg] && LOC_NOPE[S.bg].fx.includes(eff) && rnd(LOC_NOPE[S.bg].s)) || null;
+  if (useless) useless = fill(useless, o.name);
   const act = wing ? rnd(WING) : p.a, flv = wing ? null : flavorOf(p.n);
   if (wing) S.time -= 3;
   S.lock = 1; SFX.fx(eff);
   const P = S.player, b = box(o);
   P.pose = 'cast';
   const moves = ['fly', 'fast', 'sneak'].includes(eff);
-  S.anim = { t: 0, o, eff, act, wing, flv, combo, pname: wing ? 'Wing it' : p.n, moves, hit: false, tx: Math.min(Math.max(30, b.x - 14), 200) };
+  S.anim = { t: 0, o, eff, act, wing, flv, combo, useless, pname: wing ? 'Wing it' : p.n, moves, hit: false, tx: Math.min(Math.max(30, b.x - 14), 200) };
   if (combo) { const [ka, kb] = combo.k.split('+'); [ka, kb].forEach((k, i) => S.fx.push({ style: STYLE[k] || 'ball', t: -0.05 * i, x0: P.x + 13, y0: P.y - 19 - i * 6, x1: b.cx, y1: b.cy, ty: b.top, th: b.h, by: b.bot, col: EFFECTS[k].c, flv, arc: 10 + i * 8 })); SFX.zap(); }
   if (!moves) {
     let style = STYLE[eff] || 'ball';
@@ -513,7 +514,17 @@ function resolveMap(a) {
   if (S.pendingFail) return failKarma(lead + txt);
   say(lead + txt + extra);
 }
+function fizzle(a) {
+  const o = a.o, b = box(o);
+  S.time -= 1; SFX.nope();
+  burst(b.cx, b.cy, ['#8a8a9a', '#cfcfdf'], 8, { sp: 40, g: 30 });
+  o.st && (o.st.qm = 1);
+  setTimeout(() => pop(rnd(['PFFT.', '...nope.', 'meh.', '*crickets*', 'fzzt.']), b.cx, Math.max(16, b.top - 10), '#b8b8c8'), 120);
+  const tgt = o.role === 'map' ? o.name : art(o.name);
+  say(`${comboLead(a)}<b>${esc(a.pname)}:</b> You ${esc(a.act)} ${esc(tgt)}. <b>${esc(a.useless)}</b> (-1s)`);
+}
 function resolve(a) {
+  if (a.useless) return fizzle(a);
   if (a.o.role === 'map') return resolveMap(a);
   const o = a.o, ev = S.ev, gtype = ev.g, eff = a.eff;
   applyVisual(o, eff, a.flv);
@@ -523,6 +534,7 @@ function resolve(a) {
   let ok = false, extra = '';
   if (o.role === 'goal') {
     if (ev.boss && S.used.has(eff) && S.need.includes(eff)) extra = ` ${cap(art(o.name))} is immune to that now. Try a different kind of power!`;
+    else if (S.need.includes(eff) && eff === 'weird' && !a.combo && Math.random() < 0.4) { extra = ' ' + rnd(['Something inexplicable happens. Then it un-happens. Weird is like that.', 'Reality wobbles, considers it, and decides not to.', 'For a second it looked like it might work. It did not.']); }
     else if (S.need.includes(eff)) {
       if (ev.boss) { ok = bossHit(eff); if (!ok && a.combo) ok = !!bossHit('combo:' + a.combo.k); if (!ok) { extra = ` <b>${a.combo ? 'COMBO DAMAGE! Double hit!' : 'Direct hit!'}</b> ${S.hp} to go.`; SFX.win(); } }
       else ok = true;
@@ -557,8 +569,12 @@ function win(text) {
   P.pose = 'win';
   burst(W / 2, 30, ['#ffd23f', '#ff4d5e', '#3a86ff', '#7dff7a', '#ff6fd8'], 70, { sp: 240, g: 140, s: 2 });
   pop(ev.side === 'H' ? 'SAVED!' : 'MWAHAHA!', W / 2, 40, '#ffd23f');
-  say(text + ' <b>' + esc(rnd(GOALS[ev.g].win)) + '</b>');
-  if (ev.side === 'H') G.hero++; else G.villain++;
+  const before = rankOf(G.hero, G.villain);
+  const gain = ev.boss ? 3 : 1;
+  if (ev.side === 'H') G.hero += gain; else G.villain += gain;
+  const after = rankOf(G.hero, G.villain);
+  if (after.n !== before.n) { G.promo = after.n; setTimeout(() => pop(after.side === 'N' ? 'NEW TITLE!' : 'PROMOTED!', W / 2, 56, after.side === 'V' ? '#ff4d5e' : after.side === 'H' ? '#3a86ff' : '#ff6fd8'), 500); }
+  say(text + ' <b>' + esc(rnd(GOALS[ev.g].win)) + '</b>' + (after.n !== before.n ? ` <b class="rank r${after.side}">New rank: ${esc(after.n)}!</b>` : ''));
   G.done.add(ev.id);
   const beatBoss = !!ev.boss;
   if (!beatBoss && !G.endless) G.lvActs++;
@@ -571,6 +587,8 @@ function win(text) {
 function failKarma(lead) {
   const h = S.ev.side === 'H';
   S.done = true; G.fails++; G.disgraced = (G.disgraced || 0) + 1; SFX.lose();
+  if (h) G.hero = Math.max(0, G.hero - 1); else G.villain = Math.max(0, G.villain - 1);
+  updateTop();
   S.player.pose = 'sad';
   say(`${lead} <b>${esc(S.pendingFail)}</b>`);
   showStamp(h ? 'DISGRACED!' : 'TOO NICE!', false, afterMission);
@@ -751,7 +769,7 @@ function showEnd() {
   $('#e-title').textContent = dead ? 'GAME OVER' : heroWin ? 'The city is saved!' : 'The city is yours!';
   $('#e-sub').textContent = dead ? 'You ran out of lives. The city holds a small, confused funeral. Your mask is displayed in a museum, next to a T-rex.' : heroWin ? 'Doctor Calamity is in jail, and the city is naming a sandwich after you.' : 'Captain Wholesome is crying in a phone booth. You rule now.';
   $('#e-more').hidden = dead; $('#e-note').hidden = dead;
-  const stats = [['Heroic acts', G.hero], ['Villainous acts', G.villain], ['Collateral damage', G.collateral], ['Gratuitous evil', G.evil], ['Failed jobs', G.fails], ['Moral failures', G.disgraced || 0], ['Deaths', G.deaths], ['Combos discovered', `${G.combos.size} / ${Object.keys(COMBOS).length}`], ['Weird interludes', G.inters], ['Final reputation', alignTitle()]];
+  const stats = [['Heroic acts', G.hero], ['Villainous acts', G.villain], ['Collateral damage', G.collateral], ['Gratuitous evil', G.evil], ['Failed jobs', G.fails], ['Moral failures', G.disgraced || 0], ['Deaths', G.deaths], ['Combos discovered', `${G.combos.size} / ${Object.keys(COMBOS).length}`], ['Weird interludes', G.inters], ['Final rank', alignTitle()]];
   $('#e-stats').innerHTML = stats.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
   $('#e-powers').innerHTML = G.powers.map(i => `<li>${esc(POWERS[i].n)}</li>`).join('');
   show('end');

@@ -172,3 +172,5 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 #i-res p{font-size:19px}
 #i-res ul{margin:0 0 12px;padding-left:18px;color:var(--y)}
 @media (max-width:720px){.inter{grid-template-columns:1fr}}
+.rank.rH{color:#8ab8ff}.rank.rV{color:#ff8a95}.rank.rN{color:#ff6fd8}
+#h-rank{margin:0 0 10px}#h-rank b{display:block;font-size:17px}#h-rank span{display:block}

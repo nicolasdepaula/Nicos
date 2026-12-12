@@ -28,8 +28,8 @@ Open `index.html` in a browser. There is no build step.
 - Keyboard: arrows or WASD to pick, Z or Enter to confirm, X or Esc for the menu and to go back, M to mute.
 
 ## Code layout
-- `js/figdata.js`: the base fighter, traced from hand-made pixel art. Each pixel stores which body part it belongs to and its shade (ink, dark, shadow, base, light).
-- `js/sprite.js`: the sprite engine. Every human character is that one fighter, recoloured part by part (skin, hair, shirt, trousers, costume) with clothing rules, plus extra pieces painted on top with the same shading and ink edges: hair styles, hats, masks, capes, shoulder pads. Body types, the punch pose and the from-behind battle view are edits of the same grid. New costume pieces are data: add an option to `OPT` and a branch in `dressRule` or `figureGrid`.
+- `js/figdata.js`: six traced templates from the reference sheet: the fighting stance (masculine and feminine builds), the back-view bust used in battle, and the portrait head used on the hero card. Each pixel stores which body part it belongs to (hair, face, shirt, jacket, sleeve, fist, belt, thigh, shoe, ...) and its shade (ink, dark, shadow, base, light).
+- `js/sprite.js`: the sprite engine. Every human character is one of those templates, recoloured part by part (skin, hair, shirt, jacket, trousers, costume) with clothing rules, plus extra pieces painted on top with the same shading and ink edges: hair styles (retextured from the traced hair), hats, masks, capes, shoulder pads. Body types and the punch pose are edits of the fighter grid. New costume pieces are data: add an option to `OPT` and a branch in `dressRule` or `frontGrid`/`backGrid`/`portraitGrid`.
 - `js/powers.js`: the 204 powers and their 29 effect tags.
 - `js/moves.js`: starter pools, the level-up learnset, superpower moves, enemy moves, statuses and type matchups.
 - `js/enemies.js`: ranks, enemy archetypes, bosses and districts.

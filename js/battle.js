@@ -12,8 +12,8 @@ const DSTYLE = [
 ];
 function px(c, x, y, w, h, col) { c.fillStyle = col; c.fillRect(x, y, w, h); }
 function ell(c, cx, cy, rx, ry, col) { c.fillStyle = col; for (let y = -ry; y <= ry; y++) { const w = Math.round(rx * Math.sqrt(1 - (y / ry) ** 2)); c.fillRect(cx - w, cy + y, w * 2, 1); } }
-const FOE_POS = [[[234, 104]], [[200, 100], [272, 108]], [[178, 98], [234, 108], [292, 100]]];
-const HERO_POS = [84, 226];
+const FOE_POS = [[[236, 108]], [[204, 104], [272, 110]], [[180, 102], [236, 110], [290, 104]]];
+const HERO_POS = [64, 136];
 const STAT_N = { atk: 'Attack', def: 'Defense', spd: 'Speed', pow: 'Power', acc: 'Accuracy', eva: 'Evasion' };
 
 function newStages() { return { atk: 0, def: 0, spd: 0, pow: 0, acc: 0, eva: 0 }; }
@@ -26,7 +26,7 @@ const Nc = u => { const s = N(u); return s[0].toUpperCase() + s.slice(1); };
 const alive = () => B.foes.filter(f => f.hp > 0);
 const foeXY = f => { const P = FOE_POS[B.foes.length - 1][f.slot]; return [P[0] + f.off.x, P[1] + f.off.y]; };
 const heroXY = () => [HERO_POS[0] + B.heroOff.x, HERO_POS[1] + B.heroOff.y];
-const centerOf = u => { if (u.hero) { const [x, y] = heroXY(); return [x + 6, y - 112]; } const [x, y] = foeXY(u); return [x, y - (u.L.kind === 'blob' ? 18 : u.L.kind === 'drone' ? 50 : 46)]; };
+const centerOf = u => { if (u.hero) { const [x, y] = heroXY(); return [x + 6, y - 62]; } const [x, y] = foeXY(u); return [x, y - (u.L.kind === 'blob' ? 18 : u.L.kind === 'drone' ? 50 : (u.L.kind || 'human') === 'human' ? 54 : 46)]; };
 
 // ---------- flow ----------
 async function startBattle(o) {
@@ -461,8 +461,8 @@ function drawBattle(c, now) {
     c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.ellipse(x, y, kind === 'blob' ? 22 : 16, 4, 0, 0, 7); c.fill();
     drawSprite(c, s, x + ii * 200, y + bob, { alpha: f.alpha, flash: f.flash > 0 && Math.floor(f.flash * 10) % 2 === 0 ? '#ffffff' : null });
     if (f.flash > 0) f.flash = Math.max(0, f.flash - 0.04);
-    if (f.status === 'chicken') { c.font = '10px Silkscreen'; c.fillStyle = '#fff3c4'; c.fillText('BAWK', x - 12, y - 92 - Math.abs(Math.sin(t * 6)) * 3); }
-    if (B.picking && B.picking.includes(f)) { const ay = y - (kind === 'blob' ? 40 : 94) - Math.abs(Math.sin(t * 5)) * 4; c.fillStyle = '#ffd23f'; c.beginPath(); c.moveTo(x - 5, ay); c.lineTo(x + 5, ay); c.lineTo(x, ay + 6); c.fill(); }
+    if (f.status === 'chicken') { c.font = '10px Silkscreen'; c.fillStyle = '#fff3c4'; c.fillText('BAWK', x - 12, Math.max(10, y - (kind === 'human' ? 104 : 92)) - Math.abs(Math.sin(t * 6)) * 3); }
+    if (B.picking && B.picking.includes(f)) { const ay = Math.max(2, y - (kind === 'blob' ? 40 : kind === 'human' ? 106 : 94)) + Math.abs(Math.sin(t * 5)) * 3; c.fillStyle = '#ffd23f'; c.beginPath(); c.moveTo(x - 5, ay); c.lineTo(x + 5, ay); c.lineTo(x, ay + 6); c.fill(); }
   }
   // hero
   const [hx, hy] = heroXY();

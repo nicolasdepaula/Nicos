@@ -109,7 +109,7 @@ function palette(L, cos) {
     belt: '#4a3226', gold: '#e8b830', white: '#f6f0e4', steel: '#b8bccc', wood: '#9a6a3a', bag: '#c8a06a', ski: L.maskC || '#d6262e', sock: '#f2f2f2', sockS: '#e23b3b',
     pumpkin: '#ff8a1e', stem: '#4f6b3a', glow: '#ffd84a', bucket: '#9aa4b0', glass: '#2a2a3a', fakenose: '#ff9a8a', undies: '#f6f2ea', heart: '#ff6fb5',
     hat: L.hatC || '#33333d', brim: L.hatC || '#33333d', held: L.heldC || '#8a6a4a', visor: '#2a3a5a', helmet: (cos && cos.maskC) || '#b8bcc8', nose: '#ff9a8a', scarf: '#a83a3e', goggle: '#4a3226',
-    iris: L.eye || '#5a3a1a', brow: shadeHex(L.hairC || '#2a2024', -0.05),
+    iris: L.eye || '#5a3a1a', brow: shadeHex(L.hairC || '#2a2024', -0.05), brass: '#c8a060', sole: '#efe6d6', pouch: '#7a5a34', under: L.under || '#efe4cc',
   };
   if (cos) Object.assign(p, {
     c1: cos.c1, c2: cos.c2, cape: cos.capeC || cos.c2, briefs: cos.briefsC || cos.c2, mask: cos.maskC || '#25252e',
@@ -119,56 +119,58 @@ function palette(L, cos) {
   return p;
 }
 
-// ---------- the base figure ----------
-// FIG (figdata.js) is one hand-shaded fighter, 72 x 87 pixels. Part letters:
-//  h hair (the messy style)   H face and scalp   e eye white   i iris   f face ink   N neck
-//  T shirt   v vest (shirt panels when there is no vest)   c scarf on the chest   z scarf tail
-//  A near sleeve   B near forearm   C near fist   D far sleeve   F far forearm   G far fist   y wristband
-//  W belt   u buckle   L M O rear thigh, shin, boot   Q R S front thigh, shin, boot
-// Every other look is made from it: parts are recoloured by clothing rules, and extra shapes
-// (hair styles, hats, masks, capes) are painted on top with the same 3-tone shading and ink edges.
-// The grid adds headroom above the figure for tall hats and spikes.
-const GW = 72, GH = 94, OY = 7;
-const N_PX = GW * GH;
-const SKULL = [[30, 7], [33, 4], [38, 3], [43, 4], [46, 7], [47, 11], [46, 14], [44, 16], [44, 19], [41, 21], [38, 22], [34, 21], [31, 19], [30, 14]];
-const HEADP = [[29, 12], [30, 6], [33, 3], [38, 2], [43, 3], [47, 6], [48, 11], [47, 15], [45, 17], [45, 20], [42, 22], [38, 23], [33, 22], [30, 19]];
+// ---------- people ----------
+// TPL (figdata.js) holds hand-shaded templates traced from the reference sheet:
+//  fm, ff  the fighting stance, three-quarter view facing right (masculine, feminine build)
+//  bm, bf  the battle view: head and shoulders seen from behind, the head turned toward the enemy
+//  pm, pf  portraits
+// Part letters:
+//  h hair   H face, scalp, ear   e eye white   i iris   f face ink   N neck and chest skin
+//  T shirt   v jacket   d hood   A near sleeve   D far sleeve   B near forearm   C near fist   F far forearm   G far fist
+//  W belt   u buckle   p pouch   L M rear thigh and shin   Q R front thigh and shin   K ankle   O S shoes   o soles
+// Every look is made from them: parts are recoloured by clothing rules, hair is swapped between templates,
+// and extra shapes (hair styles, hats, masks, capes) are painted on top with the same shading and ink edges.
+// Those shapes are written in the coordinates of an older, smaller figure; XF maps them onto each template.
+let GW = 72, GH = 116, OY = 0, N_PX = GW * GH;
+function useGrid(w, h, oy = 0) { GW = w; GH = h; OY = oy; N_PX = w * h; }
+const jOf = (x, y) => (x < 0 || x >= GW || y + OY < 0 || y + OY >= GH) ? -1 : (y + OY) * GW + x;
+// META: where each template sits in its grid (at), how old head and body coordinates map onto it
+// (hxf, bxf: [scale x, scale y, offset x, offset y], template coordinates), and a few landmarks.
+const META = {
+  fm: { grid: [72, 116], at: [5, 8], hxf: [1.2, 1.1, -13, 1.5], bxf: [1.22, 1.22, -15, 0], cx: 31, chestY: 38, knee: 71, eyes: [[32, 19], [38, 20]], mouth: [35, 26], chin: 29, farX: 41,
+    face: [[23, 14], [41, 13], [42, 24], [38, 29], [30, 29], [25, 26]], other: 'ff', hairD: [3, 1] },
+  ff: { grid: [72, 116], at: [11, 14], hxf: [1.3, 1.1, -21.75, 2.35], bxf: [1.0, 1.08, -11, 5.3], cx: 26, chestY: 38, knee: 69, eyes: [[27, 20], [34, 21]], mouth: [32, 26], chin: 28, farX: 33,
+    face: [[21, 15], [37, 14], [38, 24], [34, 28], [26, 28], [22, 25]], other: 'fm', hairD: [-3, -1] },
+  bm: { grid: [42, 54], at: [6, 9], hxf: [1.235, 1.05, -32.06, -0.15], other: 'bf', hairD: [-1, 1], ear: [[20, 15], [23, 15], [23, 24], [20, 24]], cx: 15 },
+  bf: { grid: [42, 54], at: [6, 9], hxf: [1.235, 1.05, -31.06, -1.15], other: 'bm', hairD: [1, -1], ear: [[20, 14], [24, 14], [24, 23], [20, 23]], cx: 16 },
+  pm: { grid: [40, 46], at: [3, 6], hxf: [1.4, 1.05, -33.8, 0.2], eyes: [[18, 18], [25, 17]], mouth: [22, 24], chin: 27, other: 'pf', hairD: [1, 2],
+    face: [[11, 13], [29, 11], [30, 22], [26, 27], [18, 28], [12, 24]] },
+  pf: { grid: [40, 46], at: [4, 8], hxf: [1.4, 1.05, -33.8, -1.3], eyes: [[17, 17], [26, 15]], mouth: [23, 23], chin: 26, other: 'pm', hairD: [-1, -2],
+    face: [[12, 12], [28, 10], [29, 21], [25, 26], [17, 26], [12, 22]] },
+};
+let XF = null;   // [sx, sy, bx, by] grid coordinates = old coordinates * scale + offset
+const xfP = ([x, y]) => XF ? [XF[2] + XF[0] * x, XF[3] + XF[1] * y] : [x, y];
+const xfInv = (x, y) => XF ? [(x - XF[2]) / XF[0], (y - XF[3]) / XF[1]] : [x, y];
+const xfOf = (k, which) => { const M = META[k], f = M[which]; return [f[0], f[1], f[2] + M.at[0], f[3] + M.at[1]]; };
 const HEAD_PARTS = 'hHeifN';
-const FAR_ARM = 'DFGy';
-const HAIRS = {
-  short: [[30, 15], [29, 9], [31, 4], [36, 1], [42, 1], [46, 4], [48, 8], [47, 12], [43, 11], [38, 11], [35, 12], [33, 13], [32, 15]],
-  spiky: [[30, 15], [28, 9], [25, 5], [30, 4], [30, -1], [34, 2], [36, -3], [39, 1], [42, -3], [44, 2], [49, 0], [47, 5], [51, 8], [47, 12], [43, 11], [38, 11], [35, 12], [33, 13], [32, 15]],
-  mohawk: [[35, 6], [34, -3], [39, -5], [45, -2], [46, 6], [40, 4]],
-  afro: [[27, 20], [25, 13], [25, 5], [29, 0], [36, -3], [44, -2], [50, 2], [52, 8], [51, 13], [47, 12], [42, 11], [37, 12], [34, 14], [33, 20], [30, 22]],
-  bowl: [[29, 16], [29, 7], [32, 3], [38, 1], [44, 2], [48, 6], [48, 13], [40, 12], [36, 13], [34, 17], [31, 17]],
-  quiff: [[30, 15], [29, 9], [31, 4], [36, 2], [40, 0], [44, -3], [50, -2], [51, 2], [48, 6], [48, 9], [47, 12], [43, 11], [38, 11], [35, 12], [33, 13], [32, 15]],
-  bob: [[28, 24], [28, 10], [30, 4], [36, 1], [43, 1], [47, 5], [48, 11], [44, 11], [39, 11], [35, 12], [34, 17], [33, 24]],
-  long: [[29, 17], [28, 10], [30, 4], [36, 1], [43, 1], [47, 5], [48, 11], [44, 11], [39, 11], [35, 12], [34, 15], [32, 17]],
-};
-HAIRS.ponytail = HAIRS.bun = HAIRS.short;
-const HAIR_BACK = {
-  long: [[29, 10], [34, 12], [35, 22], [34, 30], [30, 36], [24, 35], [24, 24], [26, 14]],
-  ponytail: [[32, 6], [28, 10], [26, 20], [23, 31], [18, 32], [18, 24], [22, 14], [26, 6]],
-  bun: [[26, 8], [26, 3], [30, 0], [34, 2], [33, 7], [29, 9]],
-};
 
 function newGrid() { return { P: new Array(N_PX).fill(''), T: new Int8Array(N_PX), O: new Int16Array(N_PX) }; }
-const jOf = (x, y) => (x < 0 || x >= GW || y + OY < 0 || y + OY >= GH) ? -1 : (y + OY) * GW + x;
-function baseGrid() {
-  const S = newGrid();
-  for (let y = 0; y < FIG.h; y++) for (let x = 0; x < FIG.w; x++) {
-    const ch = FIG.part[y][x]; if (ch === '.') continue;
-    const j = jOf(x, y); S.P[j] = ch; S.T[j] = +FIG.tone[y][x];
+function tplGrid(key) {
+  const t = TPL[key], [ax, ay] = META[key].at, S = newGrid();
+  for (let y = 0; y < t.h; y++) for (let x = 0; x < t.w; x++) {
+    const ch = t.part[y][x]; if (ch === '.') continue;
+    const j = jOf(x + ax, y + ay); if (j >= 0) { S.P[j] = ch; S.T[j] = +t.tone[y][x]; }
   }
   return S;
 }
 // Paint a shape onto the grid. o.behind: only empty pixels. o.over: the parts it may cover ('' = empty).
-// o.skip(x, y): leave a pixel alone. o.tone(x, y, inside): its shade, else flat 3-tone shading from the upper left.
-// Edges that touch other filled pixels get an ink line, so the shape reads as its own piece.
-let PAINT_ID = 1, PAINT_OFF = [0, 0];
+// o.skip(x, y): leave a pixel alone (old coordinates). o.tone(x, y, inside, ox, oy): its shade, else flat 3-tone
+// shading from the upper left. Edges that touch other filled pixels get an ink line, so the shape reads as its own piece.
+let PAINT_ID = 1;
 function paint(S, poly, part, o = {}) {
-  if (PAINT_OFF[0] || PAINT_OFF[1]) poly = poly.map(([x, y]) => [x + PAINT_OFF[0], y + PAINT_OFF[1]]);
+  poly = poly.map(xfP);
   const id = PAINT_ID++, px = [];
-  let x0 = 99, x1 = -99, y0 = 99, y1 = -99;
+  let x0 = 999, x1 = -999, y0 = 999, y1 = -999;
   for (const [x, y] of poly) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   const inside = new Set();
   for (let y = Math.floor(y0); y <= Math.ceil(y1); y++) for (let x = Math.floor(x0); x <= Math.ceil(x1); x++) {
@@ -176,13 +178,13 @@ function paint(S, poly, part, o = {}) {
     const j = jOf(x, y); if (j < 0) continue;
     if (o.behind && S.P[j]) continue;
     if (o.over && !o.over.includes(S.P[j] === '' ? '_' : S.P[j])) continue;
-    if (o.skip && o.skip(x, y)) continue;
+    if (o.skip) { const [lx, ly] = xfInv(x + 0.5, y + 0.5); if (o.skip(lx, ly, x, y)) continue; }
     inside.add(j); px.push([x, y, j]);
   }
   const has = (x, y) => { const j = jOf(x, y); return j >= 0 && inside.has(j); };
   for (const [x, y, j] of px) {
     let t;
-    if (o.tone) t = o.tone(x, y, has);
+    if (o.tone) { const [lx, ly] = xfInv(x + 0.5, y + 0.5); t = o.tone(x, y, has, lx, ly); }
     if (t === undefined) {
       t = 3;
       if (!has(x, y - 1) || !has(x - 1, y)) t = 4;
@@ -200,57 +202,58 @@ function paint(S, poly, part, o = {}) {
 }
 // stamp pixels: rows of characters, '.' = leave alone, digits = shade, 'k' = ink
 function stamp(S, x0, y0, rows, part, o = {}) {
+  [x0, y0] = xfP([x0, y0]).map(Math.round);
   rows.forEach((row, r) => [...row].forEach((ch, c) => {
     if (ch === '.') return;
     const j = jOf(x0 + c, y0 + r); if (j < 0) return;
     if (o.onlyFilled && !S.P[j]) return;
+    if (o.over && !o.over.includes(S.P[j] === '' ? '_' : S.P[j])) return;
     S.P[j] = ch === 'k' ? (o.inkPart || part) : part; S.T[j] = ch === 'k' ? 0 : +ch;
   }));
 }
-function shiftRows(S, from, to, dy) { // move rows [from, to] (figure coords) by dy; the rows they leave become empty
+function shiftRows(S, from, to, dy) { // move grid rows [from, to] down by dy; the rows they leave become empty
   const R = newGrid();
   for (let j = 0; j < N_PX; j++) {
-    const y = Math.floor(j / GW) - OY, x = j % GW;
+    const y = Math.floor(j / GW), x = j % GW;
     let sy = y;
     if (y >= from + dy && y <= to + dy) sy = y - dy; else if (y >= from && y < from + dy) continue;
-    const s = jOf(x, sy); if (s < 0) continue;
+    const s = sy * GW + x; if (sy < 0 || sy >= GH) continue;
     R.P[j] = S.P[s]; R.T[j] = S.T[s]; R.O[j] = S.O[s];
   }
   return R;
 }
-
 function hairHidden(L, cos) {
   const m = cos ? cos.mask : L.mask;
   if (['bag', 'sock', 'pumpkin', 'helmet', 'bucket', 'ski', 'lucha', 'cowl'].includes(m) || (cos && cos.suit === 'onesie')) return true;
   if (['hood', 'ninja'].includes(L.hat)) return true;
   return false;
 }
-
 // Change the shade of the pixels along a line (only on the given parts, and never over ink).
 function stroke(S, pts, t, parts) {
-  if (PAINT_OFF[0] || PAINT_OFF[1]) pts = pts.map(([x, y]) => [x + PAINT_OFF[0], y + PAINT_OFF[1]]);
+  pts = pts.map(xfP).map(p => p.map(Math.round));
   for (let i = 0; i + 1 < pts.length; i++) line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], (x, y) => {
     const j = jOf(x, y);
     if (j >= 0 && S.P[j] && (!parts || parts.includes(S.P[j])) && S.T[j] > 0) S.T[j] = t;
   });
 }
 // Hair texture: strand lines fan out from the crown and split the hair into clumps;
-// the side of each clump facing the light gets a highlight.
+// the side of each clump facing the light gets a highlight. (cx, cy in old coordinates.)
 function hairDetail(S, set, cx, cy, o = {}) {
   if (!set || !set.size) return;
+  [cx, cy] = xfP([cx, cy]);
   const has = (x, y) => { const j = jOf(x, y); return j >= 0 && set.has(j); };
   const n = o.n || 9, a0 = o.a0 ?? 0.1, a1 = o.a1 ?? Math.PI - 0.1;
   for (let i = 0; i < n; i++) {
     const a = a0 + (a1 - a0) * (i + 0.5) / n, dx = Math.cos(a), dy = Math.sin(a);
     let len = 0;
-    while (len < 40 && has(Math.round(cx + dx * (len + 1)), Math.round(cy + dy * (len + 1)))) len++;
+    while (len < 50 && has(Math.round(cx + dx * (len + 1)), Math.round(cy + dy * (len + 1)))) len++;
     const s = Math.max(2, Math.round(len * (0.25 + (i % 3) * 0.15)));
     for (let r = s; r < len; r++) {
       const x = Math.round(cx + dx * r), y = Math.round(cy + dy * r), j = jOf(x, y);
       if (j < 0 || !set.has(j) || S.T[j] === 0) continue;
       S.T[j] = Math.min(S.T[j], r >= len - 2 ? 1 : 2);
       const hx = Math.round(x - dy), hy = Math.round(y + dx), h = jOf(hx, hy);
-      if (h >= 0 && set.has(h) && S.T[h] === 3 && r < len - 2 && (o.lit ? o.lit(hx, hy) : hx < cx + 4)) S.T[h] = 4;
+      if (h >= 0 && set.has(h) && S.T[h] === 3 && r < len - 2 && hx < cx + 4) S.T[h] = 4;
     }
   }
 }
@@ -261,17 +264,91 @@ const clothTone = (w = 3) => (x, y, has) => {
   if (!has(x, y + 1)) return 2;
   return 3;
 };
+const eachPx = (S, f) => { for (let j = 0; j < N_PX; j++) if (S.P[j]) f(j, j % GW, Math.floor(j / GW) - OY); };
+// Parts in `from` become `to`. Ink lines that only separated them turn into a fold (shade 2).
+function mergeParts(S, from, to) {
+  eachPx(S, (j) => { if (from.includes(S.P[j])) S.P[j] = to; });
+  const all = new Set(to + from);
+  eachPx(S, (j, x, y) => {
+    if (S.P[j] !== to || S.T[j] !== 0) return;
+    let ok = true;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = jOf(x + dx, y + dy); if (n < 0 || !all.has(S.P[n])) { ok = false; break; } }
+    if (ok) S.T[j] = 2;
+  });
+}
+// Hair: strip the template's own hair (the bare head is filled in as scalp), or bring in the other template's.
+function stripHair(S, k, skull) {
+  eachPx(S, (j) => { if (S.P[j] === 'h') { S.P[j] = ''; S.T[j] = 0; } });
+  const M = META[k];
+  if (M.face) { XF = null; paint(S, M.face.map(([x, y]) => [x + M.at[0], y + M.at[1]]), 'H', { over: '_', ink: false, tone: (x, y, has) => (!has(x + 1, y) ? 2 : 3) }); }
+  XF = xfOf(k, 'hxf');
+  if (skull) paint(S, skull, 'H', { over: '_', ink: false, tone: (x, y, has, lx, ly) => ly < 7 || lx < 33 ? 4 : lx > 45 ? 2 : 3 });
+  despeckle(S);
+}
+function addHair(S, k, from, over) {
+  const t = TPL[from], [ax, ay] = META[k].at, [dx, dy] = META[k].hairD;
+  for (let y = 0; y < t.h; y++) for (let x = 0; x < t.w; x++) {
+    if (t.part[y][x] !== 'h') continue;
+    const j = jOf(x + ax + dx, y + ay + dy); if (j < 0) continue;
+    if (!over.includes(S.P[j] === '' ? '_' : S.P[j])) continue;
+    S.P[j] = 'h'; S.T[j] = +t.tone[y][x];
+  }
+  despeckle(S);
+}
+// The texture of the traced messy hair, placed on template k: grid index -> shade.
+function hairTex(k) {
+  const src = k[1] === 'f' || k[1] === 'b' || k[1] === 'p' ? (k[0] === 'p' ? 'pm' : k[0] === 'b' ? 'bm' : 'fm') : k;
+  const t = TPL[src], [ax, ay] = META[k].at, [dx, dy] = src === k ? [0, 0] : META[k].hairD, tex = new Map();
+  let sx = 0, sy = 0;
+  for (let y = 0; y < t.h; y++) for (let x = 0; x < t.w; x++) {
+    if (t.part[y][x] !== 'h') continue;
+    const j = jOf(x + ax + dx, y + ay + dy); if (j < 0) continue;
+    tex.set(j, +t.tone[y][x]); sx += x + ax + dx; sy += y + ay + dy;
+  }
+  tex.cx = sx / tex.size; tex.cy = sy / tex.size;
+  return tex;
+}
+// Shade painted hair like the traced hair: each pixel takes the shade found at the same place in the texture,
+// or, outside it, at the point pulled toward the middle of the head until it lands inside.
+function texHair(S, set, k) {
+  if (!set || !set.size) return;
+  const tex = hairTex(k);
+  let ty = 0; for (const j of tex.keys()) ty = Math.max(ty, Math.floor(j / GW));
+  const has = (x, y) => set.has(jOf(x, y));
+  for (const j of set) {
+    if (S.T[j] === 0) continue;
+    const x = j % GW, y = Math.floor(j / GW);
+    let t = tex.get(j);
+    // hair that hangs below the head falls in strands: a lit edge on the left, a shadow on the right
+    if (t === undefined && y > ty - 2) {
+      t = !has(x - 1, y) ? 4 : !has(x + 1, y) || !has(x + 2, y) ? 2 : (x * 5 + (y >> 2)) % 7 === 0 ? 1 : (x * 3) % 5 === 1 ? 4 : 3;
+      if (!has(x, y + 1)) t = Math.min(t, 2);
+      S.T[j] = t; continue;
+    }
+    for (let f = 0.92; t === undefined && f > 0.2; f -= 0.06) t = tex.get(jOf(Math.round(tex.cx + (x - tex.cx) * f), Math.round(tex.cy + (y - tex.cy) * f)));
+    if (t !== undefined) S.T[j] = t === 0 ? 1 : t;
+  }
+}
+function brows(S, k) {
+  const M = META[k], [ax, ay] = M.at;
+  for (const [ex, ey] of M.eyes) for (let dx = -1; dx <= 1; dx++) {
+    const j = jOf(ex + dx + ax, ey - 2 + ay);
+    if (j >= 0 && S.P[j] === 'H') { S.P[j] = 'brow'; S.T[j] = 2; }
+  }
+}
 
-// ---------- body types (shared by both views) ----------
-function bodyType(S, body, back) {
-  if (body === 'tiny') S = shiftRows(S, -OY, 53, 6);
+// ---------- body types ----------
+function bodyType(S, body, k) {
+  const M = META[k];
+  if (body === 'tiny') S = shiftRows(S, 0, Math.round(xfP([0, 53])[1]), 7);
   if (body === 'buff' || body === 'round') {
-    const grow = body === 'buff' ? 'ABCDFGyT' : 'T';
+    const grow = body === 'buff' ? 'ABCDFGyTvd' : 'Tv';
     const R = { P: S.P.slice(), T: S.T.slice(), O: S.O.slice() };
+    const [, wy0] = xfP([0, 26]), [, wy1] = xfP([0, 44]);
     for (let j = 0; j < N_PX; j++) {
       if (S.P[j]) continue;
-      const x = j % GW, y = Math.floor(j / GW) - OY;
-      if (body === 'round' && (y < 26 || y > 44)) continue;
+      const x = j % GW, y = Math.floor(j / GW);
+      if (body === 'round' && (y < wy0 || y > wy1)) continue;
       for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
         const n = jOf(x + dx, y + dy);
         if (n >= 0 && S.P[n] && grow.includes(S.P[n])) { R.P[j] = S.P[n]; R.T[j] = dx < 0 ? 2 : dy > 0 ? 4 : 3; break; }
@@ -279,12 +356,12 @@ function bodyType(S, body, back) {
     }
     S = R;
   }
-  if (body === 'round' && !back) paint(S, [[34, 31], [44, 29], [49, 34], [50, 41], [46, 46], [34, 46]], 'T', { over: 'Tvc_W' });
+  if (body === 'round' && M.bxf) paint(S, [[34, 31], [44, 29], [49, 34], [50, 41], [46, 46], [34, 46]], 'T', { over: 'Tv_W' });
   if (body === 'skinny') {
     const R = { P: S.P.slice(), T: S.T.slice(), O: S.O.slice() };
     for (let j = 0; j < N_PX; j++) {
       if (!S.P[j] || !'ABDFLMQR'.includes(S.P[j])) continue;
-      const x = j % GW, y = Math.floor(j / GW) - OY;
+      const x = j % GW, y = Math.floor(j / GW);
       const l = jOf(x - 1, y), r = jOf(x + 1, y);
       if (l >= 0 && !S.P[l] && x % 2 === 0) R.P[j] = '';
       else if (r >= 0 && !S.P[r] && y % 2 === 0) R.P[j] = '';
@@ -294,12 +371,202 @@ function bodyType(S, body, back) {
   return S;
 }
 
-// ---------- seen from behind ----------
-// The battle view: the hero's back, fists up beside the head, looking toward the enemies at the upper right.
-// We see the back of the head (and the right ear and cheek, as the head turns right), the shoulder blades and spine.
+// ---------- the fighting stance ----------
+const HEADP = [[29, 12], [30, 6], [33, 3], [38, 2], [43, 3], [47, 6], [48, 11], [47, 15], [45, 17], [45, 20], [42, 22], [38, 23], [33, 22], [30, 19]];
+const SKULL = [[30, 7], [33, 4], [38, 3], [43, 4], [46, 7], [47, 11], [46, 14], [44, 16], [44, 19], [41, 21], [38, 22], [34, 21], [31, 19], [30, 14]];
+const HAIRS = {
+  short: [[30, 15], [29, 9], [31, 4], [36, 1], [42, 1], [46, 4], [48, 8], [47, 12], [43, 11], [38, 11], [35, 12], [33, 13], [32, 15]],
+  spiky: [[30, 15], [28, 9], [25, 5], [30, 4], [30, -1], [34, 2], [36, -3], [39, 1], [42, -3], [44, 2], [49, 0], [47, 5], [51, 8], [47, 12], [43, 11], [38, 11], [35, 12], [33, 13], [32, 15]],
+  mohawk: [[35, 6], [34, -3], [39, -5], [45, -2], [46, 6], [40, 4]],
+  afro: [[27, 20], [25, 13], [25, 5], [29, 0], [36, -3], [44, -2], [50, 2], [52, 8], [51, 13], [47, 12], [42, 11], [37, 12], [34, 14], [33, 20], [30, 22]],
+  bowl: [[29, 16], [29, 7], [32, 3], [38, 1], [44, 2], [48, 6], [48, 13], [40, 12], [36, 13], [34, 17], [31, 17]],
+  quiff: [[30, 15], [29, 9], [31, 4], [36, 2], [40, 0], [44, -3], [50, -2], [51, 2], [48, 6], [48, 9], [47, 12], [43, 11], [38, 11], [35, 12], [33, 13], [32, 15]],
+  bob: [[28, 24], [28, 10], [30, 4], [36, 1], [43, 1], [47, 5], [48, 11], [44, 11], [39, 11], [35, 12], [34, 17], [33, 24]],
+  long: [[29, 17], [28, 10], [30, 4], [36, 1], [43, 1], [47, 5], [48, 11], [44, 11], [39, 11], [35, 12], [34, 15], [32, 17]],
+};
+HAIRS.bun = HAIRS.short;
+const HAIR_BACK = {
+  long: [[29, 10], [34, 12], [35, 22], [34, 30], [30, 36], [24, 35], [24, 24], [26, 14]],
+  bun: [[26, 8], [26, 3], [30, 0], [34, 2], [33, 7], [29, 9]],
+};
+// the far arm punches: shift it forward and up, and fill the gap at the shoulder
+function punchArm(S, k) {
+  const M = META[k], ax = M.farX + M.at[0], kx = 7, ky = -2, arm = 'DFG';
+  const R = newGrid();
+  eachPx(S, (j, x) => { if (!(arm.includes(S.P[j]) && x >= ax)) { R.P[j] = S.P[j]; R.T[j] = S.T[j]; } });
+  eachPx(S, (j, x, y) => {
+    if (!(arm.includes(S.P[j]) && x >= ax)) return;
+    const n = jOf(x + kx, y + ky); if (n >= 0) { R.P[n] = S.P[j]; R.T[n] = S.T[j]; }
+    if (x === ax) for (let i = 1; i < kx; i++) { const g = jOf(x + i, y + Math.round(i * ky / kx)); if (g >= 0 && !R.P[g]) { R.P[g] = S.P[j]; R.T[g] = S.T[j]; } }
+  });
+  return R;
+}
+// lone pixels at the edge of the silhouette (left over from tracing) are dropped
+function despeckle(S) {
+  for (let pass = 0; pass < 2; pass++) eachPx(S, (j, x, y) => {
+    let filled = 0, same = 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = jOf(x + dx, y + dy); if (n >= 0 && S.P[n]) { filled++; if (S.P[n] === S.P[j]) same++; } }
+    if (filled <= 1 || (filled <= 2 && same === 0)) { S.P[j] = ''; S.T[j] = 0; }
+  });
+}
+// cloth layers shared by every view: which top is worn decides which template layers stay apart
+function dressLayers(S, L, cos, k) {
+  const top = L.top || 'tee', M = META[k];
+  const suit = cos && cos.suit !== 'tactical' && cos.suit !== 'armor';
+  // the traced shirt is lighter cloth than the jacket: one shade down when it joins the same garment
+  if (suit || (!cos && (top === 'tee' || top === 'long' || top === 'tank'))) { eachPx(S, (j) => { if (S.P[j] === 'T' && S.T[j] > 2) S.T[j]--; }); mergeParts(S, 'vd', 'T'); }
+  else if (cos) mergeParts(S, 'd', 'v');
+  // a costume covers the chest: skin below the chin becomes suit
+  if (cos && M.chin !== undefined && cos.suit !== 'tank') eachPx(S, (j, x, y) => { if (S.P[j] === 'N' && y > M.chin + M.at[1] + 2) S.P[j] = suit ? 'T' : 'v'; });
+}
+function frontGrid(L, cos, pose) {
+  const k = L.fig === 'fem' ? 'ff' : 'fm', M = META[k];
+  useGrid(M.grid[0], M.grid[1]);
+  let S = tplGrid(k);
+  despeckle(S);
+  const HX = xfOf(k, 'hxf'), BX = xfOf(k, 'bxf');
+  const m = cos ? cos.mask : (L.mask || 'none'), bot = L.bottom || 'jeans';
+  if (pose === 'punch' || pose === 'cast') S = punchArm(S, k);
+  dressLayers(S, L, cos, k);
+  if (cos && cos.gloves === 'short') {   // short gloves: a cuff over the wrist
+    eachPx(S, (j, x, y) => {
+      if (S.P[j] !== 'B' && S.P[j] !== 'F') return;
+      const f = S.P[j] === 'B' ? 'C' : 'G';
+      for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const n = jOf(x + dx, y + dy); if (n >= 0 && S.P[n] === f) { S.P[j] = 'y'; return; } }
+    });
+  }
+  // hair: each template wears its own style; others start from a bare scalp
+  const hid = hairHidden(L, cos), style = hid ? 'none' : (L.hair || 'messy');
+  const own = k === 'fm' ? 'messy' : 'ponytail', swap = k === 'fm' ? 'ponytail' : 'messy';
+  if (style !== own) {
+    XF = HX; stripHair(S, k, style === swap ? null : SKULL);
+    if (style === swap) { addHair(S, k, M.other, '_Hhf'); }
+    else brows(S, k);
+  }
+  S = bodyType(S, L.body || 'average', k);
+  // shapes behind the body
+  XF = BX;
+  if (cos && cos.cape !== 'none') {
+    const long = cos.cape !== 'short';
+    let p = long ? [[25, 22], [33, 21], [30, 34], [24, 52], [17, 70], [6, 73], [4, 64], [11, 44], [17, 30]] : [[25, 22], [33, 21], [28, 35], [19, 45], [12, 43], [16, 30]];
+    if (cos.cape === 'tattered') p = p.map(([x, y], i) => [x, y > 40 ? y - (i % 2) * 5 : y]);
+    paint(S, p, 'cape', { behind: true, tone: clothTone(2) });
+    if (long) { stroke(S, [[22, 30], [14, 66]], 2, 'cape'); stroke(S, [[26, 32], [20, 62]], 4, 'cape'); stroke(S, [[18, 40], [9, 68]], 2, 'cape'); }
+    else stroke(S, [[22, 30], [17, 40]], 2, 'cape');
+  }
+  XF = HX;
+  if (!hid && HAIR_BACK[style]) texHair(S, paint(S, HAIR_BACK[style], 'h2', { behind: true }), k);
+  // shapes on the body
+  XF = BX;
+  if (!cos && bot === 'skirt') paint(S, [[26, 45], [47, 45], [53, 59], [21, 59]], 'skirt', { over: 'LQMRWupvT_' });
+  if (cos && cos.extra === 'scarf') {
+    XF = HX; paint(S, [[30, 21], [44, 20], [46, 25], [41, 27], [33, 27], [29, 24]], 'scarf', { over: 'NTvdh_' });
+    XF = BX; paint(S, [[25, 25], [30, 25], [26, 38], [20, 40], [18, 37]], 'scarf', { behind: true });
+  }
+  XF = HX;
+  if (!hid && HAIRS[style]) texHair(S, paint(S, HAIRS[style], 'h2', { over: 'hHN_', skip: (x, y) => y >= 14 && x >= 35 && x <= 44 && y <= 21 }), k);
+  if (!hid && style === 'bun') texHair(S, paint(S, [[30, 2], [32, -4], [37, -5], [39, -1], [36, 3]], 'h2'), k);
+  // hats
+  const h = L.hat, H2 = (p, part = 'hat', o) => paint(S, p, part, o);
+  if (h === 'cap') { H2([[29, 10], [29, 4], [33, 1], [42, 0], [47, 4], [48, 9]]); H2([[45, 7], [56, 7], [55, 10], [45, 10]], 'brim'); stroke(S, [[38, 0], [40, 8]], 2, 'hat'); stroke(S, [[33, 3], [35, 2]], 4, 'hat'); }
+  if (h === 'beanie') { H2([[29, 11], [29, 4], [33, 0], [42, -1], [47, 3], [48, 11]]); for (let x = 30; x < 48; x += 2) stroke(S, [[x, 9], [x, 11]], 2, 'hat'); }
+  if (h === 'fedora') { H2([[32, 5], [33, -4], [45, -4], [46, 5]]); H2([[25, 5], [53, 4], [52, 8], [26, 8]], 'brim'); stroke(S, [[33, 3], [45, 3]], 1, 'hat'); stroke(S, [[39, -4], [39, 0]], 2, 'hat'); }
+  if (h === 'hard') { H2([[30, 8], [31, 2], [38, -2], [45, 1], [47, 8]]); H2([[27, 8], [52, 7], [52, 10], [27, 11]], 'brim'); }
+  if (h === 'top') { H2([[33, 4], [33, -7], [45, -7], [45, 4]]); H2([[27, 4], [51, 3], [51, 7], [27, 7]], 'brim'); stroke(S, [[34, 1], [44, 1]], 1, 'hat'); stroke(S, [[35, -6], [35, 0]], 4, 'hat'); }
+  if (h === 'hood' || h === 'ninja') H2([[27, 24], [27, 8], [31, 1], [39, -1], [47, 2], [49, 9], [48, 13], [44, 12], [36, 12], [34, 15], [34, 24]], 'hat', { over: 'hHNTvd_h2' });
+  if (h === 'ninja') H2([[34, 18], [49, 17], [48, 22], [42, 24], [35, 24]], 'hat', { over: 'HfhNei_' });
+  // masks
+  const head = 'hHeifN_h2brow';
+  if (m === 'ski' || m === 'lucha' || m === 'cowl') {
+    const p = m === 'cowl' ? [[28, 18], [28, 6], [32, 2], [38, 1], [44, 2], [48, 6], [49, 11], [48, 15], [47, 18]] : HEADP.map(([x, y]) => [x + (x < 38 ? -1 : 1), y + (y < 12 ? -1 : 0)]);
+    const part = cos ? 'mask' : 'ski';
+    paint(S, p, part, { over: head + 'hat', ink: false });
+    eyeHoles(S, k, part, m === 'cowl' ? 'eyes' : 'eyes');
+    if (m === 'cowl') { paint(S, [[31, 6], [31, -3], [35, 4]], part); paint(S, [[38, 3], [42, -3], [43, 5]], part); }
+    if (m === 'lucha') { paint(S, [[33, 13], [47, 12], [47, 14], [33, 15]], 'c2', { over: 'mask', ink: false }); paint(S, [[38, 4], [40, 4], [40, 11], [38, 11]], 'c2', { over: 'mask', ink: false }); }
+  }
+  if (cos && cos.suit === 'onesie' && m !== 'cowl') {
+    paint(S, [[28, 21], [28, 6], [32, 2], [38, 1], [44, 2], [48, 6], [49, 11], [36, 12], [34, 15], [34, 21]], 'c1', { over: head, ink: false });
+    paint(S, [[31, 6], [31, -3], [35, 4]], 'c1'); paint(S, [[38, 3], [42, -3], [43, 5]], 'c1');
+  }
+  if (m === 'bag') { paint(S, [[28, 0], [49, 0], [49, 25], [28, 25]], 'bag', { over: head + 'hat_' }); faceOn(S, k, 'bag', 'holes'); stroke(S, [[28, 3], [49, 3]], 2, 'bag'); }
+  if (m === 'bucket') { paint(S, [[27, 16], [28, -1], [49, -1], [50, 16]], 'bucket', { over: head + 'hat_' }); stroke(S, [[28, 3], [49, 3]], 2, 'bucket'); stroke(S, [[27, 14], [50, 14]], 4, 'bucket'); }
+  if (m === 'pumpkin') { paint(S, [[26, 14], [27, 5], [32, 0], [44, 0], [50, 5], [51, 14], [47, 23], [30, 23]], 'pumpkin', { over: head + 'hat_' }); for (const x of [32, 44]) stroke(S, [[x, 1], [x, 22]], 2, 'pumpkin'); paint(S, [[37, 1], [40, 1], [40, -4], [37, -4]], 'stem'); faceOn(S, k, 'pumpkin', 'jack'); }
+  if (m === 'helmet') { paint(S, [[29, 23], [28, 9], [31, 2], [39, 0], [47, 2], [50, 8], [50, 21], [45, 23]], 'helmet', { over: head + 'hat_' }); faceOn(S, k, 'helmet', 'visor'); }
+  if (m === 'sock') { paint(S, HEADP.map(([x, y]) => [x + (x < 38 ? -1 : 1), y + (y < 12 ? -1 : 0)]), 'sock', { over: head + 'hat_' }); paint(S, [[33, 4], [27, -2], [24, 1], [31, 6]], 'sock'); paint(S, [[27, 7], [50, 7], [50, 9], [27, 9]], 'sockS', { over: 'sock', ink: false }); faceOn(S, k, 'sock', 'dots'); }
+  if (m === 'undies') paint(S, [[28, 11], [29, 3], [34, 0], [42, 0], [48, 3], [49, 11], [44, 9], [40, 8], [34, 9]], 'undies', { over: head });
+  if (m === 'domino') faceOn(S, k, 'mask', 'domino');
+  if (m === 'bandana') faceOn(S, k, 'mask', 'bandana');
+  if (m === 'shades') faceOn(S, k, 'glass', 'shades');
+  if (m === 'groucho') faceOn(S, k, 'nose', 'groucho');
+  // costume extras
+  XF = BX;
+  if (cos && (cos.extra === 'pads' || cos.extra === 'spikes')) {
+    for (const p of [[[41, 23], [45, 19], [51, 20], [52, 25], [46, 27]], [[20, 24], [23, 20], [29, 21], [29, 26], [23, 27]]]) {
+      paint(S, p, 'pad', { over: 'TvdDAN_' });
+      if (cos.extra === 'spikes') { const cx = Math.round(p[1][0] + 1); paint(S, [[cx - 2, p[1][1] + 1], [cx, p[1][1] - 6], [cx + 2, p[1][1] + 1]], 'spike', { behind: true }); }
+    }
+  }
+  XF = HX;
+  if (cos && cos.extra === 'antenna') for (const x of [35, 42]) { paint(S, [[x, 4], [x + 1, -3], [x + 2, -3], [x + 1, 4]], 'steel'); paint(S, [[x, -6], [x + 3, -6], [x + 3, -3], [x, -3]], 'c2'); }
+  if (cos && cos.extra === 'goggles') { paint(S, [[28, 8], [49, 8], [49, 11], [28, 11]], 'goggle', { over: head + 'h2hat', tone: () => 1 }); for (const [x0, x1] of [[34, 38], [40, 45]]) paint(S, [[x0, 8], [x1, 8], [x1, 11], [x0, 11]], 'goggleL', { over: 'goggle', ink: false, tone: (x, y, has) => (!has(x - 1, y) || !has(x, y - 1) ? 4 : 3) }); }
+  // held things, in the far fist
+  XF = null;
+  if (L.held) {
+    let gx = -1, gy = 999;   // the top of the far fist
+    eachPx(S, (j, x, y) => { if (S.P[j] === 'G' && (y < gy || (y === gy && x > gx))) { gx = x; gy = y; } });
+    gy += 3;
+    if (L.held === 'bat') paint(S, [[gx - 3, gy + 4], [gx + 3, gy - 20], [gx + 8, gy - 19], [gx + 2, gy + 5]], 'wood', { over: '_' });
+    if (L.held === 'pipe') paint(S, [[gx - 1, gy + 5], [gx + 2, gy - 17], [gx + 5, gy - 17], [gx + 2, gy + 5]], 'steel', { over: '_' });
+    if (L.held === 'knife') paint(S, [[gx + 1, gy + 1], [gx + 8, gy - 8], [gx + 10, gy - 7], [gx + 4, gy + 3]], 'steel', { over: '_' });
+  }
+  // face details
+  faceDetails(S, L, k);
+  XF = null;
+  return { S, cos, k };
+}
+// Things drawn on the face, placed from the template's own eye, mouth and chin positions (template coordinates).
+function faceOn(S, k, part, what) {
+  const M = META[k], [ax, ay] = M.at, save = XF; XF = null;
+  const [[e0x, e0y], [e1x, e1y]] = M.eyes.map(([x, y]) => [x + ax, y + ay]);
+  const ey = Math.round((e0y + e1y) / 2), [mx, my] = [M.mouth[0] + ax, M.mouth[1] + ay], chin = M.chin + ay;
+  const R = (x0, y0, x1, y1, p, o) => paint(S, [[x0, y0], [x1 + 1, y0], [x1 + 1, y1 + 1], [x0, y1 + 1]], p || part, o);
+  const set = (x, y, p, t) => { const j = jOf(x, y); if (j >= 0 && S.P[j]) { S.P[j] = p; S.T[j] = t; } };
+  if (what === 'eyes') for (const [x, y] of [[e0x, e0y], [e1x, e1y]]) { set(x - 1, y, 'e', 4); set(x, y, 'i', 2); set(x + 1, y, 'e', 3); set(x - 1, y + 1, part, 0); set(x, y + 1, part, 0); }
+  if (what === 'domino') { R(e0x - 4, ey - 2, e1x + 3, ey + 2, part, { over: 'Hfh2brow', ink: false, tone: (x, y, has) => (!has(x, y - 1) ? 4 : !has(x, y + 1) ? 2 : 3) }); }
+  if (what === 'bandana') { R(e0x - 6, ey + 4, e1x + 4, chin + 1, part, { over: 'HfNh2', tone: clothTone(2) }); paint(S, [[e0x - 8, ey + 5], [e0x - 4, ey + 5], [e0x - 5, chin + 6], [e0x - 9, chin + 5]], part, { behind: true }); }
+  if (what === 'shades') { R(e0x - 3, ey - 1, e1x + 2, ey + 1, 'glass', { over: 'Hefih2brow', ink: false, tone: (x, y) => (y === ey - 1 && (x === e0x - 1 || x === e1x)) ? 4 : 1 }); }
+  if (what === 'groucho') {
+    for (const ex of [e0x, e1x]) { R(ex - 2, ey - 1, ex + 1, ey - 1, 'f', { over: 'Hefih2brow', ink: false, tone: () => 0 }); R(ex - 2, ey + 1, ex + 1, ey + 1, 'f', { over: 'Hefih2brow', ink: false, tone: () => 0 }); set(ex - 2, ey, 'f', 0); set(ex + 1, ey, 'f', 0); }
+    R(e1x + 1, ey + 2, e1x + 4, ey + 4, 'nose'); R(mx - 3, my - 1, mx + 2, my, 'h2', { over: 'Hf', tone: () => 1 });
+  }
+  if (what === 'holes') { for (const ex of [e0x, e1x]) { set(ex, ey, 'bag', 0); set(ex + 1, ey, 'bag', 0); } for (let x = mx - 3; x <= mx + 1; x++) set(x, my, 'bag', 1); }
+  if (what === 'jack') {
+    for (const ex of [e0x, e1x]) { set(ex - 1, ey, 'glow', 4); set(ex, ey, 'glow', 4); set(ex + 1, ey, 'glow', 4); set(ex, ey - 1, 'glow', 4); }
+    for (let x = mx - 5; x <= mx + 3; x++) { set(x, my, 'glow', 4); if (x % 2) set(x, my + 1, 'glow', 4); }
+  }
+  if (what === 'visor') R(e0x - 3, ey - 3, e1x + 5, ey + 3, 'visor', { over: 'helmet', ink: false, tone: (x, y, has) => (!has(x, y - 1) ? 4 : !has(x + 1, y) ? 1 : 2) });
+  if (what === 'dots') for (const ex of [e0x, e1x]) set(ex, ey, 'sock', 0);
+  XF = save;
+}
+function eyeHoles(S, k, part) { faceOn(S, k, part, 'eyes'); }
+function faceDetails(S, L, k) {
+  const M = META[k]; if (!M.eyes) return;
+  const [ax, ay] = M.at, save = XF; XF = null;
+  const isFace = (x, y) => { const j = jOf(x, y); return j >= 0 && 'Hf'.includes(S.P[j]) && S.P[j] !== ''; };
+  const put = (x, y, p, t) => { if (isFace(x, y)) { const j = jOf(x, y); S.P[j] = p; S.T[j] = t; } };
+  const [mx, my] = [M.mouth[0] + ax, M.mouth[1] + ay], chin = M.chin + ay, ey = Math.round((M.eyes[0][1] + M.eyes[1][1]) / 2) + ay;
+  const x0 = M.eyes[0][0] + ax - 6, x1 = M.eyes[1][0] + ax + 4;
+  if (L.beard) for (let y = my - 2; y <= chin + 1; y++) for (let x = x0; x <= x1; x++) if (y >= my || x < x0 + 4) put(x, y, 'h2', y >= chin ? 2 : 3);
+  if (L.stache) for (let x = mx - 3; x <= mx + 1; x++) put(x, my - 1, 'h2', 1);
+  if (L.scar) { const sx = M.eyes[1][0] + ax; for (let i = -2; i <= 3; i++) put(sx + (i > 0 ? 1 : 0), ey + i, 'H', 1); }
+  XF = save;
+}
+
+// ---------- the battle view: head and shoulders from behind ----------
+// Shapes for the back of the head, in old back-view coordinates (the head spans about x 31-48, y 1-21).
 const HEADB = [[31, 9], [32, 4], [36, 1], [41, 1], [46, 3], [48, 7], [48, 12], [47, 17], [44, 20], [39, 21], [34, 20], [31, 16]];
 const HAIRS_B = {
-  messy: [[29, 13], [30, 7], [28, 3], [32, 2], [33, -1], [37, 0], [40, -3], [43, 0], [47, -1], [47, 3], [51, 4], [49, 8], [50, 11], [47, 11], [46, 16], [44, 19], [43, 17], [41, 21], [39, 18], [37, 22], [35, 18], [33, 21], [32, 17], [30, 18]],
   short: [[30, 15], [30, 6], [33, 2], [38, 0], [43, 1], [47, 4], [48, 9], [46, 11], [46, 15], [44, 18], [40, 19], [35, 19], [32, 17]],
   spiky: [[29, 14], [28, 8], [25, 5], [30, 4], [29, -1], [34, 1], [36, -4], [39, 0], [42, -4], [44, 1], [49, -1], [48, 4], [52, 6], [48, 10], [46, 11], [46, 15], [44, 18], [40, 19], [35, 19], [32, 17]],
   mohawk: [[36, 2], [35, -4], [39, -6], [43, -4], [43, 2], [42, 17], [37, 17]],
@@ -309,135 +576,38 @@ const HAIRS_B = {
   bob: [[29, 23], [29, 8], [32, 2], [39, 0], [45, 2], [48, 7], [49, 10], [47, 11], [47, 17], [49, 23], [39, 24]],
   long: [[29, 9], [32, 2], [39, 0], [45, 2], [48, 7], [49, 10], [47, 11], [47, 17], [49, 24], [48, 33], [43, 36], [35, 36], [30, 33], [29, 22]],
 };
-HAIRS_B.ponytail = HAIRS_B.bun = HAIRS_B.short;
-const TORSO_BK = [[28, 21], [36, 19], [44, 19], [48, 22], [49, 30], [47, 41], [45, 46], [24, 46], [22, 38], [23, 30], [25, 25]];
-const TORSO_B = [[25, 25], [31, 22], [35, 20], [43, 20], [47, 22], [53, 25], [55, 29], [53, 34], [50, 38], [49, 44], [28, 44], [27, 38], [24, 34], [22, 29]];
-
-// punch: the far arm reaches forward
-function punchArm(S) {
-  const each = f => { for (let j = 0; j < N_PX; j++) if (S.P[j]) f(j, j % GW, Math.floor(j / GW) - OY); };
-  const R = newGrid(), k = 6, ax = 47;
-  each((j, x, y) => { if (!(FAR_ARM.includes(S.P[j]) && x >= ax)) { R.P[j] = S.P[j]; R.T[j] = S.T[j]; } });
-  each((j, x, y) => {
-    if (!(FAR_ARM.includes(S.P[j]) && x >= ax)) return;
-    const n = jOf(x + k, y - 2); if (n >= 0) { R.P[n] = S.P[j]; R.T[n] = S.T[j]; }
-    if (x === ax) for (let i = 1; i < k; i++) { const g = jOf(x + i, y - Math.round(i * 2 / k)); if (g >= 0 && !R.P[g]) { R.P[g] = S.P[j]; R.T[g] = S.T[j]; } }
-  });
-  return R;
-}
-function backGrid(L, cos, pose) {
-  // The back view keeps the front figure's outline (seen from behind, the same stance shows the same
-  // silhouette, mirrored, so this is the same fighter in a mirrored stance) and repaints what is inside it:
-  // hair over the whole head, an ear and a sliver of cheek, the nape, the back of the shirt, the belt.
-  let S = baseGrid();
-  if (pose === 'punch' || pose === 'cast') S = punchArm(S);
+HAIRS_B.bun = HAIRS_B.short;
+function backGrid(L, cos) {
+  const k = L.fig === 'fem' ? 'bf' : 'bm', M = META[k];
+  useGrid(M.grid[0], M.grid[1]);
+  const S = tplGrid(k), HX = xfOf(k, 'hxf'), [ax, ay] = M.at;
   const m = cos ? cos.mask : (L.mask || 'none'), top = L.top || 'tee';
-  const scarf = cos && cos.extra === 'scarf';
-  const vest = cos ? cos.suit === 'tactical' || cos.suit === 'armor' : top === 'jacket';
+  dressLayers(S, L, cos, k);
+  if (!cos && top === 'tank') eachPx(S, (j, x, y) => { if (S.P[j] === 'T' && y < ay + 34 && Math.abs(x - (M.cx + ax)) > 7) { S.P[j] = 'N'; } });
   const hid = hairHidden(L, cos), style = hid ? 'none' : (L.hair || 'messy');
-  const at = (x, y) => { const j = jOf(x, y); return j < 0 ? '' : S.P[j]; };
-  const set = (x, y, p, t) => { const j = jOf(x, y); if (j >= 0) { S.P[j] = p; if (t !== undefined) S.T[j] = t; } };
-  const figAt = (x, y) => (y >= 0 && y < FIG.h && x >= 0 && x < FIG.w) ? FIG.part[y][x] : '.';
-  const figT = (x, y) => +FIG.tone[y][x];
-  const cloth = vest ? 'v' : 'T';
-  // 1. sort every pixel into head, neck, back, or leave it (arms, legs)
-  const headPx = [], neck = [], back = [];
-  for (let j = 0; j < N_PX; j++) {
-    const p = S.P[j]; if (!p) continue;
-    const x = j % GW, y = Math.floor(j / GW) - OY;
-    if (p === 'u') { S.P[j] = 'W'; S.T[j] = 2; continue; }
-    if ('hHeif'.includes(p) && y <= 19) headPx.push(j);
-    else if ('hHeifN'.includes(p) || ((p === 'c' || p === 'T' || p === 'v') && y <= 22 && x >= 31 && x <= 42)) { if (y <= 22) neck.push(j); else back.push(j); }
-    else if ('Tvc'.includes(p) || ('ABC'.includes(p) && inPoly(TORSO_BK, x + 0.5, y + 0.5))) back.push(j);
+  const own = k === 'bm' ? 'messy' : 'ponytail', swap = k === 'bm' ? 'ponytail' : 'messy';
+  // old back-view shapes were drawn for a head one pixel left and two down of HEADB (HEADS below)
+  const XB = HX; XF = XB;
+  const HEADS = HEADB.map(([x, y]) => [x - 1, y + 2]);
+  if (style !== own) {
+    eachPx(S, (j) => { if (S.P[j] === 'h') { S.P[j] = ''; S.T[j] = 0; } });
+    if (style !== swap) paint(S, HEADS, 'H', { over: '_', ink: false, tone: (x, y, has, lx, ly) => (ly < 8 || lx < 34 ? 4 : lx > 43 ? 2 : 3) });
+    XF = null; paint(S, M.ear.map(([x, y]) => [x + ax, y + ay]), 'H', { over: '_', ink: false, tone: (x) => (x >= M.ear[1][0] + ax - 1 ? 2 : 3) });
+    if (style === swap) addHair(S, k, M.other, '_Hvd');
+    XF = XB;
+    if (HAIRS_B[style]) texHair(S, paint(S, HAIRS_B[style], 'h2', { over: 'H_vdT', skip: style === 'afro' || style === 'long' || style === 'bob' ? null : (x, y) => x >= 45.5 && y >= 8 && y <= 16 }), k);
+    if (style === 'bun') texHair(S, paint(S, [[35, -3], [39, -5], [43, -3], [43, 1], [36, 2]], 'h2'), k);
   }
-  if (!scarf) for (let j = 0; j < N_PX; j++) if (S.P[j] === 'z') { S.P[j] = ''; S.T[j] = 0; }
-  // 2. the back of the shirt: one piece of cloth, lit from the upper left, with shoulder blades and a spine
-  const inBack = new Set(back);
-  const hasB = (x, y) => { const j = jOf(x, y); return j >= 0 && inBack.has(j); };
-  const tone3 = clothTone(3);
-  for (const j of back) { const x = j % GW, y = Math.floor(j / GW) - OY; S.P[j] = cloth; S.T[j] = tone3(x, y, hasB); }
-  for (const j of back) {   // an ink line where the back covers the far arm
-    const x = j % GW, y = Math.floor(j / GW) - OY;
-    if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => 'ABC'.includes(at(x + dx, y + dy)) && at(x + dx, y + dy))) S.T[j] = 0;
-  }
-  stroke(S, [[36, 25], [36, 31], [37, 37], [37, 44]], 2, cloth); stroke(S, [[35, 28], [35, 33]], 4, cloth);
-  stroke(S, [[27, 26], [29, 30], [30, 35]], 2, cloth); stroke(S, [[28, 25], [29, 27]], 4, cloth);
-  stroke(S, [[45, 25], [43, 29], [42, 34]], 2, cloth);
-  stroke(S, [[26, 40], [29, 44]], 2, cloth); stroke(S, [[45, 39], [42, 44]], 2, cloth);
-  if (vest && !cos) stroke(S, [[37, 23], [37, 44]], 1, 'v');
-  if (!cos && top === 'tank') for (const j of back) { const x = j % GW, y = Math.floor(j / GW) - OY; if (y < 27 && (x < 31 || x > 42)) S.P[j] = 'N'; }
-  // belt from behind: loops instead of a buckle
-  for (const x of [29, 40]) stroke(S, [[x, 42], [x, 45]], 1, 'W');
-  // the fists show their backs: no finger creases, just a lit top and one knuckle ridge
-  for (const part of ['C', 'G']) {
-    const fs = new Set(); for (let j = 0; j < N_PX; j++) if (S.P[j] === part) fs.add(j);
-    const hasF = (x, y) => { const j = jOf(x, y); return j >= 0 && fs.has(j); };
-    for (const j of fs) {
-      const x = j % GW, y = Math.floor(j / GW) - OY;
-      S.T[j] = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const p = at(x + dx, y + dy); return p && p !== part && !fs.has(jOf(x + dx, y + dy)) && p !== 'y'; }) ? 0
-        : !hasF(x, y - 1) || !hasF(x - 1, y) ? 4 : !hasF(x + 1, y) || !hasF(x, y + 1) ? 2 : 3;
-    }
-  }
-  // 3. the nape of the neck, in the shadow of the hair, and the collar
-  for (const j of neck) { const x = j % GW, y = Math.floor(j / GW) - OY; if (y >= 21 && (x < 33 || x > 40) && !(top === 'tank' && !cos)) { S.P[j] = cloth; S.T[j] = y === 21 ? 4 : 3; } else { S.P[j] = 'N'; S.T[j] = y <= 20 || x >= 39 ? 2 : 3; } }
-  for (const j of neck) { const x = j % GW, y = Math.floor(j / GW) - OY; if (at(x, y + 1) === cloth) { const n = jOf(x, y + 1); S.T[n] = 4; } }
-  // 4. the head: the reference's own hair clumps carried down over the back of the head
-  if (style === 'messy') {
-    // the reference's tufts keep the outline; inside, one mass of hair lit from the upper left, with strands
-    const hs = new Set(headPx), hasH = (x, y) => { const j = jOf(x, y); return j >= 0 && hs.has(j); };
-    for (const j of headPx) {
-      const x = j % GW, y = Math.floor(j / GW) - OY;
-      S.P[j] = 'h';
-      S.T[j] = (!hasH(x - 1, y) || !hasH(x, y - 1)) && x < 41 && y < 12 ? 4 : !hasH(x + 1, y) || !hasH(x, y + 1) ? 1 : y >= 16 || x >= 44 ? 2 : 3;
-    }
-    hairDetail(S, hs, 37, 2, { n: 13, a0: 0.25, a1: Math.PI - 0.25, lit: (x, y) => x < 40 && y < 13 });
-    // the hair ends in points over the nape
-    for (const [x, y] of [[32, 19], [34, 20], [37, 20], [40, 20]]) set(x, y, 'h', 1);
-  } else {
-    // other styles start from the bare skull
-    for (const j of headPx) { S.P[j] = ''; S.T[j] = 0; }
-    paint(S, SKULL, 'H', { over: '_N', ink: false, tone: (x, y) => y < 6 || x < 32 ? 4 : x > 43 ? 2 : 3 });
-  }
-  // 5. the right ear and the edge of the cheek: the head is turned toward the enemy
-  const earCheek = () => {
-    const edge = y => { for (let x = 52; x > 30; x--) if ('hH'.includes(at(x, y)) && at(x, y)) return x; return -1; };
-    const r = edge(13);
-    if (r < 0) return;
-    // the ear sits just inside the right edge, with hair in shadow in front of it
-    stamp(S, r - 3, 11, ['.43', '432', '432', '32.', '2..'], 'H');
-    for (let y = 11; y <= 15; y++) { const j = jOf(r - 4 + (y > 13 ? 1 : 0), y); if (j >= 0 && S.P[j] === 'h') S.T[j] = 1; }
-    // and the jaw shows below it
-    for (let y = 16; y <= 19; y++) { const e = edge(y); if (e > 0) for (let x = e - (y >= 18 ? 2 : 1); x <= e; x++) set(x, y, 'H', x === e ? 2 : 3); }
-  };
-  if (!hid) earCheek();
-  // 6. a cape hangs over the back, behind the near arm
+  XF = XB;
+  // a cape hangs from the shoulders, with the suit's collar at the neck
   if (cos && cos.cape !== 'none') {
-    const long = cos.cape !== 'short';
-    let p = long ? [[27, 21], [46, 20], [50, 40], [54, 70], [48, 73], [42, 71], [36, 74], [30, 71], [24, 74], [17, 70], [22, 40]] : [[27, 21], [46, 20], [49, 33], [43, 38], [35, 36], [27, 38], [22, 33]];
-    if (cos.cape === 'tattered') p = p.map(([x, y], i) => [x, y > 40 ? y - (i % 2) * 6 : y]);
-    paint(S, p, 'cape', { over: 'TvWLQMROSABz_', tone: clothTone(3) });
-    const bot = long ? 70 : 34;
-    for (const [x0, x1] of [[30, 26], [37, 36], [43, 46]]) stroke(S, [[x0, 26], [x1, bot]], 2, 'cape');
-    for (const [x0, x1] of [[32, 29], [39, 40]]) stroke(S, [[x0, 29], [x1, bot - 4]], 4, 'cape');
+    XF = null;
+    paint(S, [[ax - 1, ay + 30], [ax + 4, ay + 27], [ax + 26, ay + 27], [ax + 32, ay + 31], [ax + 33, ay + 45], [ax - 2, ay + 45]], 'cape', { over: 'Tvd', tone: clothTone(3) });
+    for (const [x0, x1] of [[9, 7], [16, 16], [23, 25]]) stroke(S, [[ax + x0, ay + 31], [ax + x1, ay + 44]], 2, 'cape');
+    for (const [x0, x1] of [[11, 10], [18, 19]]) stroke(S, [[ax + x0, ay + 32], [ax + x1, ay + 44]], 4, 'cape');
+    XF = XB;
   }
-  if (!cos && top === 'hoodie') { paint(S, [[29, 21], [45, 20], [46, 27], [41, 31], [32, 31], [28, 26]], 'hood', { over: 'TNv' }); stroke(S, [[32, 22], [42, 22]], 1, 'hood'); stroke(S, [[33, 27], [40, 27]], 2, 'hood'); }
-  if (scarf) {
-    for (const j of neck) { const y = Math.floor(j / GW) - OY; if (y >= 19) S.P[j] = 'c'; }
-    paint(S, [[30, 20], [45, 19], [46, 25], [29, 25]], 'c', { over: 'NTvc_' });
-    stroke(S, [[32, 22], [44, 22]], 2, 'c');
-  }
-  // hair styles, hats and masks are drawn for a head slightly higher and to the right: shift them onto this one
-  PAINT_OFF = [-1, 2];
-  // hair
-  const crown = [39, 4];
-  if (style === 'mohawk' || style === 'bald' || style === 'none') stroke(S, [[33, 5], [36, 3]], 4, 'H');
-  if (HAIRS_B[style] && style !== 'messy') {
-    const hs = paint(S, HAIRS_B[style], 'h2', { over: 'HNcz_TvhoodCGAD', tone: clothTone(2), });
-    hairDetail(S, hs, crown[0], crown[1], { n: style === 'mohawk' ? 4 : 11, a0: style === 'mohawk' ? 1.2 : 0.15, a1: style === 'mohawk' ? 1.9 : Math.PI - 0.15 });
-  }
-  if (style === 'ponytail') { const t = paint(S, [[36, 8], [41, 8], [42, 16], [41, 29], [38, 34], [36, 28], [35, 16]], 'h2', { tone: clothTone(2) }); paint(S, [[36, 15], [41, 15], [41, 17], [36, 17]], 'hat'); hairDetail(S, t, 38, 9, { n: 3, a0: 1.4, a1: 1.75 }); }
-  if (style === 'bun') { const t = paint(S, [[35, -3], [39, -5], [43, -3], [43, 1], [36, 2]], 'h2'); hairDetail(S, t, 39, -4, { n: 4 }); }
-  if (style !== 'messy' && !hid && !['afro', 'bob', 'long'].includes(style)) { PAINT_OFF = [0, 0]; earCheek(); PAINT_OFF = [-1, 2]; }
+  if (cos && cos.extra === 'scarf') { XF = null; paint(S, [[ax + 7, ay + 25], [ax + 24, ay + 24], [ax + 25, ay + 29], [ax + 6, ay + 30]], 'scarf', { over: 'NTvdhH_cape' }); paint(S, [[ax + 8, ay + 28], [ax + 13, ay + 28], [ax + 11, ay + 40], [ax + 6, ay + 39]], 'scarf', { over: 'Tvdcape' }); XF = XB; }
   // hats
   const h = L.hat, HB = (p, part = 'hat', o) => paint(S, p, part, o);
   if (h === 'cap') { HB([[30, 10], [31, 3], [35, 0], [42, 0], [47, 3], [48, 10]]); HB([[47, 7], [53, 7], [53, 10], [47, 10]], 'brim'); stroke(S, [[36, 9], [41, 9]], 1, 'hat'); stroke(S, [[39, 0], [39, 8]], 2, 'hat'); }
@@ -445,214 +615,128 @@ function backGrid(L, cos, pose) {
   if (h === 'fedora') { HB([[32, 5], [33, -4], [45, -4], [46, 5]]); HB([[25, 6], [53, 5], [52, 9], [26, 9]], 'brim'); stroke(S, [[33, 3], [45, 3]], 1, 'hat'); }
   if (h === 'hard') { HB([[30, 8], [31, 2], [38, -2], [45, 1], [47, 8]]); HB([[27, 8], [52, 7], [52, 10], [27, 11]], 'brim'); stroke(S, [[38, -1], [38, 7]], 4, 'hat'); }
   if (h === 'top') { HB([[33, 4], [33, -7], [45, -7], [45, 4]]); HB([[27, 4], [51, 3], [51, 7], [27, 7]], 'brim'); stroke(S, [[34, 1], [44, 1]], 1, 'hat'); }
-  if (h === 'hood' || h === 'ninja') { HB([[29, 23], [28, 8], [32, 1], [39, -1], [46, 1], [50, 7], [50, 18], [46, 24]]); stroke(S, [[39, 0], [38, 22]], 2, 'hat'); }
-  if (h === 'ninja') { HB([[37, 13], [41, 13], [44, 25], [41, 26], [39, 17], [36, 26], [33, 25]]); }
+  if (h === 'hood' || h === 'ninja') { HB([[28, 24], [27, 8], [31, 0], [39, -2], [47, 0], [51, 7], [51, 18], [47, 25]], 'hat', { over: 'hHN_vdT' }); stroke(S, [[39, -1], [38, 23]], 2, 'hat'); }
   // masks
   const head = 'HhNh2hat';
-  const HEADM = HEADB.map(([x, y]) => [x + (x < 39 ? -1 : 1), y + (y < 10 ? -1 : 1)]);
+  const HEADM = HEADS.map(([x, y]) => [x + (x < 38 ? -1 : 1), y + (y < 11 ? -1 : 1)]);
   if (m === 'ski' || m === 'lucha' || m === 'cowl' || (cos && cos.suit === 'onesie')) {
     const part = cos ? (cos.suit === 'onesie' && m !== 'cowl' ? 'c1' : 'mask') : 'ski';
     paint(S, HEADM, part, { over: head + '_' });
-    paint(S, [[46, 9], [49, 9], [50, 12], [49, 15], [47, 16], [46, 14]], part, { tone: (x) => x === 46 ? 2 : 3 });
     if (m === 'lucha') for (let y = 4; y <= 17; y += 3) { stroke(S, [[37, y], [41, y + 2]], 0, 'mask'); stroke(S, [[41, y], [37, y + 2]], 0, 'mask'); }
     if (m === 'cowl' || (cos && cos.suit === 'onesie')) { paint(S, [[32, 5], [31, -4], [36, 3]], part); paint(S, [[42, 3], [46, -4], [47, 5]], part); }
     if (m === 'ski') stroke(S, [[31, 18], [47, 18]], 2, part);
   }
   if (m === 'domino') { paint(S, [[30, 11], [48, 10], [48, 12], [30, 13]], 'mask', { over: head }); paint(S, [[30, 11], [26, 14], [27, 16], [31, 13]], 'mask'); }
   if (m === 'bandana') { paint(S, [[30, 16], [48, 15], [48, 18], [30, 19]], 'mask', { over: head }); paint(S, [[33, 18], [37, 18], [36, 26], [32, 25]], 'mask'); }
-  if (m === 'shades') stroke(S, [[47, 11], [49, 11]], 1, 'H');
+  if (m === 'shades') stroke(S, [[45, 11], [49, 11]], 1, 'H');
   if (m === 'bag') { paint(S, [[29, 1], [49, 1], [49, 24], [29, 24]], 'bag', { over: head + '_' }); stroke(S, [[33, 1], [32, 23]], 2, 'bag'); stroke(S, [[45, 1], [46, 23]], 2, 'bag'); stroke(S, [[29, 20], [49, 20]], 2, 'bag'); }
   if (m === 'bucket') { paint(S, [[28, 16], [29, 0], [48, 0], [49, 16]], 'bucket', { over: head + '_' }); stroke(S, [[29, 4], [48, 4]], 2, 'bucket'); stroke(S, [[28, 14], [49, 14]], 4, 'bucket'); }
   if (m === 'pumpkin') { paint(S, [[27, 14], [28, 6], [32, 1], [44, 1], [49, 6], [50, 14], [47, 22], [30, 22]], 'pumpkin', { over: head + '_' }); for (const x of [33, 38, 44]) stroke(S, [[x, 2], [x + (x - 38) * 0.2, 21]], 2, 'pumpkin'); paint(S, [[37, 2], [40, 2], [40, -3], [37, -3]], 'stem'); }
   if (m === 'helmet') { paint(S, [[30, 22], [29, 9], [32, 3], [39, 1], [46, 3], [49, 8], [49, 20], [45, 22]], 'helmet', { over: head + '_' }); stroke(S, [[38, 2], [38, 21]], 4, 'helmet'); stroke(S, [[40, 2], [40, 21]], 2, 'helmet'); }
-  if (m === 'sock') { paint(S, HEADM, 'sock', { over: head + '_' }); paint(S, [[33, 4], [27, -2], [24, 1], [31, 6]], 'sock'); for (let j = 0; j < N_PX; j++) { const y = Math.floor(j / GW) - OY; if (S.P[j] === 'sock' && (y === 8 || y === 9)) S.P[j] = 'sockS'; } }
+  if (m === 'sock') { paint(S, HEADM, 'sock', { over: head + '_' }); paint(S, [[33, 4], [27, -2], [24, 1], [31, 6]], 'sock'); paint(S, [[28, 8], [50, 8], [50, 10], [28, 10]], 'sockS', { over: 'sock', ink: false }); }
   if (m === 'undies') paint(S, [[29, 11], [30, 4], [34, 1], [42, 1], [47, 4], [48, 11], [44, 9], [40, 8], [34, 9]], 'undies', { over: head });
-  // costume extras
-  PAINT_OFF = [0, 0];
+  if (cos && cos.extra === 'antenna') for (const x of [35, 42]) { paint(S, [[x, 4], [x + 1, -3], [x + 2, -3], [x + 1, 4]], 'steel'); paint(S, [[x, -6], [x + 3, -6], [x + 3, -3], [x, -3]], 'c2'); }
+  if (cos && cos.extra === 'goggles') paint(S, [[30, 8], [48, 7], [48, 10], [30, 11]], 'goggle', { over: head + 'h2hat', tone: () => 1 });
+  XF = null;
   if (cos && (cos.extra === 'pads' || cos.extra === 'spikes')) {
-    for (const p of [[[25, 25], [27, 20], [33, 20], [34, 24], [29, 27]], [[42, 24], [44, 19], [50, 20], [52, 24], [47, 26]]]) {
-      paint(S, p, 'pad', { over: 'TvcADN_cape' });
-      if (cos.extra === 'spikes') { const cx = Math.round(p[2][0] - 2); paint(S, [[cx - 2, p[2][1] + 1], [cx, p[2][1] - 6], [cx + 2, p[2][1] + 1]], 'spike', { behind: true }); }
+    for (const [px, py, s] of [[ax + 1, ay + 29, -1], [ax + 27, ay + 29, 1]]) {
+      paint(S, [[px - 5, py + 4], [px - 4, py - 1], [px + 1, py - 3], [px + 5, py - 1], [px + 6, py + 4]], 'pad', { over: 'TvdN_cape' });
+      if (cos.extra === 'spikes') paint(S, [[px - 2, py - 2], [px + s * 2, py - 9], [px + 2, py - 2]], 'spike', { behind: true });
     }
   }
-  PAINT_OFF = [-1, 2];
-  if (cos && cos.extra === 'antenna') for (const x of [35, 42]) { paint(S, [[x, 4], [x + 1, -3], [x + 2, -3], [x + 1, 4]], 'steel'); paint(S, [[x, -6], [x + 3, -6], [x + 3, -3], [x, -3]], 'c2'); }
-  if (cos && cos.extra === 'goggles') paint(S, [[30, 8], [48, 7], [48, 10], [30, 11]], 'goggle', { over: head + 'h2hat' });
-  PAINT_OFF = [0, 0];
-  if (L.held) {
-    const punch = pose === 'punch' || pose === 'cast', gx = punch ? 61 : 55, gy = punch ? 20 : 22;
-    if (L.held === 'bat') paint(S, [[gx - 1, gy + 2], [gx + 2, gy - 15], [gx + 6, gy - 14], [gx + 3, gy + 3]], 'wood', { over: '_' });
-    if (L.held === 'pipe') paint(S, [[gx, gy + 2], [gx + 2, gy - 13], [gx + 4, gy - 13], [gx + 2, gy + 2]], 'steel', { over: '_' });
-    if (L.held === 'knife') paint(S, [[gx + 1, gy + 1], [gx + 5, gy - 6], [gx + 6, gy - 5], [gx + 3, gy + 2]], 'steel', { over: '_' });
-  }
-  PAINT_OFF = [0, 0];
-  return { S, scarf, vest };
+  return { S, cos, k };
 }
 
-// Build the part grid for a look: base figure, pose, clothing layers, hair, body type, then shapes on top.
-function figureGrid(L, view, pose) {
-  const cos = L.outfit === 'costume' && L.cos ? L.cos : null, back = view === 'qb';
-  const m = cos ? cos.mask : (L.mask || 'none'), top = L.top || 'tee', bot = L.bottom || 'jeans';
-  if (back) { const r = backGrid(L, cos, pose); return { S: bodyType(r.S, L.body || 'average', true), cos, back, scarf: r.scarf, vest: r.vest }; }
-  let S = baseGrid();
-  const each = f => { for (let j = 0; j < N_PX; j++) if (S.P[j]) f(j, j % GW, Math.floor(j / GW) - OY); };
-  if (pose === 'punch' || pose === 'cast') S = punchArm(S);
-  // scarf and vest are layers of the base figure; without them their pixels turn into the shirt
-  const scarf = cos && cos.extra === 'scarf';
-  const vest = cos ? cos.suit === 'tactical' || cos.suit === 'armor' : top === 'jacket';
-  each((j) => {
-    const p = S.P[j], t = S.T[j];
-    if (p === 'z' && !scarf) { S.P[j] = ''; S.T[j] = 0; }
-    else if (p === 'c' && !scarf) { S.P[j] = 'T'; S.T[j] = t >= 3 ? t : 2; }
-    else if (p === 'v' && !vest) { S.P[j] = 'T'; S.T[j] = t >= 3 ? 3 : 2; }
-  });
-  // hair: the base figure wears the messy style; any other style starts from a bare scalp
+// ---------- portraits ----------
+function portraitGrid(L, cos) {
+  const k = L.fig === 'fem' ? 'pf' : 'pm', M = META[k];
+  useGrid(M.grid[0], M.grid[1]);
+  const S = tplGrid(k), HX = xfOf(k, 'hxf');
+  const m = cos ? cos.mask : (L.mask || 'none');
+  dressLayers(S, L, cos, k);
   const hid = hairHidden(L, cos), style = hid ? 'none' : (L.hair || 'messy');
-  if (style !== 'messy' || back) {
-    each((j, x, y) => {
-      if (S.P[j] !== 'h') return;
-      if (inPoly(SKULL, x + 0.5, y + 0.5)) { S.P[j] = 'H'; S.T[j] = x < 33 || y < 7 ? 4 : x > 44 ? 2 : 3; }
-      else if (!(back && style === 'messy')) { S.P[j] = ''; S.T[j] = 0; }
-    });
+  const own = k === 'pm' ? 'messy' : 'ponytail', swap = k === 'pm' ? 'ponytail' : 'messy';
+  if (style !== own) {
+    XF = HX; stripHair(S, k, style === swap ? null : SKULL);
+    if (style === swap) addHair(S, k, M.other, '_Hhfv');
+    else brows(S, k);
   }
-  if (back) {
-    // seen from behind: the face turns away, the back of the head shows hair (or scalp)
-    const bald = style === 'bald' || style === 'none' || style === 'mohawk';
-    paint(S, HEADP, bald ? 'H' : 'h', { over: 'hHeifN', ink: false, skip: (x, y) => (x <= 32 && y >= 14 && y <= 18) || y > 21 });
-    // the back of the shirt: plain cloth, no collar or buckle
-    paint(S, [[21, 17], [49, 17], [49, 42], [21, 42]], vest ? 'v' : 'T', { over: 'Tcvu' });
-    for (let j = 0; j < N_PX; j++) if (S.P[j] === 'u') S.P[j] = 'W';
-  }
-  S = bodyType(S, L.body || 'average', false);
-  // shapes behind the body
-  if (cos && cos.cape !== 'none' && !back) {
-    const long = cos.cape !== 'short';
-    let p = long ? [[25, 22], [33, 21], [30, 34], [24, 52], [17, 70], [6, 73], [4, 64], [11, 44], [17, 30]] : [[25, 22], [33, 21], [28, 35], [19, 45], [12, 43], [16, 30]];
-    if (cos.cape === 'tattered') p = p.map(([x, y], i) => [x, y > 40 ? y - (i % 2) * 5 : y]);
-    paint(S, p, 'cape', { behind: true, tone: clothTone(2) });
-    if (long) { stroke(S, [[22, 30], [14, 66]], 2, 'cape'); stroke(S, [[26, 32], [20, 62]], 4, 'cape'); stroke(S, [[18, 40], [9, 68]], 2, 'cape'); }
-    else stroke(S, [[22, 30], [17, 40]], 2, 'cape');
-  }
-  if (!hid && HAIR_BACK[style] && !back) hairDetail(S, paint(S, HAIR_BACK[style], 'h2', { behind: true, tone: clothTone(2) }), 30, 8, { n: 4, a0: 1.6, a1: 2.3 });
-  if (!cos && top === 'hoodie') paint(S, back ? [[30, 18], [44, 18], [45, 25], [31, 27]] : [[26, 22], [29, 15], [33, 17], [34, 24], [29, 27]], 'hood', back ? { over: 'TNhHc' } : { behind: true });
-  // shapes on the body
-  if (!cos && bot === 'skirt') paint(S, [[26, 45], [47, 45], [53, 59], [21, 59]], 'skirt', { over: 'LQMRWuz_' });
-  if (cos && cos.cape !== 'none' && back) {
-    const long = cos.cape !== 'short';
-    let p = long ? [[25, 21], [45, 21], [50, 40], [54, 68], [44, 72], [36, 69], [26, 72], [16, 68], [20, 40]] : [[25, 21], [45, 21], [48, 34], [36, 38], [22, 34]];
-    if (cos.cape === 'tattered') p = p.map(([x, y], i) => [x, y > 40 ? y - (i % 2) * 5 : y]);
-    paint(S, p, 'cape', { over: 'TvcWuLQMRhHN_z' });
-  }
-  if (!hid && HAIRS[style] && style !== 'messy') {
-    const hs = paint(S, HAIRS[style], 'h2', { over: 'hHN_', tone: clothTone(2), skip: (x, y) => y >= 14 && x >= 35 && x <= 44 && y <= 21 });
-    hairDetail(S, hs, 33, 2, { n: style === 'mohawk' ? 4 : 10, a0: style === 'mohawk' ? -1.2 : -0.35, a1: style === 'mohawk' ? 0.6 : 2.3 });
-  }
-  if (!hid && style === 'bun' && back) paint(S, HAIR_BACK.bun, 'h2', { strands: true });
-  // hats
+  XF = HX;
+  if (!hid && HAIR_BACK[style]) texHair(S, paint(S, HAIR_BACK[style], 'h2', { behind: true }), k);
+  if (!hid && HAIRS[style]) texHair(S, paint(S, HAIRS[style], 'h2', { over: 'hHN_', skip: (x, y) => y >= 14 && x >= 35 && x <= 44 && y <= 21 }), k);
+  if (!hid && style === 'bun') texHair(S, paint(S, [[30, 2], [32, -4], [37, -5], [39, -1], [36, 3]], 'h2'), k);
+  if (cos && cos.cape !== 'none') { XF = null; eachPx(S, (j) => { if (S.P[j] === 'v') S.P[j] = 'cape'; }); XF = HX; }
+  if (cos && cos.extra === 'scarf') paint(S, [[29, 21], [46, 20], [48, 26], [28, 27]], 'scarf', { over: 'NTvdhcape' });
   const h = L.hat, H2 = (p, part = 'hat', o) => paint(S, p, part, o);
-  if (h === 'cap') { H2([[29, 10], [29, 4], [33, 1], [42, 0], [47, 4], [48, 9]]); H2([[45, 7], [56, 7], [55, 10], [45, 10]], 'brim'); stroke(S, [[38, 0], [40, 8]], 2, 'hat'); stroke(S, [[33, 3], [35, 2]], 4, 'hat'); }
+  if (h === 'cap') { H2([[29, 10], [29, 4], [33, 1], [42, 0], [47, 4], [48, 9]]); H2([[45, 7], [56, 7], [55, 10], [45, 10]], 'brim'); stroke(S, [[38, 0], [40, 8]], 2, 'hat'); }
   if (h === 'beanie') { H2([[29, 11], [29, 4], [33, 0], [42, -1], [47, 3], [48, 11]]); for (let x = 30; x < 48; x += 2) stroke(S, [[x, 9], [x, 11]], 2, 'hat'); }
-  if (h === 'fedora') { H2([[32, 5], [33, -4], [45, -4], [46, 5]]); H2([[25, 5], [53, 4], [52, 8], [26, 8]], 'brim'); stroke(S, [[33, 3], [45, 3]], 1, 'hat'); stroke(S, [[39, -4], [39, 0]], 2, 'hat'); }
+  if (h === 'fedora') { H2([[32, 5], [33, -4], [45, -4], [46, 5]]); H2([[24, 5], [54, 4], [53, 8], [25, 8]], 'brim'); stroke(S, [[33, 3], [45, 3]], 1, 'hat'); }
   if (h === 'hard') { H2([[30, 8], [31, 2], [38, -2], [45, 1], [47, 8]]); H2([[27, 8], [52, 7], [52, 10], [27, 11]], 'brim'); }
-  if (h === 'top') { H2([[33, 4], [33, -7], [45, -7], [45, 4]]); H2([[27, 4], [51, 3], [51, 7], [27, 7]], 'brim'); stroke(S, [[34, 1], [44, 1]], 1, 'hat'); stroke(S, [[35, -6], [35, 0]], 4, 'hat'); }
-  if (h === 'hood' || h === 'ninja') H2(back ? HEADP.map(([x, y]) => [x + (x < 38 ? -1 : 1), y - 1]) : [[28, 23], [28, 8], [32, 2], [39, 0], [46, 3], [48, 9], [47, 13], [44, 12], [36, 12], [34, 15], [34, 23]]);
-  if (h === 'ninja' && !back) H2([[34, 18], [48, 17], [47, 21], [42, 23], [35, 23]], 'hat', { over: 'HfhNe_' });
-  // masks
-  const head = 'hHeifN_h2';
-  const eyeHole = (x, y) => (y === 16 || y === 17) && ((x >= 37 && x <= 38) || (x >= 41 && x <= 42));
+  if (h === 'top') { H2([[33, 4], [33, -7], [45, -7], [45, 4]]); H2([[27, 4], [51, 3], [51, 7], [27, 7]], 'brim'); stroke(S, [[34, 1], [44, 1]], 1, 'hat'); }
+  if (h === 'hood' || h === 'ninja') H2([[26, 30], [26, 8], [31, 0], [39, -2], [47, 1], [50, 9], [49, 13], [44, 12], [36, 12], [34, 16], [34, 30]], 'hat', { over: 'hHNTvd_h2' });
+  if (h === 'ninja') H2([[34, 18], [50, 17], [49, 23], [42, 26], [35, 26]], 'hat', { over: 'HfhNei_' });
+  const head = 'hHeifN_h2brow';
   if (m === 'ski' || m === 'lucha' || m === 'cowl') {
-    const p = m === 'cowl' ? [[29, 18], [29, 6], [33, 3], [38, 2], [43, 3], [47, 6], [48, 11], [47, 15], [46, 18]] : HEADP;
-    paint(S, p, cos ? 'mask' : 'ski', { over: head + 'hat', ink: false, skip: (x, y) => !back && y >= 15 && y <= 18 && x >= 35 && x <= 43 });
-    if (m === 'cowl' || (cos && cos.suit === 'onesie')) { paint(S, [[31, 6], [31, -3], [35, 4]], 'mask'); paint(S, [[38, 3], [42, -3], [43, 5]], 'mask'); }
+    const part = cos ? 'mask' : 'ski';
+    paint(S, m === 'cowl' ? [[27, 18], [27, 5], [32, 1], [38, 0], [44, 1], [49, 5], [50, 11], [49, 15], [48, 18]] : HEADP.map(([x, y]) => [x + (x < 38 ? -2 : 2), y + (y < 12 ? -1 : 1)]), part, { over: head + 'hat', ink: false });
+    faceOn(S, k, part, 'eyes');
+    if (m === 'cowl') { paint(S, [[31, 6], [31, -3], [35, 4]], part); paint(S, [[38, 3], [42, -3], [43, 5]], part); }
+    if (m === 'lucha') { paint(S, [[33, 13], [48, 12], [48, 14], [33, 15]], 'c2', { over: 'mask', ink: false }); }
   }
-  if (cos && cos.suit === 'onesie' && m !== 'cowl') {
-    paint(S, back ? HEADP : [[29, 20], [29, 6], [33, 3], [38, 2], [43, 3], [47, 6], [48, 11], [36, 12], [34, 15], [34, 20]], 'c1', { over: head, ink: false });
-    paint(S, [[31, 6], [31, -3], [35, 4]], 'c1'); paint(S, [[38, 3], [42, -3], [43, 5]], 'c1');
-  }
-  if (m === 'bag') paint(S, [[29, 1], [48, 1], [48, 24], [29, 24]], 'bag', { over: head + 'hat_' });
-  if (m === 'bucket') paint(S, [[28, 16], [29, 0], [48, 0], [49, 16]], 'bucket', { over: head + 'hat_' });
-  if (m === 'pumpkin') { paint(S, [[27, 14], [28, 6], [32, 1], [44, 1], [49, 6], [50, 14], [47, 22], [30, 22]], 'pumpkin', { over: head + 'hat_' }); paint(S, [[37, 2], [40, 2], [40, -3], [37, -3]], 'stem'); }
-  if (m === 'helmet') paint(S, [[30, 22], [29, 9], [32, 3], [39, 1], [46, 3], [49, 8], [49, 20], [45, 22]], 'helmet', { over: head + 'hat_' });
-  if (m === 'sock') { paint(S, HEADP, 'sock', { over: head + 'hat_' }); paint(S, [[33, 4], [27, -2], [24, 1], [31, 6]], 'sock'); }
-  if (m === 'undies') paint(S, [[29, 11], [30, 4], [34, 1], [42, 1], [47, 4], [48, 11], [44, 9], [40, 8], [34, 9]], 'undies', { over: head });
-  if (!back) {
-    if (m === 'domino') paint(S, [[34, 15], [45, 15], [45, 19], [34, 19]], 'mask', { over: head, skip: eyeHole, ink: false });
-    if (m === 'bandana') paint(S, [[33, 18], [46, 17], [46, 23], [41, 24], [33, 23]], 'mask', { over: head + '_' });
-    if (m === 'shades') paint(S, [[35, 16], [45, 16], [45, 18], [35, 18]], 'glass', { over: head, ink: false, tone: (x, y) => (x === 36 || x === 42) && y === 16 ? 4 : 1 });
-    if (m === 'groucho') {
-      stamp(S, 35, 15, ['kkkk.kkkk', 'k..k.k..k', 'kkkk.kkkk'], 'f', { onlyFilled: true });
-      paint(S, [[43, 17], [47, 18], [47, 20], [43, 20]], 'nose');
-      paint(S, [[38, 20], [45, 20], [45, 22], [38, 22]], 'h2', { over: head });
-    }
-  }
-  // costume extras
-  if (cos && (cos.extra === 'pads' || cos.extra === 'spikes')) {
-    const pads = back ? [[[20, 22], [24, 18], [31, 19], [31, 25], [24, 27]], [[40, 22], [45, 18], [51, 20], [52, 26], [44, 26]]] : [[[41, 23], [45, 19], [51, 20], [52, 25], [46, 27]]];
-    for (const p of pads) {
-      paint(S, p, 'pad', { over: 'TvcDAN_' });
-      if (cos.extra === 'spikes') { const cx = Math.round(p[1][0] + 1); paint(S, [[cx - 2, p[1][1] + 1], [cx, p[1][1] - 6], [cx + 2, p[1][1] + 1]], 'spike', { behind: true }); }
-    }
-  }
+  if (cos && cos.suit === 'onesie' && m !== 'cowl') { paint(S, [[27, 22], [27, 6], [32, 1], [38, 0], [44, 1], [49, 6], [50, 11], [36, 12], [34, 15], [34, 22]], 'c1', { over: head, ink: false }); paint(S, [[31, 6], [31, -3], [35, 4]], 'c1'); paint(S, [[38, 3], [42, -3], [43, 5]], 'c1'); }
+  if (m === 'bag') { paint(S, [[27, -1], [50, -1], [50, 26], [27, 26]], 'bag', { over: head + 'hat_' }); faceOn(S, k, 'bag', 'holes'); }
+  if (m === 'bucket') { paint(S, [[26, 16], [27, -2], [50, -2], [51, 16]], 'bucket', { over: head + 'hat_' }); stroke(S, [[27, 3], [50, 3]], 2, 'bucket'); }
+  if (m === 'pumpkin') { paint(S, [[25, 14], [26, 4], [32, -1], [44, -1], [51, 4], [52, 14], [48, 24], [29, 24]], 'pumpkin', { over: head + 'hat_' }); faceOn(S, k, 'pumpkin', 'jack'); }
+  if (m === 'helmet') { paint(S, [[28, 24], [27, 8], [31, 1], [39, -1], [48, 1], [51, 8], [51, 22], [46, 24]], 'helmet', { over: head + 'hat_' }); faceOn(S, k, 'helmet', 'visor'); }
+  if (m === 'sock') { paint(S, HEADP.map(([x, y]) => [x + (x < 38 ? -2 : 2), y + (y < 12 ? -1 : 1)]), 'sock', { over: head + 'hat_' }); paint(S, [[27, 7], [51, 7], [51, 9], [27, 9]], 'sockS', { over: 'sock', ink: false }); faceOn(S, k, 'sock', 'dots'); }
+  if (m === 'undies') paint(S, [[27, 11], [28, 3], [34, -1], [42, -1], [49, 3], [50, 11], [44, 9], [40, 8], [34, 9]], 'undies', { over: head });
+  if (m === 'domino') faceOn(S, k, 'mask', 'domino');
+  if (m === 'bandana') faceOn(S, k, 'mask', 'bandana');
+  if (m === 'shades') faceOn(S, k, 'glass', 'shades');
+  if (m === 'groucho') faceOn(S, k, 'nose', 'groucho');
+  if (cos && cos.extra === 'goggles') paint(S, [[27, 8], [50, 8], [50, 11], [27, 11]], 'goggle', { over: head + 'h2hat', tone: () => 1 });
   if (cos && cos.extra === 'antenna') for (const x of [35, 42]) { paint(S, [[x, 4], [x + 1, -3], [x + 2, -3], [x + 1, 4]], 'steel'); paint(S, [[x, -6], [x + 3, -6], [x + 3, -3], [x, -3]], 'c2'); }
-  if (cos && cos.extra === 'goggles') paint(S, [[29, 8], [48, 8], [48, 11], [29, 11]], 'goggle', { over: head + 'h2hat', tone: (x) => (!back && ((x >= 37 && x <= 40) || (x >= 43 && x <= 46))) ? 4 : 1 });
-  // held things
-  if (L.held && !back) {
-    const gx = pose === 'punch' || pose === 'cast' ? 61 : 55, gy = pose === 'punch' || pose === 'cast' ? 22 : 24;
-    if (L.held === 'bat') paint(S, [[gx - 2, gy + 3], [gx + 3, gy - 16], [gx + 7, gy - 15], [gx + 2, gy + 4]], 'wood', { over: '_' });
-    if (L.held === 'pipe') paint(S, [[gx, gy + 4], [gx + 2, gy - 14], [gx + 4, gy - 14], [gx + 2, gy + 4]], 'steel', { over: '_' });
-    if (L.held === 'knife') paint(S, [[gx + 2, gy + 1], [gx + 7, gy - 6], [gx + 8, gy - 5], [gx + 4, gy + 2]], 'steel', { over: '_' });
-  }
-  // face details
-  if (!back) {
-    const face = (x, y) => { const j = jOf(x, y); return j >= 0 && (S.P[j] === 'H' || S.P[j] === 'f' || S.P[j] === 'e' || S.P[j] === 'i'); };
-    const put = (x, y, p, t) => { if (face(x, y)) { const j = jOf(x, y); S.P[j] = p; S.T[j] = t; } };
-    if (L.fig === 'fem') { put(36, 16, 'f', 0); put(40, 15, 'f', 0); put(43, 16, 'f', 0); }
-    if (L.beard) for (let y = 18; y <= 22; y++) for (let x = 33; x <= 44; x++) if (y >= 19 || x < 36) put(x, y, 'h2', y >= 21 ? 2 : 3);
-    if (L.stache) for (const x of [39, 40, 41, 42]) put(x, 20, 'h2', 1);
-    if (L.scar) { put(38, 14, 'H', 1); put(39, 15, 'H', 1); put(39, 18, 'H', 1); put(40, 19, 'H', 1); }
-    if (m === 'bag') { put(37, 12, 'f', 0); for (const [x, y] of [[37, 12], [38, 12], [43, 12], [37, 19], [38, 19], [39, 19], [40, 19], [41, 19]]) { const j = jOf(x, y); if (j >= 0 && S.P[j] === 'bag') S.T[j] = y === 19 ? 1 : 0; } }
-    const onMask = (x, y, part, t) => { const j = jOf(x, y); if (j >= 0 && S.P[j] === part) S.T[j] = t; };
-    if (m === 'sock') { for (const x of [31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46]) { const j = jOf(x, 8); if (j >= 0 && S.P[j] === 'sock') S.P[j] = 'sockS'; } onMask(38, 15, 'sock', 0); onMask(43, 15, 'sock', 0); }
-    if (m === 'pumpkin') for (const [x, y] of [[36, 11], [35, 12], [36, 12], [37, 12], [43, 11], [42, 12], [43, 12], [44, 12], [34, 17], [35, 18], [36, 17], [37, 18], [38, 17], [39, 18], [40, 17], [41, 18], [42, 17], [43, 18], [44, 17]]) { const j = jOf(x, y); if (j >= 0 && S.P[j] === 'pumpkin') { S.P[j] = 'glow'; S.T[j] = 4; } }
-    if (m === 'helmet') for (let y = 13; y <= 17; y++) for (let x = 38; x <= 48; x++) { const j = jOf(x, y); if (j >= 0 && S.P[j] === 'helmet') { S.P[j] = 'visor'; S.T[j] = y === 13 ? 4 : x > 46 ? 1 : 2; } }
-    if (m === 'lucha') for (let x = 33; x <= 46; x++) for (const y of [14, 19]) { const j = jOf(x, y); if (j >= 0 && S.P[j] === 'mask') S.P[j] = 'c2'; }
-  }
-  return { S, cos, back, scarf, vest };
+  faceDetails(S, L, k);
+  XF = null;
+  return { S, cos, k };
 }
 
 // Which colour (palette key) each part wears.
-function dressRule(L, cos, F) {
-  const top = L.top || 'tee', bot = L.bottom || 'jeans';
+function dressRule(L, cos, k, F) {
+  const top = L.top || 'tee', bot = L.bottom || 'jeans', M = META[k], [ax, ay] = M.at;
+  const knee = M.knee !== undefined ? M.knee + ay : 999;
   if (!cos) return (p, x, y) => {
     switch (p) {
-      case 'H': case 'N': case 'C': case 'G': return 'skin';
+      case 'H': case 'N': case 'C': case 'G': case 'K': return 'skin';
       case 'e': return 'white';
       case 'i': return 'iris';
       case 'h': case 'h2': return 'hair';
-      case 'T': return top === 'jacket' ? 'under' : top === 'tank' && y < 25 && x > 30 && x < 44 ? 'skin' : 'shirt';
-      case 'v': case 'hood': return 'shirt';
+      case 'T': return top === 'jacket' ? 'under' : 'shirt';
+      case 'v': case 'd': case 'hood': return 'shirt';
       case 'A': case 'D': return top === 'tank' ? 'skin' : 'shirt';
-      case 'B': case 'F': return top === 'long' || top === 'hoodie' || top === 'jacket' ? 'shirt' : 'skin';
-      case 'y': return top === 'long' || top === 'hoodie' || top === 'jacket' ? 'shirt' : 'belt';
+      case 'B': case 'F': case 'y': return top === 'long' ? 'shirt' : 'skin';
       case 'W': return 'belt';
-      case 'u': return 'gold';
-      case 'L': case 'Q': return bot === 'jeans' || bot === 'shorts' || y < 52 ? 'pants' : 'skin';
+      case 'u': return 'brass';
+      case 'p': return 'pouch';
+      case 'L': case 'Q': return 'pants';
       case 'M': case 'R': return bot === 'jeans' ? 'pants' : 'skin';
       case 'O': case 'S': return 'shoes';
+      case 'o': return 'sole';
       case 'skirt': return 'pants';
-      case 'c': case 'z': return 'scarf';
+      case 'goggleL': return 'goggle';
     }
     return p;
   };
   const suit = cos.suit === 'tactical' ? 'tact' : 'c1';
+  const cx = (M.cx || 31) + ax, cy = (M.chestY || 38) + ay;
   const pat = (p, x, y) => {
     if (cos.suit === 'tracksuit' && 'LMQR'.includes(p) && F.edge(x, y, p)) return 'white';
-    if (cos.suit === 'armor' && (p === 'T') && y % 5 === 0) return 'c2';
+    if (cos.suit === 'armor' && p === 'T' && y % 6 === 0) return 'c2';
     switch (cos.pat) {
-      case 'sides': if ('Tv'.includes(p) && (x < 28 || x > 44)) return 'c2'; if ('LMQR'.includes(p) && F.edge(x, y, p)) return 'c2'; break;
-      case 'chevron': if (p === 'T' && Math.abs(y - 23 - Math.abs(x - 37) * 0.6) < 1.3) return 'c2'; break;
-      case 'split': if (x < 37) return 'c2'; break;
-      case 'bolt': if (p === 'T') { const zz = Math.abs(((y + 40) % 6) - 3); if (Math.abs(x - 34 - zz - (y - 22) * 0.3) < 1) return 'c2'; } break;
+      case 'sides': if ('Tv'.includes(p) && Math.abs(x - cx) > 9) return 'c2'; if ('LMQR'.includes(p) && F.edge(x, y, p)) return 'c2'; break;
+      case 'chevron': if (p === 'T' && Math.abs(y - cy + 6 - Math.abs(x - cx) * 0.6) < 1.5) return 'c2'; break;
+      case 'split': if (x < cx) return 'c2'; break;
+      case 'bolt': if (p === 'T') { const zz = Math.abs(((y + 40) % 8) - 4); if (Math.abs(x - cx + 3 - zz - (y - cy) * 0.3) < 1.2) return 'c2'; } break;
     }
     return suit;
   };
@@ -662,17 +746,20 @@ function dressRule(L, cos, F) {
       case 'e': return 'white';
       case 'i': return 'iris';
       case 'h': case 'h2': return 'hair';
-      case 'N': return cos.suit === 'tank' ? 'skin' : suit;
-      case 'v': return cos.suit === 'tactical' ? 'pouch' : cos.suit === 'armor' ? 'c2' : pat('T', x, y);
-      case 'c': case 'z': return 'scarf';
+      case 'N': return 'skin';
+      case 'v': case 'd': return cos.suit === 'tactical' ? 'pouch' : cos.suit === 'armor' ? 'c2' : pat('T', x, y);
       case 'W': return cos.belt === 'none' ? suit : 'cbelt';
       case 'u': return cos.belt === 'champion' ? 'gold' : cos.belt === 'none' ? suit : 'steel';
+      case 'p': return cos.belt === 'utility' ? 'pouch' : suit;
       case 'C': case 'G': return cos.suit === 'onesie' ? 'c1' : cos.gloves === 'none' ? 'skin' : 'c2';
-      case 'y': return cos.gloves === 'none' ? suit : 'c2';
-      case 'B': case 'F': if (cos.gloves === 'long' || (cos.gloves === 'short' && (p === 'B' ? y <= 28 : y <= 36))) return 'c2'; break;
+      case 'y': return 'c2';
+      case 'B': case 'F': if (cos.gloves === 'long') return 'c2'; break;
       case 'O': case 'S': return cos.suit === 'onesie' ? 'c1' : cos.boots === 'none' ? 'shoes' : 'c2';
-      case 'M': case 'R': if (cos.boots === 'tall' && y >= (p === 'M' ? 61 : 62)) return 'c2'; break;
-      case 'L': case 'Q': if (cos.briefs && y <= 51) return 'briefs'; break;
+      case 'o': return cos.boots === 'none' ? 'sole' : cos.suit === 'onesie' ? 'c1' : 'c2';
+      case 'K': return cos.boots === 'none' ? suit : 'c2';
+      case 'M': case 'R': if (cos.boots === 'tall' && y >= knee + 5) return 'c2'; break;
+      case 'L': case 'Q': if (cos.briefs && y <= xfOf(k, 'bxf')[3] + 52 * xfOf(k, 'bxf')[1]) return 'briefs'; break;
+      case 'goggleL': return 'goggle';
     }
     if ('TADBFLMQR'.includes(p)) return pat(p, x, y);
     return p;
@@ -680,15 +767,17 @@ function dressRule(L, cos, F) {
 }
 
 function renderFigure(L, view, pose) {
-  const { S, cos, back } = figureGrid(L, view, pose);
+  const cos = L.outfit === 'costume' && L.cos ? L.cos : null;
+  const r = view === 'qb' ? backGrid(L, cos) : view === 'portrait' ? portraitGrid(L, cos) : frontGrid(L, cos, pose);
+  const { S, k } = r, M = META[k];
   const pal = palette(L, cos);
   const same = (x, y, p) => { const j = jOf(x, y); return j >= 0 && S.P[j] === p; };
   const F = { edge: (x, y, p) => !same(x + 1, y, p) || !same(x + 2, y, p) };
-  const dress = dressRule(L, cos, F);
+  const dress = dressRule(L, cos, k, F);
   const img = new ImageData(GW, GH), d = img.data;
   const set = (j, c) => { d[j * 4] = c[0]; d[j * 4 + 1] = c[1]; d[j * 4 + 2] = c[2]; d[j * 4 + 3] = 255; };
   for (let j = 0; j < N_PX; j++) {
-    const p = S.P[j], x = j % GW, y = Math.floor(j / GW) - OY;
+    const p = S.P[j], x = j % GW, y = Math.floor(j / GW);
     if (!p) {
       for (const n of [x > 0 ? j - 1 : -1, x < GW - 1 ? j + 1 : -1, j - GW, j + GW]) if (n >= 0 && n < N_PX && S.P[n]) { set(j, INK); break; }
       continue;
@@ -698,10 +787,10 @@ function renderFigure(L, view, pose) {
     const key = dress(p, x, y);
     set(j, ramp(pal[key] || '#ff00ff')[t]);
   }
-  // chest emblem
-  if (cos && cos.emblem !== 'none' && !back && cos.suit !== 'tactical') {
-    const g = EMB[cos.emblem], R = ramp(cos.emblem === 'chili' ? '#ff3a2a' : pal.c2), x0 = 36 - Math.floor(g[0].length / 2), y0 = 29;
-    g.forEach((row, r) => [...row].forEach((ch, c) => { if (ch !== '#') return; const j = jOf(x0 + c, y0 + r); if (j >= 0 && S.P[j] === 'T' && S.T[j] > 0) set(j, R[c === row.length - 1 ? 2 : 3]); }));
+  // chest emblem (the stance only)
+  if (cos && cos.emblem !== 'none' && view !== 'qb' && view !== 'portrait' && cos.suit !== 'tactical') {
+    const g = EMB[cos.emblem], R = ramp(cos.emblem === 'chili' ? '#ff3a2a' : pal.c2), x0 = M.cx + M.at[0] - Math.floor(g[0].length / 2) + 1, y0 = M.chestY + M.at[1] - 3;
+    g.forEach((row, r2) => [...row].forEach((ch, c) => { if (ch !== '#') return; const j = jOf(x0 + c, y0 + r2); if (j >= 0 && S.P[j] === 'T' && S.T[j] > 0) set(j, R[c === row.length - 1 ? 2 : 3]); }));
   }
   return img;
 }
@@ -783,6 +872,7 @@ function rasterize(parts, pal, face) {
 }
 
 function renderCreature(L, ph) {
+  useGrid(72, 94, 7);
   const k = L.kind, parts = [], add = (kk, p, dd, mat, a) => parts.push({ k: kk, p, d: dd, g: kk, mat, a });
   const face = [], put = (x, y, c, t = 3) => face.push([x, y, c, t]);
   const bob = Math.round(Math.sin(ph || 0) * 1.5);
@@ -869,8 +959,8 @@ function renderCreature(L, ph) {
 
 // ---------- cached sprites ----------
 const SPRITE_CACHE = new Map();
-// Views: 'qr' three-quarter facing right, 'q' facing left (mirrored), 'qb' from behind facing right.
-const VIEW_MAP = { qr: 'qr', right: 'qr', front: 'qr', q: 'q', left: 'q', qb: 'qb', back: 'qb' };
+// Views: 'qr' three-quarter facing right, 'q' facing left (mirrored), 'qb' head and shoulders from behind, 'portrait'.
+const VIEW_MAP = { qr: 'qr', right: 'qr', front: 'qr', q: 'q', left: 'q', qb: 'qb', back: 'qb', portrait: 'portrait' };
 function sprite(L, o = {}) {
   const view = VIEW_MAP[o.view] || 'qr', sc = Math.max(1, Math.round(o.scale || 1)), kind = L.kind || 'human';
   const pose = o.pose === 'punch' || o.pose === 'cast' || o.pose === 'win' ? o.pose : 'guard';
@@ -880,12 +970,15 @@ function sprite(L, o = {}) {
   if (s) return s;
   if (SPRITE_CACHE.size > 400) SPRITE_CACHE.clear();
   const img = kind === 'human' ? renderFigure(L, view === 'q' ? 'qr' : view, pose) : renderCreature(L, ph);
-  const base = document.createElement('canvas'); base.width = GW; base.height = GH; base.getContext('2d').putImageData(img, 0, 0);
-  const cv = document.createElement('canvas'); cv.width = GW * sc; cv.height = GH * sc;
+  const W = img.width, H = img.height;
+  const base = document.createElement('canvas'); base.width = W; base.height = H; base.getContext('2d').putImageData(img, 0, 0);
+  const cv = document.createElement('canvas'); cv.width = W * sc; cv.height = H * sc;
   const c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
   if (view === 'q') { c.translate(cv.width, 0); c.scale(-1, 1); }
   c.drawImage(base, 0, 0, cv.width, cv.height);
-  s = { cv, w: cv.width, h: cv.height, ax: 36 * sc, ay: (85 + OY + 1) * sc };
+  // anchors: the feet for the stance and for creatures, the bottom middle for the back view, the corner for portraits
+  const [ax, ay] = kind !== 'human' ? [36, 93] : view === 'qb' ? [W / 2, H] : view === 'portrait' ? [0, 0] : [36, 112];
+  s = { cv, w: cv.width, h: cv.height, ax: ax * sc, ay: ay * sc };
   SPRITE_CACHE.set(key, s);
   return s;
 }

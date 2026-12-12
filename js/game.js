@@ -373,9 +373,10 @@ function renderCreator() {
 function drawPreview() {
   const cv = $('#c-pv'), c = cv.getContext('2d');
   c.clearRect(0, 0, cv.width, cv.height);
-  const g = c.createRadialGradient(48, 120, 4, 48, 100, 70); g.addColorStop(0, '#3a2a6a'); g.addColorStop(1, '#1a1230'); c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height);
-  c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(48, 121, 20, 4, 0, 0, 7); c.fill();
-  drawSprite(c, sprite(CR.look, { view: CR.view, scale: 1, pose: 'guard' }), 38, 94);
+  const g = c.createRadialGradient(38, 100, 4, 38, 80, 70); g.addColorStop(0, '#3a2a6a'); g.addColorStop(1, '#1a1230'); c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height);
+  if (CR.view === 'qb') { drawSprite(c, sprite(CR.look, { view: 'qb', scale: 2 }), 38, cv.height + 6); return; }
+  c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(38, 110, 24, 4, 0, 0, 7); c.fill();
+  drawSprite(c, sprite(CR.look, { view: CR.view, scale: 1, pose: 'guard' }), 38, 110);
 }
 function creatorClick(e) {
   const b = e.target.closest('button'); if (!b) return;
@@ -470,8 +471,9 @@ function onSettingChange(e) {
 function applySettings() { $('#mute').textContent = SET.muted ? 'Sound off' : 'Sound on'; }
 function drawCard(cv) {
   if (!cv) return; const c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
-  const g = c.createRadialGradient(36, 90, 4, 36, 70, 60); g.addColorStop(0, '#3a2a6a'); g.addColorStop(1, '#1a1230'); c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height);
-  drawSprite(c, sprite(G.look, { view: 'qr', scale: 1, pose: 'guard' }), 36, 100);
+  const g = c.createRadialGradient(36, 70, 4, 36, 60, 60); g.addColorStop(0, '#3a2a6a'); g.addColorStop(1, '#1a1230'); c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height);
+  // the hero's portrait
+  drawSprite(c, sprite(G.look, { view: 'portrait', scale: 2 }), -4, cv.height - 92);
 }
 function updateWHud() {
   if (!G) return;
@@ -494,7 +496,7 @@ function drawTitleArt() {
   drawSprite(c, sprite(looks[1], { view: 'q', scale: 1, pose: 'guard' }), 158, 118);
   drawSprite(c, sprite(looks[2], { view: 'q', scale: 1, pose: 'guard' }), 208, 112);
   drawSprite(c, sprite(looks[3], { view: 'q', scale: 1 }), 252, 104);
-  drawSprite(c, sprite(hero, { view: 'qb', scale: 2, pose: 'guard' }), 70, 236);
+  drawSprite(c, sprite(hero, { view: 'qb', scale: 2, pose: 'guard' }), 70, 206);
 }
 
 // ---------- render loop ----------

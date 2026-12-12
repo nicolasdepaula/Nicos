@@ -91,8 +91,9 @@ function drawChar(c, L, o = {}) {
   px(c, -hw + 1, -lh, lw, lh, pants); px(c, hw - 1 - lw, -lh, lw, lh, pants);
   px(c, -hw, -1, lw + 1, 1, shoes); px(c, hw - 1 - lw, -1, lw + 1, 1, shoes);
   if (cos && cos.suit === 'tracksuit') { px(c, -hw + 1, -lh, 1, lh - 1, cos.c2); px(c, hw - 2, -lh, 1, lh - 1, cos.c2); }
+  px(c, hw - 1 - lw, -lh, 1, lh - 1, shade(pants, -0.25));
   // torso
-  px(c, -hw, y0, tw, th, shirt);
+  px(c, -hw, y0, tw, th, shirt); px(c, hw - 1, y0, 1, th, shade(shirt, -0.2)); px(c, -hw, y0, tw, 1, shade(shirt, 0.15));
   if (b.belly) px(c, -hw - 1, y0 + 3, tw + 2, th - 3, shirt);
   if (L.pat === 'stripes') for (let j = 1; j < th; j += 2) px(c, -hw - (b.belly && j > 2 ? 1 : 0), y0 + j, tw + (b.belly && j > 2 ? 2 : 0), 1, L.pc || '#111');
   if (L.pat === 'hawaii') for (let j = 0; j < th; j += 2) px(c, -hw + ((j * 3) % 5), y0 + j, 1, 1, L.pc || '#ffe066'), px(c, -hw + ((j * 5 + 3) % tw), y0 + j + 1, 1, 1, L.pc2 || '#ff6fb5');
@@ -138,15 +139,18 @@ function drawChar(c, L, o = {}) {
   px(c, -5, hy, 10, 9, skin);
   px(c, -5, hy + 8, 10, 1, shade(skin, -0.12));
   if (L.chin) px(c, -3, hy + 9, 6, 1, skin);
+  px(c, 4, hy, 1, 8, shade(skin, -0.12));
   if (!L.noEyes) {
-    px(c, -3, hy + 3, 2, 2, '#ffffff'); px(c, 1, hy + 3, 2, 2, '#ffffff');
+    px(c, -3, hy + 2, 2, 3, '#ffffff'); px(c, 1, hy + 2, 2, 3, '#ffffff');
     px(c, -2, hy + 3, 1, 2, L.eye || '#5a3a1a'); px(c, 2, hy + 3, 1, 2, L.eye || '#5a3a1a');
+    px(c, -4, hy + 5, 1, 1, '#ff9a8a'); 
   }
   if (L.bigEyes) { px(c, -4, hy + 2, 3, 4, '#111'); px(c, 1, hy + 2, 3, 4, '#111'); }
   // nose & mouth
   px(c, 3, hy + 5, 2, 1, shade(skin, -0.2));
-  if (pose === 'win') px(c, -1, hy + 6, 3, 2, '#6a1a1a');
-  else if (pose === 'sad') { px(c, -1, hy + 7, 3, 1, '#4a1a1a'); px(c, -2, hy + 8, 1, 1, '#4a1a1a'); }
+  if (pose === 'win') { px(c, -2, hy + 6, 5, 2, '#6a1a1a'); px(c, -1, hy + 6, 3, 1, '#ffffff'); }
+  else if (pose === 'sad') { px(c, -1, hy + 7, 3, 1, '#4a1a1a'); px(c, -2, hy + 8, 1, 1, '#4a1a1a'); px(c, 2, hy + 8, 1, 1, '#4a1a1a'); }
+  else if (pose === 'cast') px(c, -1, hy + 6, 2, 2, '#4a1a1a');
   else px(c, -1, hy + 7, 3, 1, '#4a1a1a');
   const face = L.face || [];
   if (face.includes('paint')) { px(c, -5, hy, 10, 9, '#f4f4f4'); px(c, -3, hy + 3, 2, 2, '#111'); px(c, 1, hy + 3, 2, 2, '#111'); px(c, -1, hy + 7, 3, 1, '#d6262e'); }
@@ -156,7 +160,7 @@ function drawChar(c, L, o = {}) {
   if (face.includes('glasses')) { px(c, -4, hy + 2, 8, 1, '#222'); px(c, -4, hy + 2, 1, 3, '#222'); px(c, 0, hy + 2, 1, 3, '#222'); }
   if (face.includes('patch')) px(c, -4, hy + 2, 4, 3, '#111'), px(c, -5, hy + 1, 10, 1, '#111');
   if (face.includes('monocle')) px(c, 0, hy + 2, 4, 4, '#ffe066'), px(c, 1, hy + 3, 2, 2, '#ffffff'), px(c, 2, hy + 3, 1, 2, L.eye || '#5a3a1a');
-  if (face.includes('shades')) px(c, -4, hy + 3, 8, 2, '#111');
+  if (face.includes('shades')) px(c, -4, hy + 2, 8, 3, '#111');
   // hair front
   if (!hideHair) {
     const h = L.hair;
@@ -171,6 +175,13 @@ function drawChar(c, L, o = {}) {
     if (h === 'bun') px(c, -2, hy - 4, 4, 3, hairC);
     if (h === 'quiff') px(c, 0, hy - 3, 6, 2, hairC);
     if (h === 'bald') px(c, -2, hy, 2, 1, shade(skin, 0.3));
+  }
+  if (!hideHair && L.hair !== 'bald' && L.hair !== 'mohawk') px(c, -3, hy - 1, 2, 1, shade(hairC, 0.35));
+  if (!L.noEyes && !L.face?.includes('paint')) {
+    const bc = shade(L.hair === 'bald' ? skin : hairC, -0.35);
+    if (pose === 'cast') { px(c, -3, hy, 1, 1, bc); px(c, -2, hy + 1, 1, 1, bc); px(c, 1, hy + 1, 1, 1, bc); px(c, 2, hy, 1, 1, bc); }
+    else if (pose === 'sad') { px(c, -3, hy + 1, 1, 1, bc); px(c, -2, hy, 1, 1, bc); px(c, 1, hy, 1, 1, bc); px(c, 2, hy + 1, 1, 1, bc); }
+    else { px(c, -3, hy + 1, 2, 1, bc); px(c, 1, hy + 1, 2, 1, bc); }
   }
   // costume extras on face
   if (cos) {
@@ -200,11 +211,11 @@ function drawChar(c, L, o = {}) {
 
 function drawMask(c, m, hy, mc, L) {
   const eyes = (col) => { px(c, -3, hy + 3, 2, 2, col); px(c, 1, hy + 3, 2, 2, col); };
-  const realEyes = () => { px(c, -3, hy + 3, 2, 2, '#fff'); px(c, 1, hy + 3, 2, 2, '#fff'); px(c, -2, hy + 3, 1, 2, L.eye); px(c, 2, hy + 3, 1, 2, L.eye); };
+  const realEyes = () => { px(c, -3, hy + 2, 2, 3, '#fff'); px(c, 1, hy + 2, 2, 3, '#fff'); px(c, -2, hy + 3, 1, 2, L.eye); px(c, 2, hy + 3, 1, 2, L.eye); };
   switch (m) {
     case 'bag': px(c, -6, hy - 3, 12, 13, '#c9a27a'); for (let i = -6; i < 6; i += 2) px(c, i, hy - 4, 1, 1, '#c9a27a'); px(c, -6, hy + 5, 12, 1, '#b08a62'); eyes('#1d1d1d'); px(c, -1, hy + 7, 3, 1, '#1d1d1d'); break;
     case 'sock': px(c, -5, hy - 4, 10, 13, '#eeeeee'); px(c, -5, hy - 4, 10, 1, '#d6262e'); px(c, -5, hy - 2, 10, 1, '#2f7de1'); px(c, -2, hy - 6, 4, 2, '#eeeeee'); eyes('#1d1d1d'); break;
-    case 'ski': px(c, -5, hy - 1, 10, 10, '#1d1d1d'); px(c, -1, hy - 3, 2, 2, '#d6262e'); px(c, -4, hy + 3, 8, 2, L.skin); realEyes(); px(c, -1, hy + 6, 3, 2, L.skin); break;
+    case 'ski': px(c, -5, hy - 1, 10, 10, '#1d1d1d'); px(c, -1, hy - 3, 2, 2, '#d6262e'); px(c, -4, hy + 2, 8, 3, L.skin); realEyes(); px(c, -1, hy + 6, 3, 2, L.skin); break;
     case 'groucho': px(c, -4, hy + 2, 8, 1, '#1d1d1d'); px(c, -4, hy + 2, 1, 3, '#1d1d1d'); px(c, 0, hy + 2, 1, 3, '#1d1d1d'); px(c, 2, hy + 4, 3, 2, shade(L.skin, -0.25)); px(c, -2, hy + 6, 7, 1, '#1d1d1d'); px(c, -4, hy + 1, 3, 1, '#1d1d1d'); px(c, 0, hy + 1, 3, 1, '#1d1d1d'); break;
     case 'undies': px(c, -6, hy - 3, 12, 5, '#f4f4f4'); px(c, -6, hy - 3, 12, 1, '#2f7de1'); px(c, -5, hy + 2, 4, 1, '#f4f4f4'); px(c, 1, hy + 2, 4, 1, '#f4f4f4'); break;
     case 'lucha': px(c, -5, hy - 1, 10, 9, mc); px(c, -4, hy + 2, 3, 4, '#ffe066'); px(c, 1, hy + 2, 3, 4, '#ffe066'); realEyes(); px(c, -1, hy - 1, 2, 3, '#ffe066'); px(c, -1, hy + 6, 3, 2, L.skin); break;
@@ -213,8 +224,8 @@ function drawMask(c, m, hy, mc, L) {
     case 'cereal': px(c, -6, hy - 4, 12, 14, '#ffd23f'); px(c, -6, hy - 4, 12, 3, '#d6262e'); px(c, -3, hy + 7, 6, 2, '#2f7de1'); eyes('#1d1d1d'); break;
     case 'shades': px(c, -5, hy + 2, 10, 1, '#1d1d1d'); px(c, -4, hy + 3, 3, 2, '#1d1d1d'); px(c, 1, hy + 3, 3, 2, '#1d1d1d'); break;
     case 'fishbowl': c.globalAlpha = 0.4; px(c, -7, hy - 4, 14, 15, '#9ad0ff'); c.globalAlpha = 1; px(c, -7, hy - 4, 14, 1, '#d0ecff'); px(c, 3, hy - 2, 2, 1, '#ff8a1e'); break;
-    case 'domino': px(c, -5, hy + 2, 10, 3, mc); px(c, -6, hy + 3, 1, 1, mc); realEyes(); break;
-    case 'cowl': px(c, -5, hy - 1, 10, 6, mc); px(c, -5, hy + 5, 1, 3, mc); px(c, 4, hy + 5, 1, 3, mc); px(c, -5, hy - 4, 2, 3, mc); px(c, 3, hy - 4, 2, 3, mc); px(c, -4, hy + 3, 8, 2, '#fff'); px(c, -2, hy + 3, 1, 2, L.eye); px(c, 2, hy + 3, 1, 2, L.eye); break;
+    case 'domino': px(c, -5, hy + 1, 10, 5, mc); px(c, -6, hy + 3, 1, 1, mc); realEyes(); break;
+    case 'cowl': px(c, -5, hy - 1, 10, 6, mc); px(c, -5, hy + 5, 1, 3, mc); px(c, 4, hy + 5, 1, 3, mc); px(c, -5, hy - 4, 2, 3, mc); px(c, 3, hy - 4, 2, 3, mc); px(c, -4, hy + 2, 8, 3, '#fff'); px(c, -2, hy + 3, 1, 2, L.eye); px(c, 2, hy + 3, 1, 2, L.eye); break;
     case 'helmet': px(c, -6, hy - 2, 12, 11, mc); px(c, -5, hy + 3, 10, 2, '#1d1d1d'); px(c, -4, hy + 3, 3, 1, '#5cf2ff'); px(c, -6, hy - 2, 12, 1, shade(mc, 0.3)); break;
     case 'bandana': px(c, -5, hy + 5, 10, 4, mc); px(c, -6, hy + 5, 1, 2, mc); break;
   }
@@ -368,25 +379,25 @@ const LIB = {
 };
 for (const k in LIB) { const L = LIB[k]; if (L.npc) { L.w = 16; L.h = 30; } if (L.tr) L.tr.forEach(t => { t.fx = t.fx.split(' '); t.g = t.g.split(' '); }); }
 
-// ---------- backgrounds ----------
-function dith(c, x, y, w, h, a, b) { px(c, x, y, w, h, a); for (let j = 0; j < h; j++) for (let i = (j % 2); i < w; i += 2) px(c, x + i, y + j, 1, 1, b); }
-function sky(c, top, bot, h = GY) { const n = 6; for (let i = 0; i < n; i++) px(c, 0, i * h / n, W, h / n + 1, i < n / 2 ? top : bot); dith(c, 0, Math.floor(h / 2) - 1, W, 2, top, bot); }
-function clouds(c, t) { for (let i = 0; i < 3; i++) { const x = ((i * 97 + t * 4) % (W + 40)) - 30, y = 10 + i * 9; px(c, x, y, 22, 5, '#ffffff'); px(c, x + 5, y - 3, 12, 3, '#ffffff'); } }
-function city(c, col, win) { const hs = [40, 62, 34, 74, 50, 66, 38, 58, 44, 70]; for (let i = 0; i < hs.length; i++) { const x = i * 26, h = hs[i]; px(c, x, GY - 16 - h, 24, h, col); for (let wy = GY - 12 - h; wy < GY - 20; wy += 6) for (let wx = x + 3; wx < x + 21; wx += 5) px(c, wx, wy, 2, 3, ((wx * 7 + wy) % 5 === 0) ? shade(win, -0.4) : win); } }
-const BG = {
-  street(c, t) { sky(c, '#7fc8ff', '#a8dcff'); clouds(c, t); city(c, '#c9a27a', '#ffe9a0'); px(c, 0, GY - 16, W, 16, '#b0b0b0'); for (let x = 0; x < W; x += 16) px(c, x, GY - 16, 1, 16, '#9a9a9a'); px(c, 0, GY, W, H - GY, '#3a3a3a'); for (let x = 4; x < W; x += 24) px(c, x, GY + 9, 12, 2, '#f5c400'); px(c, 0, GY - 1, W, 1, '#7a7a7a'); },
-  night(c, t) { sky(c, '#141432', '#2a2a5a'); px(c, 200, 12, 14, 14, '#f4f0c8'); px(c, 204, 14, 3, 3, '#d8d0a0'); for (let i = 0; i < 20; i++) px(c, (i * 53) % W, (i * 31) % 50, 1, 1, '#ffffff'); city(c, '#2a2a44', '#ffe066'); px(c, 0, GY - 16, W, 16, '#4a3a3a'); for (let y = GY - 16; y < GY; y += 4) for (let x = (y % 8 ? 0 : 6); x < W; x += 12) px(c, x, y, 1, 4, '#3a2a2a'); px(c, 0, GY, W, H - GY, '#26262e'); },
-  park(c, t) { sky(c, '#8fd4ff', '#c8ecff'); clouds(c, t); px(c, 0, 70, W, 20, '#6fbf4a'); for (let x = 0; x < W; x += 40) px(c, x, 64 + (x % 3) * 3, 40, 10, '#5fae3c'); px(c, 0, 88, W, GY - 88, '#7fd05a'); dith(c, 0, GY - 8, W, 8, '#7fd05a', '#6fbf4a'); px(c, 0, GY, W, H - GY, '#d8c08a'); dith(c, 0, GY, W, 2, '#d8c08a', '#c0a870'); },
-  bank(c) { px(c, 0, 0, W, GY, '#e8dcc0'); for (let x = 12; x < W; x += 48) { px(c, x, 8, 12, GY - 8, '#f4ecd8'); px(c, x - 2, 6, 16, 4, '#d8ccb0'); px(c, x + 3, 10, 1, GY - 14, '#d8ccb0'); } px(c, 0, 0, W, 8, '#c8b890'); px(c, 0, GY - 20, W, 2, '#a89870'); px(c, 0, GY, W, H - GY, '#3a3a3a'); for (let x = 0; x < W; x += 16) for (let y = GY; y < H; y += 8) if ((x / 16 + (y - GY) / 8) % 2 === 0) px(c, x, y, 16, 8, '#f4f4f4'); },
-  kitchen(c) { for (let x = 0; x < W; x += 8) for (let y = 0; y < GY - 30; y += 8) px(c, x, y, 8, 8, (x + y) % 16 ? '#e8f4ff' : '#c8e4ff'); px(c, 0, GY - 30, W, 30, '#8a5a2a'); px(c, 0, GY - 30, W, 3, '#c0c8d0'); for (let x = 10; x < W; x += 36) px(c, x, GY - 24, 28, 20, '#6b4a2a'), px(c, x + 12, GY - 16, 4, 2, '#c0c8d0'); px(c, 30, 20, 40, 20, '#9aa3ad'); px(c, 160, 16, 50, 26, '#9ad0ff'); px(c, 184, 16, 2, 26, '#f4f4f4'); px(c, 0, GY, W, H - GY, '#d6262e'); for (let x = 0; x < W; x += 12) for (let y = GY; y < H; y += 6) if ((x / 12 + (y - GY) / 6) % 2) px(c, x, y, 12, 6, '#f4f4f4'); },
-  rooftop(c, t) { sky(c, '#ff8a5a', '#ffc870'); px(c, 180, 40, 30, 30, '#ffe066'); city(c, '#6a3a5a', '#ffd080'); px(c, 0, GY - 6, W, 6, '#8a8a8a'); px(c, 0, GY, W, H - GY, '#5a5a62'); px(c, 200, GY - 22, 30, 16, '#9aa3ad'); px(c, 204, GY - 18, 22, 1, '#6d7680'); px(c, 204, GY - 14, 22, 1, '#6d7680'); },
-  market(c) { px(c, 0, 0, W, GY, '#f4f0e0'); px(c, 0, 0, W, 10, '#2fa24a'); const cs = ['#d6262e', '#f5c400', '#2f7de1', '#ff8a1e', '#2fa24a', '#ff6fb5']; for (let s = 0; s < 3; s++) { const y = 22 + s * 26; px(c, 0, y + 18, W, 3, '#9aa3ad'); for (let x = 2; x < W; x += 6) px(c, x, y + 8 + (x % 4), 5, 10 - (x % 4), cs[(x / 6 + s) % 6 | 0]); } px(c, 0, GY, W, H - GY, '#c8c8c0'); for (let x = 0; x < W; x += 20) px(c, x, GY, 1, H - GY, '#b0b0a8'); },
-  beach(c, t) { sky(c, '#5cc8ff', '#a8e4ff', 70); px(c, 30, 14, 16, 16, '#fff07a'); clouds(c, t); px(c, 0, 70, W, 26, '#2f8fd0'); for (let x = 0; x < W; x += 10) px(c, (x + t * 6) % W, 74 + (x % 3) * 6, 6, 1, '#9ad0ff'); px(c, 0, 94, W, 4, '#f4f4f4'); px(c, 0, 98, W, H - 98, '#f0d890'); dith(c, 0, 98, W, 3, '#f0d890', '#9ad0ff'); px(c, 220, 50, 3, 50, '#8a5a2a'); px(c, 208, 46, 28, 5, '#2fa24a'); },
-  lab(c, t) { px(c, 0, 0, W, GY, '#1d4a4a'); for (let x = 0; x < W; x += 32) px(c, x, 0, 1, GY, '#164040'); for (let i = 0; i < 4; i++) { const x = 20 + i * 60; px(c, x, 30, 12, 40, '#9ad0ff'); px(c, x + 1, 40, 10, 30, i % 2 ? '#7fe030' : '#ff6fd8'); px(c, x + 3 + Math.round(Math.sin(t * 3 + i) * 2), 50 - ((t * 10 + i * 7) % 18), 2, 2, '#ffffff'); px(c, x - 2, 70, 16, 3, '#6d7680'); } px(c, 0, GY, W, H - GY, '#4a5a5a'); for (let x = 0; x < W; x += 16) px(c, x, GY, 1, H - GY, '#3a4a4a'); },
-  museum(c) { px(c, 0, 0, W, GY, '#8a2a3a'); px(c, 0, 0, W, 6, '#5a1a28'); for (let x = 0; x < W; x += 64) px(c, x, 6, 6, GY - 6, '#d8ccb0'); px(c, 0, GY - 10, W, 10, '#6a1a2a'); px(c, 0, GY, W, H - GY, '#8a5a2a'); for (let x = 0; x < W; x += 8) px(c, x, GY, 1, H - GY, '#7a4a20'); },
-  party(c, t) { px(c, 0, 0, W, GY, '#ff9ac8'); for (let x = 0; x < W; x += 20) px(c, x, 0, 10, GY, '#ffaad4'); const cs = ['#d6262e', '#f5c400', '#2f7de1', '#2fa24a']; for (let x = 0; x < W; x += 10) px(c, x, 10 + Math.round(Math.sin(x / 20) * 3), 6, 5, cs[(x / 10) % 4]); px(c, 124, 18, 10, 10, '#c0c8d0'); px(c, 128, 0, 1, 18, '#888'); if (Math.sin(t * 6) > 0) px(c, 126, 20, 2, 2, '#ffffff'); px(c, 0, GY, W, H - GY, '#7a3a5a'); for (let x = 0; x < W; x += 16) px(c, x, GY, 8, H - GY, '#8a4a6a'); },
-  zoo(c, t) { sky(c, '#8fd4ff', '#c8ecff'); clouds(c, t); px(c, 0, 60, W, GY - 60, '#6fbf4a'); for (let i = 0; i < 5; i++) { const x = i * 56 + 10; px(c, x + 8, 50, 4, 30, '#6b4a2a'); px(c, x, 36, 20, 18, '#2f8f3a'); } for (let x = 0; x < W; x += 6) px(c, x, 70, 1, 30, '#555'); px(c, 0, 70, W, 2, '#555'); px(c, 0, 98, W, 2, '#555'); px(c, 0, GY, W, H - GY, '#d8c08a'); },
-  office(c) { px(c, 0, 0, W, GY, '#d8dce0'); for (let x = 20; x < W; x += 70) { px(c, x, 14, 40, 30, '#9ad0ff'); px(c, x + 19, 14, 2, 30, '#f4f4f4'); } for (let x = 0; x < W; x += 64) px(c, x, 70, 60, 30, '#8a9aa8'); px(c, 0, GY, W, H - GY, '#5a6a7a'); dith(c, 0, GY, W, H - GY, '#5a6a7a', '#52606e'); },
-  sewer(c, t) { px(c, 0, 0, W, GY, '#2a3a2a'); for (let y = 0; y < GY; y += 8) for (let x = (y % 16 ? 0 : 8); x < W; x += 16) px(c, x, y, 15, 7, '#334433'); px(c, 0, 60, W, 2, '#1d2a1d'); px(c, 0, GY, W, H - GY, '#4a6a2a'); for (let x = 0; x < W; x += 9) px(c, (x + t * 10) % W, GY + 6 + (x % 4) * 3, 4, 1, '#6a8a3a'); px(c, 100, 20, 30, 24, '#111a11'); },
-};
-const BG_NAMES = Object.keys(BG);
+// ---------- outlined sprite renderer ----------
+// Draws a sprite into a scratch canvas, then stamps a dark silhouette 1px around it: chunky cartoon outlines for everything.
+const SPR = typeof document !== 'undefined' ? (() => {
+  const a = document.createElement('canvas'), b = document.createElement('canvas'); a.width = a.height = b.width = b.height = 120;
+  return { a, b, A: a.getContext('2d'), B: b.getContext('2d') };
+})() : null;
+function outlined(fn, flip, tint, olc = '#1a1024') {
+  const { a, b, A, B } = SPR;
+  A.setTransform(1, 0, 0, 1, 0, 0); A.globalCompositeOperation = 'source-over'; A.clearRect(0, 0, 120, 120);
+  A.save(); A.translate(60, 110); if (flip) A.scale(-1, 1); fn(A); A.restore();
+  if (tint) { A.globalCompositeOperation = 'source-atop'; A.fillStyle = tint; A.fillRect(0, 0, 120, 120); A.globalCompositeOperation = 'source-over'; }
+  B.globalCompositeOperation = 'source-over'; B.clearRect(0, 0, 120, 120);
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) B.drawImage(a, dx, dy);
+  B.globalCompositeOperation = 'source-in'; B.fillStyle = olc; B.fillRect(0, 0, 120, 120);
+  B.globalCompositeOperation = 'source-over'; B.drawImage(a, 0, 0);
+  return b;
+}
+function drawSprite(c, fn, x, y, o = {}) {
+  const img = outlined(fn, o.flip, o.tint);
+  c.save(); c.globalAlpha = o.alpha ?? 1; c.translate(Math.round(x), Math.round(y)); if (o.rot) c.rotate(o.rot); if (o.sc && o.sc !== 1) c.scale(o.sc, o.sc);
+  c.drawImage(img, -60, -110); c.restore();
+}

@@ -66,16 +66,17 @@
   <section class="screen" id="s-play" hidden>
     <div class="hud">
       <div><h2 id="p-title"></h2><p id="p-goal"></p></div>
-      <div class="timer"><div id="p-timer"><i></i></div><b id="p-time"></b><button class="mini" id="p-quit">Give up</button></div>
+      <div class="timer"><div id="p-karma" class="karma"></div><div id="p-timer"><i></i></div><b id="p-time"></b><button class="mini" id="p-quit">Give up</button></div>
     </div>
     <div class="stage">
       <canvas id="cv" width="256" height="144"></canvas>
+      <div id="pops"></div>
       <div id="tip" hidden></div>
       <div id="stamp" hidden></div>
     </div>
     <div id="cap"></div>
     <div id="pbar"></div>
-    <p class="small hint">Tip: keys 1 to 4 switch powers. Every object reacts to every power, so try everything.</p>
+    <p class="small hint">Tip: keys 1 to 4 switch powers. Every person, prop, and even the sky or floor reacts to your powers. Heroes who hurt innocents (or villains who do nice things) lose the mission.</p>
   </section>
 
   <section class="screen" id="s-end" hidden>
@@ -95,6 +96,7 @@
 <script src="js/data.js"></script>
 <script src="js/art.js"></script>
 <script src="js/events.js"></script>
+<script src="js/world.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

@@ -6,8 +6,9 @@ A silly pixel-art game: you get a random superpower and use it to be a hero or a
 1. Make your character (body type, hair, hair colour, eye colour, skin colour). You start in civilian clothes and can grab a random funny mask.
 2. Spin for a random superpower (204 of them).
 3. Pick a job from the hub: heroic or villainous.
-4. In the scene, pick a power, then click anything. Every object reacts to every power. Some solve the job directly, some through props (banana peels, hydrants, pianos), and some just cause chaos.
-5. Level 1 → 3 acts → Level 2 (new power, costume editor unlocks) → 4 acts → Level 3 (new power) → 4 acts → boss fight → ending, then endless mode.
+4. In the scene, pick a power, then click anything: people, props, or the map itself (the sky, the floor, the pond, the oven, the big red button...). Every target reacts to every power. Some solve the job directly, some through props and map tricks (banana peels, hydrants, a lightning storm, a flooded floor), and some just cause chaos.
+5. Mind your conscience. A hero who zaps innocents gets a strike (3 strikes = fail), and one who hurts a granny, a kid or a pet is **DISGRACED** on the spot. A villain who heals, feeds or cheers people up loses villain cred, and being nice to a granny or a kitten means **TOO NICE!**: mission failed.
+6. Level 1 → 3 acts → Level 2 (new power, costume editor unlocks) → 4 acts → Level 3 (new power) → 4 acts → boss fight → ending, then endless mode.
 
 ## How the combinations work
 Nothing is written per combination. Instead:
@@ -15,13 +16,17 @@ Nothing is written per combination. Instead:
 - Each **job** has a **goal type** (`stop`, `rescue`, `steal`, `ruin`...) that accepts a set of tags. A job can override that set.
 - **Props** carry **tricks**: "these tags on me solve these goal types".
 - Text is built from: action phrase + effect reaction + goal outcome. Visuals come from the effect (fire, ice, chicken, rain cloud, vines...).
+- Each effect has an **FX style** (beam, fireball, swarm, spiral, tractor beam...), and powers named after a thing (pigeons, toast, anvils, bees, mayo...) throw or summon that thing.
+- **Map hotspots** carry tricks too, and many trigger **global events** that change the whole scene (rain, flood, quake, disco, stampede, pigeon storm...).
+- Every target has a **kind** (precious, innocent, baddie, valuable, property) and every effect is harmful, kind or neither. Karma comes from those two.
 
 ## Files
 | File | What's in it |
 |---|---|
 | `js/data.js` | Effect tags, goal types, flavour text, the 204 powers |
 | `js/events.js` | 51 heroic jobs, 51 villainous jobs, 2 bosses (one line each) |
-| `js/art.js` | Procedural pixel art: character drawer, NPCs, objects with prop tricks, 14 backgrounds |
+| `js/art.js` | Procedural pixel art: outlined sprite renderer, character drawer, NPCs, objects with prop tricks |
+| `js/world.js` | 14 backgrounds, map hotspots, global events, karma kinds, power FX styles and flavour sprites |
 | `js/game.js` | Game logic, scenes, wardrobe, power roulette, UI |
 | `css/style.css` | Styling |
 

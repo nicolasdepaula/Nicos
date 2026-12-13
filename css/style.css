@@ -49,6 +49,8 @@ kbd{font-family:Silkscreen,monospace;background:var(--panel2);border:2px solid v
 .sw{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;max-width:330px}
 .sw button{width:30px;height:30px;border:3px solid var(--line);padding:0}
 .sw button.on{outline:3px solid var(--y);outline-offset:1px}
+.sw button.own{position:relative}
+.sw button.own::after{content:'';position:absolute;inset:7px;border:2px solid rgba(255,255,255,.85);border-radius:50%}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{background:var(--panel2);border:3px solid var(--line);padding:6px 10px;min-height:40px}
 .seg button.on{background:var(--y);color:#1a1230}

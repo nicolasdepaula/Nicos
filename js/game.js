@@ -22,14 +22,17 @@ function randomLook() {
   const fig = rnd(OPT.fig);
   return {
     fig, body: rnd(BODIES[fig]), hair: rnd(fig === 'fem' ? ['ponytail', 'bun', 'loose', 'bob', 'braid', 'halfup', 'swept', 'fringe', 'afro'] : ['messy', 'short', 'spiky', 'wavy', 'sidepart', 'tied', 'manbun', 'shaven', 'shaggy', 'afro']), hairC: rnd(OPT.hairC.slice(0, 8)),
-    eye: rnd(OPT.eye), skin: rnd(OPT.skin.slice(0, 6)), top: rnd(OPT.top), shirt: rnd(OPT.shirt), bottom: rnd(['jeans', 'cargo', 'shorts', fig === 'fem' ? rnd(['skirt', 'longskirt']) : 'cargo']), pants: rnd(OPT.pants),
+    eye: rnd(OPT.eye), skin: rnd(OPT.skin.slice(0, 6)), fit: rnd(OPT.fit), top: rnd(OPT.top), shirt: orRnd(OPT.shirt), under: 'orig', bottom: rnd(['jeans', 'cargo', 'shorts', fig === 'fem' ? rnd(['skirt', 'longskirt']) : 'cargo']), pants: orRnd(OPT.pants),
     tie: Math.random() < 0.15 ? 'plaid' : 'none', tieC: rnd(OPT.shirt),
-    shoes: rnd(OPT.shoes), mask: rnd(OPT.civMask.slice(1)), outfit: 'civ', cos: randomCostume(),
+    shoes: orRnd(OPT.shoes), mask: rnd(OPT.civMask.slice(1)), outfit: 'civ', cos: randomCostume(),
   };
 }
+// an outfit's own colour most of the time, a random one otherwise
+const orRnd = (list) => Math.random() < 0.6 ? 'orig' : rnd(list);
 function randomCostume() {
-  const c1 = rnd(OPT.costumeC), c2 = rnd(OPT.costumeC.filter(c => c !== c1));
-  return { suit: 'spandex', c1, c2, pat: rnd(OPT.pat), cape: rnd(['short', 'long']), capeC: c2, briefs: Math.random() < 0.5, briefsC: c2, belt: 'utility', emblem: rnd(OPT.emblem.slice(0, 7)), gloves: 'short', boots: 'tall', mask: 'domino', maskC: c2, extra: 'none' };
+  // most new heroes keep a suit's own colours; some get a fresh coat of paint
+  const own = Math.random() < 0.6, c1 = own ? 'orig' : rnd(OPT.costumeC), c2 = own ? 'orig' : rnd(OPT.costumeC.filter(c => c !== c1));
+  return { fit: rnd(OPT.fit), c3: 'orig', suit: 'spandex', c1, c2, pat: rnd(OPT.pat), cape: rnd(['short', 'long']), capeC: c2, briefs: Math.random() < 0.5, briefsC: c2, belt: 'utility', emblem: Math.random() < 0.25 ? rnd(OPT.emblem.slice(0, 7)) : 'none', gloves: 'short', boots: 'tall', mask: 'domino', maskC: rnd(OPT.costumeC), extra: 'none' };
 }
 function newGame(look, name, picks) {
   G = {
@@ -402,19 +405,29 @@ function renderCreator() {
   $('#c-name').value = CR.name; $('#c-namerow').hidden = CR.mode !== 'new';
   $('#c-tabs').innerHTML = [['body', 'Body'], ['clothes', 'Street clothes'], ['cos', lockCos ? 'Costume (Lv 10)' : 'Costume']].map(([k, n]) => `<button class="tab ${CR.tab === k ? 'on' : ''}" data-tab="${k}" ${k === 'cos' && lockCos ? 'disabled' : ''}>${n}</button>`).join('');
   const rows = [];
-  const cyc = (label, key, list, obj = L) => rows.push(`<div class="row"><span>${label}</span><div class="cyc"><button data-cyc="${key}" data-d="-1" data-o="${obj === L ? 'L' : 'C'}" aria-label="Previous ${label}">◀</button><b>${esc((key === 'body' && bodyLabel(obj)) || LABEL[key + ":" + (obj[key] ?? list[0])] || LABEL[obj[key] ?? list[0]] || cap(String(obj[key] ?? list[0])))}</b><button data-cyc="${key}" data-d="1" data-o="${obj === L ? 'L' : 'C'}" aria-label="Next ${label}">▶</button></div></div>`);
-  const sw = (label, key, list, obj = L) => rows.push(`<div class="row"><span>${label}</span><div class="sw">${list.map(c => `<button style="background:${c}" class="${obj[key] === c ? 'on' : ''}" data-sw="${key}" data-c="${c}" data-o="${obj === L ? 'L' : 'C'}" aria-label="${label} ${c}"></button>`).join('')}</div></div>`);
+  const cyc = (label, key, list, obj = L, name) => rows.push(`<div class="row"><span>${label}</span><div class="cyc"><button data-cyc="${key}" data-d="-1" data-o="${obj === L ? 'L' : 'C'}" aria-label="Previous ${label}">◀</button><b>${esc(name || (key === 'body' && bodyLabel(obj)) || LABEL[key + ":" + (obj[key] ?? list[0])] || LABEL[obj[key] ?? list[0]] || cap(String(obj[key] ?? list[0])))}</b><button data-cyc="${key}" data-d="1" data-o="${obj === L ? 'L' : 'C'}" aria-label="Next ${label}">▶</button></div></div>`);
+  const sw = (label, key, list, obj = L, role) => {
+    // the first swatch of an outfit's colour keeps the colour it is drawn in on the sheet
+    const own = role ? heroRoleHex(L, role) : null; if (role && !own) return;
+    const all = role ? ['orig', ...list] : list, on = (c) => obj[key] === c || (c === 'orig' && (!obj[key] || obj[key] === 'orig'));
+    rows.push(`<div class="row"><span>${label}</span><div class="sw">${all.map(c => `<button style="background:${c === 'orig' ? own : c}" class="${on(c) ? 'on' : ''} ${c === 'orig' ? 'own' : ''}" data-sw="${key}" data-c="${c}" data-o="${obj === L ? 'L' : 'C'}" aria-label="${label} ${c === 'orig' ? 'as drawn' : c}" title="${c === 'orig' ? 'As drawn' : ''}"></button>`).join('')}</div></div>`);
+  };
   if (CR.tab === 'body') { cyc('Figure', 'fig', OPT.fig); cyc('Body type', 'body', BODIES[L.fig] || BODIES.masc); cyc('Hair', 'hair', OPT.hair); sw('Hair colour', 'hairC', OPT.hairC); sw('Eyes', 'eye', OPT.eye); sw('Skin', 'skin', OPT.skin); }
-  else if (CR.tab === 'clothes') { cyc('Top', 'top', OPT.top); sw('Top colour', 'shirt', OPT.shirt); cyc('Bottoms', 'bottom', OPT.bottom); sw('Bottoms colour', 'pants', OPT.pants); cyc('Round the waist', 'tie', OPT.tie); if (L.tie === 'plaid') sw('Tied shirt colour', 'tieC', OPT.shirt); sw('Shoes', 'shoes', OPT.shoes); cyc('Disguise', 'mask', OPT.civMask); if (G && G.power != null) rows.push(`<div class="row"><span>Wear</span><div class="seg"><button class="${L.outfit === 'civ' ? 'on' : ''}" data-act="wearciv">Street clothes</button><button class="${L.outfit === 'costume' ? 'on' : ''}" data-act="wearcos">Costume</button></div></div>`); }
+  else if (CR.tab === 'clothes') {
+    const civ = Object.assign({}, L, { outfit: 'civ' });
+    cyc('Outfit', 'fit', OPT.fit, L, heroOutfitLabel(L, false));
+    sw('Top colour', 'shirt', OPT.shirt, L, heroFigHas(civ, 't') && 't'); sw('Layer underneath', 'under', OPT.shirt, L, heroFigHas(civ, 'u') && 'u');
+    sw('Bottoms colour', 'pants', OPT.pants, L, heroFigHas(civ, 'p') && 'p'); sw('Shoes', 'shoes', OPT.shoes, L, heroFigHas(civ, 'f') && 'f');
+    cyc('Disguise', 'mask', OPT.civMask);
+    if (G && G.power != null) rows.push(`<div class="row"><span>Wear</span><div class="seg"><button class="${L.outfit === 'civ' ? 'on' : ''}" data-act="wearciv">Street clothes</button><button class="${L.outfit === 'costume' ? 'on' : ''}" data-act="wearcos">Costume</button></div></div>`);
+  }
   else {
     rows.push(`<div class="row"><span>Wear</span><div class="seg"><button class="${L.outfit === 'civ' ? 'on' : ''}" data-act="wearciv">Street clothes</button><button class="${L.outfit === 'costume' ? 'on' : ''}" data-act="wearcos">Costume</button></div></div>`);
-    cyc('Suit', 'suit', OPT.suit, C); cyc('Pattern', 'pat', OPT.pat, C); sw('Main colour', 'c1', OPT.costumeC, C); sw('Accent colour', 'c2', OPT.costumeC, C);
-    cyc('Cape', 'cape', OPT.cape, C); if (C.cape !== 'none') sw('Cape colour', 'capeC', OPT.costumeC, C);
-    rows.push(`<div class="row"><span>Briefs over tights</span><div class="seg"><button class="${C.briefs ? 'on' : ''}" data-act="briefs1">Yes, obviously</button><button class="${!C.briefs ? 'on' : ''}" data-act="briefs0">No</button></div></div>`);
-    if (C.briefs) sw('Briefs colour', 'briefsC', OPT.costumeC, C);
-    cyc('Belt', 'belt', OPT.belt, C); cyc('Emblem', 'emblem', OPT.emblem, C); cyc('Gloves', 'gloves', OPT.gloves, C); cyc('Boots', 'boots', OPT.boots, C);
+    const hero = Object.assign({}, L, { outfit: 'costume' });
+    cyc('Suit', 'fit', OPT.fit, C, heroOutfitLabel(L, true));
+    sw('Main colour', 'c1', OPT.costumeC, C, heroFigHas(hero, 'a') && 'a'); sw('Accent colour', 'c2', OPT.costumeC, C, heroFigHas(hero, 'b') && 'b'); sw('Trim colour', 'c3', OPT.costumeC, C, heroFigHas(hero, 'c') && 'c');
+    cyc('Emblem', 'emblem', OPT.emblem, C);
     cyc('Mask', 'mask', OPT.cosMask, C); if (['domino', 'cowl', 'helmet', 'bandana', 'lucha'].includes(C.mask)) sw('Mask colour', 'maskC', OPT.costumeC, C);
-    cyc('Extra', 'extra', OPT.extra, C);
   }
   $('#c-rows').innerHTML = rows.join('');
   $('#c-next').textContent = CR.mode === 'new' ? 'Next: pick your style' : 'Done';
@@ -426,7 +439,8 @@ function drawPreview() {
   c.clearRect(0, 0, cv.width, cv.height);
   const g = c.createRadialGradient(cv.width / 2, cv.height - 30, 4, cv.width / 2, cv.height - 50, 90); g.addColorStop(0, '#3a2a6a'); g.addColorStop(1, '#1a1230'); c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height);
   const mid = cv.width / 2;
-  if (CR.view === 'qb' || CR.view === 'back') { drawSprite(c, heroSprite(CR.look, { view: CR.view, scale: 2 }), mid - (CR.view === 'qb' ? 8 : 0), cv.height + 4); return; }
+  if (CR.view === 'qb') { drawSprite(c, heroSprite(CR.look, { view: 'qb', scale: 2 }), mid - 8, cv.height + 4); return; }
+  if (CR.view === 'back') { drawSprite(c, heroSprite(CR.look, { view: 'back', scale: 1 }), mid, cv.height - 10); return; }
   if (CR.view === 'portrait') { const s = heroSprite(CR.look, { view: 'portrait', scale: 2 }); drawSprite(c, s, Math.round(mid - s.w / 2), Math.round(cv.height / 2 - s.h / 2)); return; }
   c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(mid, cv.height - 10, 30, 4, 0, 0, 7); c.fill();
   drawSprite(c, heroSprite(CR.look, { view: 'qr', scale: 1, pose: 'guard' }), mid, cv.height - 10);

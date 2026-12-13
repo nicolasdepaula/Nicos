@@ -48,6 +48,7 @@ function ramp(base) {
 // ---------- options ----------
 const OPT = {
   fig: ['masc', 'fem'],
+  fit: [1, 2, 3],
   body: ['average', 'lean', 'stocky', 'curvy'],
   hair: ['messy', 'short', 'spiky', 'wavy', 'sidepart', 'tied', 'manbun', 'shaven', 'shaggy', 'ponytail', 'bun', 'loose', 'bob', 'braid', 'halfup', 'swept', 'fringe', 'afro', 'mohawk', 'bald'],
   hairC: ['#4a3c44', '#6e4538', '#8c5748', '#b97a4e', '#ecc47e', '#cfa577', '#a84a36', '#e0792f', '#eadfc6', '#b8b2ae', '#f4efe6', '#4f7cc4', '#7f9a4e', '#8f5aa8', '#f093a8'],
@@ -1327,7 +1328,11 @@ function gridImage(S, k, L, cos) {
 // which: 'fight' (three-quarter, from the stance), 'portrait', 'battle' or 'back' (from behind).
 const HEAD_KEEP = new Set(['h', 'H', 'e', 'i', 'f', 'h2', 'stub', 'brow', 'hat', 'brim', 'mask', 'ski', 'bag', 'sock', 'sockS', 'bucket', 'pumpkin', 'stem', 'glass', 'fakenose', 'undies', 'helmet', 'visor', 'goggle', 'nose', 'glow', 'heart']);
 const HEAD_DROP = new Set(['T', 'v', 'd', 'N', 'A', 'B', 'C', 'D', 'F', 'G', 'y', 'W', 'u', 'p', 'L', 'M', 'Q', 'R', 'K', 'O', 'S', 'o', 'cape', 'scarf', 'pad', 'spike', 'held', 'skirt', 'shorts', 'pouch', 'tie', 'tieD', 'plaid', 'fleece', 'cbelt', 'tact']);
-function headLayer(L, which, frame) {
+function headLayer(L0, which, frame) {
+  // an outfit colour left 'as drawn' is the sheet's own; the head only needs some real colour for it
+  const asDrawn = (v, role, dflt) => v && v !== 'orig' ? v : (typeof heroRoleHex === 'function' && heroRoleHex(L0, role)) || dflt;
+  const L = Object.assign({}, L0, { shirt: asDrawn(L0.shirt, 't', '#e23b3b'), under: asDrawn(L0.under, 'u', '#efe4cc'), pants: asDrawn(L0.pants, 'p', '#2a4d8f'), shoes: asDrawn(L0.shoes, 'f', '#2a2a30') });
+  if (L0.cos) { const c = L0.cos, c1 = asDrawn(c.c1, 'a', '#25252e'), c2 = asDrawn(c.c2, 'b', '#f5c400'); L.cos = Object.assign({}, c, { c1, c2, c3: asDrawn(c.c3, 'c', c2), capeC: asDrawn(c.capeC, 'c', c2), briefsC: asDrawn(c.briefsC, 'b', c2), maskC: asDrawn(c.maskC, 'b', c2) }); }
   const cos = L.outfit === 'costume' && L.cos ? L.cos : null;
   const r = which === 'fight' ? frontGrid(L, cos, 'guard') : which === 'portrait' ? portraitGrid(L, cos) : backGrid(L, cos, 'guard', which === 'battle' ? frame || 0 : 0);
   const { S, k } = r, M = META[k], G = HEAD[k], chin = G.chin + M.at[1];
@@ -1350,7 +1355,7 @@ function headLayer(L, which, frame) {
   }
   const img = gridImage(S, k, L, cos), own = new Uint8Array(GW * GH);
   for (let j = 0; j < N_PX; j++) if (S.P[j]) own[j] = 1;
-  return { img, own, cx: G.cx + M.at[0], cy: G.cy + M.at[1], k };
+  return { img, own, cx: G.cx + M.at[0], cy: G.cy + M.at[1], chin: chin, k };
 }
 
 // ---------- non-human figures ----------

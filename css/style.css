@@ -68,6 +68,7 @@ img,canvas{image-rendering:pixelated}
 .strip button{flex:none;scroll-snap-align:start;border:2px solid #3a3346;background:#211b2b;padding:2px;min-width:44px;min-height:44px;display:grid;place-items:center;font-size:15px;color:var(--dim)}
 .strip button img{max-height:46px;max-width:60px;display:block;image-rendering:auto}
 .strip button img.px{width:40px;height:28px;image-rendering:pixelated}
+.strip button img.px.hair{width:auto;height:46px;max-width:none}
 .strip button.on{border-color:var(--gold);background:#3a2f22;color:#fff}
 .strip button:focus{outline:2px solid #fff}
 .sw{width:40px;height:40px}

@@ -61,34 +61,36 @@ PV.art = (() => {
   };
 
   // ---------------------------------------------------------------- face features
-  // Features follow the reference art: warm dark-brown lines (never black ink), no white
-  // sclera, the iris as a dark-to-coloured pair, soft brows in a darker hair tone.
-  // Near eye = the one closer to the viewer (3/4 view); the far eye is trimmed to 3-4 columns.
-  // 'p' (dark iris) is the anchor that sits on the eye line.
-  // B brow, l lid line, p dark iris, i iris, s skin shade
+  // Drawn after the face reference sheet: thick dark brows, a heavy dark upper lash line,
+  // a dark iris with a white catch-light and a sliver of white, short brown mouth lines.
+  // Near eye = the one closer to the viewer (3/4 view, looking right); the far eye keeps
+  // 4 columns around the iris. 'p' (pupil) is the anchor that sits on the eye line.
+  // B brow, K lash line, l lid crease, w white, h catch-light, p pupil, i iris, s skin shade
   const EYES = {
-    M1: ['BBBB.', '.....', 'llll.', '.pi..'],            // half-lidded
-    M2: ['BB...', '.BBB.', 'lllll', '.pi..'],            // sharp, angled brow
-    M3: ['.BBB.', '.....', '.lll.', 'lpil.', '.ss..'],   // wide open
-    M4: ['BBBB.', '.....', '.llll', '.pi..', '.sss.'],   // tired, shadow under
-    F1: ['..BB..', '......', 'lllll.', '.lpi..', '..ii..'],  // round, lash flick
-    F2: ['..BBB.', '......', '.llll.', '.pi...', '.ii...'],  // soft
-    F3: ['.BBB..', '......', 'lllll.', '.lpil.', '......'],  // almond
-    F4: ['..BBB.', '......', 'lllll.', '.pii..', '..ss..'],  // sleepy
+    M1: ['.BBBBB', '......', 'KKKKKK', 'Kwhpp.', '.wppi.', '..ii..'],              // normal
+    M2: ['BB....', '.BBBBB', 'KKKKKK', '.whppK', '..ppi.', '..ii..'],              // sharp
+    M3: ['BBBBB.', '......', 'llllll', 'KKKKKK', '.whpp.', '..pi..', '..ss..'],    // tired
+    M4: ['.BBBB.', '......', '.KKKK.', 'KwhppK', 'Kwppiw', '.wiis.'],              // round
+    F1: ['..BBBB', 'K.....', 'KKKKKK', '.whpp.', '.wppi.', '..ii..'],              // normal, lash flick
+    F2: ['.BBB..', 'K..BBB', 'KKKKKK', '.whppK', '..ppi.', '..ii..'],              // sharp
+    F3: ['..BBBB', '......', 'Kllll.', 'KKKKKK', '.whpp.', '..pi..', '..ss..'],    // soft
+    F4: ['..BBBB', 'K.....', 'KKKKKK', 'KwhppK', '.wppiw', '..iis.'],              // round
   };
-  // m mouth line, s lip shade; anchored on the middle column of the first row
+  // m mouth line, t open-mouth inside, s soft shade; anchored on the middle of the first row
   const MOUTHS = {
-    M1: ['mmm'], M2: ['m..m', '.mm.'], M3: ['.mm.', 'm..m'], M4: ['..m', 'mm.'],
-    F1: ['mm', 'ss'], F2: ['.mm.', '.ss.'], F3: ['mm'], F4: ['..m', 'mm.'],
+    M1: ['smms'], M2: ['.mm.', 's..s'], M3: ['mmmm', 'mttm'], M4: ['...m', 'smm.'],          // neutral, frown, open, smirk
+    F1: ['smms', '.ss.'], F2: ['.mm.', 's..s'], F3: ['.mm.', 'mttm'], F4: ['m..m', '.mm.'],  // neutral, frown, open, smile
   };
   const scale = (a, f) => a.map((v) => v * f);
   const mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
   function inks(K) {
     const sk = hex(K.skin), ey = hex(K.eye), hr = hex(K.hair);
-    const line = mixc(scale(sk, 0.3), [52, 30, 26], 0.5); // the art's dark brown line
+    const ink = [40, 22, 28]; // the sheet's near-black line
     return {
-      B: css(mixc(scale(hr, 0.62), line, 0.35)), l: css(line), p: css(mixc(scale(ey, 0.45), line, 0.4)), i: css(scale(ey, 0.9)),
-      s: css(scale(sk, 0.84)), m: css(mixc(scale(sk, 0.58), [120, 50, 44], 0.25)),
+      B: css(mixc(scale(hr, 0.45), ink, 0.72)), K: css(ink), l: css(scale(sk, 0.74)),
+      w: css(mixc(sk, [250, 244, 236], 0.75)), h: css([252, 248, 240]),
+      p: css(mixc(scale(ey, 0.45), ink, 0.55)), i: css(ey), s: css(scale(sk, 0.86)),
+      m: css(mixc(scale(sk, 0.5), [92, 38, 34], 0.45)), t: css([112, 44, 46]),
     };
   }
   function stamp(x, rows, ax, ay, pal, cols) {
@@ -99,13 +101,13 @@ PV.art = (() => {
   }
   function eyeAt(x, tpl, px, py, pal, far) {
     const ry = tpl.findIndex((r) => r.includes('p')), rx = tpl[ry].indexOf('p');
-    const cols = far ? [rx - 1, rx, rx + 1, rx + 2] : null;
+    const cols = far ? [rx - 2, rx - 1, rx, rx + 1] : null; // white, iris, iris
     stamp(x, tpl, px - rx, py - ry, pal, cols);
   }
   function portraitFace(x, K, a) {
     const pal = inks(K), tpl = EYES[K.eyes], mt = MOUTHS[K.mouth];
-    eyeAt(x, tpl, a.near, a.ey, pal);
-    eyeAt(x, tpl, a.far, a.ey, pal, true);
+    eyeAt(x, tpl, a.near, a.ey + 1, pal); // one row below the sheet's eye line: room for the brow
+    eyeAt(x, tpl, a.far, a.ey + 1, pal, true);
     stamp(x, mt, a.mx - (mt[0].length >> 1), a.my, pal);
   }
   // body scale (front sprite): each eye is a lid pixel over an iris pixel, in the art's
@@ -114,7 +116,7 @@ PV.art = (() => {
     const pal = inks(K), r = Math.round, fem = K.eyes[0] === 'F';
     const ey = r(oy + a.ey), n = r(ox + a.near), f = r(ox + a.far), mx = r(ox + a.mx), my = r(oy + a.my);
     [n, f].forEach((ex, i) => {
-      x.fillStyle = pal.l; x.fillRect(ex - (fem && !i ? 1 : 0), ey - 1, fem && !i ? 2 : 1, 1);
+      x.fillStyle = pal.K; x.fillRect(ex - (fem && !i ? 1 : 0), ey - 1, fem && !i ? 2 : 1, 1);
       x.fillStyle = pal.p; x.fillRect(ex, ey, 1, 1);
     });
     x.fillStyle = pal.m;
@@ -126,7 +128,7 @@ PV.art = (() => {
   function feature(L, kind, id) {
     const K = { ...look(L), [kind]: id }, pal = inks(K), tpl = kind === 'eyes' ? EYES[id] : MOUTHS[id];
     return memo(`F${kind}${id}${K.skin}${K.eye}${K.hair}`, () => {
-      const w = 10, h = 7, [n, x] = canvas(w, h);
+      const w = 10, h = 8, [n, x] = canvas(w, h);
       x.fillStyle = css(hex(K.skin)); x.fillRect(0, 0, w, h);
       stamp(x, tpl, (w - tpl[0].length) >> 1, (h - tpl.length) >> 1, pal);
       return n.toDataURL();

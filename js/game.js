@@ -223,7 +223,7 @@
     const rows = [
       ['Body', 'body', () => C.bodies.map((b) => [`<img src="assets/hero/body_${b.id}_default.png" alt="">`, `${b.id} ${b.name}`])],
       ['Skin', 'skin', () => C.skins.map((s) => [`<span class="sw" style="background:${s.c}"></span>`, `${s.id} ${s.name}`])],
-      ['Hair', 'hair', () => C.hairs.map((h) => [`<img src="assets/hero/hair_${h.id}.png" alt="">`, `${h.id} ${h.name}`])],
+      ['Hair', 'hair', () => C.hairs.map((h, i) => [`<img class="px hair" src="${hairThumb(i)}" alt="">`, `${h.id} ${h.name}`])],
       ['Hair colour', 'hairColor', () => C.hairColors.map((s) => [`<span class="sw" style="background:${s.c}"></span>`, `${s.id} ${s.name}`])],
       ['Eyes', 'eyes', () => C.eyes.map((e) => [`<img class="px" src="${A.feature(L, 'eyes', e.id)}" alt="">`, e.name])],
       ['Eye colour', 'eyeColor', () => C.eyeColors.map((s) => [`<span class="sw" style="background:${s.c}"></span>`, `${s.id} ${s.name}`])],
@@ -231,6 +231,7 @@
       ['Outfit', 'outfit', () => C.outfits.map((o, i) => [`<img src="assets/hero/outfit_${g()}${i + 1}.png" alt="">`, `${i + 1}. ${o}`])],
       ['Mask', 'mask', () => C.masks.map((m) => [m.id ? `<img src="assets/hero/maskicon_${m.id}.png" alt="">` : '<span class="none">—</span>', m.name])],
     ];
+    const hairThumb = (i) => A.portrait({ ...L, hair: i, mask: 0 }).toDataURL();
     function render() {
       opts.innerHTML = (edit ? '' : `<div class="row"><label for="nm">Name</label><input id="nm" maxlength="14" value="${esc(name)}"></div>`) +
         rows.map(([lab, key, list]) => `<div class="row"><label>${lab}</label><div class="strip" data-k="${key}">${list().map(([h, t], i) =>
@@ -251,7 +252,7 @@
       const nm = $('#nm'); nm && nm.addEventListener('input', () => (name = nm.value));
       $('#rnd').onclick = () => {
         const f = Math.random() < 0.5, r = (n) => Math.floor(Math.random() * n);
-        L = { body: (f ? 3 : 0) + r(3), skin: r(5), hair: Math.random() < 0.8 ? (f ? 5 : 0) + r(5) : r(10), hairColor: r(5), eyes: (f ? 4 : 0) + r(4), eyeColor: r(5), mouth: (f ? 4 : 0) + r(4), outfit: r(9), mask: Math.random() < 0.35 ? 1 + r(6) : 0 };
+        L = { body: (f ? 3 : 0) + r(3), skin: r(5), hair: Math.random() < 0.8 ? (f ? 5 : 0) + r(5) : r(10), hairColor: r(5), eyes: (f ? 4 : 0) + r(4), eyeColor: r(6), mouth: (f ? 4 : 0) + r(4), outfit: r(9), mask: Math.random() < 0.35 ? 1 + r(6) : 0 };
         sfx('up'); render();
       };
       $('#go').onclick = () => {
@@ -266,6 +267,8 @@
       if (k === 'body') return render(); // outfit thumbnails change with body
       if (k === 'skin' || k === 'eyeColor' || k === 'hairColor') // eye/mouth thumbnails use these colours
         ['eyes', 'mouth'].forEach((f) => opts.querySelectorAll(`.strip[data-k="${f}"] img`).forEach((im, i) => (im.src = A.feature(L, f, C[f === 'eyes' ? 'eyes' : 'mouths'][i].id))));
+      if (k !== 'outfit' && k !== 'mask' && k !== 'hair') // hair thumbnails show the current face
+        opts.querySelectorAll('.strip[data-k="hair"] img').forEach((im, i) => (im.src = hairThumb(i)));
       const s = opts.querySelector(`.strip[data-k="${k}"]`);
       s.querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.v === +v));
       const on = s.querySelector('.on'); on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); focus && on.focus();

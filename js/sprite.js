@@ -522,20 +522,24 @@ function tracedHair(S, k, style) {
   const placed = new Set();
   for (const pass of [1, 0]) g.rows.forEach((row, r) => [...row].forEach((c, i) => {
     if (c === '.' || (c === '0') !== (pass === 0)) return;
-    const x = g.x + i, y = g.y + r, j = jOf(x + ax, y + ay); if (j < 0) return;
+    const x = g.x + i, y = g.y + r, sw = c < 'a' && HAIR_SWAY ? HAIR_SWAY(y) : 0, j = jOf(x + ax + sw, y + ay); if (j < 0) return;
     const p = S.P[j];
     if (!ok(p === '' ? '_' : p, y + ay)) return;
     if (pass === 0) {
       // ink lines inside the hair or along the face stay; on the outer edge the outline draws it
       let hair = 0, open = false;
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const q = at(x + dx, y + dy), n = jOf(x + ax + dx, y + ay + dy);
+        const q = at(x + dx, y + dy), n = jOf(x + ax + sw + dx, y + ay + dy);
         if (q > '0') hair++;
         if (q === '.' && (n < 0 || !S.P[n])) open = true;
       }
       if (hair === 0 || (!p && open)) return;
     }
-    S.P[j] = part; S.T[j] = part === 'stub' && back && c > '2' ? +c - 1 : +c; placed.add(j);
+    if (c >= 'a') {   // ears traced from the back-view sheet: skin, only on the bare head or neck
+      if (!'_HN'.includes(p || '_')) return;
+      S.P[j] = 'H'; S.T[j] = c.charCodeAt(0) - 95; return;
+    }
+    S.P[j] = part; S.T[j] = +c; placed.add(j);
   }));
   return placed;
 }
@@ -1046,7 +1050,10 @@ function faceDetails(S, L, k) {
 // ---------- the battle view: head and shoulders from behind ----------
 // The back of the head in old back-view coordinates (the head spans about x 31-48, y 1-21), for masks.
 const HEADB = [[31, 9], [32, 4], [36, 1], [41, 1], [46, 3], [48, 7], [48, 12], [47, 17], [44, 20], [39, 21], [34, 20], [31, 16]];
-function backGrid(L, cos, pose) {
+// The combat back view breathes in three frames: the hair above the crown and the ends below the jaw
+// swing one pixel to one side, then the other (template rows; the head itself never moves or changes).
+let HAIR_SWAY = null;
+function backGrid(L, cos, pose, frame = 0) {
   const k = L.fig === 'fem' ? 'bf' : 'bm', M = META[k];
   // room on the right for the punching arm (the sprite stays anchored on the bust)
   useGrid(M.grid[0] + BACK_REACH, M.grid[1]);
@@ -1062,7 +1069,10 @@ function backGrid(L, cos, pose) {
   const XB = HX; XF = XB;
   const HEADS = HEADB.map(([x, y]) => [x - 1, y + 2]);
   if (style !== own || (HAIRTPL[style] && HAIRTPL[style][k])) {
+    const d = frame === 1 ? 1 : frame === 2 ? -1 : 0;
+    HAIR_SWAY = d ? (y) => (y < 3 || y > 24 ? d : 0) : null;
     styleHair(S, k, style);
+    HAIR_SWAY = null;
     XF = XB;
   }
   XF = XB;
@@ -1279,9 +1289,9 @@ function dressRule(L, cos, k, F) {
   };
 }
 
-function renderFigure(L, view, pose) {
+function renderFigure(L, view, pose, frame) {
   const cos = L.outfit === 'costume' && L.cos ? L.cos : null;
-  const r = view === 'qb' ? backGrid(L, cos, pose) : view === 'portrait' ? portraitGrid(L, cos) : frontGrid(L, cos, pose);
+  const r = view === 'qb' ? backGrid(L, cos, pose, frame) : view === 'portrait' ? portraitGrid(L, cos) : frontGrid(L, cos, pose);
   const { S, k } = r, M = META[k];
   const pal = palette(L, cos);
   const same = (x, y, p) => { const j = jOf(x, y); return j >= 0 && S.P[j] === p; };
@@ -1516,11 +1526,12 @@ function sprite(L, o = {}) {
   let pose = ['punch', 'cast', 'win', 'wind', 'strike', 'recover'].includes(o.pose) ? o.pose : 'guard';
   if (VIEW_MAP[o.view] !== 'qb' && BACK_ARM[pose]) pose = pose === 'strike' ? 'punch' : 'guard';
   const ph = kind === 'human' ? 0 : Math.round((o.ph || 0) * 100) / 100;
-  const key = JSON.stringify([L, view, sc, pose, ph]);
+  const fr = view === 'qb' && kind === 'human' ? (o.frame || 0) : 0;
+  const key = JSON.stringify([L, view, sc, pose, ph, fr]);
   let s = SPRITE_CACHE.get(key);
   if (s) return s;
   if (SPRITE_CACHE.size > 400) SPRITE_CACHE.clear();
-  const img = kind === 'human' ? renderFigure(L, view === 'q' ? 'qr' : view, pose) : renderCreature(L, ph);
+  const img = kind === 'human' ? renderFigure(L, view === 'q' ? 'qr' : view, pose, fr) : renderCreature(L, ph);
   const W = img.width, H = img.height;
   const base = document.createElement('canvas'); base.width = W; base.height = H; base.getContext('2d').putImageData(img, 0, 0);
   const cv = document.createElement('canvas'); cv.width = W * sc; cv.height = H * sc;

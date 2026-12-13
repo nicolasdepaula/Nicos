@@ -500,7 +500,7 @@ function drawBattle(c, now) {
   }
   // hero
   const [hx, hy] = heroXY();
-  const hs = sprite(G.look, { view: 'qb', scale: 2, pose: B.heroPose });
+  const hs = sprite(G.look, { view: 'qb', scale: 2, pose: B.heroPose, frame: [0, 1, 0, 2][Math.floor(t * 2.5) % 4] });
   drawSprite(c, hs, hx - ii * 200, hy + Math.round(Math.sin(t * 2) * 0.8), { alpha: B.heroAlpha, flash: B.heroFlash > 0 && Math.floor(B.heroFlash * 10) % 2 === 0 ? '#ff6a6a' : null });
   if (B.heroFlash > 0) B.heroFlash = Math.max(0, B.heroFlash - 0.04);
   // speed lines trail the fist while it flies out

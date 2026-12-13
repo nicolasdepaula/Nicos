@@ -120,6 +120,7 @@ function palette(L, cos) {
     hat: L.hatC || '#33333d', brim: L.hatC || '#33333d', held: L.heldC || '#8a6a4a', visor: '#2a3a5a', helmet: (cos && cos.maskC) || '#b8bcc8', nose: '#ff9a8a', scarf: '#a83a3e', goggle: '#4a3226',
     plaid: shadeHex(L.shirt || '#e23b3b', -0.38), tie: L.tieC || '#a8343a', tieD: shadeHex(L.tieC || '#a8343a', -0.4), fleece: '#efe4cc',
     iris: L.eye || '#5a3a1a', brow: shadeHex(L.hairC || '#2a2024', -0.05), brass: '#c8a060', sole: '#efe6d6', stub: mixHex(L.skin || '#f6c9a0', L.hairC || '#2a2024', 0.55), pouch: '#7a5a34', under: L.under || '#efe4cc',
+    grip: '#3a2a30', cane: '#2a2630', can: L.heldC || '#d8dce4', cap: '#e23b3b',
   };
   if (cos) Object.assign(p, {
     c1: cos.c1, c2: cos.c2, cape: cos.capeC || cos.c2, briefs: cos.briefsC || cos.c2, mask: cos.maskC || '#25252e',
@@ -172,7 +173,20 @@ function tplGrid(key) {
     const ch = t.part[y][x]; if (ch === '.') continue;
     const j = jOf(x + ax, y + ay); if (j >= 0) { S.P[j] = ch; S.T[j] = +t.tone[y][x]; }
   }
+  if (key[0] === 'f') cleanTpl(S, key);
   return S;
+}
+// Tidy the traced stances: the feminine hip pouch hung beside the thigh like a stray box, and lone pixels
+// of one clothing part inside another (skin dots on a shirt, shirt dots on a jacket) turn into specks once recoloured.
+function cleanTpl(S, key) {
+  if (key === 'ff') eachPx(S, (j) => { if (S.P[j] === 'p') { S.P[j] = ''; S.T[j] = 0; } });
+  for (let pass = 0; pass < 2; pass++) eachPx(S, (j, x, y) => {
+    const p = S.P[j]; if (!'TvNWd'.includes(p) || !p) return;
+    const n = [jOf(x + 1, y), jOf(x - 1, y), jOf(x, y + 1), jOf(x, y - 1)].map(q => q < 0 ? '' : S.P[q]);
+    const c = {}; for (const q of n) if (q && q !== p && 'TvW'.includes(q)) c[q] = (c[q] || 0) + 1;
+    const best = Object.keys(c).sort((a, b) => c[b] - c[a])[0];
+    if (best && c[best] >= 3 && !n.includes(p)) S.P[j] = best;
+  });
 }
 // Paint a shape onto the grid. o.behind: only empty pixels. o.over: the parts it may cover ('' = empty).
 // o.skip(x, y): leave a pixel alone (old coordinates). o.tone(x, y, inside, ox, oy): its shade, else flat 3-tone
@@ -806,18 +820,77 @@ function frontGrid(L, cos, pose) {
   if (cos && cos.extra === 'goggles') { paint(S, [[28, 8], [49, 8], [49, 11], [28, 11]], 'goggle', { over: head + 'h2hat', tone: () => 1 }); for (const [x0, x1] of [[34, 38], [40, 45]]) paint(S, [[x0, 8], [x1, 8], [x1, 11], [x0, 11]], 'goggleL', { over: 'goggle', ink: false, tone: (x, y, has) => (!has(x - 1, y) || !has(x, y - 1) ? 4 : 3) }); }
   // held things, in the far fist
   XF = null;
-  if (L.held) {
-    let gx = -1, gy = 999;   // the top of the far fist
-    eachPx(S, (j, x, y) => { if (S.P[j] === 'G' && (y < gy || (y === gy && x > gx))) { gx = x; gy = y; } });
-    gy += 3;
-    if (L.held === 'bat') paint(S, [[gx - 3, gy + 4], [gx + 3, gy - 20], [gx + 8, gy - 19], [gx + 2, gy + 5]], 'wood', { over: '_' });
-    if (L.held === 'pipe') paint(S, [[gx - 1, gy + 5], [gx + 2, gy - 17], [gx + 5, gy - 17], [gx + 2, gy + 5]], 'steel', { over: '_' });
-    if (L.held === 'knife') paint(S, [[gx + 1, gy + 1], [gx + 8, gy - 8], [gx + 10, gy - 7], [gx + 4, gy + 3]], 'steel', { over: '_' });
-  }
+  if (L.held) heldThing(S, L.held);
   // face details
   faceDetails(S, L, k);
   XF = null;
   return { S, cos, k };
+}
+// A weapon in the far (raised) fist, painted behind the fist so the hand closes over the grip.
+// rod: a straight piece from (x0, y0) to (x1, y1), w0 wide at the start and w1 at the end.
+function rod(S, x0, y0, x1, y1, w0, w1, part, o = {}) {
+  const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+  const poly = [[x0 + nx * w0 / 2, y0 + ny * w0 / 2], [x1 + nx * w1 / 2, y1 + ny * w1 / 2], [x1 - nx * w1 / 2, y1 - ny * w1 / 2], [x0 - nx * w0 / 2, y0 - ny * w0 / 2]];
+  paint(S, poly, part, Object.assign({ behind: true }, o));
+}
+function heldThing(S, what) {
+  let gx = -1, gy = 999;   // the top of the far fist
+  eachPx(S, (j, x, y) => { if (S.P[j] === 'G' && (y < gy || (y === gy && x > gx))) { gx = x; gy = y; } });
+  if (gx < 0) return;
+  const fx = gx - 2, fy = gy + 4;   // where the grip runs through the fist
+  const edge = (x, y, has) => (!has(x - 1, y) || !has(x, y - 1) ? 4 : !has(x + 1, y) || !has(x, y + 1) ? 2 : 3);
+  switch (what) {
+    case 'bat':
+      rod(S, fx - 1, fy + 9, fx, fy + 7, 4, 4, 'wood');
+      rod(S, fx, fy + 8, fx + 10, fy - 19, 2.6, 5.2, 'wood');
+      break;
+    case 'pipe':
+      rod(S, fx, fy + 9, fx + 6, fy - 21, 3, 3, 'steel');
+      rod(S, fx + 4.6, fy - 14, fx + 5.2, fy - 17, 5, 5, 'steel', { behind: false, over: 'steel_', tone: () => 2 });
+      break;
+    case 'knife':
+      rod(S, fx, fy + 4, fx + 3, fy - 3, 2.6, 2.6, 'grip');
+      rod(S, fx + 0.8, fy - 4.4, fx + 5.4, fy - 2.2, 2, 2, 'brass');
+      rod(S, fx + 3.2, fy - 3.4, fx + 9, fy - 15, 3.2, 0.8, 'steel', { tone: edge });
+      break;
+    case 'kunai':
+      rod(S, fx + 1, fy + 3, fx + 3, fy - 3, 2.2, 2.2, 'grip');
+      rod(S, fx + 3, fy - 3, fx + 7, fy - 13, 3.6, 0.6, 'steel', { tone: edge });
+      break;
+    case 'katana':
+      rod(S, fx - 1, fy + 6, fx + 3, fy - 4, 2.4, 2.4, 'grip');
+      rod(S, fx + 0.6, fy - 5.6, fx + 5.4, fy - 3, 2, 2, 'gold');
+      rod(S, fx + 3, fy - 4, fx + 13, fy - 31, 2.6, 1.4, 'steel', { tone: edge });
+      break;
+    case 'cane':
+      rod(S, fx - 2, fy + 9, fx + 6, fy - 19, 2, 2, 'cane');
+      rod(S, fx + 5.5, fy - 18, fx + 7, fy - 22, 4, 4, 'gold');
+      break;
+    case 'hook':
+      rod(S, fx, fy + 5, fx + 3, fy - 3, 3.2, 3.2, 'wood');
+      for (const [a, b] of [[[fx + 3, fy - 3], [fx + 5, fy - 12]], [[fx + 5, fy - 12], [fx + 8, fy - 15]], [[fx + 8, fy - 15], [fx + 11, fy - 13]], [[fx + 11, fy - 13], [fx + 11, fy - 9]]]) rod(S, a[0], a[1], b[0], b[1], 2.2, 2.2, 'steel');
+      break;
+    case 'wrench':
+      rod(S, fx, fy + 7, fx + 6, fy - 15, 3, 3, 'steel');
+      rod(S, fx + 3, fy - 16, fx + 9, fy - 14, 4, 4, 'steel');
+      rod(S, fx + 3.4, fy - 17, fx + 3, fy - 22, 2.4, 2.4, 'steel');
+      rod(S, fx + 8.6, fy - 15.5, fx + 9.4, fy - 20, 2.4, 2.4, 'steel');
+      break;
+    case 'spray':
+      paint(S, [[fx - 2, fy - 9], [fx + 4, fy - 9], [fx + 4, fy + 2], [fx - 2, fy + 2]], 'can', { behind: true });
+      paint(S, [[fx - 1, fy - 12], [fx + 3, fy - 12], [fx + 3, fy - 9], [fx - 1, fy - 9]], 'cap', { behind: true });
+      break;
+    case 'chain': {
+      // links swing down from the fist
+      let px = fx + 1, py = fy + 5;
+      for (let i = 0; i < 7; i++) {
+        const t = (i + 1) / 7, nx = fx + 1 + t * 11, ny = fy + 5 + Math.sin(t * 2.6) * 13;
+        rod(S, px, py, nx, ny, i % 2 ? 1.6 : 2.8, i % 2 ? 1.6 : 2.8, 'steel');
+        px = nx; py = ny;
+      }
+      break;
+    }
+  }
 }
 // Things drawn on the face, placed from the template's own eye, mouth and chin positions (template coordinates).
 function faceOn(S, k, part, what) {
@@ -1178,90 +1251,127 @@ function rasterize(parts, pal, face) {
   return img;
 }
 
+// Creatures are built from rounded shapes (signed distances: negative inside), shaded like the people:
+// lit from the upper left, a light rim on the lit edge, shadow on the far side, ink around every piece.
+const sdE = (cx, cy, rx, ry) => (x, y) => (Math.hypot((x - cx) / rx, (y - cy) / ry) - 1) * Math.min(rx, ry);
+const sdC = (ax, ay, bx, by, r) => (x, y) => { const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(x - ax - dx * t, y - ay - dy * t) - r; };
+const sdR = (x0, y0, x1, y1, r = 0) => (x, y) => { const hx = (x1 - x0) / 2 - r, hy = (y1 - y0) / 2 - r, qx = Math.abs(x - (x0 + x1) / 2) - hx, qy = Math.abs(y - (y0 + y1) / 2) - hy; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r; };
+const sdU = (...fs) => (x, y) => { let d = 1e9; for (const f of fs) d = Math.min(d, f(x, y)); return d; };
+const sdS = (k, ...fs) => (x, y) => { let d = fs[0](x, y); for (let i = 1; i < fs.length; i++) { const b = fs[i](x, y), h = Math.max(k - Math.abs(d - b), 0) / k; d = Math.min(d, b) - h * h * k / 4; } return d; };
+function sdfImage(shapes, pal, dots, W = 72, H = 94) {
+  const N = W * H, id = new Int16Array(N).fill(-1), tone = new Int8Array(N);
+  shapes.forEach((s, i) => { s.i = i; if (s.z === undefined) s.z = i; });
+  for (let j = 0; j < N; j++) {
+    const x = j % W + 0.5, y = (j / W | 0) + 0.5; let best = -1;
+    for (const s of shapes) if ((best < 0 || s.z >= shapes[best].z) && s.f(x, y) <= 0) best = s.i;
+    id[j] = best;
+  }
+  for (let j = 0; j < N; j++) {
+    const i = id[j]; if (i < 0) continue;
+    const s = shapes[i], x = j % W + 0.5, y = (j / W | 0) + 0.5;
+    if (s.tone !== undefined) { tone[j] = typeof s.tone === 'function' ? s.tone(x, y) : s.tone; continue; }
+    const d = s.f(x, y), gx = s.f(x + 0.6, y) - s.f(x - 0.6, y), gy = s.f(x, y + 0.6) - s.f(x, y - 0.6), gl = Math.hypot(gx, gy) || 1;
+    const face = -(gx * 0.6 + gy * 0.8) / gl, ins = -d;
+    let t = 3;
+    if (ins < 1.7 && face > 0.3) t = 4;
+    else if (face < -0.2 && ins < (s.sh || 3.2)) t = ins < 1.3 && gy / gl > 0.55 ? 1 : 2;
+    if (s.hi && Math.hypot(x - s.hi[0], y - s.hi[1]) < s.hi[2]) t = 4;
+    for (const k of [1, 2]) { const a = j - k * W; if (a >= 0 && id[a] >= 0 && shapes[id[a]].z > s.z && shapes[id[a]].g !== s.g && !shapes[id[a]].soft) { t = Math.min(t, 2); break; } }
+    if (s.mat) { const m = s.mat(x, y, t); if (m) { if (m.t !== undefined) t = m.t; } }
+    tone[j] = t;
+  }
+  const img = new ImageData(W, H), dd = img.data;
+  const set = (j, c) => { dd[j * 4] = c[0]; dd[j * 4 + 1] = c[1]; dd[j * 4 + 2] = c[2]; dd[j * 4 + 3] = 255; };
+  for (let j = 0; j < N; j++) {
+    const x = j % W, i = id[j], nb = [x > 0 ? j - 1 : -1, x < W - 1 ? j + 1 : -1, j - W, j + W].filter(n => n >= 0 && n < N);
+    if (i < 0) { if (nb.some(n => id[n] >= 0)) set(j, INK); continue; }
+    const s = shapes[i];
+    if (!s.noInk && nb.some(n => id[n] >= 0 && shapes[id[n]].z > s.z && shapes[id[n]].g !== s.g && !shapes[id[n]].soft)) { set(j, INK); continue; }
+    let key = s.key; if (s.mat) { const m = s.mat(x + 0.5, (j / W | 0) + 0.5, tone[j]); if (m && m.key) key = m.key; }
+    set(j, ramp(pal[key] || '#ff00ff')[tone[j]]);
+  }
+  for (const [x, y, key, t] of dots) { const xx = Math.round(x), yy = Math.round(y); if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; set(yy * W + xx, key === 'ink' ? INK : ramp(pal[key] || '#ff00ff')[t]); }
+  return img;
+}
 function renderCreature(L, ph) {
-  useGrid(72, 94, 7);
-  const k = L.kind, parts = [], add = (kk, p, dd, mat, a) => parts.push({ k: kk, p, d: dd, g: kk, mat, a });
-  const face = [], put = (x, y, c, t = 3) => face.push([x, y, c, t]);
-  const bob = Math.round(Math.sin(ph || 0) * 1.5);
-  const pal = { c1: L.c1 || '#b8bcc8', c2: L.c2 || '#f5c400', dark: '#3a3e4a', eye: L.eye || '#ff3a3a', white: '#f6f0e4', mouth: '#2a3a10', hole: '#1a1030', heart: '#ff6f8a' };
-  if (k === 'robot') {
-    const P = ROBOT;
-    for (const kk of ['L', 'M', 'Q', 'R', 'D', 'F', 'A', 'B']) add(kk, P[kk].p, P[kk].d, () => 'dark', P[kk].a);
-    for (const kk of ['O', 'S', 'G', 'C']) add(kk, P[kk].p, P[kk].d, () => 'c1');
-    add('T', [[14, 19], [36, 19], [37, 30], [33, 33], [18, 33], [14, 30]], 6, (x, y) => (y === 26 ? 'dark' : 'c1'));
-    add('P', [[17, 33], [34, 33], [35, 38], [16, 38]], 5, () => 'c2');
-    add('N', [[23, 16], [28, 16], [28, 20], [23, 20]], 5.5, () => 'dark');
-    add('H', [[19, 4], [34, 4], [35, 16], [19, 17]], 9, () => 'c1');
-    add('ant', [[31, 4], [32, -3], [33, -3], [32, 4]], 8.9, () => 'dark');
-    add('pad', [[11, 18], [19, 17], [20, 22], [11, 23]], 7.2, () => 'c2'); add('pad2', [[31, 18], [38, 18], [38, 22], [32, 22]], 4.2, () => 'c2');
-    for (let x = 23; x <= 34; x++) { put(x, 9, 'dark', 1); put(x, 10, 'dark', 1); }
-    for (const x of [27, 28, 29, 31, 32]) put(x, 9, 'eye', 4);
-    for (const x of [26, 28, 30, 32]) put(x, 14, 'dark', 1);
-    put(32, -4, 'eye', 4); put(33, -4, 'eye', 4);
-    for (let x = 23; x <= 27; x++) for (let y = 23; y <= 27; y++) { const r2 = (x - 25) ** 2 + (y - 25) ** 2; if (r2 <= 4) put(x, y, r2 <= 1 ? 'eye' : 'c2', r2 <= 1 ? 4 : 3); }
-  } else if (k === 'drone') {
-    const y = bob + 4, sp = (Math.floor((ph || 0) * 3) % 2) ? 6 : 3;
-    add('body', [[12, 28 + y], [18, 23 + y], [32, 23 + y], [38, 28 + y], [38, 34 + y], [32, 39 + y], [18, 39 + y], [12, 34 + y]], 5, (x, yy) => (yy === 33 + y ? 'c2' : 'c1'));
-    add('gun', [[23, 38 + y], [27, 38 + y], [28, 45 + y], [24, 45 + y]], 4, () => 'dark');
-    for (const [x0, x1] of [[2, 14], [36, 47]]) {
-      add('arm' + x0, [[x0 + 4, 24 + y], [x1 - 4, 24 + y], [x1 - 4, 26 + y], [x0 + 4, 26 + y]], 4.5, () => 'dark');
-      add('rot' + x0, [[x0 + 6 - sp, 20 + y], [x0 + 6 + sp, 20 + y], [x0 + 6 + sp, 21 + y], [x0 + 6 - sp, 21 + y]], 6, () => 'white');
-      add('hub' + x0, [[x0 + 5, 21 + y], [x0 + 8, 21 + y], [x0 + 8, 24 + y], [x0 + 5, 24 + y]], 5.5, () => 'dark');
+  useGrid(72, 94, 0);
+  const k = L.kind, sh = [], dots = [], add = (key, f, o = {}) => sh.push(Object.assign({ key, f }, o));
+  const dot = (x, y, key, t = 3) => dots.push([x, y, key, t]);
+  const pal = { c1: L.c1 || '#b8bcc8', c2: L.c2 || '#f5c400', dark: shadeHex(L.c1 || '#b8bcc8', -0.32), metal: '#4a4e5c', eye: L.eye || '#ff3a3a', white: '#f6f0e4', mouth: '#3a1020', hole: '#1a1030', tongue: '#ff6f8a', rotor: '#dfe6f0' };
+  const s1 = Math.sin(ph || 0), fr = Math.round((ph || 0) / (Math.PI / 3)) % 6;
+  if (k === 'blob') {
+    // a slime dome that squashes and stretches, eyes on stalks, a wide grin
+    const sq = 1 + s1 * 0.05, top = 50 - s1 * 2.5;
+    const body = sdS(9, sdE(36, 80, 28 * sq, 15 / sq), sdE(36, top + 16, 19 * sq, 17 / sq), sdC(14, 91, 58, 91, 3));
+    add('c1', (x, y) => y > 93 ? 1 : body(x, y), { z: 2, g: 'b', hi: [24, top + 8, 2.2], sh: 5,
+      mat: (x, y) => ([[29, 79], [47, 84], [21, 86], [52, 73]].some(([cx, cy]) => Math.hypot(x - cx, y - cy) < 1.3) ? { t: 4 } : null) });
+    for (const [bx, tx] of [[28, 24], [44, 48]]) {
+      const ty = top - 10 + (bx < 36 ? s1 : -s1) * 1.5;
+      add('c1', sdC(bx, top + 6, tx, ty + 4, 2.6), { z: 1, g: 'st' + bx });
+      add('white', sdE(tx, ty, 5, 5), { z: 3, g: 'e' + bx });
+      dot(tx + 1, ty, 'ink'); dot(tx + 2, ty, 'ink'); dot(tx + 1, ty + 1, 'ink'); dot(tx + 2, ty + 1, 'ink'); dot(tx, ty - 2, 'white', 4);
     }
-    for (let x = 27; x <= 33; x++) for (let yy = 28; yy <= 32; yy++) if ((x - 30) ** 2 / 9 + (yy - 30) ** 2 / 4 <= 1) put(x, yy + y, 'eye', (x - 30) ** 2 + (yy - 30) ** 2 <= 1 ? 4 : 3);
+    add('mouth', sdE(38, top + 22, 9, 3.6 + s1 * 0.8), { z: 3, g: 'm', tone: 1 });
+    add('tongue', sdE(40, top + 24.5 + s1 * 0.5, 4, 1.6), { z: 4, g: 'm', tone: 3, noInk: true });
+    for (const x of [32, 36, 40, 44]) dot(x, top + 19.5, 'white', 4);
   } else if (k === 'ghost') {
-    const y = bob, w = (Math.floor((ph || 0) * 2) % 2) ? 2 : 0;
-    add('body', [[12, 20 + y], [16, 9 + y], [24, 5 + y], [32, 8 + y], [37, 18 + y], [38, 40 + y], [35, 46 + y - w], [32, 41 + y], [28, 45 + y + w], [24, 41 + y], [20, 46 + y - w], [16, 41 + y], [12, 45 + y]], 5, () => 'c1');
-    add('arm', [[33, 24 + y], [42, 20 + y], [44, 23 + y], [35, 30 + y]], 6, () => 'c1');
-    add('arm2', [[14, 26 + y], [6, 30 + y], [7, 33 + y], [15, 31 + y]], 4, () => 'c1');
-    for (const [cx, cy] of [[24, 17], [32, 17]]) for (let x = cx - 2; x <= cx + 1; x++) for (let yy = cy - 2; yy <= cy + 2; yy++) put(x, yy + y, 'hole', 1);
-    put(24, 16 + y, 'eye', 4); put(32, 16 + y, 'eye', 4);
-  } else {
-    const s = Math.round(Math.sin(ph || 0) * 1.5);
-    add('body', [[4, 62], [5, 52 + s], [10, 44 + s], [18, 39 + s], [28, 38 + s], [38, 42 + s], [44, 50 + s], [46, 62]], 5, () => 'c1');
-    add('st1', [[14, 40 + s], [13, 30 + s], [19, 30 + s], [19, 40 + s]], 4.8, () => 'c1'); add('st2', [[28, 39 + s], [29, 31 + s], [34, 31 + s], [34, 40 + s]], 4.8, () => 'c1');
-    add('e1', [[12, 26 + s], [20, 26 + s], [21, 32 + s], [11, 32 + s]], 6, () => 'white'); add('e2', [[27, 27 + s], [35, 27 + s], [36, 32 + s], [27, 32 + s]], 6, () => 'white');
-    for (const [x, yy] of [[17, 29], [18, 29], [17, 30], [18, 30], [32, 29], [33, 29], [32, 30], [33, 30]]) put(x, yy + s, 'ink');
-    for (let x = 16; x <= 34; x++) for (let yy = 49; yy <= 53; yy++) if ((x - 25) ** 2 / 81 + (yy - 50) ** 2 / 9 <= 1) put(x, yy + s, 'mouth', 1);
-    for (const [x, yy] of [[10, 52], [38, 56], [22, 58], [30, 45]]) put(x, yy + s, 'c1', 4);
-  }
-  // creatures are drawn on the old, smaller grid: scale them up to stand beside the people
-  const K = 1.3, tx = x => 36 + (x - 24) * K, ty = y => 85 + (y - 62) * K;
-  for (const p of parts) { p.p = p.p.map(([x, y]) => [tx(x), ty(y)]); if (p.a) p.a = [tx(p.a[0]), ty(p.a[1]), tx(p.a[2]), ty(p.a[3])]; }
-  const big = [];
-  for (const [x, y, c, t] of face) for (let yy = Math.floor(ty(y)); yy < Math.floor(ty(y + 1)); yy++) for (let xx = Math.floor(tx(x)); xx < Math.floor(tx(x + 1)); xx++) big.push([xx, yy, c, t]);
-  // fine detail, drawn at full resolution after scaling
-  const D = (x, y, c, t) => big.push([Math.round(x), Math.round(y), c, t]);
-  const ln = (x0, y0, x1, y1, c, t) => line(Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1), (x, y) => D(x, y, c, t));
-  const ob = Math.round(bob * K);
-  if (k === 'robot') {
-    for (const [x, y] of [[25, 31], [51, 31], [25, 45], [51, 45], [31, 11], [48, 11], [31, 23], [48, 23]]) { D(x, y, 'white', 4); D(x + 1, y + 1, 'dark', 1); }
-    ln(25, 38, 51, 38, 'dark', 1); ln(38, 30, 38, 37, 'dark', 1); ln(26, 39, 50, 39, 'c1', 4);
-    for (const y of [17, 19, 21]) ln(31, y, 34, y, 'dark', 1);
-    ln(39, 13, 44, 13, 'white', 4);
-    for (const x of [27, 30, 33]) ln(x, 41, x, 44, 'dark', 2);
-    ln(24, 48, 52, 48, 'c2', 4); ln(24, 52, 52, 52, 'c2', 2);
-  } else if (k === 'ghost') {
-    ln(28, 30 + ob, 26, 52 + ob, 'c1', 2); ln(47, 34 + ob, 49, 56 + ob, 'c1', 2); ln(37, 44 + ob, 36, 58 + ob, 'c1', 2);
-    ln(26, 20 + ob, 30, 16 + ob, 'white', 4); ln(25, 23 + ob, 26, 21 + ob, 'white', 4);
-    D(35, 25 + ob, 'eye', 4); D(46, 25 + ob, 'eye', 4); D(36, 25 + ob, 'white', 4); D(47, 25 + ob, 'white', 4);
-    ln(31, 31 + ob, 33, 31 + ob, 'c1', 2); ln(49, 31 + ob, 51, 31 + ob, 'c1', 2);
-    for (let yy = -4; yy <= 4; yy++) for (let xx = -3; xx <= 3; xx++) { const d = xx * xx / 9 + yy * yy / 16; if (d <= 1.15) D(42 + xx, 38 + ob + yy, d > 0.6 ? 'ink' : 'hole', 1); }
+    // a sheet-like spirit that floats and trails off in a wavy hem, arms reaching forward
+    const y0 = 34 + s1 * 2.5, w = ph || 0;
+    const body = sdS(8, sdE(36, y0 + 4, 15, 16), sdC(36, y0 + 8, 34, y0 + 30, 13.5));
+    const hem = (x, y) => { const d = body(x, y), cut = y - (y0 + 40 + Math.sin(x * 0.55 + w * 2) * 3); return Math.max(d, cut); };
+    add('c1', hem, { z: 2, g: 'b', hi: [28, y0 - 4, 2.5], sh: 4,
+      mat: (x, y, t) => (t === 3 && Math.abs(((x - 36) * 0.35 + Math.sin(y * 0.3)) % 6) < 0.5 && y > y0 + 16 ? { t: 2 } : null) });
+    add('c1', sdC(44, y0 + 20, 56, y0 + 16 + s1 * 2, 3.2), { z: 3, g: 'a1' });
+    add('c1', sdC(26, y0 + 16, 18, y0 + 22 - s1 * 2, 3), { z: 1, g: 'a2' });
+    add('hole', sdE(35.5, y0 + 2, 1.9, 3), { z: 4, g: 'f', tone: 1, noInk: true });
+    add('hole', sdE(44.5, y0 + 2, 1.9, 3), { z: 4, g: 'f', tone: 1, noInk: true });
+    add('hole', sdE(40.5, y0 + 10, 2, 2.6 + s1 * 0.5), { z: 4, g: 'f', tone: 1, noInk: true });
+    dot(35, y0 + 1, 'eye', 4); dot(44, y0 + 1, 'eye', 4);
   } else if (k === 'drone') {
-    const y0 = ob;
-    ln(22, 46 + y0, 52, 46 + y0, 'dark', 1); ln(26, 42 + y0, 30, 42 + y0, 'white', 4);
-    for (const x of [24, 50]) { D(x, 50 + y0, 'eye', 4); }
-    for (let a = 0; a < 12; a++) { const r = 5; D(43 + Math.round(Math.cos(a / 12 * 6.283) * r), 47 + y0 + Math.round(Math.sin(a / 12 * 6.283) * r * 0.7), 'dark', 1); }
-    D(42, 46 + y0, 'white', 4);
-  } else if (k === 'blob') {
-    const sy = Math.round(Math.sin(ph || 0) * 1.5 * K);
-    for (const [cx, cy] of [[22, 75], [53, 78], [47, 63], [16, 81], [58, 70]]) { D(cx, cy + sy, 'c1', 4); D(cx + 1, cy + sy, 'c1', 4); D(cx, cy + 1 + sy, 'c1', 4); D(cx + 1, cy + 1 + sy, 'c1', 2); }
-    ln(20, 66 + sy, 26, 60 + sy, 'white', 4); ln(18, 69 + sy, 18, 68 + sy, 'white', 4);
-    for (const x of [30, 34, 39, 43]) { D(x, 68 + sy, 'white', 4); D(x, 69 + sy, 'white', 3); }
-    ln(33, 71 + sy, 41, 71 + sy, 'heart', 2);
-    for (const [x, y] of [[26, 41], [46, 41]]) { D(x, y + sy, 'white', 4); }
+    // a hovering security drone: a rounded hull, a glowing lens, two rotors and a gun underneath
+    const y = 40 + s1 * 2.5, sp = fr % 2 ? 9 : 5;
+    add('c1', sdS(4, sdE(36, y + 6, 17, 8), sdE(34, y, 10, 7)), { z: 2, g: 'h', hi: [28, y - 3, 1.6],
+      mat: (xx, yy) => (Math.abs(yy - (y + 8)) < 0.8 && Math.abs(xx - 36) < 16 ? { key: 'c2', t: 3 } : null) });
+    for (const [hx, ex] of [[24, 11], [48, 61]]) {
+      add('metal', sdC(hx, y + 2, ex, y - 4, 1.8), { z: 1, g: 'arm' + hx });
+      add('metal', sdE(ex, y - 5, 4, 2.6), { z: 1.5, g: 'pod' + hx });
+      add('rotor', sdR(ex - sp, y - 10, ex + sp, y - 8.6), { z: 1.6, g: 'r' + hx, tone: 4 });
+      add('metal', sdR(ex - 0.6, y - 9, ex + 0.6, y - 6.5), { z: 1.7, g: 'r' + hx, tone: 2, noInk: true });
+    }
+    add('metal', sdE(46, y + 5, 5.5, 5.5), { z: 3, g: 'l' });
+    add('eye', sdE(46.5, y + 5, 3.2, 3.2), { z: 4, g: 'l', tone: (xx, yy) => Math.hypot(xx - 46.5, yy - (y + 5)) < 1.5 ? 4 : 3, noInk: true });
+    dot(45, y + 3, 'white', 4);
+    add('metal', sdC(34, y + 13, 41, y + 19, 2), { z: 1.8, g: 'gun' });
+    dot(42, y + 20, 'eye', 4);
+  } else {
+    // robots: a chunky walker with a blaster for a forearm
+    const bob = fr % 2 ? 1 : 0, st = (fr >> 1) % 2;
+    add('metal', sdR(24, 70, 33, 89, 2), { z: 1, g: 'l1' });
+    add('metal', sdR(39, 70, 48, 89, 2), { z: 1.2, g: 'l2' });
+    add('c1', sdR(21, 86 - st, 35, 94, 2), { z: 1.3, g: 'f1' });
+    add('c1', sdR(37, 86, 52, 94, 2), { z: 1.4, g: 'f2' });
+    add('metal', sdR(25, 63 + bob, 47, 73 + bob, 3), { z: 2, g: 'hip' });
+    add('metal', sdC(16, 46 + bob, 15, 62 + bob, 3.6), { z: 2.5, g: 'ba' });
+    add('c1', sdE(15, 64 + bob, 4.2, 4), { z: 2.6, g: 'bh' });
+    add('c1', sdE(20, 44 + bob, 6.5, 6), { z: 2.8, g: 'bs' });
+    add('c1', sdR(20, 39 + bob, 52, 67 + bob, 6), { z: 3, g: 't', hi: [25, 44 + bob, 1.8],
+      mat: (xx, yy) => (Math.abs(yy - (62 + bob)) < 0.7 ? { key: 'c2', t: 3 } : null) });
+    add('metal', sdR(30, 47 + bob, 44, 59 + bob, 3), { z: 3.5, g: 'cp' });
+    add('eye', sdE(37, 53 + bob, 3, 3), { z: 3.6, g: 'cp', tone: (xx, yy) => Math.hypot(xx - 37, yy - 53 - bob) < 1.4 ? 4 : 3, noInk: true });
+    add('metal', sdR(32, 34 + bob, 41, 42 + bob, 1), { z: 2.9, g: 'n' });
+    add('c1', sdR(25, 19 + bob, 49, 38 + bob, 5), { z: 4, g: 'hd', hi: [30, 23 + bob, 1.5] });
+    add('metal', sdR(33, 26 + bob, 50, 32 + bob, 2), { z: 4.5, g: 'vis' });
+    add('metal', sdC(29, 20 + bob, 28, 11 + bob, 0.9), { z: 0.5, g: 'ant' });
+    dot(28, 10 + bob, 'eye', 4); dot(28, 9 + bob, 'eye', 3);
+    for (let x = 40; x <= 48; x++) dot(x, 29 + bob, 'eye', x === 44 || x === 45 ? 4 : 3);
+    add('c1', sdE(51, 44 + bob, 6.5, 6), { z: 5, g: 'fs', hi: [48, 41 + bob, 1.2] });
+    add('metal', sdC(53, 48 + bob, 55, 55 + bob, 3.6), { z: 4.8, g: 'fa' });
+    add('c1', sdR(49, 53 + bob, 66, 62 + bob, 2.5), { z: 5.2, g: 'gun', hi: [52, 55 + bob, 1] });
+    add('metal', sdR(64, 55 + bob, 71, 60 + bob, 1), { z: 5.1, g: 'bar' });
+    add('c2', sdR(54, 56 + bob, 61, 58 + bob), { z: 5.3, g: 'gun', tone: 3, noInk: true });
+    for (const [x, y] of [[24, 49], [48, 49], [24, 60], [29, 23], [45, 35]]) dot(x, y + bob, 'white', 4);
   }
-  return rasterize(parts, pal, big);
+  return sdfImage(sh, pal, dots);
 }
 
 // ---------- cached sprites ----------

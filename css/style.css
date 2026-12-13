@@ -190,3 +190,22 @@ body.talking #hub{display:none}
 .cmd.mv{min-height:calc(var(--u)*15);font-size:calc(var(--u)*5.2);padding-left:calc(var(--u)*3.6)}
 .cmd.mv i{width:calc(var(--u)*2)}
 .cmd.mini{min-height:calc(var(--u)*8);align-self:center;align-items:center;text-align:center;font-size:calc(var(--u)*3.8);background:#2a2040;padding:calc(var(--u)*1) calc(var(--u)*1.2)}
+
+/* the opening: full-screen pictures, rain and lightning drawn over them, typed text at the bottom */
+#s-intro{position:fixed;inset:0;background:#05030a;display:grid;place-items:center;z-index:5}
+#s-intro[hidden]{display:none}
+#in-box{position:relative;width:min(100vw,177.78vh);width:min(100vw,177.78dvh);aspect-ratio:16/9;overflow:hidden;cursor:pointer;transition:opacity .6s}
+#in-box.fade{opacity:0}
+#in-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated;transition:filter 1.2s}
+#in-box.violet #in-img{filter:brightness(.55) saturate(1.4) hue-rotate(28deg)}
+#in-box::after{content:"";position:absolute;inset:0;background:#6a2ad8;mix-blend-mode:color;opacity:0;transition:opacity 1.2s;pointer-events:none}
+#in-box.violet::after{opacity:.55}
+#in-cv{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;z-index:1;pointer-events:none}
+#in-panel{position:absolute;left:3%;right:3%;bottom:4%;z-index:2;background:rgba(12,8,26,.82);border:3px solid #4a3a7a;box-shadow:0 0 0 3px #0a0612;padding:clamp(10px,2vw,22px) clamp(12px,2.6vw,30px);min-height:22%}
+#in-text{margin:0;font-family:"Pixelify Sans",sans-serif;font-size:clamp(14px,2.1vw,26px);line-height:1.4;color:#f2ecff;text-shadow:2px 2px 0 #0a0612}
+#in-text b{color:#c8a8ff}
+#in-more{position:absolute;right:14px;bottom:8px;color:#ffd23f;animation:blink 1s steps(2) infinite}
+#in-skip{position:absolute;top:3%;right:2%;z-index:3;font-family:Silkscreen,monospace;font-size:clamp(11px,1.3vw,16px);background:rgba(12,8,26,.75);color:#e8e0ff;border:2px solid #4a3a7a;padding:6px 12px;cursor:pointer}
+#in-skip:hover,#in-skip:focus{background:#ffd23f;color:#1a1230;outline:none}
+@media (max-aspect-ratio:4/3){#in-box{width:100vw;height:100vh;height:100dvh;aspect-ratio:auto}#in-panel{min-height:0}}
+@keyframes blink{50%{opacity:0}}

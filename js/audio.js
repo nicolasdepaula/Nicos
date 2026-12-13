@@ -43,6 +43,20 @@ const SFX = {
   fanfare: () => [523, 659, 784, 1046, 784, 1046].forEach((f, i) => tone(f, i === 5 ? 0.5 : 0.12, 'square', 0.05, 0, i * 0.11)),
   boom: () => { tone(90, 0.6, 'sawtooth', 0.1, 30); tone(60, 0.5, 'square', 0.06, 25, 0.05); },
   whoosh: () => tone(300, 0.4, 'triangle', 0.06, 1200),
+  // thunder: a crack, then low noise rumbling away
+  thunder: () => {
+    if (SET.muted || !SET.sfx || !audio()) return;
+    try {
+      const len = Math.floor(AC.sampleRate * 3.2), buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0);
+      let b = 0;
+      for (let i = 0; i < len; i++) { b = b * 0.985 + (Math.random() * 2 - 1) * 0.15; d[i] = b * (1 + 0.6 * Math.sin(i / AC.sampleRate * 7)); }
+      const src = AC.createBufferSource(); src.buffer = buf;
+      const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(900, AC.currentTime); f.frequency.exponentialRampToValueAtTime(120, AC.currentTime + 2.5);
+      const g = AC.createGain(), v = 0.9 * SET.vol, t = AC.currentTime;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.04); g.gain.exponentialRampToValueAtTime(v * 0.5, t + 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.1);
+      src.connect(f); f.connect(g); g.connect(AC.destination); src.start(t);
+    } catch (e) { }
+  },
 };
 // ---------------- music: a tiny chiptune tracker ----------------
 // Melodies are written on an 8th-note grid ('-' holds, '.' rests). Chords drive the bass and arpeggio.

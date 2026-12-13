@@ -47,7 +47,7 @@ function loadSave() { try { const g = JSON.parse(localStorage.getItem('sr2-save'
 // ---------- screens & stage ----------
 function setMode(m) {
   MODE = m;
-  for (const id of ['title', 'create', 'moves']) $('#s-' + id).hidden = m !== id;
+  for (const id of ['title', 'intro', 'create', 'moves']) $('#s-' + id).hidden = m !== id;
   $('#game').hidden = !(m === 'hub' || m === 'battle');
   document.body.dataset.mode = m;
   $('#bhud').hidden = m !== 'battle';
@@ -415,6 +415,7 @@ function pickMoves() {
 async function startNewGame() {
   if (loadSave() && !(await confirmBox('Start a new game? Your saved hero will be overwritten.'))) return;
   let look, picks;
+  await playIntro();
   while (true) {
     look = await openCreator('new');
     picks = await pickMoves();

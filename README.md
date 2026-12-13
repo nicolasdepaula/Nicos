@@ -5,6 +5,7 @@ A turn-based pixel-art superhero RPG. You make a hero, patrol the city and fight
 Open `index.html` in a browser. There is no build step.
 
 ## How it plays
+0. **Intro.** A New Game opens with a short story told over two pictures of New Raincourt, with rain over the outdoor parts and the odd lightning flash and thunderclap. Press Enter, Space, Z or click to continue; Skip or Esc jumps straight to the creator.
 1. **Create your hero.** Choose a masculine or feminine figure, body type, hair, colours and street clothes, plus a ridiculous civilian mask. Builds follow the body sheet (lean, average or stocky; slim, average or curvy) and change your stats slightly: stocky hits harder and takes more, lean is faster, curvy has more HP and power. Street clothes include tees, button-ups, hoodies (with or without sleeves), jackets, flannels, shearling jackets, crop tops and tanks; trousers, cargo pants, shorts and two skirts; and a shirt tied round the waist.
 2. **Pick your starting moves.** Choose one attack, one self buff or heal, and one enemy debuff, each from a pool of 4. Slot 4 stays empty for now.
 3. **Pick your next fight.** There is no map: a hub screen shows your hero and the current district, with buttons for everything.
@@ -30,10 +31,11 @@ Open `index.html` in a browser. There is no build step.
 ## Code layout
 - `js/figdata.js`: six traced templates from the reference sheet: the fighting stance (masculine and feminine builds), the back-view bust used in battle, plus the two bald base heads from the gridded hair sheet (portrait, and the head the fighters wear) that every hair overlay is laid on exactly as drawn. Each pixel stores which body part it belongs to (hair, face, shirt, jacket, sleeve, fist, belt, thigh, shoe, ...) and its shade (ink, dark, shadow, base, light).
 - `js/hairdata.js`: seventeen hair overlays from the gridded hair sheet (nine masculine, eight feminine, the feminine ones with their own back views), as layers for the portrait, the fighting stance and the back view. Shading digits only, so any hair colour works.
-- `js/sprite.js`: the sprite engine. Every human character is one of those templates, recoloured part by part (skin, hair, shirt, jacket, trousers, costume) with clothing rules, plus extra pieces painted on top with the same shading and ink edges: hair styles (retextured from the traced hair), hats, masks, capes, shoulder pads. Body types and the punch pose are edits of the fighter grid. New costume pieces are data: add an option to `OPT` and a branch in `dressRule` or `frontGrid`/`backGrid`/`portraitGrid`.
+- `js/sprite.js`: the sprite engine. Every human character is one of those templates, recoloured part by part (skin, hair, shirt, jacket, trousers, costume) with clothing rules, plus extra pieces painted on top with the same shading and ink edges: hair styles (retextured from the traced hair), hats, masks, capes, shoulder pads, and enemy weapons held in the raised fist (bat, pipe, knife, kunai, katana, chain, cane, hook, wrench, spray can). Slimes, ghosts, drones and robots are built from rounded shapes shaded the same way (lit from the upper left, ink round every piece). Body types and the punch pose are edits of the fighter grid. New costume pieces are data: add an option to `OPT` and a branch in `dressRule` or `frontGrid`/`backGrid`/`portraitGrid`.
 - `js/powers.js`: the 204 powers and their 29 effect tags.
 - `js/moves.js`: starter pools, the level-up learnset, superpower moves, enemy moves, statuses and type matchups.
 - `js/enemies.js`: ranks, enemy archetypes, bosses and districts.
 - `js/battle.js`: battle engine, AI, animations, district backdrops and HUD.
-- `js/audio.js`: sound effects and the chiptune music engine.
+- `js/audio.js`: sound effects (thunder included) and the chiptune music engine.
+- `js/intro.js`: the opening story: its text, the rain and lightning overlay and the typewriter text box. The pictures are in `img/`.
 - `js/game.js`: state, saving, the hub, menus, creator and wardrobe, and progression.

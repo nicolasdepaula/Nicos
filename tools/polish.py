@@ -94,6 +94,47 @@ def cleanup(im):
     for x, y, c in ch: px[x, y] = c
     return im
 
+def islands(im, passes=2):
+    """single pixels that share their colour with no 4-neighbour (JPEG-ish specks, stray
+    light dots) take the closest common neighbouring colour."""
+    w, h = im.size; px = im.load()
+    for _ in range(passes):
+        ch = []
+        for y in range(h):
+            for x in range(w):
+                c = px[x, y]
+                if not c[3]:
+                    continue
+                if any(0 <= x + dx < w and 0 <= y + dy < h and px[x + dx, y + dy] == c for dx, dy in N4):
+                    continue
+                nb = [px[x + dx, y + dy] for dx, dy in N8 if 0 <= x + dx < w and 0 <= y + dy < h and px[x + dx, y + dy][3]]
+                if len(nb) < 4:
+                    continue
+                cnt = Counter(nb).most_common(3)
+                best = min(cnt, key=lambda t: sum(abs(t[0][i] - c[i]) for i in range(3)) - t[1] * 6)[0]
+                ch.append((x, y, best))
+        for x, y, c in ch:
+            px[x, y] = c
+    return im
+
+
+def specks(im):
+    """light, unsaturated pixels with at most one light neighbour: paper showing through."""
+    w, h = im.size; px = im.load(); ch = []
+    light = lambda p: p[3] and lum(p) > 185 and max(p[:3]) - min(p[:3]) < 50
+    for y in range(h):
+        for x in range(w):
+            if not light(px[x, y]):
+                continue
+            nb = [px[x + dx, y + dy] for dx, dy in N8 if 0 <= x + dx < w and 0 <= y + dy < h and px[x + dx, y + dy][3]]
+            if sum(1 for q in nb if light(q)) <= 1 and len(nb) >= 3:
+                dark = [q for q in nb if not light(q)]
+                ch.append((x, y, Counter(dark).most_common(1)[0][0] if dark else (0, 0, 0, 0)))
+    for x, y, c in ch:
+        px[x, y] = c
+    return im
+
+
 def outline(im, col=OUT):
     w, h = im.size; px = im.load()
     op = lambda x, y: 0 <= x < w and 0 <= y < h and px[x, y][3] > 0
@@ -106,11 +147,12 @@ def outline(im, col=OUT):
             if p[3] and lum(p) < 38: px[x, y] = col
     return im
 
-def polish(im, scale=1.0, colors=24, halo=True, line=True):
+def polish(im, scale=1.0, colors=20, halo=True, line=True):
     im = im.convert("RGBA")
     if halo: im = strip_halo(im)
     im = resample(im, scale)
     im = quantize(im, colors)
+    im = specks(islands(im))
     im = cleanup(im)
     if line: im = outline(im)
     bb = im.getbbox()

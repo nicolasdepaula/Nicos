@@ -39,7 +39,7 @@ img,canvas{image-rendering:pixelated}
 @media(max-width:700px){.panel{grid-template-columns:1fr}.log{min-height:100px}}
 /* hud */
 #hud{display:flex;align-items:center;gap:12px;padding:6px 10px;margin-bottom:10px}
-#hud canvas{width:54px;height:54px;border:2px solid var(--line);background:#2a2233;object-fit:cover;object-position:top}
+#hud canvas{max-height:54px;border:2px solid var(--line);background:#2a2233;object-fit:cover;object-position:top}
 #hud .who{flex:1}
 #hud .who h2{font-size:22px}
 #hud .who span{color:var(--dim);font-size:17px}
@@ -57,16 +57,17 @@ img,canvas{image-rendering:pixelated}
 .cc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px}
 .cc h2{font-size:28px;margin-bottom:6px}
 .preview{padding:12px;display:flex;flex-direction:column;gap:10px;background:linear-gradient(#211a2c,#15121d)}
-.figs{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:end;gap:6px;min-height:260px;padding:8px;background:radial-gradient(ellipse at 50% 100%,#3a2f45 0,#1a1622 70%);border:2px solid #000}
+.figs{display:grid;grid-template-columns:auto auto auto;justify-content:space-evenly;align-items:end;gap:6px;min-height:260px;padding:8px;background:radial-gradient(ellipse at 50% 100%,#3a2f45 0,#1a1622 70%);border:2px solid #000}
 .figs figure{margin:0;text-align:center;color:var(--dim);font-size:16px}
-.figs canvas{display:block;margin:0 auto 4px;max-width:100%;height:auto}
+.figs canvas{display:block;margin:0 auto 4px}
 .cc .portrait{border:3px solid var(--line);background:#3a2f45}
 .opts{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 .row{display:grid;grid-template-columns:94px minmax(0,1fr);gap:8px;align-items:center}
 .row>label{color:var(--dim);font-size:18px}
 .strip{display:flex;gap:6px;overflow-x:auto;padding:3px 2px 5px;scroll-snap-type:x mandatory}
 .strip button{flex:none;scroll-snap-align:start;border:2px solid #3a3346;background:#211b2b;padding:2px;min-width:44px;min-height:44px;display:grid;place-items:center;font-size:15px;color:var(--dim)}
-.strip button img{max-height:46px;max-width:60px;display:block}
+.strip button img{max-height:46px;max-width:60px;display:block;image-rendering:auto}
+.strip button img.px{width:40px;height:28px;image-rendering:pixelated}
 .strip button.on{border-color:var(--gold);background:#3a2f22;color:#fff}
 .strip button:focus{outline:2px solid #fff}
 .sw{width:40px;height:40px}

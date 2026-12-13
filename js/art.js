@@ -61,30 +61,34 @@ PV.art = (() => {
   };
 
   // ---------------------------------------------------------------- face features
-  // near eye (3/4 view, the one closer to the viewer); the far eye is the same
-  // shape trimmed to 4 columns. 'p' (pupil) is the anchor that sits on the eye line.
-  // B brow, k lid/ink, w white, i iris, p pupil, t under-eye shade
+  // Features follow the reference art: warm dark-brown lines (never black ink), no white
+  // sclera, the iris as a dark-to-coloured pair, soft brows in a darker hair tone.
+  // Near eye = the one closer to the viewer (3/4 view); the far eye is trimmed to 3-4 columns.
+  // 'p' (dark iris) is the anchor that sits on the eye line.
+  // B brow, l lid line, p dark iris, i iris, s skin shade
   const EYES = {
-    M1: ['BBBB.', '.....', 'kkkkk', 'kpiw.'],
-    M2: ['BB...', '.BBBB', 'kkkkk', 'kpiwk'],
-    M3: ['.BBB.', '.....', '.kkk.', 'kpiwk', '.kkk.'],
-    M4: ['BBBB.', '.....', '.kkkk', 'kpiw.', '.ttt.'],
-    F1: ['..BBB.', '......', 'kkkkkk', '.kpiwk', '..ii..'],
-    F2: ['..BBB.', '......', '.kkkkk', '.kpiw.', '..ii..'],
-    F3: ['.BBBB.', '......', 'kkkkkk', '.kpiwk', '......'],
-    F4: ['..BBB.', '......', 'kkkkkk', '.kpii.', '..ttt.'],
+    M1: ['BBBB.', '.....', 'llll.', '.pi..'],            // half-lidded
+    M2: ['BB...', '.BBB.', 'lllll', '.pi..'],            // sharp, angled brow
+    M3: ['.BBB.', '.....', '.lll.', 'lpil.', '.ss..'],   // wide open
+    M4: ['BBBB.', '.....', '.llll', '.pi..', '.sss.'],   // tired, shadow under
+    F1: ['..BB..', '......', 'lllll.', '.lpi..', '..ii..'],  // round, lash flick
+    F2: ['..BBB.', '......', '.llll.', '.pi...', '.ii...'],  // soft
+    F3: ['.BBB..', '......', 'lllll.', '.lpil.', '......'],  // almond
+    F4: ['..BBB.', '......', 'lllll.', '.pii..', '..ss..'],  // sleepy
   };
-  // m mouth line, r lip; anchored on the middle column of the first row
+  // m mouth line, s lip shade; anchored on the middle column of the first row
   const MOUTHS = {
-    M1: ['mmmm'], M2: ['m..m', '.mm.'], M3: ['.mm.', 'm..m'], M4: ['...m', 'mmm.'],
-    F1: ['mmm', '.r.'], F2: ['.mm.', '.rr.'], F3: ['mm'], F4: ['..m', 'mm.'],
+    M1: ['mmm'], M2: ['m..m', '.mm.'], M3: ['.mm.', 'm..m'], M4: ['..m', 'mm.'],
+    F1: ['mm', 'ss'], F2: ['.mm.', '.ss.'], F3: ['mm'], F4: ['..m', 'mm.'],
   };
   const scale = (a, f) => a.map((v) => v * f);
+  const mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
   function inks(K) {
     const sk = hex(K.skin), ey = hex(K.eye), hr = hex(K.hair);
+    const line = mixc(scale(sk, 0.3), [52, 30, 26], 0.5); // the art's dark brown line
     return {
-      B: css(scale(hr, 0.55)), k: '#1c141c', w: '#efe6dc', i: css(ey), p: css(scale(ey, 0.42)), t: css(scale(sk, 0.86)),
-      m: css([sk[0] * 0.5, sk[1] * 0.32, sk[2] * 0.3]), r: css([sk[0] * 0.86, sk[1] * 0.62, sk[2] * 0.56]),
+      B: css(mixc(scale(hr, 0.62), line, 0.35)), l: css(line), p: css(mixc(scale(ey, 0.45), line, 0.4)), i: css(scale(ey, 0.9)),
+      s: css(scale(sk, 0.84)), m: css(mixc(scale(sk, 0.58), [120, 50, 44], 0.25)),
     };
   }
   function stamp(x, rows, ax, ay, pal, cols) {
@@ -104,22 +108,32 @@ PV.art = (() => {
     eyeAt(x, tpl, a.far, a.ey, pal, true);
     stamp(x, mt, a.mx - (mt[0].length >> 1), a.my, pal);
   }
-  // body scale (front sprite): 1px eyes with a lid pixel, 2px mouth
+  // body scale (front sprite): each eye is a lid pixel over an iris pixel, in the art's
+  // brown line colour; the mouth is a soft shade, not a line
   function tinyFace(x, K, a, ox, oy) {
     const pal = inks(K), r = Math.round, fem = K.eyes[0] === 'F';
     const ey = r(oy + a.ey), n = r(ox + a.near), f = r(ox + a.far), mx = r(ox + a.mx), my = r(oy + a.my);
     [n, f].forEach((ex, i) => {
-      x.fillStyle = pal.k; x.fillRect(ex, ey - 1, i ? 1 : 2, 1);
+      x.fillStyle = pal.l; x.fillRect(ex - (fem && !i ? 1 : 0), ey - 1, fem && !i ? 2 : 1, 1);
       x.fillStyle = pal.p; x.fillRect(ex, ey, 1, 1);
-      if (fem && !i) { x.fillStyle = pal.k; x.fillRect(ex - 1, ey - 1, 1, 1); }
     });
     x.fillStyle = pal.m;
-    const smirk = /4$/.test(K.mouth), small = K.mouth === 'F3' || K.mouth === 'F1';
-    if (smirk) { x.fillRect(mx - 1, my, 1, 1); x.fillRect(mx, my - 1, 1, 1); }
-    else x.fillRect(mx - 1, my, small ? 1 : 2, 1);
+    if (/4$/.test(K.mouth)) x.fillRect(mx, my, 1, 1);
+    else x.fillRect(mx - 1, my, K.mouth === 'F3' || K.mouth === 'F1' ? 1 : 2, 1);
   }
 
-  // big portrait (creator + HUD): native-res bust with drawn features and mask, 4x
+  // creator thumbnail for one eye or mouth template, drawn on the player's skin tone
+  function feature(L, kind, id) {
+    const K = { ...look(L), [kind]: id }, pal = inks(K), tpl = kind === 'eyes' ? EYES[id] : MOUTHS[id];
+    return memo(`F${kind}${id}${K.skin}${K.eye}${K.hair}`, () => {
+      const w = 10, h = 7, [n, x] = canvas(w, h);
+      x.fillStyle = css(hex(K.skin)); x.fillRect(0, 0, w, h);
+      stamp(x, tpl, (w - tpl[0].length) >> 1, (h - tpl.length) >> 1, pal);
+      return n.toDataURL();
+    });
+  }
+
+  // portrait bust (creator + HUD) at native size, with drawn features and mask
   function portrait(L) {
     const K = look(L);
     return memo('P' + JSON.stringify(L), () => {
@@ -128,9 +142,7 @@ PV.art = (() => {
       x.drawImage(base, 0, 0);
       portraitFace(x, K, M.portrait[K.head]);
       if (K.mask) { const o = M.mask.portrait[`${K.mask}_${K.hairId}`]; x.drawImage(img[`maskp_${K.mask}_${K.hairId}`], o[0], o[1]); }
-      const S = 4, [c, y] = canvas(n.width * S, n.height * S);
-      y.drawImage(n, 0, 0, c.width, c.height);
-      return c;
+      return n;
     });
   }
 
@@ -286,5 +298,5 @@ PV.art = (() => {
     return c;
   }
 
-  return { load, portrait, front, back, enemy, white, scene, img, W, H };
+  return { load, portrait, feature, front, back, enemy, white, scene, img, W, H };
 })();

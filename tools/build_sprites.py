@@ -20,7 +20,7 @@ from collections import Counter
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from polish import polish, quantize, cleanup, outline, strip_halo  # noqa: E402
+from polish import polish, quantize, cleanup, outline, strip_halo, islands, specks  # noqa: E402
 
 RAW = "art/raw"
 OUT = "assets"
@@ -75,7 +75,8 @@ def clean(im, colors=24, halo=True, line=True):
     """polish() without cropping, so anchors measured on the raw art stay valid."""
     im = im.convert("RGBA")
     if halo: im = strip_halo(im)
-    im = quantize(im, colors)
+    im = quantize(im, min(colors, 20))
+    im = specks(islands(im))
     im = cleanup(im)
     if line: im = outline(im)
     return im
@@ -127,7 +128,7 @@ def build_enemies():
                     p = px[x, y]
                     if p[3] and L(p) > 190 and max(p[:3]) - min(p[:3]) < 40:
                         px[x, y] = (0, 0, 0, 0)
-            im = keep_main(polish(im, 1.0, 28))
+            im = keep_main(polish(im, 1.0, 20))
             im.save(os.path.join(OUT, "enemies", f))
 
 
@@ -186,7 +187,7 @@ def build_portraits():
         save(im, f"portrait_{h}")
         ey, n, f, mx, my, l, r, chin = [v + PPAD for v in FACE[h]]
         MAN["portrait"][h] = {"ey": ey, "near": n, "far": f, "mx": mx, "my": my, "l": l, "r": r, "chin": chin}
-        save(polish(raw(f"hair_{h}"), 1.0, 24), f"hair_{h}")  # creator thumbnail
+        save(polish(raw(f"hair_{h}"), 1.0, 20), f"hair_{h}")  # creator thumbnail
 
 
 # ---------------------------------------------------------------- front full body (head swap)
@@ -290,6 +291,32 @@ def paint_f9(im):
     return im
 
 
+def snap_face(im, a):
+    """at body scale a pixel of drift puts an eye on the fringe: nudge the eye line and each
+    eye onto bare skin (both the lid row and the eye row), and the mouth too."""
+    px = im.load(); w, h = im.size
+    sk = lambda x, y: 0 <= x < w and 0 <= y < h and px[x, y][3] and isSkin(px[x, y])
+    ey, n, f = round(a["ey"]), round(a["near"]), round(a["far"])
+    best = None
+    for dy in (0, 1, 2, -1, 3):
+        y = ey + dy
+        ok = []
+        for x0 in (n, f):
+            dx = next((d for d in (0, 1, -1, 2) if sk(x0 + d, y) and sk(x0 + d, y - 1)), None)
+            ok.append(dx)
+        if None not in ok and (n + ok[0]) < (f + ok[1]) - 2:
+            best = (dy, ok); break
+    if best:
+        dy, (dn, df) = best
+        a["ey"], a["near"], a["far"] = ey + dy, n + dn, f + df
+    mx, my = round(a["mx"]), round(a["my"])
+    if best:
+        my = max(my, a["ey"] + 3)
+    for dy in (0, 1, -1, 2):
+        if sk(mx, my + dy) and sk(mx - 1, my + dy):
+            a["my"], a["mx"] = my + dy, mx; break
+
+
 def build_front():
     MAN["fbody"] = {}
     for b, sx in BODIES.items():
@@ -332,6 +359,7 @@ def build_front():
         s = lambda v, d: round(v * HS + 2 - d, 1)
         MAN["fhead"][h] = {"ax": s((l + r) / 2, dx), "ay": s(chin + 1, dy), "ey": s(ey, dy), "near": s(n, dx), "far": s(f, dx),
                            "mx": s(mx, dx), "my": s(my, dy), "w": round((r - l) * HS, 1)}
+        snap_face(sm, MAN["fhead"][h])
         save(sm, f"fhead_{h}")
 
 

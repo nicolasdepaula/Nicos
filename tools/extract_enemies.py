@@ -27,7 +27,6 @@ def is_bg_loose(p):
     r, g, b = p
     return min(r, g, b) > 150 and (max(r, g, b) - min(r, g, b)) < 70
 
-SCALE = 0.8
 for i, name in enumerate(IDS):
     r, c = divmod(i, 5)
     box = (COLS[c] + 2, ROWS[r][0], COLS[c + 1] - 2, ROWS[r][1])
@@ -72,22 +71,6 @@ for i, name in enumerate(IDS):
             rp[x, y] = (0, 0, 0, 0) if bg[x][y] else px[x, y] + (255,)
     bbox = rgba.getbbox()
     rgba = rgba.crop(bbox)
-    # snap to a crisp grid: downscale, quantize, hard alpha
-    nw, nh = max(1, round(rgba.width * SCALE)), max(1, round(rgba.height * SCALE))
-    small = rgba.resize((nw, nh), Image.LANCZOS)
-    alpha = small.getchannel("A").point(lambda a: 255 if a > 140 else 0)
-    rgb = small.convert("RGB").filter(ImageFilter.UnsharpMask(1, 60, 2))
-    rgb = rgb.quantize(colors=24, method=Image.MEDIANCUT).convert("RGB")
-    res = rgb.convert("RGBA"); res.putalpha(alpha)
-    # 1px dark outline around the silhouette, like the reference style
-    a = res.load(); W, H = res.size
-    outl = Image.new("RGBA", (W + 2, H + 2), (0, 0, 0, 0)); o = outl.load()
-    for x in range(W):
-        for y in range(H):
-            if a[x, y][3]:
-                for dx in (-1, 0, 1):
-                    for dy in (-1, 0, 1):
-                        o[x + 1 + dx, y + 1 + dy] = (26, 20, 28, 255)
-    outl.alpha_composite(res, (1, 1))
-    outl.save(f"{out}/{name}.png")
-    print(name, outl.size)
+    # raw cut-out; tools/build_sprites.py does the clean-up (palette, outline)
+    rgba.save(f"{out}/{name}.png")
+    print(name, rgba.size)

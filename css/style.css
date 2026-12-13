@@ -82,3 +82,4 @@ img,canvas{image-rendering:pixelated}
 @media(max-width:760px){.cc{grid-template-columns:1fr}.opts{max-height:none}.row{grid-template-columns:1fr}.motives{grid-template-columns:1fr}}
 .endcard{padding:20px;text-align:center}
 @media(prefers-reduced-motion:reduce){.float{animation-duration:.01s}}
+.strip .none{font-size:22px;color:var(--dim);width:40px;text-align:center}

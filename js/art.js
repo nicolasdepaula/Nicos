@@ -1,15 +1,15 @@
 // Sprite loading, palette swaps and composition of the hero from the
 // character-reference sprites; procedural pixel backdrops for locations.
 PV.art = (() => {
-  const D = PV.data, C = D.CHAR, PAL = window.PV_PALETTE, CB = window.PV_COMBAT;
+  const D = PV.data, C = D.CHAR, M = window.PV_ART, PAL = M.palette;
   const img = {};
   const names = [];
+  const HP = (n) => [n, `assets/hero/${n}.png`];
   Object.keys(D.ENEMIES).forEach((k) => names.push(['enemy_' + k, 'assets/enemies/' + k + '.png']));
-  C.bodies.forEach((b) => ['default', 'front', 'side', 'back'].forEach((v) => names.push([`body_${b.id}_${v}`, `assets/hero/body_${b.id}_${v}.png`])));
-  C.hairs.forEach((h) => { names.push(['hair_' + h.id, `assets/hero/hair_${h.id}.png`]); names.push(['chead_' + h.id, `assets/hero/chead_${h.id}.png`]); });
-  C.eyes.forEach((e) => names.push(['eyes_' + e.id, `assets/hero/eyes_${e.id}.png`]));
-  C.mouths.forEach((m) => names.push(['mouth_' + m.id, `assets/hero/mouth_${m.id}.png`]));
-  for (let i = 1; i <= 9; i++) { names.push(['cbody_' + i, `assets/hero/cbody_${i}.png`]); ['M', 'F'].forEach((g) => names.push([`outfit_${g}${i}`, `assets/hero/outfit_${g}${i}.png`])); }
+  C.hairs.forEach((h) => names.push(HP('portrait_' + h.id), HP('fhead_' + h.id), HP('chead_' + h.id)));
+  C.bodies.forEach((b) => { for (let o = 1; o <= 9; o++) names.push(HP(`fbody_${b.id}_${o}`), HP(`cbody_${b.id}_${o}`)); });
+  names.push(HP('maskc_hood'));
+  C.masks.forEach((m) => { if (!m.id) return; names.push(HP('maskf_' + m.id), HP('maskc_' + m.id), HP('maskicon_' + m.id)); C.hairs.forEach((h) => names.push(HP(`maskp_${m.id}_${h.id}`))); });
 
   function load(onProgress) {
     let done = 0;
@@ -22,29 +22,26 @@ PV.art = (() => {
 
   // ---------------------------------------------------------------- colour helpers
   const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const css = (a) => `rgb(${a.map((v) => Math.max(0, Math.min(255, Math.round(v)))).join(',')})`;
   const lum = (r, g, b) => r * 0.3 + g * 0.5 + b * 0.2;
-  const SKIN_REF = [250, 200, 150], HAIR_REF = hex(PAL.hair[1]), EYE_REF = hex(PAL.eye[0]);
+  const SKIN_REF = [250, 200, 150], HAIR_REF = hex(PAL.hair[1]);
   const isSkin = (r, g, b) => (r - b) / r > 0.34 && lum(r, g, b) >= 150 && g > b + 15;
   const isHair = (r, g, b) => r > b + 14 && lum(r, g, b) < 165 && !isSkin(r, g, b);
-  // stricter test for sprites where clothes share the frame: warm browns only
-  const isHairStrict = (r, g, b) => isHair(r, g, b) && r > g + 8 && g > b - 4;
 
   function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return [c, x]; }
 
-  // o: {skin, hair, eye: hex, hairRows: fraction of height to treat hair in (default all)}
+  // o: {skin, hair: hex}. Skin is matched by hue, hair by warm-brown tones.
   function recolor(src, o) {
     const [c, x] = canvas(src.width, src.height);
     x.drawImage(src, 0, 0);
     const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
-    const sk = o.skin && hex(o.skin), hr = o.hair && hex(o.hair), ey = o.eye && hex(o.eye);
-    const hairLimit = (o.hairRows ?? 1) * c.height, hrL = lum(...HAIR_REF), eyL = lum(...EYE_REF);
+    const sk = o.skin && hex(o.skin), hr = o.hair && hex(o.hair), hrL = lum(...HAIR_REF);
     for (let i = 0; i < p.length; i += 4) {
       if (!p[i + 3]) continue;
-      const r = p[i], g = p[i + 1], b = p[i + 2], y = (i / 4 / c.width) | 0;
+      const r = p[i], g = p[i + 1], b = p[i + 2];
       let out = null;
       if (sk && isSkin(r, g, b)) out = [r * sk[0] / SKIN_REF[0], g * sk[1] / SKIN_REF[1], b * sk[2] / SKIN_REF[2]];
-      else if (hr && y < hairLimit && (o.strict ? isHairStrict(r, g, b) : isHair(r, g, b))) { const f = lum(r, g, b) / hrL; out = hr.map((v) => v * f); }
-      else if (ey && !isSkin(r, g, b)) { const L = lum(r, g, b), s = Math.max(r, g, b) - Math.min(r, g, b); if (L > 45 && L < 175 && s > 25) { const f = L / eyL; out = ey.map((v) => v * Math.min(f, 1.6)); } }
+      else if (hr && isHair(r, g, b)) { const f = lum(r, g, b) / hrL; out = hr.map((v) => v * f); }
       if (out) { p[i] = Math.min(255, out[0]); p[i + 1] = Math.min(255, out[1]); p[i + 2] = Math.min(255, out[2]); }
     }
     x.putImageData(d, 0, 0);
@@ -53,64 +50,129 @@ PV.art = (() => {
 
   const cache = new Map();
   const memo = (key, fn) => { if (!cache.has(key)) { if (cache.size > 300) cache.clear(); cache.set(key, fn()); } return cache.get(key); };
-  const look = (L) => ({
-    body: C.bodies[L.body], skin: C.skins[L.skin].c, hair: C.hairColors[L.hairColor].c, hairId: C.hairs[L.hair].id,
-    eye: C.eyeColors[L.eyeColor].c, eyes: C.eyes[L.eyes].id, mouth: C.mouths[L.mouth].id, outfit: L.outfit + 1,
-  });
+  const look = (L) => {
+    const mask = (C.masks[L.mask || 0] || C.masks[0]).id;
+    const hairId = C.hairs[L.hair].id;
+    return {
+      body: C.bodies[L.body], skin: C.skins[L.skin].c, hair: C.hairColors[L.hairColor].c, hairId, mask,
+      head: M.hidesHair.includes(mask) ? 'M5' : hairId, // ski mask & hood: hair tucked away
+      eye: C.eyeColors[L.eyeColor].c, eyes: C.eyes[L.eyes].id, mouth: C.mouths[L.mouth].id, outfit: L.outfit + 1,
+    };
+  };
 
-  // face boxes on the page-2 portraits: [faceLeft, faceRight, eyeY, mouthY]
-  const FACE = { M1: [20, 39, 30, 38], M2: [20, 40, 28, 37], M3: [19, 39, 27, 36], M4: [24, 41, 28, 37], M5: [19, 40, 21, 30],
-    F1: [35, 51, 30, 38], F2: [23, 37, 28, 36], F3: [22, 38, 26, 33], F4: [28, 46, 28, 36], F5: [23, 40, 27, 35] };
+  // ---------------------------------------------------------------- face features
+  // near eye (3/4 view, the one closer to the viewer); the far eye is the same
+  // shape trimmed to 4 columns. 'p' (pupil) is the anchor that sits on the eye line.
+  // B brow, k lid/ink, w white, i iris, p pupil, t under-eye shade
+  const EYES = {
+    M1: ['BBBB.', '.....', 'kkkkk', 'kpiw.'],
+    M2: ['BB...', '.BBBB', 'kkkkk', 'kpiwk'],
+    M3: ['.BBB.', '.....', '.kkk.', 'kpiwk', '.kkk.'],
+    M4: ['BBBB.', '.....', '.kkkk', 'kpiw.', '.ttt.'],
+    F1: ['..BBB.', '......', 'kkkkkk', '.kpiwk', '..ii..'],
+    F2: ['..BBB.', '......', '.kkkkk', '.kpiw.', '..ii..'],
+    F3: ['.BBBB.', '......', 'kkkkkk', '.kpiwk', '......'],
+    F4: ['..BBB.', '......', 'kkkkkk', '.kpii.', '..ttt.'],
+  };
+  // m mouth line, r lip; anchored on the middle column of the first row
+  const MOUTHS = {
+    M1: ['mmmm'], M2: ['m..m', '.mm.'], M3: ['.mm.', 'm..m'], M4: ['...m', 'mmm.'],
+    F1: ['mmm', '.r.'], F2: ['.mm.', '.rr.'], F3: ['mm'], F4: ['..m', 'mm.'],
+  };
+  const scale = (a, f) => a.map((v) => v * f);
+  function inks(K) {
+    const sk = hex(K.skin), ey = hex(K.eye), hr = hex(K.hair);
+    return {
+      B: css(scale(hr, 0.55)), k: '#1c141c', w: '#efe6dc', i: css(ey), p: css(scale(ey, 0.42)), t: css(scale(sk, 0.86)),
+      m: css([sk[0] * 0.5, sk[1] * 0.32, sk[2] * 0.3]), r: css([sk[0] * 0.86, sk[1] * 0.62, sk[2] * 0.56]),
+    };
+  }
+  function stamp(x, rows, ax, ay, pal, cols) {
+    rows.forEach((row, ry) => [...row].forEach((ch, rx) => {
+      if (ch === '.' || (cols && !cols.includes(rx))) return;
+      x.fillStyle = pal[ch]; x.fillRect(ax + rx, ay + ry, 1, 1);
+    }));
+  }
+  function eyeAt(x, tpl, px, py, pal, far) {
+    const ry = tpl.findIndex((r) => r.includes('p')), rx = tpl[ry].indexOf('p');
+    const cols = far ? [rx - 1, rx, rx + 1, rx + 2] : null;
+    stamp(x, tpl, px - rx, py - ry, pal, cols);
+  }
+  function portraitFace(x, K, a) {
+    const pal = inks(K), tpl = EYES[K.eyes], mt = MOUTHS[K.mouth];
+    eyeAt(x, tpl, a.near, a.ey, pal);
+    eyeAt(x, tpl, a.far, a.ey, pal, true);
+    stamp(x, mt, a.mx - (mt[0].length >> 1), a.my, pal);
+  }
+  // body scale (front sprite): 1px eyes with a lid pixel, 2px mouth
+  function tinyFace(x, K, a, ox, oy) {
+    const pal = inks(K), r = Math.round, fem = K.eyes[0] === 'F';
+    const ey = r(oy + a.ey), n = r(ox + a.near), f = r(ox + a.far), mx = r(ox + a.mx), my = r(oy + a.my);
+    [n, f].forEach((ex, i) => {
+      x.fillStyle = pal.k; x.fillRect(ex, ey - 1, i ? 1 : 2, 1);
+      x.fillStyle = pal.p; x.fillRect(ex, ey, 1, 1);
+      if (fem && !i) { x.fillStyle = pal.k; x.fillRect(ex - 1, ey - 1, 1, 1); }
+    });
+    x.fillStyle = pal.m;
+    const smirk = /4$/.test(K.mouth), small = K.mouth === 'F3' || K.mouth === 'F1';
+    if (smirk) { x.fillRect(mx - 1, my, 1, 1); x.fillRect(mx, my - 1, 1, 1); }
+    else x.fillRect(mx - 1, my, small ? 1 : 2, 1);
+  }
 
-  // big portrait (4x): hair portrait + eye and mouth tiles
+  // big portrait (creator + HUD): native-res bust with drawn features and mask, 4x
   function portrait(L) {
     const K = look(L);
     return memo('P' + JSON.stringify(L), () => {
-      const base = recolor(img['hair_' + K.hairId], { skin: K.skin, hair: K.hair });
-      const S = 4, [c, x] = canvas(base.width * S, base.height * S);
-      x.drawImage(base, 0, 0, c.width, c.height);
-      const [f0, f1, ey, my] = FACE[K.hairId], fw = f1 - f0;
-      const eyes = recolor(img['eyes_' + K.eyes], { skin: K.skin, eye: K.eye });
-      const mouth = recolor(img['mouth_' + K.mouth], { skin: K.skin });
-      x.imageSmoothingEnabled = true;
-      const ew = fw * 0.34 * S, eh = ew * eyes.height / eyes.width;
-      // 3/4 view: far eye narrower
-      x.drawImage(eyes, (f0 + fw * 0.3) * S - ew * 0.4, ey * S - eh / 2, ew * 0.8, eh);
-      x.drawImage(eyes, (f0 + fw * 0.72) * S - ew / 2, ey * S - eh / 2, ew, eh);
-      const mw = fw * 0.36 * S, mh = mw * mouth.height / mouth.width;
-      x.drawImage(mouth, (f0 + fw * 0.56) * S - mw / 2, my * S - mh / 2, mw, mh);
+      const base = recolor(img['portrait_' + K.head], { skin: K.skin, hair: K.hair });
+      const [n, x] = canvas(base.width, base.height);
+      x.drawImage(base, 0, 0);
+      portraitFace(x, K, M.portrait[K.head]);
+      if (K.mask) { const o = M.mask.portrait[`${K.mask}_${K.hairId}`]; x.drawImage(img[`maskp_${K.mask}_${K.hairId}`], o[0], o[1]); }
+      const S = 4, [c, y] = canvas(n.width * S, n.height * S);
+      y.drawImage(n, 0, 0, c.width, c.height);
       return c;
     });
   }
 
-  // full-body front sprite (outfit page), widened/narrowed per build
+  // full-body front sprite: outfit body + swapped head + face + mask
   function front(L) {
     const K = look(L);
     return memo('F' + JSON.stringify(L), () => {
-      const src = img[`outfit_${K.body.g}${K.outfit}`];
-      // feminine vigilante wears her hood up: leave it alone
-      const rc = recolor(src, { skin: K.skin, hair: K.body.g === 'F' && K.outfit === 9 ? null : K.hair, hairRows: K.body.g === 'F' ? 0.32 : 0.17, strict: true });
-      const w = Math.round(rc.width * K.body.sx), [c, x] = canvas(w, rc.height);
-      x.drawImage(rc, 0, 0, w, rc.height);
+      const key = `${K.body.id}_${K.outfit}`, a = M.fbody[key];
+      const body = recolor(img['fbody_' + key], { skin: K.skin });
+      const PADT = 26, [c, x] = canvas(body.width + 8, body.height + PADT);
+      x.drawImage(body, 4, PADT);
+      const cx = a.cx + 4, chin = a.chin + PADT;
+      if (a.hood) tinyFace(x, K, a, 4, PADT);
+      else {
+        const h = M.fhead[K.head], head = recolor(img['fhead_' + K.head], { skin: K.skin, hair: K.hair });
+        const hx = Math.round(cx - h.ax), hy = Math.round(chin - h.ay + 1);
+        x.drawImage(head, hx, hy);
+        tinyFace(x, K, h, hx, hy);
+      }
+      if (K.mask) { const o = M.mask.front[K.mask]; x.drawImage(img['maskf_' + K.mask], Math.round(cx + o[0]), Math.round(chin + 1 + o[1])); }
       return c;
     });
   }
 
-  // combat back view: page-8 outfit body + page-7 hairstyle head
+  // combat back view: per-build body + back-view hairstyle head (+ mask straps, hood)
   function back(L) {
     const K = look(L);
     return memo('B' + JSON.stringify(L), () => {
-      const o = CB.outfits[K.outfit - 1], hd = CB.heads[K.hairId];
-      const body = recolor(img['cbody_' + K.outfit], { skin: K.skin });
-      const head = recolor(img['chead_' + K.hairId], { skin: K.skin, hair: K.hair });
-      const bw = Math.round(body.width * K.body.sx);
-      const hx = Math.round(o.hx * K.body.sx + hd.x), hy = Math.round(o.hy + hd.y);
-      const left = Math.min(0, hx), top = Math.min(0, hy);
-      const W = Math.max(bw, hx + head.width) - left, H = Math.max(body.height, hy + head.height) - top;
+      const key = `${K.body.id}_${K.outfit}`, o = M.cbody[key];
+      const headId = o.hood ? 'M5' : K.head, hd = M.chead[headId];
+      const body = recolor(img['cbody_' + key], { skin: K.skin });
+      const head = recolor(img['chead_' + headId], { skin: K.skin, hair: K.hair });
+      const hx = Math.round(o.hx + hd.x), hy = Math.round(o.hy + hd.y);
+      const layers = [[body, 0, 0], [head, hx, hy]];
+      const mk = (id) => { const m = M.mask.combat[id]; layers.push([img['maskc_' + id], Math.round(o.hx + m[0]), Math.round(o.hy + m[1])]); };
+      if (K.mask && !(o.hood && K.mask === 'wrap')) mk(K.mask);
+      if (o.hood) mk('hood');
+      const left = Math.min(0, ...layers.map((l) => l[1])), top = Math.min(0, ...layers.map((l) => l[2]));
+      const W = Math.max(...layers.map((l) => l[1] + l[0].width)) - left, H = Math.max(...layers.map((l) => l[2] + l[0].height)) - top;
       const [c, x] = canvas(W, H);
-      x.drawImage(body, -left, -top, bw, body.height);
-      x.drawImage(head, hx - left, hy - top);
-      c.footY = body.height - top; c.bodyX = -left; c.bodyW = bw;
+      layers.forEach(([im, lx, ly]) => x.drawImage(im, lx - left, ly - top));
+      c.footY = body.height - top; c.bodyX = -left; c.bodyW = body.width;
       return c;
     });
   }

@@ -182,7 +182,7 @@
 
   // ------------------------------------------------------------------ character creator
   function creator(edit) {
-    let L = edit ? { ...S.look } : { body: 1, skin: 1, hair: 0, hairColor: 1, eyes: 0, eyeColor: 0, mouth: 0, outfit: 0 };
+    let L = edit ? { ...S.look } : { body: 1, skin: 1, hair: 0, hairColor: 1, eyes: 0, eyeColor: 0, mouth: 0, outfit: 0, mask: 0 };
     let name = edit ? S.name : 'Kai', motive = edit ? S.motive : 0;
     scr.innerHTML = `<div class="cc">
       <section class="preview box"><h2>${edit ? 'Mirror' : 'Who are you?'}</h2>
@@ -201,6 +201,7 @@
       ['Eye colour', 'eyeColor', () => C.eyeColors.map((s) => [`<span class="sw" style="background:${s.c}"></span>`, `${s.id} ${s.name}`])],
       ['Mouth', 'mouth', () => C.mouths.map((m) => [`<img src="assets/hero/mouth_${m.id}.png" alt="">`, m.name])],
       ['Outfit', 'outfit', () => C.outfits.map((o, i) => [`<img src="assets/hero/outfit_${g()}${i + 1}.png" alt="">`, `${i + 1}. ${o}`])],
+      ['Mask', 'mask', () => C.masks.map((m) => [m.id ? `<img src="assets/hero/maskicon_${m.id}.png" alt="">` : '<span class="none">—</span>', m.name])],
     ];
     function render() {
       opts.innerHTML = (edit ? '' : `<div class="row"><label for="nm">Name</label><input id="nm" maxlength="14" value="${esc(name)}"></div>`) +
@@ -222,7 +223,7 @@
       const nm = $('#nm'); nm && nm.addEventListener('input', () => (name = nm.value));
       $('#rnd').onclick = () => {
         const f = Math.random() < 0.5, r = (n) => Math.floor(Math.random() * n);
-        L = { body: (f ? 3 : 0) + r(3), skin: r(5), hair: Math.random() < 0.8 ? (f ? 5 : 0) + r(5) : r(10), hairColor: r(5), eyes: (f ? 4 : 0) + r(4), eyeColor: r(5), mouth: (f ? 4 : 0) + r(4), outfit: r(9) };
+        L = { body: (f ? 3 : 0) + r(3), skin: r(5), hair: Math.random() < 0.8 ? (f ? 5 : 0) + r(5) : r(10), hairColor: r(5), eyes: (f ? 4 : 0) + r(4), eyeColor: r(5), mouth: (f ? 4 : 0) + r(4), outfit: r(9), mask: Math.random() < 0.35 ? 1 + r(6) : 0 };
         sfx('up'); render();
       };
       $('#go').onclick = () => {
@@ -246,7 +247,7 @@
       put('.fr', A.front(L), 2.4);
       put('.bk', A.back(L), 2.1);
       const K = (a, i) => a[i].name;
-      $('.sum').textContent = `${C.bodies[L.body].id} ${K(C.bodies, L.body)} · ${K(C.skins, L.skin)} skin · ${K(C.hairColors, L.hairColor)} ${K(C.hairs, L.hair).toLowerCase()} · ${C.outfits[L.outfit]}`;
+      $('.sum').textContent = `${C.bodies[L.body].id} ${K(C.bodies, L.body)} · ${K(C.skins, L.skin)} skin · ${K(C.hairColors, L.hairColor)} ${K(C.hairs, L.hair).toLowerCase()} · ${C.outfits[L.outfit]}${L.mask ? ' · ' + C.masks[L.mask].name.toLowerCase() : ''}`;
     }
     render();
   }

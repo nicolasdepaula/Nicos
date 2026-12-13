@@ -1,7 +1,7 @@
 // Game data: character options, moves, items, enemies, districts.
 window.PV = window.PV || {};
 PV.data = (() => {
-  const pal = window.PV_PALETTE;
+  const pal = window.PV_ART.palette;
   const CHAR = {
     bodies: [
       { id: 'M1', name: 'Lean', g: 'M', sx: 0.92 }, { id: 'M2', name: 'Average', g: 'M', sx: 1 }, { id: 'M3', name: 'Stocky', g: 'M', sx: 1.12 },
@@ -14,6 +14,8 @@ PV.data = (() => {
     eyes: ['M1', 'M2', 'M3', 'M4', 'F1', 'F2', 'F3', 'F4'].map((id) => ({ id, name: id[0] + '-E' + id[1] })),
     eyeColors: ['Brown', 'Hazel', 'Green', 'Blue', 'Grey'].map((name, i) => ({ id: 'E' + (i + 1), name, c: pal.eye[i] })),
     mouths: ['M1', 'M2', 'M3', 'M4', 'F1', 'F2', 'F3', 'F4'].map((id) => ({ id, name: id[0] + '-M' + id[1] })),
+    masks: [['', 'None'], ['hockey', 'Hockey mask'], ['bandana', 'Bandana'], ['ski', 'Ski mask'], ['respirator', 'Half respirator'], ['plague', 'Plague mask'], ['wrap', 'Face wrap (hood)']]
+      .map(([id, name]) => ({ id, name })),
     outfits: ['Hoodie (street)', 'Leather jacket', 'School delinquent', 'Bomber', 'Tactical (civilian)', 'Casual layered', 'Sport / track', 'Workwear', 'Vigilante'],
     motives: [
       { name: 'Bullied for years', txt: 'You learned how to take a hit.', bonus: { def: 2, maxHp: 10 } },

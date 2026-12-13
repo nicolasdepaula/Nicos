@@ -45,7 +45,15 @@
   const rank = () => D.RANKS.filter(([n]) => S.justice >= n).pop()[1];
   const moves = () => Object.entries(D.MOVES).filter(([, m]) => m.lvl <= S.lvl);
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage may be blocked */ } }
-  function loadSave() { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && s.v === 1 ? s : null; } catch (e) { return null; } }
+  function loadSave() {
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY));
+      if (!s || s.v !== 1) return null;
+      // looks saved before the atlas art: 8 eye / mouth styles and 6 eye colours became 4 / 4 / 5
+      const L = s.look; L.eyes = (L.eyes || 0) % 4; L.mouth = (L.mouth || 0) % 4; L.eyeColor = Math.min(L.eyeColor || 0, 4); L.mask = L.mask || 0;
+      return s;
+    } catch (e) { return null; }
+  }
 
   // ------------------------------------------------------------------ stage (canvas + render loop)
   let stage = null; // {cv, ctx, ov, view}
@@ -60,15 +68,22 @@
     return wrap;
   }
   const rain = Array.from({ length: 70 }, () => [Math.random() * A.W, Math.random() * A.H, 3 + Math.random() * 3]);
-  // The canvas is rendered at the screen's real (device) resolution. The backdrop is
-  // stretched to fit; every sprite is drawn at a whole number of device pixels per art pixel
-  // and at integer positions, so pixel art never gets uneven 2-vs-3 pixel columns.
+  // The canvas is rendered at the screen's real (device) resolution. Plain sprites are drawn
+  // at a whole number of device pixels per art pixel and at integer positions. Hero composites
+  // are finer grids (.res cells per art pixel) and are scaled smoothly to the same size.
   let DPU = 1; // device pixels per logical stage unit
   const q = (sc) => Math.max(1, Math.round(sc * DPU)) / DPU; // snap a sprite scale to whole device pixels
+  const scaleOf = (im, sc) => (im.res > 1 ? sc / im.res : q(sc)); // logical units per image pixel
   function blit(x, im, lx, ly, sc) {
-    const P = Math.round(sc * DPU);
     x.setTransform(1, 0, 0, 1, 0, 0);
-    x.drawImage(im, Math.round(lx * DPU), Math.round(ly * DPU), im.width * P, im.height * P);
+    if (im.res > 1) {
+      x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+      x.drawImage(im, Math.round(lx * DPU), Math.round(ly * DPU), Math.round(im.width * sc * DPU), Math.round(im.height * sc * DPU));
+      x.imageSmoothingEnabled = false;
+    } else {
+      const P = Math.round(sc * DPU);
+      x.drawImage(im, Math.round(lx * DPU), Math.round(ly * DPU), im.width * P, im.height * P);
+    }
     x.setTransform(DPU, 0, 0, DPU, 0, 0);
   }
   function fitCanvas() {
@@ -101,14 +116,14 @@
     });
     // hero
     if (view.hero === 'back') {
-      const im = A.back(S.look), sc = q(1.95), fx = view.heroFx;
-      let hx = 6 - im.bodyX * sc * 0.3, hy = H - im.footY * sc + 40 + Math.round(Math.sin(t / 420) * 1.5);
+      const im = A.back(S.look), sc = scaleOf(im, 1.95), fx = view.heroFx, u = sc * im.res;
+      let hx = 6 - im.bodyX * u * 0.3, hy = H - im.footY * u + 40 + Math.round(Math.sin(t / 420) * 1.5);
       if (fx.lunge > t) { const k = Math.sin(((fx.lunge - t) / 320) * Math.PI); hx += k * 26; hy -= k * 18; }
       if (fx.shake > t) hx += Math.sin(t / 18) * 5;
       blit(x, im, hx, hy, sc);
       if (fx.flash > t) { x.globalAlpha = 0.7; blit(x, A.white(im), hx, hy, sc); x.globalAlpha = 1; }
     } else if (view.hero === 'front') {
-      const im = A.front(S.look), sc = q(1.45);
+      const im = A.front(S.look), sc = scaleOf(im, 1.45);
       x.fillStyle = '#0008'; x.beginPath(); x.ellipse(view.heroX, 200, 26, 5, 0, 0, 7); x.fill();
       blit(x, im, view.heroX - (im.width * sc) / 2, 200 - im.height * sc + Math.round(Math.sin(t / 500)), sc);
     }
@@ -123,14 +138,17 @@
   }
   requestAnimationFrame(frame);
 
-  // copy a native-size sprite into a canvas at a whole number of device pixels per art
-  // pixel (about `sc` CSS px each, never wider than maxCss), sized in CSS to match exactly
-  function pixelCanvas(c, src, sc, maxCss) {
+  // copy a sprite into a canvas `cssH` CSS px tall, sized in CSS to match exactly. Plain art
+  // gets a whole number of device pixels per art pixel; finer composites (.res) and anything
+  // drawn smaller than 1:1 are scaled smoothly.
+  function pixelCanvas(c, src, cssH) {
     const dpr = window.devicePixelRatio || 1;
-    const P = Math.max(1, Math.min(Math.round(sc * dpr), Math.floor((maxCss * dpr) / src.width)));
-    c.width = src.width * P; c.height = src.height * P;
+    let k = (cssH * dpr) / src.height;
+    const smooth = src.res > 1 || k < 1;
+    if (!smooth) k = Math.max(1, Math.floor(k + 0.2)); // never much past the room given
+    c.width = Math.round(src.width * k); c.height = Math.round(src.height * k);
     c.style.width = c.width / dpr + 'px'; c.style.height = c.height / dpr + 'px';
-    const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(src, 0, 0, c.width, c.height);
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = smooth; x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, c.width, c.height);
   }
 
   // ------------------------------------------------------------------ layout helpers
@@ -189,7 +207,7 @@
       <span>SP</span>${bar(S.sp, stat('maxSp'), 'var(--sp)')}<span>${S.sp}/${stat('maxSp')}</span>
       <span>XP</span>${bar(S.xp, xpNext(), 'var(--gold)')}<span>${S.xp}/${xpNext()}</span></div>
       <div class="money"><b>$${S.cash}</b><br>${'◆'.repeat(S.time)}${'◇'.repeat(Math.max(0, 5 - S.time))}</div>`;
-    pixelCanvas(hud.querySelector('canvas'), A.portrait(S.look), 1, 54);
+    pixelCanvas(hud.querySelector('canvas'), A.portrait(S.look), 54);
   }
 
   // ------------------------------------------------------------------ title
@@ -221,14 +239,14 @@
     const opts = $('.opts');
     const g = () => C.bodies[L.body].g;
     const rows = [
-      ['Body', 'body', () => C.bodies.map((b) => [`<img src="assets/hero/body_${b.id}_default.png" alt="">`, `${b.id} ${b.name}`])],
+      ['Body', 'body', () => C.bodies.map((b) => [`<img class="tall" src="assets/hero/body_${b.id}.png" alt="">`, `${b.id} ${b.name}`])],
       ['Skin', 'skin', () => C.skins.map((s) => [`<span class="sw" style="background:${s.c}"></span>`, `${s.id} ${s.name}`])],
-      ['Hair', 'hair', () => C.hairs.map((h, i) => [`<img class="px hair" src="${hairThumb(i)}" alt="">`, `${h.id} ${h.name}`])],
+      ['Hair', 'hair', () => C.hairs.map((h, i) => [`<img class="hair" src="${hairThumb(i)}" alt="">`, `${h.id} ${h.name}`])],
       ['Hair colour', 'hairColor', () => C.hairColors.map((s) => [`<span class="sw" style="background:${s.c}"></span>`, `${s.id} ${s.name}`])],
-      ['Eyes', 'eyes', () => C.eyes.map((e) => [`<img class="px" src="${A.feature(L, 'eyes', e.id)}" alt="">`, e.name])],
+      ['Eyes', 'eyes', () => C.eyes.map((e, i) => [`<img class="px eye" src="${A.feature(L, 'eyes', i)}" alt="">`, e.name])],
       ['Eye colour', 'eyeColor', () => C.eyeColors.map((s) => [`<span class="sw" style="background:${s.c}"></span>`, `${s.id} ${s.name}`])],
-      ['Mouth', 'mouth', () => C.mouths.map((m) => [`<img class="px" src="${A.feature(L, 'mouth', m.id)}" alt="">`, m.name])],
-      ['Outfit', 'outfit', () => C.outfits.map((o, i) => [`<img src="assets/hero/outfit_${g()}${i + 1}.png" alt="">`, `${i + 1}. ${o}`])],
+      ['Mouth', 'mouth', () => C.mouths.map((m, i) => [`<img class="px mouth" src="${A.feature(L, 'mouth', i)}" alt="">`, m.name])],
+      ['Outfit', 'outfit', () => C.outfits.map((o, i) => [`<img class="tall" src="assets/hero/outfit_${g()}${i + 1}.png" alt="">`, `${i + 1}. ${o}`])],
       ['Mask', 'mask', () => C.masks.map((m) => [m.id ? `<img src="assets/hero/maskicon_${m.id}.png" alt="">` : '<span class="none">—</span>', m.name])],
     ];
     const hairThumb = (i) => A.portrait({ ...L, hair: i, mask: 0 }).toDataURL();
@@ -252,7 +270,7 @@
       const nm = $('#nm'); nm && nm.addEventListener('input', () => (name = nm.value));
       $('#rnd').onclick = () => {
         const f = Math.random() < 0.5, r = (n) => Math.floor(Math.random() * n);
-        L = { body: (f ? 3 : 0) + r(3), skin: r(5), hair: Math.random() < 0.8 ? (f ? 5 : 0) + r(5) : r(10), hairColor: r(5), eyes: (f ? 4 : 0) + r(4), eyeColor: r(6), mouth: (f ? 4 : 0) + r(4), outfit: r(9), mask: Math.random() < 0.35 ? 1 + r(6) : 0 };
+        L = { body: (f ? 3 : 0) + r(3), skin: r(5), hair: Math.random() < 0.8 ? (f ? 5 : 0) + r(5) : r(10), hairColor: r(5), eyes: r(4), eyeColor: r(5), mouth: r(4), outfit: r(9), mask: Math.random() < 0.35 ? 1 + r(6) : 0 };
         sfx('up'); render();
       };
       $('#go').onclick = () => {
@@ -266,7 +284,7 @@
     function refresh(k, v, focus) {
       if (k === 'body') return render(); // outfit thumbnails change with body
       if (k === 'skin' || k === 'eyeColor' || k === 'hairColor') // eye/mouth thumbnails use these colours
-        ['eyes', 'mouth'].forEach((f) => opts.querySelectorAll(`.strip[data-k="${f}"] img`).forEach((im, i) => (im.src = A.feature(L, f, C[f === 'eyes' ? 'eyes' : 'mouths'][i].id))));
+        ['eyes', 'mouth'].forEach((f) => opts.querySelectorAll(`.strip[data-k="${f}"] img`).forEach((im, i) => (im.src = A.feature(L, f, i))));
       if (k !== 'outfit' && k !== 'mask' && k !== 'hair') // hair thumbnails show the current face
         opts.querySelectorAll('.strip[data-k="hair"] img').forEach((im, i) => (im.src = hairThumb(i)));
       const s = opts.querySelector(`.strip[data-k="${k}"]`);
@@ -275,19 +293,12 @@
       draw();
     }
     function draw() {
-      // whole-pixel scales for the three previews, shrunk (largest first) until they fit side by side
-      const dpr = window.devicePixelRatio || 1, figs = $('.figs');
-      const items = [['.portrait', A.portrait(L), 2], ['.fr', A.front(L), 2], ['.bk', A.back(L), 2]];
-      const room = ((figs.clientWidth || 400) - 28) * dpr; // minus padding and gaps
-      const P = items.map(([, src, sc]) => Math.max(1, Math.round(sc * dpr)));
-      const wide = () => items.reduce((t, [, src], i) => t + src.width * P[i], 0);
-      while (wide() > room) {
-        let k = -1;
-        items.forEach(([, src], i) => { if (P[i] > 1 && (k < 0 || src.width * P[i] > items[k][1].width * P[k])) k = i; });
-        if (k < 0) break;
-        P[k]--;
-      }
-      items.forEach(([sel, src], i) => pixelCanvas($(sel), src, P[i] / dpr, 1e4));
+      // previews at set heights in CSS px (face, street figure, fight pose), shrunk together
+      // to fit side by side
+      const figs = $('.figs'), room = (figs.clientWidth || 400) - 34; // minus padding, borders, gaps
+      const items = [['.portrait', A.portrait(L), 120], ['.fr', A.front(L), 250], ['.bk', A.back(L), 215]];
+      const wide = items.reduce((t, [, src, h]) => t + src.width / src.height * h, 0), f = Math.min(1, room / wide);
+      items.forEach(([sel, src, h]) => pixelCanvas($(sel), src, Math.floor(h * f)));
       const K = (a, i) => a[i].name;
       $('.sum').textContent = `${C.bodies[L.body].id} ${K(C.bodies, L.body)} · ${K(C.skins, L.skin)} skin · ${K(C.hairColors, L.hairColor)} ${K(C.hairs, L.hair).toLowerCase()} · ${C.outfits[L.outfit]}${L.mask ? ' · ' + C.masks[L.mask].name.toLowerCase() : ''}`;
     }

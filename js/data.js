@@ -11,9 +11,9 @@ PV.data = (() => {
     hairs: ['Messy', 'Spiky', 'Undercut', 'Long', 'Buzz', 'Ponytail', 'Bun', 'Bob', 'Layered', 'Braid']
       .map((name, i) => ({ id: (i < 5 ? 'M' : 'F') + ((i % 5) + 1), name })),
     hairColors: ['Black', 'Brown', 'Auburn', 'Blonde', 'Grey'].map((name, i) => ({ id: 'H' + (i + 1), name, c: pal.hair[i] })),
-    eyes: [['M1', 'Normal'], ['M2', 'Sharp'], ['M3', 'Tired'], ['M4', 'Round'], ['F1', 'Normal'], ['F2', 'Sharp'], ['F3', 'Soft'], ['F4', 'Round']].map(([id, n]) => ({ id, name: `${id[0]}-${n}` })),
-    eyeColors: [['Brown', '#64413f'], ['Hazel', '#af744a'], ['Green', '#897c50'], ['Blue', '#6b7698'], ['Grey', '#b8a49a'], ['Violet', '#8f6996']].map(([name, c], i) => ({ id: 'E' + (i + 1), name, c })),
-    mouths: [['M1', 'Neutral'], ['M2', 'Frown'], ['M3', 'Open'], ['M4', 'Smirk'], ['F1', 'Neutral'], ['F2', 'Frown'], ['F3', 'Open'], ['F4', 'Smile']].map(([id, n]) => ({ id, name: `${id[0]}-${n}` })),
+    eyes: ['Normal', 'Sharp', 'Tired / soft', 'Round'].map((name, i) => ({ id: 'E' + (i + 1), name })),
+    eyeColors: ['Brown', 'Hazel', 'Green', 'Blue', 'Grey'].map((name, i) => ({ id: 'C' + (i + 1), name, c: pal.eye[i] })),
+    mouths: ['Neutral', 'Frown', 'Open', 'Smile'].map((name, i) => ({ id: 'M' + (i + 1), name })),
     masks: [['', 'None'], ['hockey', 'Hockey mask'], ['bandana', 'Bandana'], ['ski', 'Ski mask'], ['respirator', 'Half respirator'], ['plague', 'Plague mask'], ['wrap', 'Face wrap (hood)']]
       .map(([id, name]) => ({ id, name })),
     outfits: ['Hoodie (street)', 'Leather jacket', 'School delinquent', 'Bomber', 'Tactical (civilian)', 'Casual layered', 'Sport / track', 'Workwear', 'Vigilante'],

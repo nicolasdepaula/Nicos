@@ -1,15 +1,23 @@
-// Sprite loading, palette swaps and composition of the hero from the
-// character-reference sprites; procedural pixel backdrops for locations.
+// Sprite loading, colour swaps and composition of the hero from the reference-atlas
+// layers; procedural pixel backdrops for locations.
+//
+// Composites are built on a shared fine grid ("HD") so layers drawn at different pixel
+// densities line up: portrait = face kit x1; street = outfit figure x3 + face-kit head x1;
+// combat = outfit x4 + hair x3 + mask x2. Each composite carries .res, the grid cells per
+// pixel of its base art, so the screen can size it like the base art.
 PV.art = (() => {
-  const D = PV.data, C = D.CHAR, M = window.PV_ART, PAL = M.palette;
+  const D = PV.data, C = D.CHAR, M = window.PV_ART;
   const img = {};
   const names = [];
   const HP = (n) => [n, `assets/hero/${n}.png`];
   Object.keys(D.ENEMIES).forEach((k) => names.push(['enemy_' + k, 'assets/enemies/' + k + '.png']));
-  C.hairs.forEach((h) => names.push(HP('portrait_' + h.id), HP('fhead_' + h.id), HP('chead_' + h.id)));
-  C.bodies.forEach((b) => { for (let o = 1; o <= 9; o++) names.push(HP(`fbody_${b.id}_${o}`), HP(`cbody_${b.id}_${o}`)); });
-  names.push(HP('maskc_hood'));
-  C.masks.forEach((m) => { if (!m.id) return; names.push(HP('maskf_' + m.id), HP('maskc_' + m.id), HP('maskicon_' + m.id)); C.hairs.forEach((h) => names.push(HP(`maskp_${m.id}_${h.id}`))); });
+  names.push(HP('face_base'));
+  'MF'.split('').forEach((g) => { for (let i = 1; i <= 4; i++) names.push(HP(`face_eye${i}_${g}`), HP(`face_mouth${i}_${g}`)); });
+  C.hairs.forEach((h) => names.push(HP('hair_' + h.id), HP('chead_' + h.id)));
+  C.bodies.forEach((b) => names.push(HP('body_' + b.id)));
+  'MF'.split('').forEach((g) => { for (let o = 1; o <= 9; o++) names.push(HP(`street_${g}${o}`), HP(`outfit_${g}${o}`)); });
+  for (let o = 1; o <= 9; o++) names.push(HP('combat_' + o));
+  C.masks.forEach((m) => { if (m.id) names.push(HP('maskp_' + m.id), HP('maskc_' + m.id), HP('maskicon_' + m.id)); });
 
   function load(onProgress) {
     let done = 0;
@@ -24,24 +32,30 @@ PV.art = (() => {
   const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const css = (a) => `rgb(${a.map((v) => Math.max(0, Math.min(255, Math.round(v)))).join(',')})`;
   const lum = (r, g, b) => r * 0.3 + g * 0.5 + b * 0.2;
-  const SKIN_REF = [250, 200, 150], HAIR_REF = hex(PAL.hair[1]);
-  const isSkin = (r, g, b) => (r - b) / r > 0.34 && lum(r, g, b) >= 150 && g > b + 15;
-  const isHair = (r, g, b) => r > b + 14 && lum(r, g, b) < 165 && !isSkin(r, g, b);
+  const REF = { skin: hex(M.ref.skin), hair: hex(M.ref.hair), eye: hex(M.ref.eye) };
+  const isSkin = (r, g, b) => r > 170 && g > 110 && r - b > 60 && g - b > 25 && g < 225;
 
   function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return [c, x]; }
 
-  // o: {skin, hair: hex}. Skin is matched by hue, hair by warm-brown tones.
-  function recolor(src, o) {
+  // a tone (luminance ratio f against the reference) of colour t; above 1 it fades to white
+  const tone = (t, f) => (f <= 1 ? t.map((v) => v * f) : t.map((v) => v + (255 - v) * Math.min(1, (f - 1) * 0.7)));
+  // kind: 'skin' recolours skin only; 'hair' recolours every hair tone (skin bits: skin);
+  // 'eye' recolours the iris only
+  function tint(src, kind, K) {
     const [c, x] = canvas(src.width, src.height);
     x.drawImage(src, 0, 0);
     const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
-    const sk = o.skin && hex(o.skin), hr = o.hair && hex(o.hair), hrL = lum(...HAIR_REF);
+    const sk = hex(K.skin), hr = hex(K.hair), ey = hex(K.eye);
+    const hrL = lum(...REF.hair), eyL = lum(...REF.eye);
     for (let i = 0; i < p.length; i += 4) {
       if (!p[i + 3]) continue;
-      const r = p[i], g = p[i + 1], b = p[i + 2];
+      const flag = p[i + 3];
+      const r = p[i], g = p[i + 1], b = p[i + 2], L = lum(r, g, b);
       let out = null;
-      if (sk && isSkin(r, g, b)) out = [r * sk[0] / SKIN_REF[0], g * sk[1] / SKIN_REF[1], b * sk[2] / SKIN_REF[2]];
-      else if (hr && isHair(r, g, b)) { const f = lum(r, g, b) / hrL; out = hr.map((v) => v * f); }
+      // hair layers flag their skin pixels with alpha 254; elsewhere skin is told by colour
+      if (kind === 'hair' ? flag === 254 : isSkin(r, g, b)) { if (kind !== 'eye') out = [r * sk[0] / REF.skin[0], g * sk[1] / REF.skin[1], b * sk[2] / REF.skin[2]]; }
+      else if (kind === 'hair' && L >= 40) out = tone(hr, L / hrL);
+      else if (kind === 'eye' && L >= 40 && L < 200 && r < 200) out = tone(ey, L / eyL);
       if (out) { p[i] = Math.min(255, out[0]); p[i + 1] = Math.min(255, out[1]); p[i + 2] = Math.min(255, out[2]); }
     }
     x.putImageData(d, 0, 0);
@@ -51,149 +65,88 @@ PV.art = (() => {
   const cache = new Map();
   const memo = (key, fn) => { if (!cache.has(key)) { if (cache.size > 300) cache.clear(); cache.set(key, fn()); } return cache.get(key); };
   const look = (L) => {
-    const mask = (C.masks[L.mask || 0] || C.masks[0]).id;
-    const hairId = C.hairs[L.hair].id;
+    const body = C.bodies[L.body] || C.bodies[0], mask = (C.masks[L.mask || 0] || C.masks[0]).id;
     return {
-      body: C.bodies[L.body], skin: C.skins[L.skin].c, hair: C.hairColors[L.hairColor].c, hairId, mask,
-      head: M.hidesHair.includes(mask) ? 'M5' : hairId, // ski mask & hood: hair tucked away
-      eye: C.eyeColors[L.eyeColor].c, eyes: C.eyes[L.eyes].id, mouth: C.mouths[L.mouth].id, outfit: L.outfit + 1,
+      body, g: body.g, skin: C.skins[L.skin].c, hair: C.hairColors[L.hairColor].c, hairId: C.hairs[L.hair].id, mask,
+      hides: M.hidesHair.includes(mask), eye: C.eyeColors[(L.eyeColor || 0) % C.eyeColors.length].c,
+      eyes: ((L.eyes || 0) % 4) + 1, mouth: ((L.mouth || 0) % 4) + 1, outfit: (L.outfit % 9) + 1,
     };
   };
 
-  // ---------------------------------------------------------------- face features
-  // Drawn after the face reference sheet: thick dark brows, a heavy dark upper lash line,
-  // a dark iris with a white catch-light and a sliver of white, short brown mouth lines.
-  // Near eye = the one closer to the viewer (3/4 view, looking right); the far eye keeps
-  // 4 columns around the iris. 'p' (pupil) is the anchor that sits on the eye line.
-  // B brow, K lash line, l lid crease, w white, h catch-light, p pupil, i iris, s skin shade
-  const EYES = {
-    M1: ['.BBBBB', '......', 'KKKKKK', 'Kwhpp.', '.wppi.', '..ii..'],              // normal
-    M2: ['BB....', '.BBBBB', 'KKKKKK', '.whppK', '..ppi.', '..ii..'],              // sharp
-    M3: ['BBBBB.', '......', 'llllll', 'KKKKKK', '.whpp.', '..pi..', '..ss..'],    // tired
-    M4: ['.BBBB.', '......', '.KKKK.', 'KwhppK', 'Kwppiw', '.wiis.'],              // round
-    F1: ['..BBBB', 'K.....', 'KKKKKK', '.whpp.', '.wppi.', '..ii..'],              // normal, lash flick
-    F2: ['.BBB..', 'K..BBB', 'KKKKKK', '.whppK', '..ppi.', '..ii..'],              // sharp
-    F3: ['..BBBB', '......', 'Kllll.', 'KKKKKK', '.whpp.', '..pi..', '..ss..'],    // soft
-    F4: ['..BBBB', 'K.....', 'KKKKKK', 'KwhppK', '.wppiw', '..iis.'],              // round
-  };
-  // m mouth line, t open-mouth inside, s soft shade; anchored on the middle of the first row
-  const MOUTHS = {
-    M1: ['smms'], M2: ['.mm.', 's..s'], M3: ['mmmm', 'mttm'], M4: ['...m', 'smm.'],          // neutral, frown, open, smirk
-    F1: ['smms', '.ss.'], F2: ['.mm.', 's..s'], F3: ['.mm.', 'mttm'], F4: ['m..m', '.mm.'],  // neutral, frown, open, smile
-  };
-  const scale = (a, f) => a.map((v) => v * f);
-  const mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-  function inks(K) {
-    const sk = hex(K.skin), ey = hex(K.eye), hr = hex(K.hair);
-    const ink = [40, 22, 28]; // the sheet's near-black line
-    return {
-      B: css(mixc(scale(hr, 0.45), ink, 0.72)), K: css(ink), l: css(scale(sk, 0.74)),
-      w: css(mixc(sk, [250, 244, 236], 0.75)), h: css([252, 248, 240]),
-      p: css(mixc(scale(ey, 0.45), ink, 0.55)), i: css(ey), s: css(scale(sk, 0.86)),
-      m: css(mixc(scale(sk, 0.5), [92, 38, 34], 0.45)), t: css([112, 44, 46]),
-    };
-  }
-  function stamp(x, rows, ax, ay, pal, cols) {
-    rows.forEach((row, ry) => [...row].forEach((ch, rx) => {
-      if (ch === '.' || (cols && !cols.includes(rx))) return;
-      x.fillStyle = pal[ch]; x.fillRect(ax + rx, ay + ry, 1, 1);
-    }));
-  }
-  function eyeAt(x, tpl, px, py, pal, far) {
-    const ry = tpl.findIndex((r) => r.includes('p')), rx = tpl[ry].indexOf('p');
-    const cols = far ? [rx - 2, rx - 1, rx, rx + 1] : null; // white, iris, iris
-    stamp(x, tpl, px - rx, py - ry, pal, cols);
-  }
-  function portraitFace(x, K, a) {
-    const pal = inks(K), tpl = EYES[K.eyes], mt = MOUTHS[K.mouth];
-    eyeAt(x, tpl, a.near, a.ey + 1, pal); // one row below the sheet's eye line: room for the brow
-    eyeAt(x, tpl, a.far, a.ey + 1, pal, true);
-    stamp(x, mt, a.mx - (mt[0].length >> 1), a.my, pal);
-  }
-  // body scale (front sprite): each eye is a lid pixel over an iris pixel, in the art's
-  // brown line colour; the mouth is a soft shade, not a line
-  function tinyFace(x, K, a, ox, oy) {
-    const pal = inks(K), r = Math.round, fem = K.eyes[0] === 'F';
-    const ey = r(oy + a.ey), n = r(ox + a.near), f = r(ox + a.far), mx = r(ox + a.mx), my = r(oy + a.my);
-    [n, f].forEach((ex, i) => {
-      x.fillStyle = pal.K; x.fillRect(ex - (fem && !i ? 1 : 0), ey - 1, fem && !i ? 2 : 1, 1);
-      x.fillStyle = pal.p; x.fillRect(ex, ey, 1, 1);
-    });
-    x.fillStyle = pal.m;
-    if (/4$/.test(K.mouth)) x.fillRect(mx, my, 1, 1);
-    else x.fillRect(mx - 1, my, K.mouth === 'F3' || K.mouth === 'F1' ? 1 : 2, 1);
-  }
-
-  // creator thumbnail for one eye or mouth template, drawn on the player's skin tone
-  function feature(L, kind, id) {
-    const K = { ...look(L), [kind]: id }, pal = inks(K), tpl = kind === 'eyes' ? EYES[id] : MOUTHS[id];
-    return memo(`F${kind}${id}${K.skin}${K.eye}${K.hair}`, () => {
-      const w = 10, h = 8, [n, x] = canvas(w, h);
-      x.fillStyle = css(hex(K.skin)); x.fillRect(0, 0, w, h);
-      stamp(x, tpl, (w - tpl[0].length) >> 1, (h - tpl.length) >> 1, pal);
-      return n.toDataURL();
-    });
-  }
-
-  // portrait bust (creator + HUD) at native size, with drawn features and mask
-  function portrait(L) {
+  // ---------------------------------------------------------------- portrait (face kit)
+  const PP = { l: 18, r: 6, t: 10, b: 4 };
+  function head(L) {
     const K = look(L);
-    return memo('P' + JSON.stringify(L), () => {
-      const base = recolor(img['portrait_' + K.head], { skin: K.skin, hair: K.hair });
-      const [n, x] = canvas(base.width, base.height);
-      x.drawImage(base, 0, 0);
-      portraitFace(x, K, M.portrait[K.head]);
-      if (K.mask) { const o = M.mask.portrait[`${K.mask}_${K.hairId}`]; x.drawImage(img[`maskp_${K.mask}_${K.hairId}`], o[0], o[1]); }
-      return n;
+    return memo('H' + JSON.stringify(L), () => {
+      const F = M.face, [c, x] = canvas(F.w + PP.l + PP.r, F.h + PP.t + PP.b);
+      const at = (im, ox, oy) => x.drawImage(im, PP.l + ox, PP.t + oy);
+      at(tint(img.face_base, 'skin', K), 0, 0);
+      at(tint(img[`face_eye${K.eyes}_${K.g}`], 'eye', K), 0, 0);
+      at(img[`face_mouth${K.mouth}_${K.g}`], 0, 0);
+      if (!K.hides) { const o = M.hair[K.hairId]; at(tint(img['hair_' + K.hairId], 'hair', K), o[0], o[1]); }
+      if (K.mask) { const o = M.maskp[K.mask]; at(img['maskp_' + K.mask], o[0], o[1]); }
+      c.res = 1; c.chin = [PP.l + F.chin[0], PP.t + F.chin[1]];
+      return c;
     });
   }
+  const portrait = (L) => head(L);
 
-  // full-body front sprite: outfit body + swapped head + face + mask
+  // ---------------------------------------------------------------- street (front) figure
   function front(L) {
     const K = look(L);
     return memo('F' + JSON.stringify(L), () => {
-      const key = `${K.body.id}_${K.outfit}`, a = M.fbody[key];
-      const body = recolor(img['fbody_' + key], { skin: K.skin });
-      const PADT = 26, [c, x] = canvas(body.width + 8, body.height + PADT);
-      x.drawImage(body, 4, PADT);
-      const cx = a.cx + 4, chin = a.chin + PADT;
-      if (a.hood) tinyFace(x, K, a, 4, PADT);
-      else {
-        const h = M.fhead[K.head], head = recolor(img['fhead_' + K.head], { skin: K.skin, hair: K.hair });
-        const hx = Math.round(cx - h.ax), hy = Math.round(chin - h.ay + 1);
-        x.drawImage(head, hx, hy);
-        tinyFace(x, K, h, hx, hy);
-      }
-      if (K.mask) { const o = M.mask.front[K.mask]; x.drawImage(img['maskf_' + K.mask], Math.round(cx + o[0]), Math.round(chin + 1 + o[1])); }
+      const key = K.g + K.outfit, a = M.street[key], R = 3, sx = K.body.sx;
+      const body = tint(img['street_' + key], 'skin', K), hd = head(L);
+      const bw = Math.round(body.width * R * sx), bh = body.height * R;
+      const ax = Math.round(a[0] * R * sx + R / 2), ay = (a[1] + 1) * R;
+      const hx = ax - hd.chin[0], hy = ay - hd.chin[1] + 2;
+      const left = Math.min(0, hx), top = Math.min(0, hy);
+      const W = Math.max(bw, hx + hd.width) - left, H = Math.max(bh, hy + hd.height) - top;
+      const [c, x] = canvas(W, H);
+      x.drawImage(body, -left, -top, bw, bh);
+      x.drawImage(hd, hx - left, hy - top);
+      c.res = R;
       return c;
     });
   }
 
-  // combat back view: per-build body + back-view hairstyle head (+ mask straps, hood)
+  // ---------------------------------------------------------------- combat (rear) figure
   function back(L) {
     const K = look(L);
     return memo('B' + JSON.stringify(L), () => {
-      const key = `${K.body.id}_${K.outfit}`, o = M.cbody[key];
-      const headId = o.hood ? 'M5' : K.head, hd = M.chead[headId];
-      const body = recolor(img['cbody_' + key], { skin: K.skin });
-      const head = recolor(img['chead_' + headId], { skin: K.skin, hair: K.hair });
-      const hx = Math.round(o.hx + hd.x), hy = Math.round(o.hy + hd.y);
-      const layers = [[body, 0, 0], [head, hx, hy]];
-      const mk = (id) => { const m = M.mask.combat[id]; layers.push([img['maskc_' + id], Math.round(o.hx + m[0]), Math.round(o.hy + m[1])]); };
-      if (K.mask && !(o.hood && K.mask === 'wrap')) mk(K.mask);
-      if (o.hood) mk('hood');
+      const o = K.outfit, a = M.combat[o], R = 4, sx = K.body.sx;
+      const body = tint(img['combat_' + o], 'skin', K);
+      const bw = Math.round(body.width * R * sx), bh = body.height * R;
+      const gx = a[0] * R * sx, gy = a[1] * R; // reference head grid, in HD
+      const hid = K.hides ? 'M5' : K.hairId, ho = M.chead[hid], hi = tint(img['chead_' + hid], 'hair', K);
+      const layers = [[body, 0, 0, bw, bh], [hi, gx + ho[0], gy + ho[1], hi.width * 3, hi.height * 3]];
+      if (K.mask) { const mo = M.maskc[K.mask], mi = img['maskc_' + K.mask]; layers.push([mi, gx + mo[0] * sx, gy + mo[1], mi.width * mo[2] * sx, mi.height * mo[2]]); }
       const left = Math.min(0, ...layers.map((l) => l[1])), top = Math.min(0, ...layers.map((l) => l[2]));
-      const W = Math.max(...layers.map((l) => l[1] + l[0].width)) - left, H = Math.max(...layers.map((l) => l[2] + l[0].height)) - top;
-      const [c, x] = canvas(W, H);
-      layers.forEach(([im, lx, ly]) => x.drawImage(im, lx - left, ly - top));
-      c.footY = body.height - top; c.bodyX = -left; c.bodyW = body.width;
+      const W = Math.max(...layers.map((l) => l[1] + l[3])) - left, H = Math.max(...layers.map((l) => l[2] + l[4])) - top;
+      const [c, x] = canvas(Math.round(W), Math.round(H));
+      layers.forEach(([im, lx, ly, w, h]) => x.drawImage(im, Math.round(lx - left), Math.round(ly - top), w, h));
+      c.res = R; c.footY = (bh - top) / R; c.bodyX = -left / R; c.bodyW = bw / R;
       return c;
+    });
+  }
+
+  // creator thumbnails for one eye or mouth layer: the face kit around it, cropped
+  function feature(L, kind, i) {
+    const K = look({ ...L, mask: 0, [kind]: i });
+    return memo(`T${kind}${i}${K.g}${K.skin}${K.eye}`, () => {
+      const box = kind === 'eyes' ? [17, 18, 40, 20] : [24, 40, 28, 14];
+      const [c, x] = canvas(box[2], box[3]);
+      x.drawImage(tint(img.face_base, 'skin', K), -box[0], -box[1]);
+      x.drawImage(kind === 'eyes' ? tint(img[`face_eye${K.eyes}_${K.g}`], 'eye', K) : img[`face_mouth${K.mouth}_${K.g}`], -box[0], -box[1]);
+      return c.toDataURL();
     });
   }
 
   function enemy(id) { return img['enemy_' + id]; }
+  const whites = new WeakMap();
   function white(src) {
-    return memo('W' + src.src, () => { const [c, x] = canvas(src.width, src.height); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); return c; });
+    if (!whites.has(src)) { const [c, x] = canvas(src.width, src.height); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); c.res = src.res; whites.set(src, c); }
+    return whites.get(src);
   }
 
   // ---------------------------------------------------------------- backdrops (384x216)

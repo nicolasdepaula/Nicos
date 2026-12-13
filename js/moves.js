@@ -7,6 +7,7 @@
 //   { k:'status', s, ch }      { k:'flinch', ch }    { k:'heal', p }   { k:'drain', p }
 //   { k:'recoil', p }          { k:'multi', min, max } { k:'crit' }    { k:'prio' }   { k:'cure' }
 
+// The old starting pools, kept only so that older saves holding these moves still load.
 const STARTER = {
   atk: [
     { id: 'haymaker', n: 'Haymaker', cat: 'atk', tag: 'break', pw: 50, acc: 90, pp: 25, tgt: 'foe', anim: 'punch', d: 'A big, wild punch. Hits hard, misses sometimes.' },
@@ -28,7 +29,51 @@ const STARTER = {
   ],
 };
 
-// Learned by levelling up (besides superpower moves).
+// Fighting styles picked at the start: each gives one attack, one self-boost and one dirty trick.
+// Every move has an upgrade (up): attacks at level 4, self-boosts at level 6, tricks at level 8.
+const STYLES = [
+  { id: 'martial', n: 'Martial Artist', d: 'Fast hands, clean technique.', moves: {
+    atk: { id: 'jabcross', n: 'Jab + Cross', cat: 'atk', tag: 'push', pw: 24, acc: 100, pp: 25, tgt: 'foe', anim: 'punch', fx: [{ k: 'multi', min: 2, max: 2 }], d: 'A quick one-two. Always hits twice.',
+      up: { id: 'jabcross2', n: 'Jab, Cross, Hook', pw: 24, fx: [{ k: 'multi', min: 3, max: 3 }], d: 'The full combination. Always hits three times.' } },
+    buff: { id: 'focus', n: 'Focus Breathing', cat: 'buff', tag: 'see', pw: 0, acc: 100, pp: 15, tgt: 'self', anim: 'buff', fx: [{ k: 'stat', who: 'self', s: 'atk', n: 1 }, { k: 'stat', who: 'self', s: 'spd', n: 1 }], d: 'Breathe in, settle down. Raises Attack and Speed.',
+      up: { id: 'focus2', n: 'Still Water', fx: [{ k: 'stat', who: 'self', s: 'atk', n: 1 }, { k: 'stat', who: 'self', s: 'spd', n: 1 }, { k: 'heal', p: 0.2 }], d: 'Raises Attack and Speed, and heals a little.' } },
+    debuff: { id: 'sweep', n: 'Leg Sweep', cat: 'debuff', tag: 'push', pw: 0, acc: 95, pp: 20, tgt: 'foe', anim: 'punch', fx: [{ k: 'stat', who: 'foe', s: 'spd', n: -2 }], d: 'Knock their feet out. Sharply lowers Speed.',
+      up: { id: 'sweep2', n: 'Takedown', fx: [{ k: 'stat', who: 'foe', s: 'spd', n: -2 }, { k: 'flinch', ch: 35 }], d: 'Sharply lowers Speed. They may stay down a turn.' } },
+  } },
+  { id: 'weapon', n: 'Weapon Fighter', d: 'A trusty blade and a strong stance.', moves: {
+    atk: { id: 'slash', n: 'Slash', cat: 'atk', tag: 'break', pw: 55, acc: 95, pp: 20, tgt: 'foe', anim: 'punch', fx: [{ k: 'crit' }], d: 'A clean cut. Good chance of a critical hit.',
+      up: { id: 'slash2', n: 'Cross Slash', pw: 72, fx: [{ k: 'crit' }, { k: 'stat', who: 'foe', s: 'def', n: -1, ch: 30 }], d: 'Two cuts in an X. May also lower Defense.' } },
+    buff: { id: 'stance', n: 'Battle Stance', cat: 'buff', tag: 'grow', pw: 0, acc: 100, pp: 15, tgt: 'self', anim: 'buff', fx: [{ k: 'stat', who: 'self', s: 'atk', n: 1 }, { k: 'stat', who: 'self', s: 'def', n: 1 }], d: 'Plant your feet. Raises Attack and Defense.',
+      up: { id: 'stance2', n: 'Fortress Stance', fx: [{ k: 'stat', who: 'self', s: 'atk', n: 1 }, { k: 'stat', who: 'self', s: 'def', n: 2 }], d: 'Raises Attack and sharply raises Defense.' } },
+    debuff: { id: 'disarm', n: 'Disarm', cat: 'debuff', tag: 'break', pw: 0, acc: 90, pp: 15, tgt: 'foe', anim: 'punch', fx: [{ k: 'stat', who: 'foe', s: 'atk', n: -2 }], d: 'Knock their weapon away. Sharply lowers Attack.',
+      up: { id: 'disarm2', n: 'Disarm and Shove', fx: [{ k: 'stat', who: 'foe', s: 'atk', n: -2 }, { k: 'stat', who: 'foe', s: 'def', n: -1 }], d: 'Sharply lowers Attack and lowers Defense.' } },
+  } },
+  { id: 'sharp', n: 'Sharpshooter', d: 'Patience, distance and a perfect aim.', moves: {
+    atk: { id: 'shot', n: 'Precise Shot', cat: 'atk', tag: 'see', pw: 45, acc: 100, pp: 20, tgt: 'foe', anim: 'throw', fx: [{ k: 'sure' }, { k: 'crit' }], d: 'Never misses, and often finds a weak spot.',
+      up: { id: 'shot2', n: 'Dead-Eye Shot', pw: 62, fx: [{ k: 'sure' }, { k: 'crit' }, { k: 'crit' }], d: 'Never misses, and very often finds a weak spot.' } },
+    buff: { id: 'aim', n: 'Steady Aim', cat: 'buff', tag: 'see', pw: 0, acc: 100, pp: 15, tgt: 'self', anim: 'buff', fx: [{ k: 'stat', who: 'self', s: 'acc', n: 1 }, { k: 'stat', who: 'self', s: 'pow', n: 1 }], d: 'Line it up. Raises Accuracy and Power.',
+      up: { id: 'aim2', n: 'Eagle Eye', fx: [{ k: 'stat', who: 'self', s: 'acc', n: 1 }, { k: 'stat', who: 'self', s: 'pow', n: 1 }, { k: 'stat', who: 'self', s: 'atk', n: 1 }], d: 'Raises Accuracy, Power and Attack.' } },
+    debuff: { id: 'pin', n: 'Suppressing Fire', cat: 'debuff', tag: 'scare', pw: 0, acc: 100, pp: 15, tgt: 'all', anim: 'throw', fx: [{ k: 'stat', who: 'foe', s: 'spd', n: -1 }], d: 'Keep their heads down. Lowers every enemy\'s Speed.',
+      up: { id: 'pin2', n: 'Pinning Fire', fx: [{ k: 'stat', who: 'foe', s: 'spd', n: -1 }, { k: 'stat', who: 'foe', s: 'atk', n: -1 }], d: 'Lowers every enemy\'s Speed and Attack.' } },
+  } },
+  { id: 'dirty', n: 'Dirty Fighter', d: 'Rules are for people who lose.', moves: {
+    atk: { id: 'sucker', n: 'Sucker Punch', cat: 'atk', tag: 'sneak', pw: 40, acc: 100, pp: 25, tgt: 'foe', anim: 'punch', fx: [{ k: 'prio' }], d: 'Hit them before they are ready. Always goes first.',
+      up: { id: 'sucker2', n: 'Cheap Shot', pw: 58, fx: [{ k: 'prio' }, { k: 'flinch', ch: 25 }], d: 'Always goes first, and may leave them reeling.' } },
+    buff: { id: 'possum', n: 'Play Possum', cat: 'buff', tag: 'sneak', pw: 0, acc: 100, pp: 10, tgt: 'self', anim: 'buff', fx: [{ k: 'heal', p: 0.3 }, { k: 'stat', who: 'self', s: 'eva', n: 1 }], d: 'Pretend to be hurt worse than you are. Heals and raises Evasion.',
+      up: { id: 'possum2', n: 'Oscar-Worthy Collapse', fx: [{ k: 'heal', p: 0.45 }, { k: 'stat', who: 'self', s: 'eva', n: 1 }], d: 'Heals a lot and raises Evasion.' } },
+    debuff: { id: 'dirt', n: 'Pocket Sand', cat: 'debuff', tag: 'distract', pw: 0, acc: 100, pp: 20, tgt: 'foe', anim: 'throw', fx: [{ k: 'stat', who: 'foe', s: 'acc', n: -1 }], d: 'A fistful in the eyes. Lowers Accuracy.',
+      up: { id: 'dirt2', n: 'Pocket Gravel', fx: [{ k: 'stat', who: 'foe', s: 'acc', n: -2 }], d: 'It is worse than sand. Sharply lowers Accuracy.' } },
+  } },
+];
+const UPGRADE_LV = { atk: 4, buff: 6, debuff: 8 };
+// the upgraded version of a style move: everything from the original, overridden by `up`
+const STYLE_MOVES = {};
+for (const st of STYLES) for (const k in st.moves) {
+  const m = st.moves[k], u = Object.assign({}, m, m.up); delete u.up;
+  STYLE_MOVES[m.id] = m; STYLE_MOVES[u.id] = u; m.upId = u.id;
+}
+
+// No longer learned (moves are fixed now): kept so that older saves holding these moves still load.
 const LEARNSET = {
   13: { id: 'uppercut', n: 'Uppercut', cat: 'atk', tag: 'push', pw: 70, acc: 90, pp: 15, tgt: 'foe', anim: 'punch', fx: [{ k: 'flinch', ch: 10 }], d: 'A rising punch. Might stun.' },
   15: { id: 'combo', n: 'Combo Strike', cat: 'atk', tag: 'break', pw: 22, acc: 95, pp: 15, tgt: 'foe', anim: 'punch', fx: [{ k: 'multi', min: 2, max: 5 }], d: 'Hits 2 to 5 times.' },
@@ -124,6 +169,7 @@ function powerMoves(pi) {
   return list;
 }
 function moveById(id) {
+  if (STYLE_MOVES[id]) return STYLE_MOVES[id];
   for (const k in STARTER) { const m = STARTER[k].find(m => m.id === id); if (m) return m; }
   for (const l in LEARNSET) if (LEARNSET[l].id === id) return LEARNSET[l];
   if (id.startsWith('pw')) { const [a, i] = id.slice(2).split('_').map(Number); return powerMoves(a)[i]; }

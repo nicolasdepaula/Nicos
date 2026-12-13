@@ -33,7 +33,7 @@ function randomCostume() {
 }
 function newGame(look, name, picks) {
   G = {
-    v: 2, name, look, lv: 1, xp: 0, hp: 0, moves: [picks.atk, picks.buff, picks.debuff, null], known: [picks.atk, picks.buff, picks.debuff], pp: {}, ppMax: {},
+    v: 2, name, look, style: picks.style, lv: 1, xp: 0, hp: 0, moves: [picks.atk, picks.buff, picks.debuff, null], known: [picks.atk, picks.buff, picks.debuff], pp: {}, ppMax: {},
     power: null, cash: 40, items: { bar: 3, burrito: 0, coffee: 1, sauce: 0, smoke: 1 }, d: 0,
     beaten: [], stats: { wins: 0, losses: 0, steps: 0 }, seen: [0],
   };
@@ -160,7 +160,6 @@ function renderHub() {
       ${btn('travel', 'Travel', DISTRICTS.filter((x, i) => unlocked(i)).length + ' of 5 districts open')}
       ${btn('rest', 'Rest', G.hp < heroStats().hp ? 'Heal and refill PP' : 'You are fit to fight')}
       ${btn('shop', 'Corner store', '$' + G.cash)}
-      ${btn('moves', 'Moves', 'Change your 4 moves')}
       ${btn('ward', 'Wardrobe', G.power != null ? 'Costume and clothes' : 'Clothes · costume at Lv 10')}
     </div><p class="tip">${esc(HUB.tip)}</p>`;
   updateWHud();
@@ -176,7 +175,6 @@ async function hubAction(k) {
     else if (k === 'travel') await travel();
     else if (k === 'rest') { rest(); await talk('You catch your breath and patch yourself up. HP and PP fully restored.'); }
     else if (k === 'shop') await shop();
-    else if (k === 'moves') await moveBoard();
     else if (k === 'ward') await wardrobe(G.power != null ? 'cos' : 'body');
   } finally { HUB.busy = false; }
   if (MODE === 'hub') renderHub();
@@ -190,11 +188,11 @@ async function trainerBattle(n) {
   HUB.guest = rivalLook(n); SFX.enc();
   await talk(`<b>${esc(n.n)}:</b> ${esc(n.hi)}`);
   const foes = n.team.map(([k, lv], i) => makeFoe(k, lv, { hpMul: n.team.length > 1 ? 0.8 : 1, dm: n.team.length > 1 ? 0.85 : 1, look: i === 0 ? () => HUB.guest : undefined }));
-  const r = await startBattle({ foes, trainer: true, d: n.d, intro: [`${esc(n.n)} wants to fight!`] });
+  const r = await startBattle({ foes, trainer: true, d: n.d, intro: [`${esc(n.n)} steps up to fight!`] });
   setMode('hub');
   if (r === 'win') { G.beaten.push(n.id); await talk(`<b>${esc(n.n)}:</b> ${esc(n.lo)}`); }
   HUB.guest = null;
-  await postBattle(); saveGame();
+  await postBattle(r); saveGame();
 }
 async function wildBattle() {
   const d = G.d, D = DISTRICTS[d];
@@ -203,9 +201,9 @@ async function wildBattle() {
   const foes = [];
   for (let i = 0; i < count; i++) foes.push(makeFoe(rnd(D.foes), Math.max(1, Math.min(100, base + Math.floor(Math.random() * 3) - 1 - (count > 1 ? 1 : 0))), { hpMul: count === 1 ? 1 : count === 2 ? 0.75 : 0.6, dm: count === 1 ? 1 : count === 2 ? 0.8 : 0.66 }));
   const intro = count === 1 ? `${cap(art(foes[0].n))} jumps out of the shadows!` : count === 2 ? `${cap(art(foes[0].n))} and ${art(foes[1].n)} block your way!` : 'A whole gang surrounds you!';
-  await startBattle({ foes, d, intro: [intro] });
+  const res = await startBattle({ foes, d, intro: [intro] });
   setMode('hub');
-  await postBattle();
+  await postBattle(res);
 }
 const art = n => (/^[AEIOU]/i.test(n) ? 'an ' : 'a ') + n;
 async function bossFight(i) {
@@ -229,7 +227,7 @@ async function bossFight(i) {
     saveGame();
   }
   HUB.guest = null;
-  await postBattle();
+  await postBattle(r);
 }
 async function ending() {
   SFX.fanfare();
@@ -262,27 +260,23 @@ async function learnMove(id) {
   learnPP(id);
   const empty = G.moves.indexOf(null);
   if (empty >= 0) { G.moves[empty] = id; SFX.lvl(); await say(`${esc(G.name)} learned <b>${esc(m.n)}</b>!`); return; }
-  const pick = await openModal('New move!', `<p>${esc(G.name)} wants to learn:</p>${moveCard(m)}<p>Forget a move to make room? Forgotten moves stay on your move board.</p><div class="mlist">${G.moves.map((mid, i) => `<button class="btn" data-m="${i}">Forget ${esc(moveById(mid).n)}</button>`).join('')}<button class="btn ghost" data-m="x">Don't learn it now</button></div>`, { noClose: true });
-  if (pick === 'x' || pick === undefined) { await say(`${esc(m.n)} was saved to your move board.`); return; }
-  const old = moveById(G.moves[+pick]);
-  G.moves[+pick] = id; SFX.lvl();
-  await say(`1, 2 and... poof! Forgot ${esc(old.n)} and learned <b>${esc(m.n)}</b>!`);
+  // slot 4 belongs to the superpower: each new technique takes over from the last one
+  const old = moveById(G.moves[3]);
+  G.moves[3] = id; SFX.lvl();
+  await say(`<b>${esc(old.n)}</b> grows into a new technique: <b>${esc(m.n)}</b>!`);
 }
-async function moveBoard() {
-  let sel = 0;
-  while (true) {
-    const slots = G.moves.map((id, i) => `<button class="slot ${i === sel ? 'on' : ''}" data-m="s${i}"><small>Slot ${i + 1}</small>${id ? `<b>${esc(moveById(id).n)}</b><span>${G.pp[id]}/${G.ppMax[id]} PP</span>` : '<b>Empty</b>'}</button>`).join('');
-    const known = G.known.map(id => { const m = moveById(id), on = G.moves.includes(id); return `<button class="kmove ${on ? 'eq' : ''}" data-m="k${id}">${moveCard(m, on ? '<small class="eqt">Equipped</small>' : '')}</button>`; }).join('');
-    const r = await openModal('Move board', `<p>Pick a slot, then pick a move to put in it.</p><div class="slots">${slots}</div><div class="known">${known}</div><button class="btn" data-m="x">Done</button>`, { wide: true });
-    if (!r || r === 'x') break;
-    if (r[0] === 's') sel = +r.slice(1);
-    else {
-      const id = r.slice(1), at = G.moves.indexOf(id);
-      if (at >= 0) [G.moves[at], G.moves[sel]] = [G.moves[sel], G.moves[at]]; else G.moves[sel] = id;
-      SFX.click();
-    }
+// Style moves get stronger once each: attacks at level 4, self-boosts at 6, dirty tricks at 8.
+async function upgradeMoves() {
+  for (const cat in UPGRADE_LV) {
+    if (UPGRADE_LV[cat] !== G.lv) continue;
+    const i = G.moves.findIndex(id => id && STYLE_MOVES[id] && STYLE_MOVES[id].cat === cat && STYLE_MOVES[id].upId);
+    if (i < 0) continue;
+    const old = moveById(G.moves[i]), nw = moveById(old.upId), left = G.pp[old.id] / G.ppMax[old.id];
+    G.moves[i] = nw.id; if (!G.known.includes(nw.id)) G.known.push(nw.id);
+    G.ppMax[nw.id] = nw.pp; G.pp[nw.id] = Math.max(1, Math.round(nw.pp * (isNaN(left) ? 1 : left)));
+    SFX.fanfare();
+    await openModal('Move upgrade!', `<p>All that practice pays off. <b>${esc(old.n)}</b> becomes:</p>${moveCard(nw)}<button class="btn" data-m="ok">Nice</button>`, { noClose: true });
   }
-  saveGame();
 }
 
 // ---------- progression ----------
@@ -295,12 +289,12 @@ async function gainXP(xp) {
     const nw = heroStats(); G.hp = Math.min(nw.hp, G.hp + nw.hp - old.hp);
     if (B) B.hero.st = nw, B.hero.lv = G.lv;
     renderHud(); SFX.lvl();
-    await say(`${esc(G.name)} grew to <b>level ${G.lv}</b>!`);
+    await say(`${esc(G.name)} hits <b>level ${G.lv}</b>!`);
     await openModal(`Level ${G.lv}!`, `<table class="lvt">${Object.keys(nw).map(k => `<tr><td>${{ hp: 'HP', atk: 'Attack', def: 'Defense', spd: 'Speed', pow: 'Power' }[k]}</td><td>${old[k]}</td><td class="up">+${nw[k] - old[k]}</td><td><b>${nw[k]}</b></td></tr>`).join('')}</table><button class="btn" data-m="ok">Continue</button>`, { noClose: true });
     if (rankOf(G.lv) !== oldRank) await rankUp();
     if (G.lv === 10 && G.power == null) await powerReveal();
     else if (G.power != null) { const pm = powerMoves(G.power).find(m => m.lvl === G.lv); if (pm) await learnMove(pm.id); }
-    if (LEARNSET[G.lv]) await learnMove(LEARNSET[G.lv].id);
+    await upgradeMoves();
   }
   if (G.lv >= 100) G.xp = 0;
   renderHud();
@@ -323,19 +317,74 @@ async function powerReveal() {
   $('#reel-ok').disabled = false; $('#reel-ok').textContent = 'Amazing'; $('#reel-ok').focus();
   await done;
   await learnMove(sig.id);
+  await pickHeroName(p);
   G.look.outfit = 'costume';
   if (B) { G.cosPending = true; await say('Your costume is waiting. You can design it right after this fight.'); }
   else await wardrobe('cos');
 }
-async function postBattle() {
+async function pickHeroName(p) {
+  const stop = ['Super', 'Self', 'Control', 'Touch', 'Vision', 'Eyes', 'Fingers', 'Limbs', 'Fields', 'Waves', 'Ray', 'Wrists', 'Whispering', 'Beams', 'Breath', 'Stop', 'Growth', 'Bending'];
+  const words = p.n.replace(/[^A-Za-z\s-]/g, '').split(/[\s-]+/).filter(x => x && !stop.includes(x));
+  const w = (words[0] || p.n.split(/\s+/).pop()).replace(/(kinesis|bending|shifting)$/i, '') || p.n;
+  const ideas = [`Captain ${w}`, `The ${w}`, `${w} Kid`, `Doctor ${w}`, `Lady ${w}`, `${w} Knight`];
+  const html = `<p>${esc(G.name)} is not just ${esc(G.name)} any more. Every superhero needs a name.</p>
+    <div class="row name"><label for="hn-in">Hero name</label><input id="hn-in" type="text" maxlength="18" autocomplete="off" value="${esc(rnd(ideas))}"></div>
+    <p class="small">Ideas: ${ideas.map(esc).join(', ')}</p><button class="btn" data-m="ok">That's me</button>`;
+  const pr = openModal('Your hero name', html, { noClose: true });
+  const inp = $('#hn-in'); inp.focus(); inp.select();
+  inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') closeModal('ok'); };
+  await pr;
+  const v = (inp.value || '').trim().slice(0, 18);
+  G.civName = G.name; G.name = v || ideas[0];
+  await say(`From now on, the city knows you as <b>${esc(G.name)}</b>.`);
+}
+async function postBattle(r) {
+  if (r === 'win' && MODE === 'hub') await randomEvent();
   if (G.cosPending && MODE === 'hub') { delete G.cosPending; await wardrobe('cos'); }
+}
+
+// ---------- after a won fight: something happens on the way back ----------
+const itemN = id => ITEMS.find(t => t.id === id).n;
+const give = (id, n = 1) => { G.items[id] = (G.items[id] || 0) + n; };
+const healPct = p => { const mx = heroStats().hp, a = Math.min(mx - G.hp, Math.ceil(mx * p)); G.hp += a; updateWHud(); return a; };
+const EVENTS = [
+  () => ({ t: 'A grateful shopkeeper', p: 'The owner of the corner shop you just protected runs out with a paper bag. "For the hero! Take it, take it!"',
+    o: [['Take it', () => { give('bar', 2); return `You get 2 ${itemN('bar')}s.`; }], ['Tell them to keep it', () => { G.cash += 10; return 'They insist on slipping $10 into your pocket anyway.'; }]] }),
+  () => ({ t: 'A dropped wallet', p: 'One of the thugs dropped a wallet. There is $30 inside, a bus pass and a photo of a very proud grandmother.',
+    o: [['Hand it in', () => { G.cash += 15; return 'The owner turns up an hour later and gives you a $15 reward. And a hug you did not ask for.'; }], ['Keep the cash', () => { G.cash += 30; return 'Crime-fighting pays. Sort of. You feel a little worse about yourself.'; }]] }),
+  () => ({ t: 'A cat on a fire escape', p: 'A cat is stuck two floors up, yowling at the whole street.',
+    o: [['Climb up', () => { if (Math.random() < 0.7) { give('coffee'); return `You bring it down. Its owner thanks you with a ${itemN('coffee')}. The cat scratches you anyway.`; } const mx = heroStats().hp; G.hp = Math.max(1, G.hp - Math.ceil(mx * 0.1)); updateWHud(); return 'The railing gives way and you land in a dumpster. The cat climbs down by itself, judging you.'; }], ['Leave it', () => 'The cat climbs down on its own and stares at you. You did not need its respect anyway.']] }),
+  () => ({ t: 'A local reporter', p: 'A reporter from the Raincourt Gazette shoves a microphone at you. "Any comment for our readers?"',
+    o: [['Say something heroic', () => `Tomorrow's headline: "${esc(G.name)} says the streets are safe tonight." Your mother cuts it out and frames it.`], ['Vanish mysteriously', () => { G.cash += 5; return 'Tomorrow\'s headline: "WHO WAS THAT?" Somebody sells the blurry photo and feels bad enough to send you $5.'; }]] }),
+  () => ({ t: 'A food cart', p: 'A food cart owner waves you over. "Heroes eat for cheap! Burrito, five bucks."',
+    o: [['Buy one ($5)', () => { if (G.cash < 5) return 'You check your pockets. Lint. The owner gives you a pity napkin.'; G.cash -= 5; give('burrito'); return `You get a ${itemN('burrito')}. It is the size of your forearm.`; }], ['No thanks', () => 'You walk away. The smell follows you for three blocks.']] }),
+  () => ({ t: 'Heavy shopping bags', p: 'An old lady is struggling with four bags of shopping and a cat carrier.',
+    o: [['Help her carry them', () => { const a = healPct(0.3); return `She feeds you homemade cookies at her kitchen table.${a ? ` You get ${a} HP back.` : ' You were fine already, but the cookies were great.'}`; }], ['Wave and keep walking', () => 'She shouts something after you. It is not a compliment.']] }),
+  () => ({ t: 'A selfie, please', p: 'A kid holds up a phone. "Can I get a picture? Nobody at school will believe this."',
+    o: [['Strike a pose', () => { G.cash += 20; return 'The photo goes a little bit viral. A gym sends you $20 to wear their logo. You will not.'; }], ['Not now, kid', () => 'The kid takes a blurry photo of you leaving anyway.']] }),
+  () => ({ t: 'Behind a dumpster', p: 'Something rattles behind a dumpster.',
+    o: [['Take a look', () => { if (Math.random() < 0.6) { give('smoke'); return `You find a ${itemN('smoke')} somebody dropped. Finders keepers.`; } return 'A raccoon. It hisses. You leave with your dignity, mostly.'; }], ['Not worth it', () => 'Probably just a raccoon. Probably.']] }),
+  () => ({ t: 'A hooded stranger', p: 'A hooded stranger falls into step beside you.',
+    o: [['Listen', () => G.power == null ? 'They whisper: "Big things happen at level ten." Then they trip over a curb and run off.' : 'They whisper: "Your power is only getting started. Every few levels it learns something new." Then they are gone.'], ['Walk faster', () => 'They match your pace for a block, then peel off into an alley. Creepy.']] }),
+  () => ({ t: 'A hot sauce sample', p: 'A man in a chili costume is handing out free samples of "Volcano Tears".',
+    o: [['Try one', () => { give('sauce'); return `Your eyes water for ten minutes. He gives you a whole bottle of ${itemN('sauce')} for being brave.`; }], ['Politely decline', () => 'He looks so disappointed. The chili costume makes it worse.']] }),
+  () => ({ t: 'A police officer', p: 'A police officer jogs up, out of breath. "Thanks for the help. Also, you know vigilantism is technically illegal?"',
+    o: [['"Technically?"', () => 'They shrug, hand you a parking ticket for "loitering heroically" and tear it up a second later.'], ['Run', () => 'You are around the corner before they finish the sentence.']] }),
+];
+async function randomEvent() {
+  const e = rnd(EVENTS)();
+  const i = await openModal(e.t, `<p>${e.p}</p><div class="mlist">${e.o.map(([l], k) => `<button class="btn" data-m="${k}">${esc(l)}</button>`).join('')}</div>`, { noClose: true });
+  const out = e.o[+i || 0][1]();
+  SFX.coin();
+  await openModal(e.t, `<p>${out}</p><button class="btn" data-m="ok">Carry on</button>`, { noClose: true });
+  saveGame(); updateWHud();
 }
 
 // ---------- creator / wardrobe ----------
 let CR = null;
 function openCreator(mode, tab) {
   return new Promise(res => {
-    CR = { mode, tab: tab || 'body', view: 'qr', res, look: JSON.parse(JSON.stringify(mode === 'new' ? randomLook() : G.look)), name: mode === 'new' ? rnd(['Captain Average', 'The Moth', 'Night Pigeon', 'Lady Justice-ish', 'Kid Volt', 'Mister Mild']) : G.name };
+    CR = { mode, tab: tab || 'body', view: 'qr', res, look: JSON.parse(JSON.stringify(mode === 'new' ? randomLook() : G.look)), name: mode === 'new' ? rnd(['Alex', 'Sam', 'Jordan', 'Riley', 'Casey', 'Morgan', 'Jamie', 'Robin', 'Dana', 'Kai']) : G.name };
     if (mode === 'new') CR.look.mask = 'none';
     setMode('create'); renderCreator();
   });
@@ -368,7 +417,7 @@ function renderCreator() {
     cyc('Extra', 'extra', OPT.extra, C);
   }
   $('#c-rows').innerHTML = rows.join('');
-  $('#c-next').textContent = CR.mode === 'new' ? 'Next: pick your moves' : 'Done';
+  $('#c-next').textContent = CR.mode === 'new' ? 'Next: pick your style' : 'Done';
   $('#c-cancel').hidden = CR.mode === 'new';
   drawPreview();
 }
@@ -391,23 +440,23 @@ function creatorClick(e) {
   else if (b.dataset.act) { const a = b.dataset.act; if (a === 'wearciv') L.outfit = 'civ'; if (a === 'wearcos') L.outfit = 'costume'; if (a === 'briefs1') C.briefs = true; if (a === 'briefs0') C.briefs = false; }
   else if (b.dataset.rot) { const vs = ['qr', 'q', 'qb']; CR.view = vs[(Math.max(0, vs.indexOf(CR.view)) + +b.dataset.rot + 3) % 3]; }
   else if (b.id === 'c-rand') { const keep = { outfit: L.outfit, cos: L.cos }; if (CR.tab === 'cos') L.cos = randomCostume(); else { CR.look = Object.assign(randomLook(), CR.tab === 'body' || CR.mode !== 'new' ? keep : {}); if (CR.mode === 'new') CR.look.mask = 'none'; } }
-  else if (b.id === 'c-next') { CR.name = ($('#c-name').value || '').trim().slice(0, 18) || 'Nameless Hero'; const r = CR.res; CR.res = null; r(CR.look); return; }
+  else if (b.id === 'c-next') { CR.name = ($('#c-name').value || '').trim().slice(0, 18) || 'Alex'; const r = CR.res; CR.res = null; r(CR.look); return; }
   else if (b.id === 'c-cancel') { const r = CR.res; CR.res = null; r(null); return; }
   else return;
   renderCreator();
 }
 
-// ---------- starting moves ----------
+// ---------- fighting style ----------
 function pickMoves() {
   return new Promise(res => {
-    const pick = { atk: null, buff: null, debuff: null };
+    let pick = null;
     setMode('moves');
     const render = () => {
-      $('#mv-cols').innerHTML = [['atk', 'Attack', 'Hit things.'], ['buff', 'Self-boost', 'Heal or power up.'], ['debuff', 'Dirty trick', 'Weaken the enemy.']].map(([k, n, d]) => `<section><h3>${n}</h3><p class="small">${d}</p>${STARTER[k].map(m => `<button class="mvpick ${pick[k] === m.id ? 'on' : ''}" data-k="${k}" data-id="${m.id}">${moveCard(m)}</button>`).join('')}</section>`).join('');
-      $('#mv-go').disabled = !(pick.atk && pick.buff && pick.debuff);
+      $('#mv-cols').innerHTML = STYLES.map(st => `<button class="mvpick style ${pick === st.id ? 'on' : ''}" data-id="${st.id}"><h3>${esc(st.n)}</h3><p class="small">${esc(st.d)}</p>${['atk', 'buff', 'debuff'].map(k => moveCard(st.moves[k], `<small class="upt">Lv ${UPGRADE_LV[k]}: becomes ${esc(STYLE_MOVES[st.moves[k].upId].n)}</small>`)).join('')}</button>`).join('');
+      $('#mv-go').disabled = !pick;
     };
-    $('#mv-cols').onclick = e => { const b = e.target.closest('.mvpick'); if (!b) return; SFX.click(); pick[b.dataset.k] = b.dataset.id; render(); };
-    $('#mv-go').onclick = () => { SFX.click(); res(pick); };
+    $('#mv-cols').onclick = e => { const b = e.target.closest('.mvpick'); if (!b) return; SFX.click(); pick = b.dataset.id; render(); };
+    $('#mv-go').onclick = () => { SFX.click(); const st = STYLES.find(x => x.id === pick); res({ style: pick, atk: st.moves.atk.id, buff: st.moves.buff.id, debuff: st.moves.debuff.id }); };
     $('#mv-back').onclick = () => { SFX.click(); res(null); };
     render();
   });
@@ -437,11 +486,10 @@ async function pauseMenu() {
   while (true) {
     const st = heroStats();
     const pr = openModal('Menu', `<div class="herocard"><canvas id="hc-cv" width="72" height="104"></canvas><div><h3>${esc(G.name)}</h3><p class="rank">${esc(rankOf(G.lv))}</p><p>Level ${G.lv} · HP ${G.hp}/${st.hp} · $${G.cash}</p><div class="xbar big"><i style="width:${G.xp / xpNeed(G.lv) * 100}%"></i></div><p class="small">${G.xp}/${xpNeed(G.lv)} XP to next level</p><p class="small">Attack ${st.atk} · Defense ${st.def} · Speed ${st.spd} · Power ${st.pow}</p>${G.power != null ? `<p>Superpower: <b>${esc(POWERS[G.power].n)}</b></p>` : '<p class="small">Superpower: unlocks at level 10</p>'}</div></div>
-      <div class="mlist two"><button class="btn" data-m="board">Moves</button><button class="btn" data-m="bag">Bag</button><button class="btn" data-m="ward">Wardrobe</button><button class="btn" data-m="save">Save</button><button class="btn" data-m="set">Settings</button><button class="btn ghost" data-m="title">Quit to title</button></div>`);    drawCard($('#hc-cv'));
+      <div class="mlist two"><button class="btn" data-m="bag">Bag</button><button class="btn" data-m="ward">Wardrobe</button><button class="btn" data-m="save">Save</button><button class="btn" data-m="set">Settings</button><button class="btn ghost" data-m="title">Quit to title</button></div>`);    drawCard($('#hc-cv'));
     const i = await pr;
 
-    if (i === 'board') await moveBoard();
-    else if (i === 'bag') await bagMenu();
+    if (i === 'bag') await bagMenu();
     else if (i === 'ward') { HUB.busy = false; await wardrobe(); return; }
     else if (i === 'save') { saveGame(); await openModal('Saved', '<p>Game saved.</p><button class="btn" data-m="ok">OK</button>'); }
     else if (i === 'set') await settingsMenu();

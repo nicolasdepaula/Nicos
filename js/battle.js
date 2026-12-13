@@ -15,6 +15,16 @@ function ell(c, cx, cy, rx, ry, col) { c.fillStyle = col; for (let y = -ry; y <=
 const FOE_POS = [[[236, 108]], [[204, 104], [272, 110]], [[180, 102], [236, 110], [290, 104]]];
 const HERO_POS = [64, 136];
 const STAT_N = { atk: 'Attack', def: 'Defense', spd: 'Speed', pow: 'Power', acc: 'Accuracy', eva: 'Evasion' };
+// how a stat change reads: [up, way up, down, way down, maxed out, bottomed out]
+const STAT_LINE = {
+  atk: ['hits harder now', 'is hitting much harder now', 'hits softer now', 'has lost most of their punch', 'cannot hit any harder', 'cannot get any weaker'],
+  def: ['toughens up', 'is tough as nails now', 'lets their guard slip', 'has no guard left at all', 'cannot get any tougher', 'has no guard left to drop'],
+  spd: ['speeds up', 'is a blur now', 'slows down', 'is moving like syrup', 'cannot go any faster', 'cannot get any slower'],
+  pow: ['feels their power build', 'is crackling with power', 'feels their power fade', 'feels their power drain away', 'is already at full power', 'has no power left to lose'],
+  acc: ['zeroes in', 'has perfect aim now', 'cannot see straight', 'is swinging at shadows', 'cannot aim any better', 'cannot aim any worse'],
+  eva: ['gets slippery', 'is impossible to pin down', 'is easier to hit now', 'is a sitting duck', 'cannot get any slipperier', 'is already a sitting duck'],
+};
+const useLine = (who, m) => rnd([`${who} goes for <b>${esc(m.n)}</b>!`, `${who} tries <b>${esc(m.n)}</b>!`, `${who} pulls off <b>${esc(m.n)}</b>!`]);
 
 function newStages() { return { atk: 0, def: 0, spd: 0, pow: 0, acc: 0, eva: 0 }; }
 function heroCombatant() {
@@ -54,7 +64,7 @@ async function startBattle(o) {
     const xp = Math.round(B.foes.reduce((a, f) => a + f.xp, 0) * (B.trainer ? 1.4 : 1)), cash = B.foes.reduce((a, f) => a + f.cash, 0);
     if (o.outro) await say(o.outro);
     SFX.fanfare(); playMusic(null);
-    await say(`You won! +${xp} XP, +$${cash}.`);
+    await say(rnd(['Fight over.', 'Street cleared.', 'That settles that.']) + ` +${xp} XP, +$${cash}.`);
     G.cash += cash; G.stats.wins++;
     await gainXP(xp);
   } else if (res === 'lose') {
@@ -84,8 +94,8 @@ async function battleLoop() {
       B.runs++;
       const fs = alive().reduce((a, f) => a + f.st.spd * stageMul(f.stage.spd), 0) / alive().length;
       const ch = Math.min(0.95, (B.hero.st.spd * stageMul(B.hero.stage.spd) / fs) * 0.55 + B.runs * 0.15);
-      if (Math.random() < ch) { SFX.whoosh(); await say('You got away safely!'); return 'run'; }
-      await say("Can't get away!");
+      if (Math.random() < ch) { SFX.whoosh(); await say(rnd(['You duck into an alley and lose them.', 'You vault a fence and keep running. Nobody follows.', 'You slip away while they argue about where you went.'])); return 'run'; }
+      await say(rnd(['They cut you off!', 'Nowhere to run! They block the street.', 'You trip over a trash bag. So much for that.']));
     } else if (act.type === 'item') {
       const r = await useItem(act.item, true);
       if (r === 'escape') return 'run';
@@ -109,7 +119,7 @@ function checkEnd() { if (G.hp <= 0) return 'lose'; if (!alive().length) return 
 function playerChoose() {
   return new Promise(res => {
     // One screen: the four moves are the big buttons, the bag and the scan sit small at the side.
-    // There is no running away (a smoke bomb from the bag still gets you out of normal fights).
+    // Flee works in street fights (rivals and bosses will not let you leave).
     const main = () => {
       setMsg(`Your move, ${esc(G.name)}.`);
       const mv = i => {
@@ -117,7 +127,9 @@ function playerChoose() {
         return m ? { t: m.n, c: 'mv', sub: `${EFFECTS[m.tag] ? EFFECTS[m.tag].n : ''} · PP ${G.pp[m.id]}/${G.ppMax[m.id]}`, col: EFFECTS[m.tag] && EFFECTS[m.tag].c, dis: G.pp[m.id] <= 0, tip: m.d, f: () => pickTarget(m) }
           : { t: '—', c: 'mv', sub: i === 3 && !G.power ? 'Superpower at Lv 10' : 'Empty', dis: true };
       };
-      showCmds([mv(0), mv(1), { t: 'Bag', c: 'mini', f: bag }, mv(2), mv(3), { t: 'Scan', c: 'mini', f: info }], 3, 'bmenu');
+      const at = (b, g) => Object.assign(b, { c: b.c + ' g' + g });
+      showCmds([at(mv(0), 0), at(mv(1), 1), at({ t: 'Bag', c: 'mini', f: bag }, 4), at(mv(2), 2), at(mv(3), 3), at({ t: 'Scan', c: 'mini', f: info }, 5),
+        at({ t: 'Flee', c: 'mini flee', dis: !B.canRun, tip: B.canRun ? 'Try to get away. Faster heroes get away more often.' : 'They will not let you leave.', f: () => res({ type: 'run' }) }, 6)], 3, 'bmenu');
     };
     const moves = main;
     const pickTarget = m => {
@@ -165,26 +177,26 @@ function aiPick(f) {
 async function doAction(a) {
   const u = a.who;
   let m = a.move;
-  if (u.vol.flinch) { delete u.vol.flinch; await say(`${Nc(u)} flinched and couldn't act!`); return; }
+  if (u.vol.flinch) { delete u.vol.flinch; await say(`${Nc(u)} is still reeling and loses the turn!`); return; }
   if (u.status === 'frozen') {
     u.vol.frozenT = (u.vol.frozenT || 0) + 1;
-    if (Math.random() < 0.3 || u.vol.frozenT > 3) { u.status = null; u.vol.frozenT = 0; renderHud(); await say(`${Nc(u)} thawed out!`); }
-    else { await say(`${Nc(u)} is frozen solid!`); return; }
+    if (Math.random() < 0.3 || u.vol.frozenT > 3) { u.status = null; u.vol.frozenT = 0; renderHud(); await say(`${Nc(u)} breaks out of the ice!`); }
+    else { await say(`${Nc(u)} is stuck in the ice!`); return; }
   }
-  if (u.status === 'stun' && Math.random() < 0.25) { burst('shock', ...centerOf(u), 10); await say(`${Nc(u)} is zapped and can't move!`); return; }
+  if (u.status === 'stun' && Math.random() < 0.25) { burst('shock', ...centerOf(u), 10); await say(`${Nc(u)} twitches with static and can't move!`); return; }
   if (u.vol.confused) {
     u.vol.confused--;
-    if (!u.vol.confused) await say(`${Nc(u)} snapped out of confusion!`);
+    if (!u.vol.confused) await say(`${Nc(u)} shakes off the dizziness!`);
     else {
-      await say(`${Nc(u)} is confused...`);
-      if (Math.random() < 0.33) { const d = damageOf(u, u, { pw: 40, tag: 'break' }, true).dmg; await say('It hurt itself in its confusion!'); await hurt(u, d); return; }
+      await say(`${Nc(u)} is seeing double...`);
+      if (Math.random() < 0.33) { const d = damageOf(u, u, { pw: 40, tag: 'break' }, true).dmg; await say(`${Nc(u)} swings at the wrong target: their own face!`); await hurt(u, d); return; }
     }
   }
   if (u.status === 'chicken') m = ENEMY_MOVES.peck;
   if (u.hero && G.pp[m.id] !== undefined) G.pp[m.id] = Math.max(0, G.pp[m.id] - 1);
   let tgts = m.tgt === 'self' ? [u] : m.tgt === 'all' ? (u.hero ? alive() : [B.hero]) : [u.hero ? (a.tgt && a.tgt.hp > 0 ? a.tgt : alive()[0]) : B.hero];
   if (!tgts.length || !tgts[0]) return;
-  const intro = u.status === 'chicken' ? `${Nc(u)} is a chicken. It can only peck.` : u.hero && m.sig ? `${G.name} uses <b>${esc(m.n)}</b>! You ${esc(m.verb)} ${N(tgts[0])}!` : `${Nc(u)} used <b>${esc(m.n)}</b>!`;
+  const intro = u.status === 'chicken' ? `${Nc(u)} is a chicken. It can only peck.` : u.hero && m.sig ? `${G.name} uses <b>${esc(m.n)}</b>! You ${esc(m.verb)} ${N(tgts[0])}!` : useLine(Nc(u), m);
   say(intro, true);
   await animUse(u, m, tgts);
   for (const t of tgts) { if (t.hp <= 0 && t !== u) continue; await applyMove(u, t, m, tgts.length > 1); if (checkEnd() === 'lose') return; }
@@ -212,7 +224,7 @@ async function applyMove(u, t, m, multi) {
   const toFoe = t !== u;
   if (toFoe && m.acc < 101 && !sure) {
     const hit = (m.acc / 100) * accMul(u.stage.acc - t.stage.eva) * (u.status === 'chicken' ? 0.9 : 1);
-    if (Math.random() > hit) { pop(t, 'MISS', '#c8c8d8'); await say(`${Nc(t)} dodged it!`); return; }
+    if (Math.random() > hit) { pop(t, 'MISS', '#c8c8d8'); await say(rnd([`${Nc(t)} dodged it!`, `Whiff! ${Nc(t)} saw it coming.`, `It sails right past ${N(t)}.`])); return; }
   }
   if (m.pw > 0) {
     const eff0 = effectiveness(m.tag, t.kind);
@@ -227,10 +239,10 @@ async function applyMove(u, t, m, multi) {
       total += r.dmg;
       if (hits > 1) await wait(110);
     }
-    if (hits > 1) await say(`Hit ${hits} times!`);
-    if (crits) await say(crits > 1 ? `${crits} critical hits!` : 'A critical hit!');
-    if (eff >= 2) await say(rnd(["It's super effective!", 'Right in the weak spot!', 'That one really landed!']));
-    else if (eff < 1) await say(rnd(["It's not very effective...", 'It barely tickles.']));
+    if (hits > 1) await say(`${hits} hits in a row!`);
+    if (crits) await say(crits > 1 ? `${crits} perfect hits!` : rnd(['Right on the button!', 'A perfect hit!', 'That one landed clean!']));
+    if (eff >= 2) await say(rnd(['Right in the weak spot!', 'They really did not like that!', 'Wrong matchup for them!']));
+    else if (eff < 1) await say(rnd(['Barely a scratch.', 'They shrug most of it off.', 'That did not do much.']));
     if (m.power && t.hp > 0 && Math.random() < 0.5 && EFFECTS[m.tag]) await say(fill(rnd(EFFECTS[m.tag].hit), N(t)));
     if (t.vol.soaked && m.tag === 'shock') { delete t.vol.soaked; await say('The water conducts it. ZZZAP!'); }
     for (const f of fx) {
@@ -252,10 +264,10 @@ async function applyFx(u, t, f, secondary) {
   switch (f.k) {
     case 'stat': {
       const cur = tgt.stage[f.s], nv = Math.max(-6, Math.min(6, cur + f.n));
-      if (nv === cur) { if (!secondary) await say(`${Nc(tgt)}'s ${STAT_N[f.s]} won't go any ${f.n > 0 ? 'higher' : 'lower'}!`); return; }
+      if (nv === cur) { if (!secondary) await say(`${Nc(tgt)} ${STAT_LINE[f.s][f.n > 0 ? 4 : 5]}.`); return; }
       tgt.stage[f.s] = nv;
       statFx(tgt, f.n > 0);
-      await say(`${Nc(tgt)}'s ${STAT_N[f.s]} ${Math.abs(f.n) > 1 ? 'sharply ' : ''}${f.n > 0 ? 'rose' : 'fell'}!`);
+      await say(`${Nc(tgt)} ${STAT_LINE[f.s][(f.n > 0 ? 0 : 2) + (Math.abs(f.n) > 1 ? 1 : 0)]}!`);
       return;
     }
     case 'status': {
@@ -269,7 +281,7 @@ async function applyFx(u, t, f, secondary) {
       return;
     }
     case 'vol': {
-      if (f.s === 'confused') { if (tgt.vol.confused || ['robot', 'drone'].includes(tgt.kind)) return; tgt.vol.confused = 2 + Math.floor(Math.random() * 3); await say(`${Nc(tgt)} became confused!`); }
+      if (f.s === 'confused') { if (tgt.vol.confused || ['robot', 'drone'].includes(tgt.kind)) return; tgt.vol.confused = 2 + Math.floor(Math.random() * 3); await say(`${Nc(tgt)} is dizzy!`); }
       if (f.s === 'soaked') { if (tgt.vol.soaked) return; tgt.vol.soaked = 1; await say(`${Nc(tgt)} is soaked. Electricity would hurt a lot right now.`); }
       if (f.s === 'rooted') { if (tgt.vol.rooted) return; tgt.vol.rooted = u.hero ? 'hero' : 'foe'; await say(`Vines wrap around ${N(tgt)}!`); }
       renderHud(); return;
@@ -307,7 +319,7 @@ async function healU(u, amt, msg) {
   u.hp = to; SFX.heal(); burst('heal', ...centerOf(u), 16);
   pop(u, '+' + (to - from), '#8cffc1');
   await tweenHp(u, from, to);
-  await say(msg || `${Nc(u)} recovered ${to - from} HP.`);
+  await say(msg || `${Nc(u)} gets ${to - from} HP back.`);
 }
 async function faint(t) {
   SFX.faint();
@@ -346,7 +358,7 @@ async function useItem(it, inBattle) {
   G.items[it.id]--;
   const u = inBattle ? B.hero : { hero: true, get hp() { return G.hp; }, set hp(v) { G.hp = v; }, st: heroStats(), vol: {}, stage: newStages() };
   if (inBattle) {
-    say(`${G.name} used ${it.n}.`, true);
+    say(`${G.name} pulls out ${/^[AEIOU]/i.test(it.n) ? 'an' : 'a'} ${it.n}.`, true);
     // the hero lifts the item, thrusts it out and pulls back (smoke bombs get thrown)
     B.held = ITEM_COL[it.id] || '#ffffff';
     B.heroPose = 'wind'; SFX.whoosh(); await wait(220);

@@ -449,7 +449,7 @@ function styleHair(S, k, style, hairOnly) {
     if (st.bumpy) R += 0.07 * Math.sin(a * 9) + 0.04 * Math.sin(a * 14 + 1);
     if (st.spikes && v < 0.25) { const t = ((a + Math.PI) * st.spikes / Math.PI) % 1; R += 0.42 * (1 - Math.abs(t * 2 - 1)) * Math.min(1, (0.25 - v) * 1.4); }
     if (st.mohawk) {
-      if (back) return Math.abs(u) < 0.38 && v < 0.6 && r < 1.0 + Math.max(0, -v) * 0.28;
+      if (back) return Math.abs(u) < 0.27 && v < 0.5 && r < 1.1 + Math.max(0, -v) * 0.22;
       return v < -0.25 && u > -0.95 && u < 0.6 && r > 0.72 && r < 1.0 + 0.5 * Math.max(0, -v - 0.25) * (1 - Math.abs(u - 0.05));
     }
     if (st.quiff && Math.hypot((u - (back ? 0 : 0.5)) / 0.55, (v + 1.0) / 0.42) < 1) return true;
@@ -482,11 +482,27 @@ function styleHair(S, k, style, hairOnly) {
     const x = j % GW, y = Math.floor(j / GW);
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const n = (x + dx >= 0 && x + dx < GW && y + dy >= 0 && y + dy < GH) ? (y + dy) * GW + x + dx : -1;
-      if (n >= 0 && S.P[n] && !set.has(n)) { S.T[j] = 0; break; }
+      if (n >= 0 && S.P[n] && !set.has(n)) { S.T[j] = st.mohawk && back && S.P[n] === 'H' ? 1 : 0; break; }
     }
   }
-  if (back) shadeHair(S, set, cx - rx * 0.1, cy - ry * 0.8, cx, cy, ry); else texHair(S, set, k);
+  if (back && st.bumpy) curlHair(S, set, cx, cy, rx, ry);
+  else if (back) shadeHair(S, set, cx - rx * 0.1, cy - ry * 0.8, cx, cy, ry); else texHair(S, set, k);
   despeckle(S);
+}
+// Tight curls: the hair is split into little round clumps, each lit on its upper left and shaded on its lower right,
+// and the whole mass gets darker toward the bottom and the right.
+function curlHair(S, set, cx, cy, rx, ry) {
+  for (const j of set) {
+    if (S.T[j] === 0) continue;
+    const x = j % GW, y = Math.floor(j / GW) - OY, u = (x - cx) / rx, v = (y - cy) / ry, lit = -(u * 0.6 + v * 0.8);
+    const n = hash2(x >> 1, (y + (x >> 1)) >> 1) * 0.7 + hash2(x, y) * 0.3;   // lumpy 2-pixel curls
+    let t = 3;
+    if (lit > 0.35 && n > 0.62) t = 4;
+    else if (lit < -0.25 && n < 0.55) t = 2;
+    else if (n < 0.14) t = 2;
+    if (lit < -0.75 && n < 0.3) t = 1;
+    S.T[j] = t;
+  }
 }
 // Hair traced from the hair sheet (hairdata.js), already fitted to template k. Hair may cover the face's sides and
 // the scalp, never the eyes; below the chin it lies on the neck and clothes, never on the arms.
@@ -519,7 +535,7 @@ function tracedHair(S, k, style) {
       }
       if (hair === 0 || (!p && open)) return;
     }
-    S.P[j] = part; S.T[j] = +c; placed.add(j);
+    S.P[j] = part; S.T[j] = part === 'stub' && back && c > '2' ? +c - 1 : +c; placed.add(j);
   }));
   return placed;
 }
@@ -939,14 +955,16 @@ function backGrid(L, cos, pose) {
   useGrid(M.grid[0] + BACK_REACH, M.grid[1]);
   const S = tplGrid(k), HX = xfOf(k, 'hxf'), [ax, ay] = M.at;
   const m = cos ? cos.mask : (L.mask || 'none'), top = L.top || 'tee';
+  const hood = []; eachPx(S, (j) => { if (S.P[j] === 'd') hood.push(j); });
   dressLayers(S, L, cos, k);
-  if (!cos && top === 'tank') eachPx(S, (j, x, y) => { if (S.P[j] === 'T' && y < ay + 34 && Math.abs(x - (M.cx + ax)) > 7) { S.P[j] = 'N'; } });
+  if (!cos ? !['hoodie', 'vest', 'jacket', 'flannel', 'shearling'].includes(top) : !['armor', 'tactical'].includes(cos.suit)) flattenHood(S, hood);
+  if (!cos && top === 'tank') eachPx(S, (j, x, y) => { const dx = Math.abs(x - (M.cx + ax)); if (S.P[j] === 'T' && y < ay + 34 && (dx > 7 || (dx < 4 && y < ay + 31))) { S.P[j] = 'N'; if (S.T[j] > 0) S.T[j] = Math.max(2, S.T[j]); } });
   const hid = hairHidden(L, cos), style = hid ? 'none' : hairOf(L);
   const own = k === 'bm' ? 'messy' : 'ponytail';
   // old back-view shapes were drawn for a head one pixel left and two down of HEADB (HEADS below)
   const XB = HX; XF = XB;
   const HEADS = HEADB.map(([x, y]) => [x - 1, y + 2]);
-  if (style !== own) {
+  if (style !== own || (HAIRTPL[style] && HAIRTPL[style][k])) {
     styleHair(S, k, style);
     XF = XB;
   }
@@ -999,6 +1017,24 @@ function backGrid(L, cos, pose) {
   }
   if (BACK_ARM[pose]) backArm(S, BACK_ARM[pose]);
   return { S, cos, k };
+}
+// A shirt seen from behind has no hood: each former hood pixel takes the shade of the cloth below it,
+// so the body's folds simply carry on up to the collar. The outline stays.
+function flattenHood(S, hood) {
+  // a plain back: lit along the left edge, shaded along the right edge and under the collar, flat in between
+  const cloth = (j) => j >= 0 && 'Tvd'.includes(S.P[j]);
+  eachPx(S, (j, x, y) => {
+    if (!cloth(j) || S.T[j] === 0) return;
+    if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const n = jOf(x + dx, y + dy); return n < 0 || !S.P[n]; })) return;
+    let dl = 0, dr = 0;
+    while (dl < 60 && cloth(jOf(x - dl - 1, y))) dl++;
+    while (dr < 60 && cloth(jOf(x + dr + 1, y))) dr++;
+    const f = dl / (dl + dr);
+    let t = f < 0.14 || dl <= 1 ? 4 : f > 0.9 ? 1 : f > 0.68 ? 2 : 3;
+    const up = jOf(x, y - 1), up2 = jOf(x, y - 2);
+    if ((up >= 0 && S.P[up] && !cloth(up)) || (up2 >= 0 && S.P[up2] && !cloth(up2))) t = 2;   // shadow under the hair and neck
+    S.T[j] = t;
+  });
 }
 // The battle back view throws a punch in three frames: wind-up (fist cocked by the shoulder),
 // strike (arm thrown out toward the enemy, up and to the right) and recover. Grid coordinates.

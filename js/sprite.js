@@ -148,9 +148,9 @@ const jOf = (x, y) => (x < 0 || x >= GW || y + OY < 0 || y + OY >= GH) ? -1 : (y
 // META: where each template sits in its grid (at), how old head and body coordinates map onto it
 // (hxf, bxf: [scale x, scale y, offset x, offset y], template coordinates), and a few landmarks.
 const META = {
-  fm: { legs: { rear: [[22, 57], [15, 71], [12, 87]], front: [[36, 57], [43, 72], [50, 89]], r: [5.6, 3.7, 3.9, 2.3], shorts: 0.85 }, grid: [72, 116], at: [5, 8], hxf: [1.18, 1.15, -12.6, 1.5], bxf: [1.22, 1.22, -15, 0], cx: 31, chestY: 38, knee: 71, eyes: [[36, 18], [42, 18]], mouth: [35, 25], chin: 28, farX: 41,
+  fm: { legs: { rear: [[22, 57], [15, 71], [12, 87]], front: [[36, 57], [43, 72], [50, 89]], r: [7.0, 4.8, 5.5, 3.2], shorts: 0.85 }, grid: [72, 116], at: [5, 8], hxf: [1.18, 1.15, -12.6, 1.5], bxf: [1.22, 1.22, -15, 0], cx: 31, chestY: 38, knee: 71, eyes: [[36, 18], [42, 18]], mouth: [35, 25], chin: 28, farX: 41,
     face: [[23, 14], [41, 13], [42, 24], [38, 29], [30, 29], [25, 26]], other: 'ff', hairD: [3, 1] },
-  ff: { legs: { rear: [[18, 55], [11, 69], [7, 82]], front: [[28, 55], [35, 70], [41, 85]], r: [5.3, 3.1, 3.4, 2.0], shorts: 0.55 }, grid: [72, 116], at: [11, 14], hxf: [1.1, 1.09, -15, 3.2], bxf: [1.0, 1.08, -11, 5.3], cx: 26, chestY: 38, knee: 69, eyes: [[30, 19], [36, 19]], mouth: [30, 26], chin: 28, farX: 33,
+  ff: { legs: { rear: [[18, 55], [11, 69], [7, 82]], front: [[28, 55], [35, 70], [41, 85]], r: [6.7, 4.2, 4.9, 2.8], shorts: 0.55 }, grid: [72, 116], at: [11, 14], hxf: [1.1, 1.09, -15, 3.2], bxf: [1.0, 1.08, -11, 5.3], cx: 26, chestY: 38, knee: 69, eyes: [[30, 19], [36, 19]], mouth: [30, 26], chin: 28, farX: 33,
     face: [[21, 15], [37, 14], [38, 24], [34, 28], [26, 28], [22, 25]], other: 'fm', hairD: [-3, -1] },
   bm: { grid: [42, 54], at: [6, 9], hxf: [1.235, 1.05, -32.06, -0.15], other: 'bf', hairD: [-1, 1], ear: [[20, 15], [23, 15], [23, 24], [20, 24]], cx: 15 },
   bf: { grid: [42, 54], at: [6, 9], hxf: [1.235, 1.05, -31.06, -1.15], other: 'bm', hairD: [1, -1], ear: [[20, 14], [24, 14], [24, 23], [20, 23]], cx: 16 },

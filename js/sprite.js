@@ -148,9 +148,9 @@ const jOf = (x, y) => (x < 0 || x >= GW || y + OY < 0 || y + OY >= GH) ? -1 : (y
 // META: where each template sits in its grid (at), how old head and body coordinates map onto it
 // (hxf, bxf: [scale x, scale y, offset x, offset y], template coordinates), and a few landmarks.
 const META = {
-  fm: { grid: [72, 116], at: [5, 8], hxf: [1.18, 1.15, -12.6, 1.5], bxf: [1.22, 1.22, -15, 0], cx: 31, chestY: 38, knee: 71, eyes: [[36, 18], [42, 18]], mouth: [35, 25], chin: 28, farX: 41,
+  fm: { legs: { rear: [[22, 57], [15, 71], [12, 87]], front: [[36, 57], [43, 72], [50, 89]], r: [5.6, 3.7, 3.9, 2.3], shorts: 0.85 }, grid: [72, 116], at: [5, 8], hxf: [1.18, 1.15, -12.6, 1.5], bxf: [1.22, 1.22, -15, 0], cx: 31, chestY: 38, knee: 71, eyes: [[36, 18], [42, 18]], mouth: [35, 25], chin: 28, farX: 41,
     face: [[23, 14], [41, 13], [42, 24], [38, 29], [30, 29], [25, 26]], other: 'ff', hairD: [3, 1] },
-  ff: { grid: [72, 116], at: [11, 14], hxf: [1.1, 1.09, -15, 3.2], bxf: [1.0, 1.08, -11, 5.3], cx: 26, chestY: 38, knee: 69, eyes: [[30, 19], [36, 19]], mouth: [30, 26], chin: 28, farX: 33,
+  ff: { legs: { rear: [[18, 55], [11, 69], [7, 82]], front: [[28, 55], [35, 70], [41, 85]], r: [5.3, 3.1, 3.4, 2.0], shorts: 0.55 }, grid: [72, 116], at: [11, 14], hxf: [1.1, 1.09, -15, 3.2], bxf: [1.0, 1.08, -11, 5.3], cx: 26, chestY: 38, knee: 69, eyes: [[30, 19], [36, 19]], mouth: [30, 26], chin: 28, farX: 33,
     face: [[21, 15], [37, 14], [38, 24], [34, 28], [26, 28], [22, 25]], other: 'fm', hairD: [-3, -1] },
   bm: { grid: [42, 54], at: [6, 9], hxf: [1.235, 1.05, -32.06, -0.15], other: 'bf', hairD: [-1, 1], ear: [[20, 15], [23, 15], [23, 24], [20, 24]], cx: 15 },
   bf: { grid: [42, 54], at: [6, 9], hxf: [1.235, 1.05, -31.06, -1.15], other: 'bm', hairD: [1, -1], ear: [[20, 14], [24, 14], [24, 23], [20, 23]], cx: 16 },
@@ -647,6 +647,103 @@ function bodyType(S, body, k) {
   return S;
 }
 
+// Bare legs for shorts and skirts: the traced legs are baggy trousers, so they are erased and real legs drawn in
+// their place, thigh, knee, calf and ankle, from each stance's skeleton (META.legs). Rear leg: L thigh, M shin;
+// front leg: Q thigh, R shin. The shoes stay and the ankles run into them.
+function bareLegs(S, k) {
+  const M = META[k], G = M.legs, [ax, ay] = M.at;
+  eachPx(S, (j) => { if ('LMQRK'.includes(S.P[j])) { S.P[j] = ''; S.T[j] = 0; } });
+  const shoe = (j) => !!S.P[j] && 'OSo'.includes(S.P[j]);
+  const legSet = (pts, thigh, shin) => {
+    const [h, kn, an] = pts.map(([x, y]) => [x + ax, y + ay]);
+    const calf = [kn[0] + (an[0] - kn[0]) * 0.35, kn[1] + (an[1] - kn[1]) * 0.35];
+    const segs = [[h, kn, G.r[0], G.r[1], thigh], [kn, calf, G.r[1], G.r[2], shin], [calf, an, G.r[2], G.r[3], shin]];
+    const out = new Map();
+    for (let y = Math.floor(h[1] - 6); y <= an[1] + 3; y++) for (let x = Math.floor(Math.min(h[0], an[0]) - 9); x <= Math.max(h[0], an[0]) + 9; x++) {
+      let best = 1e9, part = null;
+      for (const [a, b, r0, r1, pp] of segs) {
+        const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x + 0.5 - a[0]) * dx + (y + 0.5 - a[1]) * dy) / (dx * dx + dy * dy)));
+        const d = Math.hypot(x + 0.5 - a[0] - dx * t, y + 0.5 - a[1] - dy * t) - (r0 + (r1 - r0) * t);
+        if (d < best) { best = d; part = pp; }
+      }
+      if (best > 0 || y < h[1] - 2) continue;
+      const j = jOf(x, y); if (j < 0) continue;
+      out.set(j, part);
+    }
+    return { set: out, knee: kn };
+  };
+  const front = legSet(G.front, 'Q', 'R'), rear = legSet(G.rear, 'L', 'M');
+  for (const leg of [front, rear]) for (const [j, part] of leg.set) if (!S.P[j]) { S.P[j] = part; S.T[j] = 3; }
+}
+// Shade the bare legs once the build has stretched them: lit on the outer left edge, shadow on the right,
+// and the far leg darker, with an ink line, where the near leg crosses in front of it.
+function shadeLegs(S) {
+  const near = (j) => j >= 0 && 'QR'.includes(S.P[j]) && S.P[j];
+  const T = new Int8Array(S.T);
+  eachPx(S, (j, x, y) => {
+    const p = S.P[j]; if (!p || !'LMQR'.includes(p)) return;
+    const front = p === 'Q' || p === 'R', mine = (n) => n >= 0 && S.P[n] && (front ? 'QR' : 'LM').includes(S.P[n]);
+    let dl = 0, dr = 0; while (dl < 12 && mine(jOf(x - dl - 1, y))) dl++; while (dr < 12 && mine(jOf(x + dr + 1, y))) dr++;
+    let t = dl === 0 ? 4 : dr <= 1 ? 2 : 3;
+    if (!front) { if (near(jOf(x + 1, y)) || near(jOf(x, y - 1)) || near(jOf(x - 1, y))) t = 1; else if (dr <= 2) t = Math.min(t, 2); }
+    T[j] = t;
+  });
+  S.T.set(T);
+}
+// Shorts: the thighs from the hips down to the hem become cloth, a little wider than the leg, with a rolled cuff.
+function shortsOn(S, k) {
+  const M = META[k], G = M.legs, [ax, ay] = M.at, R = bodyRows(S);
+  const hemOf = (pts) => Math.round(pts[0][1] + ay + (pts[1][1] - pts[0][1]) * G.shorts);
+  const legs = [['L', hemOf(G.rear), -1], ['Q', hemOf(G.front), 1]];
+  const cloth = new Map();
+  for (const [p, hem, side] of legs) {
+    eachPx(S, (j, x, y) => { if (S.P[j] === p && y <= hem) cloth.set(j, p); });
+    // a little looser than the leg on its outer side
+    const add = [];
+    for (const [j, pp] of cloth) { if (pp !== p) continue; const x = j % GW, y = Math.floor(j / GW) - OY; if (y < R.hip + 2) continue; const n = jOf(x + side, y); if (n >= 0 && !S.P[n]) add.push(n); }
+    for (const n of add) cloth.set(n, p);
+  }
+  // the crotch between the two legs
+  const hipY = R.hip;
+  for (let y = hipY; y <= hipY + 3; y++) {
+    let x0 = 999, x1 = -1;
+    eachPx(S, (j, x, yy) => { if (yy === y && (S.P[j] === 'L' || cloth.get(j) === 'L')) x1 = Math.max(x1, x); if (yy === y && (S.P[j] === 'Q' || cloth.get(j) === 'Q')) x0 = Math.min(x0, x); });
+    if (x1 >= 0 && x0 < 999 && x0 - x1 < 8) for (let x = x1 + 1; x < x0; x++) { const n = jOf(x, y); if (n >= 0 && !S.P[n]) cloth.set(n, 'Q'); }
+  }
+  const legOf = new Map(cloth);
+  for (const [j] of cloth) S.P[j] = 'shorts';
+  for (const [j, leg] of legOf) {
+    const x = j % GW, y = Math.floor(j / GW) - OY, hem = leg === 'L' ? legs[0][1] : legs[1][1];
+    const same = (xx, yy) => { const n = jOf(xx, yy); return n >= 0 && S.P[n] === 'shorts' && legOf.get(n) === leg; };
+    let dl = 0, dr = 0; while (dl < 12 && same(x - dl - 1, y)) dl++; while (dr < 12 && same(x + dr + 1, y)) dr++;
+    let t = dl === 0 ? 4 : dr <= 1 ? 2 : 3;
+    if (y === hem) t = 4; else if (y === hem - 1) t = 2;   // rolled cuff
+    if (leg === 'L' && [[1, 0], [0, -1]].some(([dx, dy]) => { const n = jOf(x + dx, y + dy); return n >= 0 && legOf.get(n) === 'Q'; }) && y > hipY + 2) t = 0;
+    S.T[j] = t;
+  }
+  // the skin right under the hem sits in its shadow
+  eachPx(S, (j, x, y) => { if ('LMQR'.includes(S.P[j]) && S.T[j] > 2) { const n = jOf(x, y - 1); if (n >= 0 && S.P[n] === 'shorts') S.T[j] = 2; } });
+}
+// Skirts: an A-line from the waistband to the hem, built on the finished body so every build gets its own fit.
+function skirtOn(S, k, long) {
+  const M = META[k], G = M.legs, [ax, ay] = M.at, R = bodyRows(S);
+  const top = R.waist, kneeY = Math.round((G.rear[1][1] + G.front[1][1]) / 2) + ay;
+  const hem = long ? Math.round((G.rear[2][1] + G.front[2][1]) / 2) + ay - 6 : kneeY - 4;
+  const ext = (y, parts) => { let x0 = 999, x1 = -1; for (let x = 0; x < GW; x++) { const j = jOf(x, y); if (j >= 0 && S.P[j] && parts.includes(S.P[j])) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); } } return [x0, x1]; };
+  const [w0, w1] = ext(top + 1, 'WuvT'), [h0, h1] = ext(Math.min(hem, kneeY - 2), 'LMQR');
+  const flare = long ? 7 : 3;
+  const poly = [[w0, top], [w1 + 1, top], [h1 + 1 + flare, hem + 1], [h0 - flare, hem + 1]];
+  paint(S, poly, 'skirt', { over: 'LMQRWupK_', tone: (x, y, has) => (!has(x, y + 1) ? 2 : !has(x - 1, y) ? 4 : !has(x + 1, y) || !has(x + 2, y) ? 2 : 3) });
+  // pleats fan out from the waistband
+  const n = long ? 5 : 4;
+  for (let i = 1; i < n; i++) {
+    const f = i / n, xt = w0 + (w1 - w0) * f, xb = h0 - flare + (h1 + 1 + flare - h0 + flare) * f;
+    stroke(S, [[xt, top + 3], [xb, hem - 1]], 2, 'skirt');
+    stroke(S, [[xt - 1, top + 4], [xb - 1, hem - 1]], 4, 'skirt');
+  }
+  // the legs just under the hem are in its shadow
+  eachPx(S, (j, x, y) => { if ('LMQR'.includes(S.P[j]) && S.T[j] > 2) { const a = jOf(x, y - 1), b = jOf(x, y - 2); if ((a >= 0 && S.P[a] === 'skirt') || (b >= 0 && S.P[b] === 'skirt')) S.T[j] = 2; } });
+}
 // reshade the thighs: lit on the left, shadow on the right, no traced cargo pockets
 function smoothThighs(S, R) {
   const is = (x, y, p) => { const m = jOf(x, y); return m >= 0 && S.P[m] === p; };
@@ -738,6 +835,8 @@ function frontGrid(L, cos, pose) {
   const m = cos ? cos.mask : (L.mask || 'none'), bot = L.bottom || 'jeans';
   if (pose === 'punch' || pose === 'cast') S = punchArm(S, k);
   dressLayers(S, L, cos, k);
+  const bare = !cos && ['shorts', 'skirt', 'longskirt'].includes(bot);
+  if (bare) bareLegs(S, k);
   if (cos && cos.gloves === 'short') {   // short gloves: a cuff over the wrist
     eachPx(S, (j, x, y) => {
       if (S.P[j] !== 'B' && S.P[j] !== 'F') return;
@@ -752,6 +851,8 @@ function frontGrid(L, cos, pose) {
   S = bodyType(S, L.body || 'average', k);
   if (!cos) civDetails(S, L, k);
   else if (!['tactical', 'armor'].includes(cos.suit)) smoothThighs(S, bodyRows(S));
+  if (bare) shadeLegs(S);
+  if (bare && bot === 'shorts') shortsOn(S, k);
   // shapes behind the body
   XF = BX;
   if (cos && cos.cape === 'collar') { XF = HX; paint(S, [[25, 26], [23, 13], [27, 7], [31, 13], [33, 24]], 'cape', { behind: true, tone: clothTone(2) }); XF = BX; }
@@ -766,11 +867,7 @@ function frontGrid(L, cos, pose) {
   XF = HX;
   // shapes on the body
   XF = BX;
-  if (!cos && bot === 'skirt') paint(S, [[26, 45], [47, 45], [53, 59], [21, 59]], 'skirt', { over: 'LQMRWupvT_' });
-  if (!cos && bot === 'longskirt') {
-    paint(S, [[26, 45], [47, 45], [58, 66], [15, 66]], 'skirt', { over: 'LQMRKWupvT_' });
-    for (const [a, b] of [[30, 23], [34, 30], [39, 40], [43, 49]]) stroke(S, [[a, 47], [b, 65]], 2, 'skirt');
-  }
+  if (bare && bot !== 'shorts') { XF = null; skirtOn(S, k, bot === 'longskirt'); XF = BX; }
   if (!cos && L.tie === 'plaid') {   // a shirt tied round the waist: the band, the knotted sleeves, the back hanging down
     paint(S, [[20, 45], [29, 45], [27, 59], [17, 58]], 'tie', { behind: true });
     paint(S, [[25, 43], [48, 43], [48, 46.5], [25, 46.5]], 'tie', { over: 'WupvTLQN_skirt' });
@@ -1131,8 +1228,8 @@ function dressRule(L, cos, k, F) {
       case 'W': return 'belt';
       case 'u': return 'brass';
       case 'p': return 'pouch';
-      case 'L': case 'Q': return 'pants';
-      case 'M': case 'R': return bot === 'jeans' || bot === 'cargo' ? 'pants' : 'skin';
+      case 'L': case 'Q': case 'M': case 'R': return bot === 'jeans' || bot === 'cargo' ? 'pants' : 'skin';
+      case 'shorts': return 'pants';
       case 'O': case 'S': return 'shoes';
       case 'o': return 'sole';
       case 'skirt': return 'pants';

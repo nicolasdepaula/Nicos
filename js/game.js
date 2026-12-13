@@ -424,10 +424,12 @@ function renderCreator() {
 function drawPreview() {
   const cv = $('#c-pv'), c = cv.getContext('2d');
   c.clearRect(0, 0, cv.width, cv.height);
-  const g = c.createRadialGradient(38, 100, 4, 38, 80, 70); g.addColorStop(0, '#3a2a6a'); g.addColorStop(1, '#1a1230'); c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height);
-  if (CR.view === 'qb') { drawSprite(c, sprite(CR.look, { view: 'qb', scale: 2 }), 38, cv.height + 6); return; }
-  c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(38, 110, 24, 4, 0, 0, 7); c.fill();
-  drawSprite(c, sprite(CR.look, { view: CR.view, scale: 1, pose: 'guard' }), 38, 110);
+  const g = c.createRadialGradient(cv.width / 2, cv.height - 30, 4, cv.width / 2, cv.height - 50, 90); g.addColorStop(0, '#3a2a6a'); g.addColorStop(1, '#1a1230'); c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height);
+  const mid = cv.width / 2;
+  if (CR.view === 'qb' || CR.view === 'back') { drawSprite(c, heroSprite(CR.look, { view: CR.view, scale: 2 }), mid - (CR.view === 'qb' ? 8 : 0), cv.height + 4); return; }
+  if (CR.view === 'portrait') { const s = heroSprite(CR.look, { view: 'portrait', scale: 2 }); drawSprite(c, s, Math.round(mid - s.w / 2), Math.round(cv.height / 2 - s.h / 2)); return; }
+  c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(mid, cv.height - 10, 30, 4, 0, 0, 7); c.fill();
+  drawSprite(c, heroSprite(CR.look, { view: 'qr', scale: 1, pose: 'guard' }), mid, cv.height - 10);
 }
 function creatorClick(e) {
   const b = e.target.closest('button'); if (!b) return;
@@ -438,7 +440,7 @@ function creatorClick(e) {
     if (key === 'tie' && !L.tieC) L.tieC = '#a8343a'; }
   else if (b.dataset.sw) { const o = b.dataset.o === 'L' ? L : C; o[b.dataset.sw] = b.dataset.c; }
   else if (b.dataset.act) { const a = b.dataset.act; if (a === 'wearciv') L.outfit = 'civ'; if (a === 'wearcos') L.outfit = 'costume'; if (a === 'briefs1') C.briefs = true; if (a === 'briefs0') C.briefs = false; }
-  else if (b.dataset.rot) { const vs = ['qr', 'q', 'qb']; CR.view = vs[(Math.max(0, vs.indexOf(CR.view)) + +b.dataset.rot + 3) % 3]; }
+  else if (b.dataset.rot) { const vs = ['qr', 'portrait', 'qb', 'back']; CR.view = vs[(Math.max(0, vs.indexOf(CR.view)) + +b.dataset.rot + 4) % 4]; }
   else if (b.id === 'c-rand') { const keep = { outfit: L.outfit, cos: L.cos }; if (CR.tab === 'cos') L.cos = randomCostume(); else { CR.look = Object.assign(randomLook(), CR.tab === 'body' || CR.mode !== 'new' ? keep : {}); if (CR.mode === 'new') CR.look.mask = 'none'; } }
   else if (b.id === 'c-next') { CR.name = ($('#c-name').value || '').trim().slice(0, 18) || 'Alex'; const r = CR.res; CR.res = null; r(CR.look); return; }
   else if (b.id === 'c-cancel') { const r = CR.res; CR.res = null; r(null); return; }
@@ -526,7 +528,7 @@ function drawCard(cv) {
   if (!cv) return; const c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
   const g = c.createRadialGradient(36, 70, 4, 36, 60, 60); g.addColorStop(0, '#3a2a6a'); g.addColorStop(1, '#1a1230'); c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height);
   // the hero's portrait
-  drawSprite(c, sprite(G.look, { view: 'portrait', scale: 2 }), -14, cv.height - 80);
+  drawSprite(c, heroSprite(G.look, { view: 'portrait', scale: 2 }), -14, cv.height - 80);
 }
 function updateWHud() {
   if (!G) return;
@@ -549,7 +551,7 @@ function drawTitleArt() {
   drawSprite(c, sprite(looks[1], { view: 'q', scale: 1, pose: 'guard' }), 158, 118);
   drawSprite(c, sprite(looks[2], { view: 'q', scale: 1, pose: 'guard' }), 208, 112);
   drawSprite(c, sprite(looks[3], { view: 'q', scale: 1 }), 252, 104);
-  drawSprite(c, sprite(hero, { view: 'qb', scale: 2, pose: 'guard' }), 70, 206);
+  drawSprite(c, heroSprite(hero, { view: 'qb', scale: 2, pose: 'guard' }), 70, 206);
 }
 
 // ---------- render loop ----------
@@ -568,7 +570,7 @@ function drawHub(c, t) {
   c.drawImage(drawHub.vig, 0, 0);
   const bob = Math.round(Math.sin(t * 2.2) * 0.8);
   c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(96, 166, 34, 5, 0, 0, 7); c.fill();
-  drawSprite(c, sprite(G.look, { view: 'qr', scale: 1, pose: 'guard' }), 96, 166 + bob);
+  drawSprite(c, heroSprite(G.look, { view: 'qr', scale: 1, pose: 'guard' }), 96, 166 + bob);
   if (HUB.guest) {
     const k = HUB.guest.kind || 'human';
     c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(236, 150, 26, 5, 0, 0, 7); c.fill();

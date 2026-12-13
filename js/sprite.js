@@ -1151,7 +1151,7 @@ const BACK_ARM = {
   strike: { sh: [31, 41], el: [43, 36], fi: [55, 30], face: 'right' },
   recover: { sh: [32, 44], el: [38, 56], fi: [43, 44], face: 'up' },
 };
-const BACK_FIST = (p) => p ? [(BACK_ARM[p].fi[0] - BACK_ANCHOR_X), BACK_ARM[p].fi[1] - META.bm.grid[1]] : null;
+const BACK_FIST = (p) => !p ? null : typeof HERO_FIST !== 'undefined' && HERO_FIST[p] ? [HERO_FIST[p][0] - BACK_ANCHOR_X, HERO_FIST[p][1] - META.bm.grid[1]] : [(BACK_ARM[p].fi[0] - BACK_ANCHOR_X), BACK_ARM[p].fi[1] - META.bm.grid[1]];
 const BACK_ANCHOR_X = 21;
 function limb(S, a, b, w, part) {
   const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l * w / 2, ny = dx / l * w / 2;
@@ -1294,6 +1294,17 @@ function renderFigure(L, view, pose, frame) {
   const r = view === 'qb' ? backGrid(L, cos, pose, frame) : view === 'portrait' ? portraitGrid(L, cos) : frontGrid(L, cos, pose);
   const { S, k } = r, M = META[k];
   const pal = palette(L, cos);
+  const img = gridImage(S, k, L, cos), set = (j, c) => { const d = img.data; d[j * 4] = c[0]; d[j * 4 + 1] = c[1]; d[j * 4 + 2] = c[2]; d[j * 4 + 3] = 255; };
+  // chest emblem (the stance only)
+  if (cos && cos.emblem !== 'none' && view !== 'qb' && view !== 'portrait' && cos.suit !== 'tactical') {
+    const g = EMB[cos.emblem], R = ramp(cos.emblem === 'chili' ? '#ff3a2a' : pal.c2), x0 = M.cx + M.at[0] - Math.floor(g[0].length / 2) + 1, y0 = M.chestY + M.at[1] - 3;
+    g.forEach((row, r2) => [...row].forEach((ch, c) => { if (ch !== '#') return; const j = jOf(x0 + c, y0 + r2); if (j >= 0 && S.P[j] === 'T' && S.T[j] > 0) set(j, R[c === row.length - 1 ? 2 : 3]); }));
+  }
+  return img;
+}
+// A part grid coloured with a look's palettes, with the ink outline around it.
+function gridImage(S, k, L, cos) {
+  const pal = palette(L, cos);
   const same = (x, y, p) => { const j = jOf(x, y); return j >= 0 && S.P[j] === p; };
   const F = { edge: (x, y, p) => !same(x + 1, y, p) || !same(x + 2, y, p) };
   const dress = dressRule(L, cos, k, F);
@@ -1310,12 +1321,36 @@ function renderFigure(L, view, pose, frame) {
     const key = p === 'stub' ? 'stub' : dress(p, x, y);
     set(j, ramp(pal[key] || '#ff00ff')[t]);
   }
-  // chest emblem (the stance only)
-  if (cos && cos.emblem !== 'none' && view !== 'qb' && view !== 'portrait' && cos.suit !== 'tactical') {
-    const g = EMB[cos.emblem], R = ramp(cos.emblem === 'chili' ? '#ff3a2a' : pal.c2), x0 = M.cx + M.at[0] - Math.floor(g[0].length / 2) + 1, y0 = M.chestY + M.at[1] - 3;
-    g.forEach((row, r2) => [...row].forEach((ch, c) => { if (ch !== '#') return; const j = jOf(x0 + c, y0 + r2); if (j >= 0 && S.P[j] === 'T' && S.T[j] > 0) set(j, R[c === row.length - 1 ? 2 : 3]); }));
-  }
   return img;
+}
+// The hero's head: the traced head, hair, hat and mask for a view, everything below them taken away.
+// which: 'fight' (three-quarter, from the stance), 'portrait', 'battle' or 'back' (from behind).
+const HEAD_KEEP = new Set(['h', 'H', 'e', 'i', 'f', 'h2', 'stub', 'brow', 'hat', 'brim', 'mask', 'ski', 'bag', 'sock', 'sockS', 'bucket', 'pumpkin', 'stem', 'glass', 'fakenose', 'undies', 'helmet', 'visor', 'goggle', 'nose', 'glow', 'heart']);
+const HEAD_DROP = new Set(['T', 'v', 'd', 'N', 'A', 'B', 'C', 'D', 'F', 'G', 'y', 'W', 'u', 'p', 'L', 'M', 'Q', 'R', 'K', 'O', 'S', 'o', 'cape', 'scarf', 'pad', 'spike', 'held', 'skirt', 'shorts', 'pouch', 'tie', 'tieD', 'plaid', 'fleece', 'cbelt', 'tact']);
+function headLayer(L, which, frame) {
+  const cos = L.outfit === 'costume' && L.cos ? L.cos : null;
+  const r = which === 'fight' ? frontGrid(L, cos, 'guard') : which === 'portrait' ? portraitGrid(L, cos) : backGrid(L, cos, 'guard', which === 'battle' ? frame || 0 : 0);
+  const { S, k } = r, M = META[k], G = HEAD[k], chin = G.chin + M.at[1];
+  const gone = [];
+  eachPx(S, (j, x, y) => {
+    const p = S.P[j]; if (!p) return;
+    if (HEAD_KEEP.has(p) || (y <= chin && !HEAD_DROP.has(p))) return;
+    if ('ABCDFGy'.includes(p)) gone.push(j);
+    S.P[j] = ''; S.T[j] = 0;
+  });
+  // where the old fists covered the hair, let the hair beside them close over the gap
+  for (let pass = 0; pass < 4; pass++) for (const j of gone) {
+    if (S.P[j]) continue;
+    const x = j % GW, y = Math.floor(j / GW) - OY;
+    const hairAt = (dx, dy) => { const n = jOf(x + dx, y + dy); return n >= 0 && S.P[n] === 'h2' ? n : -1; };
+    const l = [1, 2, 3].map(d => hairAt(-d, 0)).find(n => n >= 0), rr = [1, 2, 3].map(d => hairAt(d, 0)).find(n => n >= 0);
+    const u = [1, 2].map(d => hairAt(0, -d)).find(n => n >= 0), dn = [1, 2].map(d => hairAt(0, d)).find(n => n >= 0);
+    const src = (l !== undefined && rr !== undefined) ? l : (u !== undefined && dn !== undefined) ? u : undefined;
+    if (src !== undefined) { S.P[j] = 'h2'; S.T[j] = Math.max(1, Math.min(3, S.T[src])); }
+  }
+  const img = gridImage(S, k, L, cos), own = new Uint8Array(GW * GH);
+  for (let j = 0; j < N_PX; j++) if (S.P[j]) own[j] = 1;
+  return { img, own, cx: G.cx + M.at[0], cy: G.cy + M.at[1], k };
 }
 
 // ---------- non-human figures ----------

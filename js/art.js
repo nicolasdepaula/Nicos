@@ -80,7 +80,28 @@ PV.art = (() => {
     return memo('H' + JSON.stringify(L), () => {
       const F = M.face, [c, x] = canvas(F.w + PP.l + PP.r, F.h + PP.t + PP.b);
       const at = (im, ox, oy) => x.drawImage(im, PP.l + ox, PP.t + oy);
-      at(tint(img.face_base, 'skin', K), 0, 0);
+      let skull = tint(img.face_base, 'skin', K);
+      if (!K.hides) {
+        // above the brows the head is the hairstyle's own outline: the face kit's skull top
+        // shows only where the hair covers it
+        const o = M.hair[K.hairId], hair = img['hair_' + K.hairId];
+        // (only above the hair's top edge, column by column: forehead under a fringe stays)
+        const [hk, hx] = canvas(F.w, F.h);
+        hx.drawImage(hair, o[0], o[1]);
+        const hd = hx.getImageData(0, 0, F.w, F.h).data;
+        const [mk, mx] = canvas(F.w, F.h);
+        for (let col = 0; col < F.w; col++) {
+          let r = 0;
+          while (r < F.clipRow && !hd[(r * F.w + col) * 4 + 3]) r++;
+          mx.fillRect(col, r === F.clipRow ? 0 : r, 1, F.h);
+        }
+        const [sk, sx] = canvas(F.w, F.h);
+        sx.drawImage(skull, 0, 0);
+        sx.globalCompositeOperation = 'destination-in';
+        sx.drawImage(mk, 0, 0);
+        skull = sk;
+      }
+      at(skull, 0, 0);
       at(tint(img[`face_eye${K.eyes}_${K.g}`], 'eye', K), 0, 0);
       at(img[`face_mouth${K.mouth}_${K.g}`], 0, 0);
       if (!K.hides) { const o = M.hair[K.hairId]; at(tint(img['hair_' + K.hairId], 'hair', K), o[0], o[1]); }

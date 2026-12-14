@@ -50,8 +50,8 @@ PALETTE = {  # atlas page 18
     "hair": ["#302733", "#714638", "#a34f38", "#e9b779", "#a69b97"],
     "eye": ["#63413d", "#ae774b", "#82865a", "#697a9b", "#a59ca1"],
 }
-HAIR_SCALE = 0.6  # atlas hairstyles -> face kit
-HAIR_NUDGE = {"M1": (0, -2), "M3": (0, -2)}  # keep the fringe off the near eye
+EYE_W = {"F4": 4}  # side-swept bob: its fringe is drawn over the near eye
+CLIP_ROW = 17  # face-kit rows above this (the skull above the brows) show only under hair
 
 MAN = {}
 
@@ -218,20 +218,43 @@ def build_face():
 
 
 def build_hair():
-    """Atlas hairstyles reduced to face-kit scale and right-aligned to the face side of the head."""
-    head = MAN["face"]["head"]
+    """Atlas hairstyles fitted over the face kit. The hair sheets carry no face, so each style
+    is scaled and placed to cover the top of the skull while leaving the eyes, brows and lower
+    face clear, at a believable size against the head, reaching the back of the head. Above the
+    hair's top edge the game clips the face kit's skull, so the hair makes the top of the head."""
+    base = src("face_M_Blank_base")
+    head = opaque(base)
+    eyel = np.zeros(head.shape, bool)
+    for g in "MF":
+        for i in range(1, 5):
+            eyel |= opaque(src(f"face_{g}_Eye_{i}"))
+    rows = np.arange(64)[:, None]; cols = np.arange(64)[None, :]
+    top = head & (rows < CLIP_ROW)
+    eyes = eyel & (rows >= 25); brows = eyel & (rows < 25)
+    low = head & (rows >= 37) & (cols >= 18) & (cols <= 52)
+    hx0 = bbox(head)[0]
+    hw0 = bbox(head)[2] - hx0 + 1
     MAN["hair"] = {}
     for hid in HAIRS:
         sec = "07" if hid[0] == "M" else "08"
-        h = rescale(src(f"{sec}_0{hid[1]}_{hid}"), HAIR_SCALE)
-        h = drop_specks(h, 4)
-        h, _, _ = trim(h)
-        m = opaque(h)
-        rx = int(np.where(m[: m.shape[0] // 2].any(0))[0].max())
-        ys = np.where(m.any(1))[0]
-        dx, dy = HAIR_NUDGE.get(hid, (0, 0))
-        x = head[2] + 2 - rx - 1 + dx
-        y = head[1] - int(0.14 * (ys.max() - ys.min())) - ys.min() + dy
+        raw = src(f"{sec}_0{hid[1]}_{hid}")
+        best = None
+        for s in np.arange(0.50, 0.72, 0.02):
+            h = trim(drop_specks(rescale(raw, s), 4))[0]
+            m = opaque(h); hh, hw = m.shape
+            for y in range(-30, 6):
+                for x in range(-30, 12):
+                    C = np.zeros(head.shape, bool)
+                    y0, x0, y1, x1 = max(0, y), max(0, x), min(64, y + hh), min(64, x + hw)
+                    if y1 <= y0 or x1 <= x0 or x > hx0 - 4:  # the hair must wrap the back of the head
+                        continue
+                    C[y0:y1, x0:x1] = m[y0 - y:y1 - y, x0 - x:x1 - x]
+                    sc = (10 * (C & top).sum() / top.sum() - EYE_W.get(hid, 20) * (C & eyes).sum() / eyes.sum()
+                          - 4 * (C & brows).sum() / brows.sum() - 10 * (C & low).sum() / low.sum()
+                          - 5 * abs(hw / hw0 - 1.25))
+                    if best is None or sc > best[0]:
+                        best = (sc, h, x, y)
+        _, h, x, y = best
         # ears showing through the hair: skin-toned blobs in the lower half (alpha 254 flag)
         for c in components(is_skin(h) & opaque(h), conn8=False):
             if len(c) >= 8 and np.mean([p[0] for p in c]) > 0.45 * h.shape[0]:
@@ -239,6 +262,7 @@ def build_hair():
                     h[py, px, 3] = 254
         save(h, f"hair_{hid}")
         MAN["hair"][hid] = [int(x), int(y)]
+    MAN["face"]["clipRow"] = CLIP_ROW
 
 
 def mask_layer(a, keep_all_ink=False, solid=False, strict=False):
@@ -349,6 +373,16 @@ def strip_street(a, key=""):
             if chin < ny < chin + 12 and 0 <= nx < fx0 and not gone[ny, nx] and hairy[ny, nx]:
                 gone[ny, nx] = 1
                 q.append((ny, nx))
+    # loose ends of the ponytail further down: exact colours of this figure's own hair
+    hair_cols = {tuple(c) for c in a[: chin + 1][(hairy & gone)[: chin + 1]][:, :3].tolist()}
+    for y in range(chin + 1, min(H, chin + 22)):
+        for x in range(0, fx1):
+            if a[y, x, 3] and tuple(a[y, x, :3].tolist()) in hair_cols:
+                gone[y, x] = 1
+    # paper showing between ponytail and shoulder
+    paper = opaque(a) & (a[..., :3].min(2) > 185)
+    paper[: chin + 1] = False; paper[chin + 22:] = False; paper[:, fx0:] = False
+    gone |= paper
     low = gone.copy(); low[: chin + 1] = False
     a[gone] = 0
     filled = np.zeros((H, W), bool)
@@ -359,19 +393,34 @@ def strip_street(a, key=""):
             if not right or not below:
                 continue
             pool = [tuple(a[yy, xx]) for yy in range(max(0, y - 2), min(H, y + 3)) for xx in right[:8]
-                    if a[yy, xx, 3] and 50 < lum(a[yy, xx]) < 190 and not filled[yy, xx]]
+                    if a[yy, xx, 3] and 50 < lum(a[yy, xx]) < 190 and not filled[yy, xx]
+                    and not is_skin(a[yy:yy + 1, xx:xx + 1])[0, 0]]
             if pool:
                 a[y, x] = Counter(pool).most_common(1)[0][0]
                 filled[y, x] = 1
     for y, x in zip(*np.where(filled)):
         if x == 0 or y == 0 or not a[y, x - 1, 3] or not a[y - 1, x, 3]:
             a[y, x] = INK
+    # the ground shadow some cells carry under the feet
+    sh = opaque(a) & (a[..., :3].max(2) - a[..., :3].min(2) < 20) & (lum(a) > 120)
+    sh[: H - 3] = False
+    a[sh] = 0
+    # strands thinner than 3 px left of the face, by the shoulder: the ponytail's outline
+    op = opaque(a)
+    core = op & ~near(~op, 1)
+    thin = op & ~near(core, 1)
+    thin[: chin + 1] = False; thin[chin + 22:] = False; thin[:, max(0, fx0 - 3):] = False
+    a[thin] = 0
     # only the figure itself stays: loose ends of a cut ponytail go
     comps = sorted(components(opaque(a)), key=len)
     for comp in comps[:-1]:
         for y, x in comp:
             a[y, x] = 0
     return a, ((fx0 + fx1) // 2, chin)
+
+
+# leftover hair strands the automatic strip cannot tell from clothing: (x0, y0, x1, y1) in trimmed street px
+ERASE = {"F4": [(0, 0, 14, 6)]}
 
 
 def build_street():
@@ -384,6 +433,8 @@ def build_street():
             save(raw, f"outfit_{g}{oi + 1}")
             body, (cx, chin) = strip_street(raw, g + o)
             body, ox, oy = trim(body)
+            for x0, y0, x1, y1 in ERASE.get(f"{g}{oi + 1}", []):  # hand-picked leftovers (trimmed coords)
+                body[y0:y1, x0:x1] = 0
             save(body, f"street_{g}{oi + 1}")
             MAN["street"][f"{g}{oi + 1}"] = [int(cx - ox), int(chin - oy)]
 
@@ -392,6 +443,10 @@ def build_street():
 # head-removal limits per combat outfit: (lowest head row, leftmost head column), native px
 CUT = {"Hoodie": (18, 35), "Leather": (19, 36), "Delinquent": (19, 32), "Bomber": (17, 34), "Tactical": (18, 17),
        "Layered": (19, 25), "Track": (17, 27), "Workwear": (17, 30), "Vigilante": (16, 49)}
+
+
+# rear braid F5 floods into the warm waist sash below row 57: (from row, x0, x1, last row)
+TAIL_CLAMP = {"F5": (57, 23, 32, 71)}
 
 
 def head_pixels(a, max_y, min_x=0, warm=True):
@@ -453,6 +508,16 @@ def build_combat():
         hm = head_pixels(a, *CUT[o])
         s, dx, dy = match(hm, ref_head, 24)
         body = a.copy(); body[hm] = 0
+        # the head's anti-aliased rim and ear outline survive the flood: clear everything above
+        # the first row where the shoulders start (a run of 8+ opaque pixels)
+        bo = opaque(body)
+        for top in range(body.shape[0]):
+            run = best_run = 0
+            for v in bo[top]:
+                run = run + 1 if v else 0; best_run = max(best_run, run)
+            if best_run >= 8:
+                break
+        body[:top] = 0
         body = drop_specks(body, 10)
         body, ox, oy = trim(body)
         save(body, f"combat_{oi + 1}")
@@ -465,6 +530,9 @@ def build_combat():
     for i, hid in enumerate(HAIRS):
         a = src(f"11_{i + 1:02d}_{hid}")
         hm = head_pixels(a, a.shape[0] - 1)
+        if hid in TAIL_CLAMP:  # long hair lying over the clothing: keep only its own column band
+            y0, x0, x1, y1 = TAIL_CLAMP[hid]
+            hm[y0:, :x0] = False; hm[y0:, x1 + 1:] = False; hm[y1:] = False
         hood = up(opaque(a) & ~near(hm, 1), 3)
         # coarse search on a reduced grid, then refine
         Rs, Hs = R4[::4, ::4], hood[::4, ::4]

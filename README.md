@@ -25,6 +25,14 @@ anything, then writes the game's `assets/` and `assets/hero/manifest.js` with th
 python3 tools/build_art.py
 ```
 
+Seven street outfits were clipped at the cell edge in the first atlas. `art/src/recrop` holds the
+matching cells of the *Crop Corrected* pack, and `tools/extend_crops.py` (already run; rerun only
+if `art/src` is replaced) aligns each one to the original crop and copies in just the pixels
+outside the old edge (arms, ponytails), so the original pixels stay untouched.
+
+Hairstyles are fitted onto the face kit automatically (cover the skull, keep eyes and brows
+clear), and at runtime the face kit's skull is cut away above the hair's edge.
+
 The hero is composited at runtime in faux-pixel "HD": the 64x64 face kit (base, eyes, mouths)
 with the hairstyle and mask on top makes the portrait and the head of the street figure, and
 the rear combat figure is outfit + hairstyle + mask, each layer at its own pixel density.

@@ -13,6 +13,8 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 
+from sprite_clean import clean
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHEET = os.path.join(ROOT, "art", "enemy_sheet.png")
 OUT = os.path.join(ROOT, "assets", "enemies")
@@ -62,7 +64,7 @@ def cut_panel(a, x0, y0, x1, y1):
         sl = objs[i - 1]
         m = lab[sl] == i
         rgba = np.dstack([c[sl], np.where(m, 255, 0)]).astype(np.uint8)
-        out.append(np.ascontiguousarray(rgba[:, ::-1]))  # face left
+        out.append(clean(np.ascontiguousarray(rgba[:, ::-1])))  # face left
     return out
 
 

@@ -122,16 +122,19 @@
       e.box = { x: e.x, y: ey };
     });
     // hero
-    if (view.hero === 'back' && view.ally && allyUp()) {
-      // Aoife stands a step behind and to the right of the hero, drawn first so he overlaps her
+    const drawAoife = () => {
+      // Aoife stands at the right edge facing left (mirrored), so the two of you strike inward
+      // at the enemies and never across each other
       const pose = view.allyPose && view.allyPose.until > t ? view.allyPose.name : 'back';
-      const im = A.hero(pose, 'aoife'), sc = scaleOf(im, 1.6), fx = view.allyFx;
-      let ax = 86, ay = H - im.height * sc + 20 + Math.round(Math.sin(t / 390 + 1) * 1.5);
-      if (fx.lunge > t) { const k = Math.sin(((fx.lunge - t) / 320) * Math.PI); ax += k * 24; ay -= k * 14; }
+      const im = A.flip(A.hero(pose, 'aoife')), sc = scaleOf(im, 1.75), fx = view.allyFx;
+      let ax = W - 2 - im.width * sc, ay = H - im.height * sc + 26 + Math.round(Math.sin(t / 390 + 1) * 1.5);
+      if (fx.lunge > t) { const k = Math.sin(((fx.lunge - t) / 320) * Math.PI); ax -= k * 24; ay -= k * 14; }
       if (fx.shake > t) ax += Math.sin(t / 18) * 5;
       blit(x, im, ax, ay, sc);
       if (fx.flash > t) { x.globalAlpha = 0.7; blit(x, A.white(im), ax, ay, sc); x.globalAlpha = 1; }
-    }
+    };
+    const aoifeActing = view.allyPose && view.allyPose.until > t;
+    if (view.hero === 'back' && view.ally && allyUp() && !aoifeActing) drawAoife();
     if (view.hero === 'back') {
       // poses share the feet line and the left edge of the body; action poses reach right
       const pose = view.heroPose && view.heroPose.until > t ? view.heroPose.name : 'back';
@@ -141,6 +144,7 @@
       if (fx.shake > t) hx += Math.sin(t / 18) * 5;
       blit(x, im, hx, hy, sc);
       if (fx.flash > t) { x.globalAlpha = 0.7; blit(x, A.white(im), hx, hy, sc); x.globalAlpha = 1; }
+      if (view.ally && allyUp() && aoifeActing) drawAoife();
     } else if (view.hero === 'front') {
       const im = A.hero('standard'), sc = scaleOf(im, 1.45);
       if (allyIn()) {
@@ -560,8 +564,15 @@
 
   // ------------------------------------------------------------------ combat
   let B = null; // battle state
+  // enemy positions: with Aoife on the right edge, the enemies stand between the two of you
+  const AOIFE_X = 350;
+  const slots = () => (allyUp() ? { 1: [205], 2: [165, 250], 3: [140, 205, 270] } : { 1: [250], 2: [200, 300], 3: [160, 250, 335] });
+  function relayout() {
+    const fs = B.foes.filter((f) => f.hp > 0), xs = slots()[Math.min(3, fs.length)];
+    fs.forEach((f, i) => (f.x = xs[i]));
+  }
   function battle(ids, opt) {
-    const xs = { 1: [250], 2: [200, 300], 3: [160, 250, 335] }[ids.length];
+    const xs = slots()[ids.length];
     B = {
       opt, round: 0, guard: false, ps: {},
       foes: ids.map((id, k) => {
@@ -587,7 +598,7 @@
   function addFoe(id) {
     if (B.foes.filter((f) => f.hp > 0).length >= 3) return false;
     const e = D.ENEMIES[id], used = B.foes.filter((f) => f.hp > 0).map((f) => f.x);
-    const x = [160, 250, 335].find((p) => !used.some((u) => Math.abs(u - p) < 50)) ?? 330;
+    const x = slots()[3].find((p) => !used.some((u) => Math.abs(u - p) < 50)) ?? slots()[3][2];
     const f = { id, ...e, x, maxHp: e.hp, limbs: { head: Math.ceil(e.hp * 0.35), arms: Math.ceil(e.hp * 0.4), legs: Math.ceil(e.hp * 0.4) }, st: {}, fx: {} };
     B.foes = B.foes.filter((g) => g.hp > 0 || g.fadeAt > performance.now()); B.foes.push(f); view.enemies = B.foes;
     f.tag = document.createElement('div'); f.tag.className = 'tag'; stage.ov.append(f.tag);
@@ -714,7 +725,7 @@
       const heroLow = S.hp / stat('maxHp') <= S.ally.hp / aStat('maxHp');
       const amt = Math.round((heroLow ? stat('maxHp') : aStat('maxHp')) * m.heal);
       if (heroLow) { S.hp = Math.min(stat('maxHp'), S.hp + amt); B.ps.bleed = 0; floatAt(60, 120, '+' + amt, 'heal'); log(`Aoife patches you up. <b>+${amt} HP.</b>`); }
-      else { S.ally.hp = Math.min(aStat('maxHp'), S.ally.hp + amt); B.as.bleed = 0; floatAt(130, 120, '+' + amt, 'heal'); log(`Aoife patches herself up. <b>+${amt} HP.</b>`); }
+      else { S.ally.hp = Math.min(aStat('maxHp'), S.ally.hp + amt); B.as.bleed = 0; floatAt(AOIFE_X, 120, '+' + amt, 'heal'); log(`Aoife patches herself up. <b>+${amt} HP.</b>`); }
       drawHud(); await sleep(450); return done();
     }
     if (k === 'guard') { B.guard = true; log('You raise your guard and breathe.'); return heroDone(); }
@@ -780,6 +791,7 @@
   async function aoifeJoins() {
     joinAlly();
     view.ally = 'back'; view.allyPose = { name: 'special', until: performance.now() + 1200 }; view.allyFx = {};
+    relayout();
     sfx('up');
     log('<b>Someone drops from the fire escape and lands beside you.</b>');
     await sleep(700);
@@ -839,14 +851,14 @@
     // Aoife: always the target while she taunts, otherwise 40% of the time
     if (allyUp() && (B.taunt || Math.random() < 0.4)) {
       for (let h = 0; h < hits; h++) {
-        if (Math.random() * 100 >= chance - (aStat('agi') - stat('agi')) * 2) { floatAt(130, 110, 'miss', 'miss'); sfx('miss'); log(`${esc(f.label)}: <i>${esc(name)}</i> — Aoife slips it.`); continue; }
+        if (Math.random() * 100 >= chance - (aStat('agi') - stat('agi')) * 2) { floatAt(AOIFE_X, 110, 'miss', 'miss'); sfx('miss'); log(`${esc(f.label)}: <i>${esc(name)}</i> — Aoife slips it.`); continue; }
         let dmg = (f.atk + (f.st.rage || 0)) * pow * (0.85 + Math.random() * 0.3) - aStat('def') * 0.6;
         if (f.st.disarmed) dmg *= 0.6;
         dmg = Math.max(1, Math.round(dmg));
         S.ally.hp = Math.max(0, S.ally.hp - dmg);
         const now = performance.now();
         view.allyFx.flash = now + 150; view.allyFx.shake = now + 260;
-        sfx('hurt'); floatAt(130, 110, dmg, 'hurt');
+        sfx('hurt'); floatAt(AOIFE_X, 110, dmg, 'hurt');
         let line = `${esc(f.label)}: <i>${esc(name)}</i> — <em>Aoife takes ${dmg}</em>.`;
         if (fx === 'stun' && Math.random() < 0.3) { B.as.stun = 1; line += ' <em>She\'s stunned!</em>'; }
         if (S.ally.hp <= 0) line += ' <b>Aoife goes down!</b>';

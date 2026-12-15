@@ -41,6 +41,15 @@ PV.art = (() => {
     return sprites[k];
   }
   const face = (mood, who = 'hero') => hero('face_' + mood, who);
+  const flips = new WeakMap();
+  function flip(src) { // mirrored copy (Aoife fights from the right edge)
+    if (!flips.has(src)) {
+      const [c, x] = canvas(src.width, src.height);
+      x.translate(src.width, 0); x.scale(-1, 1); x.drawImage(src, 0, 0);
+      c.res = src.res; flips.set(src, c);
+    }
+    return flips.get(src);
+  }
 
   // enemies: state '' (standing), '_hit' or '_down'; cut at sheet resolution like the heroes
   const ERES = 2.3;
@@ -165,5 +174,5 @@ PV.art = (() => {
     return c;
   }
 
-  return { load, hero, face, enemy, white, scene, img, W, H };
+  return { load, hero, face, flip, enemy, white, scene, img, W, H };
 })();

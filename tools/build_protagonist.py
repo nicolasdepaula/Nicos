@@ -14,6 +14,8 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 
+from sprite_clean import clean
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # name: (x0, y0, x1, y1, open_bottom) in sheet pixels. open_bottom: the art is cut off by its
 # frame at the bottom (busts), so the bottom edge is not flooded.
@@ -73,7 +75,8 @@ def cut(a, x0, y0, x1, y1, open_bottom):
         for i, s in enumerate(sizes, 1):
             if s < 40:
                 fg[lab == i] = False
-    rgba = np.dstack([c, np.where(fg, 255, 0)]).astype(np.uint8)
+    rgba = clean(np.dstack([c, np.where(fg, 255, 0)]).astype(np.uint8))
+    fg = rgba[..., 3] > 0
     ys, xs = np.where(fg)
     return rgba[ys.min(): ys.max() + 1, xs.min(): xs.max() + 1], (int(xs.min()), int(ys.min()))
 

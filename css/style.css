@@ -355,3 +355,6 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 }
 /* held upright the picture is small: no stand-ins, the dialogue keeps its own portrait */
 @media(orientation:portrait){.vn{display:none}.talk.staged .pf{display:block}}
+/* Sayu's words, remembered */
+.talk.memory p{font-style:italic;color:#bcd6ff}
+.talk.memory .pf canvas{opacity:.7;filter:saturate(.6) brightness(1.1)}

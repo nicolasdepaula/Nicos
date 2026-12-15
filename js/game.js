@@ -511,7 +511,7 @@
         box.className = 'talk ' + parts[0] + (vn && isChar(who) ? ' staged' : '');
         // whoever speaks shows up in the profile window beside their words
         const PF = 112;
-        if (who === 'sayu' || who === 'phone') { pixelCanvas(cv, A.face(mood || 'smile', 'aoife'), PF); h.textContent = who === 'phone' ? 'Sayu · phone' : 'Sayu'; }
+        if (who === 'sayu' || who === 'phone' || who === 'memory') { pixelCanvas(cv, A.face(mood || 'smile', 'aoife'), PF); h.textContent = who === 'phone' ? 'Sayu · phone' : who === 'memory' ? 'Sayu · memory' : 'Sayu'; }
         else if (who === 'hero') { pixelCanvas(cv, A.face(mood || 'stern', 'hero'), PF); h.textContent = S.name; }
         else if (parts[0] === 'e') { pixelCanvas(cv, enemyHead(parts[1]), PF); h.textContent = parts[2] || D.ENEMIES[parts[1]].name; }
         else h.textContent = who === 'tip' ? 'Tip' : '';
@@ -611,15 +611,18 @@
   async function intro() {
     gameLayout();
     if (S.tut === 1) return prologue();
+    if (WIP) return wip();
     Object.assign(view, { art: null, scene: 'room', hero: 'front', heroX: 196, enemies: [], sayu: false });
     log(`Night 1. Your room smells like instant noodles and rage.`, true);
     log(`<u>Tip:</u> every hit is slash, blunt or pierce. Enemies take some badly: watch for <b>WEAK</b>. Gear up under Equipment, learn skills under Skills.`);
     menu('', [{ label: 'Pull up the hood', on: hub }]);
   }
 
+  const WIP = true; // the story after the prologue isn't written yet
   function hub(msg) {
     vnHide();
     if (S.tut === 1) return intro(); // quit during the prologue: it starts over
+    if (WIP) return wip(msg);
     if (!$('.log')) gameLayout(); else drawHud();
     Object.assign(view, { art: null, scene: 'room', hero: 'front', heroX: allyIn() ? 170 : 196, enemies: [], sayu: false, spirits: [], echo: null });
     save();
@@ -1013,6 +1016,44 @@
       ['narr', '', `You search both names. Nothing. Not a profile, not a photo, not a single post. As if neither of them exists.`],
       ['hero', 'stern', `...Red smoke. Blue light. A girl who heals people with her hands. Great. I've finally lost it.`],
     ],
+    // the morning after: on the couch, it all comes back in pieces
+    morning: () => [
+      ['narr', '', `Sunlight. Actual sunlight, slanting through the window like it got lost on the way to some other city. Somewhere around dawn, the rain gave up.`],
+      ['hero', 'hurt', `Nngh... What time is it...`],
+      ['narr', '', `Your neck is stiff, your mouth tastes like batteries, and there are no bruises. Not one. You check twice.`],
+      ['hero', 'stern', `...So it wasn't a dream.`],
+      ['narr', '', `It comes back in pieces. The rain. The red smoke. And a voice, bright and pleased with itself.`],
+      ['memory', 'grin', `Nope. Although you were giving it a really good try.`],
+      ['memory', 'grin', `Most people can't see that. They get a bad feeling and cross the street. You got a front-row seat. Lucky you!`],
+      ['hero', 'stern', `Lucky. Right.`],
+      ['memory', 'stern', `Out of him, yes. Out of the city? Sadly, no. There are always more.`],
+      ['narr', '', `You look out of the window. Chimneys, domes, a spire. Thousands of people making breakfast. Nobody looking up.`],
+      ['hero', 'stern', `...How many more?`],
+    ],
+    morningAsk: () => [
+      ['(Pretend none of it happened.)', '', [
+        ['narr', '', `You try. You really do. You make it all the way to the kettle before her voice pops up again.`],
+        ['memory', 'happy', `Next time I'll bring snacks.`],
+        ['hero', 'grin', `...She's going to show up again whether I like it or not, isn't she.`],
+      ]],
+      ['(Go over everything she said.)', '', [
+        ['memory', 'stern', `There's someone you need to meet. Mr. Grenkov. 9 Lantern Row, in Old Town.`],
+        ['memory', 'grin', `Big green door. Ring twice, he's a bit deaf.`],
+        ['hero', 'stern', `Green door. Ring twice. Got it.`],
+      ]],
+      ['(Check your hands.)', '', [
+        ['narr', '', `Knuckles split open last night. This morning, smooth skin. Like a rumour of a fight.`],
+        ['memory', 'smile', `You might crave oranges for a week. That's normal. Probably.`],
+        ['hero', 'shock', `...Why do I want an orange so badly right now.`],
+      ]],
+    ],
+    morning2: () => [
+      ['memory', 'grin', `He'll make you tea. You'll regret the tea.`],
+      ['memory', 'happy', `And if Kaz is there too, say hi to Kaz for me!`],
+      ['hero', 'stern', `Kaz. Grenkov. A girl with glowing hands who thinks she's medium.`],
+      ['hero', 'grin', `"Sayu Hirano sent you." ...Yeah. Okay.`],
+      ['narr', '', `You drag yourself off the couch. Somewhere in Old Town there's a big green door, and you have a lot of questions to ask whoever is behind it.`],
+    ],
     homeAsk: () => [
       ['(Try to get some sleep.)', '', [['narr', '', 'You close your eyes. Red smoke is waiting behind them. You open them again. It is going to be a long night.']]],
       ['(Keep scrolling.)', '', [['narr', '', 'You scroll until the screen blurs. Somewhere around four in the morning, the phone slips out of your hand.']]],
@@ -1126,8 +1167,46 @@
     menu('', []);
     const card = await titleCard('Prologue · The Messenger', 'End', { fadeIn: 2600, hold: 3000, keep: true });
     S.tut = 0; S.night = 2; S.time = 5; S.hp = stat('maxHp'); S.sp = stat('maxSp'); save();
-    hub(`<b>Night 2.</b> <u>Lead:</u> Mr. Grenkov, 9 Lantern Row, Old Town. "Sayu Hirano sent you."`);
-    blackOut(card, 3200, false);
+    // the morning after: he wakes on the couch and it all comes back
+    await sleep(1400);
+    Object.assign(view, { scene: 'room', hero: 'front', heroX: 196, enemies: [], sayu: false });
+    setArt('morning', 1);
+    log('The morning after.', true);
+    await blackOut(card, 4200);
+    await talk(P.morning());
+    await ask('...', P.morningAsk());
+    await talk(P.morning2());
+    const dark = await blackIn(2600);
+    await sleep(900);
+    setArt(null, 1);
+    wip();
+    blackOut(dark, 3200, false);
+  }
+
+  // ------------------------------------------------------------------ after the prologue: work in progress
+  // the story stops here for now; random fights are just for fun (no XP, no cash, no drops)
+  function wip(msg) {
+    vnHide();
+    if (!$('.log')) gameLayout(); else drawHud();
+    Object.assign(view, { art: null, scene: 'room', hero: 'front', heroX: 196, enemies: [], sayu: false, spirits: [], echo: null });
+    S.hp = stat('maxHp'); S.sp = stat('maxSp'); drawHud(); save();
+    log(msg || `<b>Work in progress.</b> The story picks up at 9 Lantern Row soon. Until then, Raincourt's streets are always open for a scrap.`, true);
+    menu('Work in progress', [
+      { label: 'Random battle', help: 'A random street fight. No XP, no cash, no items: just practice. You heal up after.', on: practice },
+      { label: 'Equipment', help: 'Weapons and gear.', on: () => equipment(() => wip()) },
+      { label: 'Skills', sub: S.pts ? `${S.pts} point${S.pts > 1 ? 's' : ''}` : '', help: 'Spend skill points.', on: () => skillTree(() => wip()) },
+      { label: 'Status', on: status },
+      { label: 'Save & quit', on: () => { save(); title(); } },
+    ]);
+  }
+  function practice() {
+    const n = pick([1, 1, 2, 2, 3]), pool = D.DISTRICTS[0].pool;
+    battle(Array.from({ length: n }, () => pick(pool)), {
+      district: 0, practice: true,
+      onWin: () => wip(`<b>You win.</b> Nobody saw it, nobody paid you, and you learned nothing. Still felt good.`),
+      onLose: () => wip(`<em>You come to on the pavement, alone this time. No blue light. You limp home.</em>`),
+      onFlee: () => wip(`You run, and you don't stop until you're back on the couch. Tactical retreat.`),
+    });
   }
 
   function bossFight(i, boss, final) {
@@ -1549,7 +1628,10 @@
   async function endBattle(res) {
     const opt = B.opt, fs = B.foes;
     view.enemies = []; view.swings = []; stage.ov.innerHTML = ''; B = null;
-    if (res === 'win') {
+    if (res === 'win' && opt.practice) {
+      S.kos += fs.filter((f) => !f.fled).length; log(`<b>Victory.</b> Practice: no XP, no cash, no drops.`);
+      mood = { name: 'happy', until: performance.now() + 2500 }; drawHud(); save(); opt.onWin();
+    } else if (res === 'win') {
       const beaten = fs.filter((f) => !f.fled);
       const xp = beaten.reduce((s, f) => s + f.xp, 0) + fs.filter((f) => f.fled).reduce((s, f) => s + Math.round(f.xp / 2), 0);
       const cash = beaten.reduce((s, f) => s + rnd(...f.cash), 0);
@@ -1560,7 +1642,7 @@
       drawHud(); save();
       opt.onWin();
     } else if (res === 'fled') {
-      drawHud(); district(opt.district);
+      drawHud(); opt.onFlee ? opt.onFlee() : district(opt.district);
     } else if (opt.onLose) {
       view.hero = 'front'; log(`<em>Everything goes black.</em>`); drawHud();
       await sleep(1100); opt.onLose();

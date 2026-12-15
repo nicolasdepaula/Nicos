@@ -108,10 +108,10 @@ img,canvas{image-rendering:pixelated}
 
 /* Persona-style cut-ins: a slanted band sweeps across the stage with a face (special) or the boss */
 .cutin{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden}
-.cutin::before{content:"";position:absolute;inset:0;background:#000;opacity:0;animation:cutDim 1.05s ease forwards}
+.cutin::before{content:"";position:absolute;inset:0;background:#000;opacity:0;animation:cutDim var(--d,1.05s) ease forwards}
 .cutin .band{position:absolute;left:-12%;right:-12%;top:22%;height:46%;transform:skewY(-7deg) translateX(-110%);display:flex;align-items:center;gap:4%;padding-left:16%;
   background:linear-gradient(90deg,var(--c1) 0 13%,var(--c2) 13% 15%,var(--c1) 15%);border-top:4px solid var(--c2);border-bottom:4px solid var(--c2);box-shadow:0 0 0 3px #000;
-  animation:cutBand 1.05s cubic-bezier(.2,.9,.3,1) forwards}
+  animation:cutBand var(--d,1.05s) cubic-bezier(.2,.9,.3,1) forwards}
 .cutin .pic{height:150%;aspect-ratio:1/1;align-self:center;background-repeat:no-repeat;background-size:155%;background-position:62% 26%;
   transform:skewY(7deg);image-rendering:auto;filter:drop-shadow(4px 4px 0 #000);-webkit-mask-image:linear-gradient(180deg,#000 70%,transparent)}
 .cutin .txt{transform:skewY(7deg);display:flex;flex-direction:column;line-height:1}
@@ -120,8 +120,98 @@ img,canvas{image-rendering:pixelated}
 .cutin.hero{--c1:#8f1d1d;--c2:#f2c14e}
 .cutin.ally{--c1:#1d4a8f;--c2:#7fd4ff}
 .cutin.boss{--c1:#16121e;--c2:#e2463c}
-.cutin.boss .band{animation-duration:1.5s}
-.cutin.boss::before{animation-duration:1.5s}
 .cutin.boss .pic{background-size:contain;background-position:50% 20%;height:170%;-webkit-mask-image:none;image-rendering:auto}
 @keyframes cutBand{0%{transform:skewY(-7deg) translateX(-110%)}22%{transform:skewY(-7deg) translateX(0)}78%{transform:skewY(-7deg) translateX(3%)}100%{transform:skewY(-7deg) translateX(115%)}}
 @keyframes cutDim{0%{opacity:0}20%,80%{opacity:.45}100%{opacity:0}}
+
+/* ------------------------------------------------------------------ phones */
+/* no double-tap zoom, no pull-to-refresh, no text selection or grey tap flashes on the game */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{overscroll-behavior:none}
+body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#app{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right));padding-bottom:max(24px,env(safe-area-inset-bottom))}
+.stage,#hud,.menu,.log,.talk,.cutin{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.stage canvas{touch-action:manipulation}
+/* fingers get bigger targets and a pressed look (there is no hover on glass) */
+@media(pointer:coarse){
+  .menu button{min-height:44px}
+  .menu button:active,.btn:active,.sheet button:active{background:#3d3150;transform:translateY(1px)}
+}
+/* options gear in the HUD, skip in dialogue */
+#hud .gear{flex:none;width:40px;height:40px;font-size:24px;line-height:1;color:var(--dim);border:2px solid #3a3346;background:#211b2b;display:grid;place-items:center}
+#hud .gear:hover,#hud .gear:focus{color:#fff;border-color:var(--line);outline:none}
+.talk .skipall{position:absolute;right:8px;top:-30px;font:16px 'VT323',monospace;color:#fff;background:#120f19e0;border:2px solid var(--line);padding:2px 8px;min-height:26px}
+/* options sheet */
+.sheet{position:fixed;inset:0;z-index:50;background:#000a;display:grid;place-items:center;padding:16px}
+.sheet .box{width:min(380px,100%);max-height:100%;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:4px}
+.sheet h3{font-size:22px;padding:2px 8px 6px;color:var(--gold)}
+.sheet button{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;min-height:46px;border:2px solid transparent;text-align:left}
+.sheet button b{font-weight:normal;color:var(--gold)}
+.sheet button:hover,.sheet button:focus{background:var(--sel);border-color:var(--line);outline:none}
+.sheet .close{margin-top:6px;justify-content:center;border-color:#3a3346}
+/* turn-your-phone hint: phones held upright, until dismissed */
+.rotate{display:none}
+@media(orientation:portrait) and (pointer:coarse) and (max-width:600px){
+  body:not(.upright-ok) .rotate{display:grid;position:fixed;inset:0;z-index:60;place-items:center;text-align:center;background:var(--bg);padding:24px}
+  .rotate p{font-size:24px;margin:14px 0 22px}.rotate small{color:var(--dim);font-size:19px}
+  .rotate .ph{width:44px;height:76px;border:5px solid var(--gold);border-radius:8px;margin:0 auto;animation:turn 2.4s ease-in-out infinite}
+}
+@keyframes turn{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
+
+/* ------------------------------------------------------------------ phone held sideways
+   Stage on the left with the story log under it; HUD and the menu on the right, so the
+   thumbs reach the choices and nothing needs scrolling. */
+@media(orientation:landscape) and (max-height:540px){
+  html,body{font-size:18px}
+  body{min-height:0}
+  #app{max-width:none;padding-top:max(6px,env(safe-area-inset-top));padding-bottom:max(6px,env(safe-area-inset-bottom))}
+  body.play{overflow:hidden}
+  body.play #app{height:100vh;height:100dvh;display:grid;gap:6px 8px;
+    grid-template-columns:min(64vw,calc((100dvh - 100px) * 16 / 9)) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);
+    grid-template-areas:"stage hud" "stage menu" "log menu"}
+  body.play #screen,body.play .panel{display:contents}
+  body.play #hud{grid-area:hud;margin:0;padding:4px 6px;gap:6px;flex-wrap:wrap;align-self:start}
+  body.play .stage{grid-area:stage;align-self:start}
+  body.play .log{grid-area:log;min-height:0;max-height:none;padding:4px 8px;font-size:16px}
+  body.play .menu{grid-area:menu;max-height:none;min-height:0;padding:4px}
+  .menu h3{font-size:14px;padding:0 6px 2px}
+  .menu button{min-height:40px;padding:4px 8px}
+  .menu button small{font-size:15px}
+  .menu .help{font-size:15px;min-height:0;padding:2px 8px}
+  /* compact HUD: face, name + bars on one line, Aoife's row below */
+  #hud canvas{max-height:34px}
+  #hud .who{flex:1 1 60px}
+  #hud .who h2{font-size:17px}
+  #hud .who span{font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #hud .bars{grid-template-columns:auto minmax(40px,1fr) auto auto minmax(40px,1fr) auto auto minmax(40px,1fr) auto;font-size:13px;gap:0 4px;order:3;flex-basis:100%}
+  #hud .money br{display:none}#hud .money{display:flex;flex-direction:column;align-items:flex-end;line-height:1}
+  #hud .bar{height:6px}
+  #hud .money{font-size:13px;text-align:right}
+  #hud .money b{font-size:16px}
+  #hud .gear{width:32px;height:32px;font-size:20px}
+  #hud .ally{order:5;flex-basis:100%;border-left:0;border-top:2px solid #3a3346;padding:3px 0 0}
+  #hud .ally canvas{max-height:24px}
+  #hud .ally .bars{grid-template-columns:auto minmax(0,1fr) auto auto minmax(0,1fr) auto;flex:1}
+  /* things drawn over a smaller stage */
+  .tag{font-size:13px}.tag .bar{width:48px;height:5px}.tag .st{font-size:12px}
+  .float{font-size:18px}.float.crit{font-size:22px}
+  .talk{min-height:0;gap:8px;padding:4px 8px 6px;bottom:2%}
+  .talk p{font-size:16px}.talk h4{font-size:14px}.talk canvas{max-height:36px}
+  .cutin b{font-size:clamp(22px,4.5vw,44px)}
+  /* title and new game fit the screen height */
+  .title{width:min(100%,calc((100dvh - 34px) * 16 / 9));margin:0 auto}
+  .title .logo{top:8%}.title .logo h1{font-size:clamp(30px,7vh,60px)}.title .logo p{font-size:16px}
+  .title .menu{bottom:5%}
+  .cc{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}
+  .figs{min-height:0}
+  .motives{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .motives button{min-height:0;font-size:15px}
+  .row{grid-template-columns:70px minmax(0,1fr)}
+  .btn{font-size:19px;min-height:42px;padding:6px 12px}
+}
+
+/* phone held upright: the title menu sits under the picture instead of over the logo */
+@media(orientation:portrait) and (max-width:600px){
+  .title{margin-bottom:190px}
+  .title .menu{top:calc(100% + 14px);bottom:auto;width:100%}
+}

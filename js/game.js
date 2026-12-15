@@ -4,7 +4,12 @@
   const $ = (s, el = document) => el.querySelector(s);
   const scr = $('#screen'), hud = $('#hud');
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  // ------------------------------------------------------------------ options (kept apart from the save)
+  const OKEY = 'pixel-vigilante-options';
+  const OPT = Object.assign({ sound: true, haptics: true, text: 1, speed: 1 }, (() => { try { return JSON.parse(localStorage.getItem(OKEY)) || {}; } catch (e) { return {}; } })());
+  const saveOpt = () => { try { localStorage.setItem(OKEY, JSON.stringify(OPT)); } catch (e) { /* storage may be blocked */ } };
+  // every pause in the game goes through here, so battle speed shortens them all
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms / OPT.speed));
   const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -13,9 +18,13 @@
   let S = null; // save state
 
   // ------------------------------------------------------------------ sound (tiny synth blips)
-  let actx = null, muted = false;
+  let actx = null;
+  // a short buzz on phones: a tap, a hit landing on you, a big moment
+  const BUZZ = { blip: 6, hit: 18, crit: [30, 40, 50], hurt: [40, 30, 40], up: 20 };
+  function buzz(kind) { if (OPT.haptics && navigator.vibrate) try { navigator.vibrate(BUZZ[kind] || 0); } catch (e) { /* not allowed yet */ } }
   function sfx(kind) {
-    if (muted) return;
+    buzz(kind);
+    if (!OPT.sound) return;
     try {
       actx = actx || new (window.AudioContext || window.webkitAudioContext)();
       const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
@@ -182,6 +191,7 @@
 
   // ------------------------------------------------------------------ layout helpers
   function gameLayout() {
+    document.body.classList.add('play');
     scr.innerHTML = '';
     scr.append(makeStage());
     const p = document.createElement('div');
@@ -238,7 +248,9 @@
       <span>XP</span>${bar(S.xp, xpNext(), 'var(--gold)')}<span>${S.xp}/${xpNext()}</span></div>
       ${allyIn() ? `<div class="ally${S.ally.hp > 0 ? '' : ' down'}"><canvas width="1" height="1"></canvas><div class="bars"><span>HP</span>${bar(S.ally.hp, aStat('maxHp'), 'var(--hp)')}<span>${S.ally.hp}</span>
         <span>SP</span>${bar(S.ally.sp, aStat('maxSp'), 'var(--sp)')}<span>${S.ally.sp}</span></div></div>` : ''}
-      <div class="money"><b>$${S.cash}</b><br>${'◆'.repeat(S.time)}${'◇'.repeat(Math.max(0, 5 - S.time))}</div>`;
+      <div class="money"><b>$${S.cash}</b><br>${'◆'.repeat(S.time)}${'◇'.repeat(Math.max(0, 5 - S.time))}</div>
+      <button class="gear" aria-label="Options" title="Options">⚙</button>`;
+    hud.querySelector('.gear').onclick = () => options();
     const cvs = hud.querySelectorAll('canvas');
     pixelCanvas(cvs[0], A.face(heroMood()), 54);
     if (allyIn()) pixelCanvas(cvs[1], A.face(S.ally.hp <= 0 || S.ally.hp < aStat('maxHp') * 0.35 ? 'hurt' : B ? 'stern' : 'smile', 'aoife'), 40);
@@ -262,11 +274,12 @@
   let talking = null;
   function talk(lines) {
     if (!lines || !lines.length || !stage) return Promise.resolve();
-    menu('', []);
+    // a big Next button where the thumb already is (the menu); tapping the stage works too
+    menu('', [{ label: 'Next', help: 'Tap anywhere on the picture, or here.', on: () => talking && talking() }]);
     return new Promise((done) => {
       const box = document.createElement('div');
       box.className = 'talk';
-      box.innerHTML = '<canvas width="1" height="1"></canvas><div><h4></h4><p></p></div><i>▼</i>';
+      box.innerHTML = '<canvas width="1" height="1"></canvas><div><h4></h4><p></p></div><i>▼</i><button class="skipall" title="Skip the rest of this talk">Skip ▸▸</button>';
       stage.wrap.append(box);
       const cv = box.querySelector('canvas'), h = box.querySelector('h4'), p = box.querySelector('p');
       let i = 0, full = '', n = 0, timer = null;
@@ -277,12 +290,18 @@
         pixelCanvas(cv, A.face(mood, 'aoife'), 64);
         h.textContent = phone === 'phone' ? 'Aoife · phone' : 'Aoife';
         full = text; n = 0; p.textContent = '';
-        timer = setInterval(() => { n += 2; p.textContent = full.slice(0, n); if (n >= full.length) { clearInterval(timer); timer = null; } }, 20);
+        if (OPT.text >= 3) { p.textContent = full; return; }
+        timer = setInterval(() => { n += 2 * OPT.text; p.textContent = full.slice(0, n); if (n >= full.length) { clearInterval(timer); timer = null; } }, 20);
       }
       function next() {
         if (timer) { clearInterval(timer); timer = null; p.textContent = full; return; }
         i++; sfx('blip'); show();
       }
+      box.querySelector('.skipall').addEventListener('click', (e) => { e.stopPropagation(); if (timer) clearInterval(timer); timer = null; i = lines.length; sfx('blip'); show(); });
+      // tap anywhere on the stage (not just the box) to move on
+      const tapStage = (e) => { if (talking === next && !box.contains(e.target)) next(); };
+      stage.wrap.addEventListener('click', tapStage);
+      const end = done; done = () => { stage.wrap.removeEventListener('click', tapStage); end(); };
       box.addEventListener('click', next);
       talking = next;
       show();
@@ -298,6 +317,7 @@
     if (!stage) return Promise.resolve();
     const el = document.createElement('div');
     el.className = 'cutin ' + kind;
+    el.style.setProperty('--d', (kind === 'boss' ? 1.5 : 1.05) / OPT.speed + 's');
     const pic = kind === 'boss' ? urlOf('boss_' + opt.id, A.enemy(opt.id)) : urlOf('por_' + opt.who, A.hero('portrait', opt.who === 'ally' ? 'aoife' : 'hero'));
     el.innerHTML = `<div class="band"><div class="pic" style="background-image:url(${pic})"></div><div class="txt"><small>${esc(opt.sub)}</small><b>${esc(opt.name)}</b></div></div>`;
     stage.wrap.append(el);
@@ -307,6 +327,7 @@
 
   // ------------------------------------------------------------------ title
   function title() {
+    document.body.classList.remove('play');
     S = null; drawHud();
     scr.innerHTML = '';
     const st = makeStage('title');
@@ -317,12 +338,13 @@
     menu('', [
       { label: 'Continue', sub: saved ? `${saved.name} · Lv ${saved.lvl}` : '', disabled: !saved, on: () => { S = saved; hub(); } },
       { label: 'New game', on: newHero },
-      { label: muted ? 'Sound: off' : 'Sound: on', on: () => { muted = !muted; title(); } },
+      { label: 'Options', help: 'Sound, vibration, text and battle speed, fullscreen.', on: () => options() },
     ]);
   }
 
   // ------------------------------------------------------------------ new game: name and reason
   function newHero() {
+    document.body.classList.remove('play');
     let name = 'Kai', motive = 0;
     scr.innerHTML = `<div class="cc">
       <section class="preview box"><h2>Who are you?</h2>
@@ -943,6 +965,86 @@
       Object.values(D.MOVES).filter((m) => m.lvl === S.lvl).forEach((m) => log(`<u>New move:</u> <b>${esc(m.name)}</b> — ${esc(m.txt)}`));
     }
   }
+
+  // ------------------------------------------------------------------ options sheet
+  // an overlay over whatever is on screen: it never touches the game's own menu
+  const canFull = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  async function toggleFull() {
+    try {
+      if (isFull()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else {
+        const el = document.documentElement;
+        await (el.requestFullscreen || el.webkitRequestFullscreen).call(el, { navigationUI: 'hide' });
+        if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+      }
+    } catch (e) { /* the browser said no */ }
+  }
+  let sheet = null;
+  function options() {
+    if (sheet) return;
+    const prev = document.activeElement;
+    sheet = document.createElement('div');
+    sheet.className = 'sheet';
+    const SPEEDS = [[1, 'Normal'], [1.5, 'Fast'], [2.5, 'Fastest']], TEXTS = [[1, 'Normal'], [2, 'Fast'], [3, 'Instant']];
+    const cyc = (list, v) => list[(list.findIndex(([x]) => x === v) + 1) % list.length][0];
+    const name = (list, v) => (list.find(([x]) => x === v) || list[0])[1];
+    const rows = () => [
+      ['sound', 'Sound', OPT.sound ? 'On' : 'Off', () => (OPT.sound = !OPT.sound)],
+      ['haptics', 'Vibration', OPT.haptics ? 'On' : 'Off', () => { OPT.haptics = !OPT.haptics; buzz('up'); }, !navigator.vibrate],
+      ['text', 'Text speed', name(TEXTS, OPT.text), () => (OPT.text = cyc(TEXTS, OPT.text))],
+      ['speed', 'Battle speed', name(SPEEDS, OPT.speed), () => (OPT.speed = cyc(SPEEDS, OPT.speed))],
+      ['full', 'Fullscreen', isFull() ? 'On' : 'Off', toggleFull, !canFull()],
+    ];
+    function render() {
+      sheet.innerHTML = `<div class="box"><h3>Options</h3>${rows().filter((r) => !r[4]).map(([k, l, v]) => `<button data-k="${k}"><span>${l}</span><b>${v}</b></button>`).join('')}
+        <button data-k="close" class="close"><span>Back to the game</span></button></div>`;
+      sheet.querySelectorAll('button').forEach((b) => b.addEventListener('click', async () => {
+        if (b.dataset.k === 'close') return close();
+        const r = rows().find(([k]) => k === b.dataset.k); await r[3](); saveOpt(); sfx('blip'); render();
+        sheet.querySelector(`[data-k="${b.dataset.k}"]`).focus();
+      }));
+    }
+    function close() { sheet.remove(); sheet = null; prev && prev.focus && prev.focus({ preventScroll: true }); }
+    sheet.addEventListener('click', (e) => { if (e.target === sheet) close(); });
+    sheet.close = close;
+    render();
+    document.body.append(sheet);
+    sheet.querySelector('button').focus();
+  }
+  document.addEventListener('fullscreenchange', () => { if (sheet) { sheet.close(); options(); } });
+  // keyboard inside the sheet: arrows move, Escape closes, nothing reaches the game behind it
+  document.addEventListener('keydown', (e) => {
+    if (!sheet) return;
+    e.stopImmediatePropagation();
+    const bs = [...sheet.querySelectorAll('button')], i = bs.indexOf(document.activeElement);
+    if (e.key === 'Escape' || e.key === 'x') { e.preventDefault(); sheet.close(); }
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); bs[(i + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length].focus(); }
+  }, true);
+
+  // ------------------------------------------------------------------ phone comforts
+  // keep the screen awake while playing; let go when the tab is hidden
+  let lock = null;
+  async function wake() { try { if ('wakeLock' in navigator && !lock && document.visibilityState === 'visible') { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => (lock = null)); } } catch (e) { /* not allowed */ } }
+  document.addEventListener('pointerdown', () => {
+    wake();
+    if (actx && actx.state === 'suspended') actx.resume(); // iOS: audio only starts from a touch
+  }, { passive: true });
+  // the game saves on every hideout visit; also save when the app is put away or closed
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { if (S && !B) save(); if (actx) actx.suspend(); }
+    else { wake(); if (actx) actx.resume(); }
+  });
+  window.addEventListener('pagehide', () => { if (S && !B) save(); });
+  // no long-press menus or picture dragging on the game
+  document.addEventListener('contextmenu', (e) => { if (e.target.closest('.stage, #hud, .menu')) e.preventDefault(); });
+  // turn-your-phone hint: phones held upright get a nudge (dismissable, remembered)
+  const rot = document.createElement('div');
+  rot.className = 'rotate';
+  rot.innerHTML = '<div><div class="ph"></div><p>Turn your phone sideways<br><small>The game is made for landscape.</small></p><button class="btn">Play upright anyway</button></div>';
+  rot.querySelector('button').onclick = () => { try { localStorage.setItem('pv-upright', '1'); } catch (e) { /* ok */ } document.body.classList.add('upright-ok'); };
+  try { if (localStorage.getItem('pv-upright')) document.body.classList.add('upright-ok'); } catch (e) { /* ok */ }
+  document.body.append(rot);
 
   // ------------------------------------------------------------------ boot
   A.load((d, n) => { const p = $('#prog'); if (p) p.textContent = Math.round((d / n) * 100) + '%'; }).then(title);

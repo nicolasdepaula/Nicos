@@ -346,12 +346,13 @@
 
   // ------------------------------------------------------------------ layout helpers
   function gameLayout() {
-    document.body.classList.add('play');
+    document.body.classList.add('play'); document.body.classList.remove('full');
     scr.innerHTML = '';
     scr.append(makeStage());
     const p = document.createElement('div');
     p.className = 'panel';
-    p.innerHTML = '<div class="log box"></div><div class="menu box"></div>';
+    p.innerHTML = '<div class="log box" title="Tap to read more"></div><div class="menu box"></div>';
+    p.querySelector('.log').addEventListener('click', (e) => { const l = e.currentTarget; l.classList.toggle('open'); l.scrollTop = l.scrollHeight; });
     scr.append(p);
     drawHud();
   }
@@ -363,8 +364,13 @@
     el.scrollTop = el.scrollHeight;
   }
   // items: [{label, sub, on, disabled, help, back}]
-  function menu(title, items) {
+  // menus: a short one is a bar along the bottom of the picture, a long one (gear, skills,
+  // shop) a panel down the right side, a story choice a column of full sentences
+  function menu(title, items, kind) {
     const el = $('.menu');
+    el.classList.toggle('list', !kind && (items.length > 7 || items.some((it) => it.head)));
+    el.classList.toggle('choice', kind === 'choice');
+    el.classList.toggle('empty', !items.length);
     el.innerHTML = (title ? `<h3>${esc(title)}</h3>` : '') + items.map((it, i) =>
       `<button data-i="${i}" ${it.disabled ? 'disabled' : ''} ${it.back ? 'data-back' : ''}${it.head ? ' class="head"' : ''}>${it.icon ? `<img class="ic" src="${it.icon}" alt="">` : ''}<span>${esc(it.label)}</span>${it.sub !== undefined ? `<small>${esc(it.sub)}</small>` : ''}</button>`).join('') + '<div class="help"></div>';
     const help = el.querySelector('.help');
@@ -438,6 +444,49 @@
     c.getContext('2d').drawImage(im, Math.round(cx - side / 2), 0, side, side, 0, 0, side, side);
     heads.set(id, c); return c;
   }
+  // ---- visual-novel stand-ins: when characters talk with no artwork behind them, each shows
+  // up big on their own side (the hero on the left, whoever he's talking to on the right). The
+  // speaker is lit and steps forward; the listener dims. Their face changes with their mood,
+  // and the mood moves them: a jolt for shock, a shake for hurt, a hop for a grin.
+  const busts = new Map();
+  function enemyBust(id) { // an enemy's head and shoulders, cut from their sprite
+    if (busts.has(id)) return busts.get(id);
+    const im = A.enemy(id), h = Math.round(im.height * 0.46);
+    const c = document.createElement('canvas'); c.width = im.width; c.height = h; c.res = im.res;
+    c.getContext('2d').drawImage(im, 0, 0);
+    busts.set(id, c); return c;
+  }
+  const isChar = (who) => who === 'hero' || who === 'sayu' || who.startsWith('e:');
+  function vnPic(who, mood) {
+    if (who === 'hero') return A.face(mood || 'stern', 'hero');
+    if (who === 'sayu') return A.flip(A.face(mood || 'smile', 'aoife')); // on the right, facing him
+    return enemyBust(who.split(':')[1]);
+  }
+  let vnEl = null;
+  function vnHide() { if (vnEl) { const el = vnEl; vnEl = null; el.classList.add('out'); setTimeout(() => el.remove(), 300); } }
+  function vnSay(who, mood) {
+    if (!stage) return;
+    if (!vnEl || !stage.wrap.contains(vnEl)) {
+      vnEl = document.createElement('div'); vnEl.className = 'vn';
+      vnEl.innerHTML = '<div class="card l"><canvas width="1" height="1"></canvas></div><div class="card r"><canvas width="1" height="1"></canvas></div>';
+      stage.wrap.append(vnEl);
+    }
+    const cards = { l: vnEl.querySelector('.l'), r: vnEl.querySelector('.r') };
+    if (!isChar(who)) { cards.l.classList.remove('speak'); cards.r.classList.remove('speak'); return; } // narration: both listen
+    const side = who === 'hero' ? 'l' : 'r', card = cards[side], other = cards[side === 'l' ? 'r' : 'l'];
+    const key = who + '|' + mood, h = Math.round(stage.wrap.clientHeight * 0.5);
+    if (card.dataset.key !== key || card.dataset.h !== String(h)) {
+      const swap = card.dataset.who && card.dataset.who !== who; // someone else steps in on that side
+      pixelCanvas(card.querySelector('canvas'), vnPic(who, mood), h);
+      card.dataset.key = key; card.dataset.who = who; card.dataset.h = h;
+      card.classList.toggle('e', who.startsWith('e:'));
+      if (swap) { card.classList.remove('swap'); void card.offsetWidth; card.classList.add('swap'); }
+    }
+    card.classList.add('on', 'speak'); other.classList.remove('speak');
+    card.classList.remove('shock', 'hurt', 'hop'); void card.offsetWidth;
+    const fx = { shock: 'shock', hurt: 'hurt', grin: 'hop', happy: 'hop' }[mood];
+    if (fx) card.classList.add(fx);
+  }
   let talking = null;
   function talk(lines) {
     if (!lines || !lines.length || !stage) return Promise.resolve();
@@ -448,13 +497,18 @@
       box.className = 'talk';
       box.innerHTML = '<div class="pf"><canvas width="1" height="1"></canvas></div><div class="tx"><h4></h4><p></p></div><i>▼</i><button class="skipall" title="Skip the rest of this talk">Skip ▸▸</button>';
       stage.wrap.append(box);
+      document.body.classList.add('talking');
+      // stand-ins for this talk: outside fights, or in one when two people have words
+      const chars = new Set(lines.map((l) => l[0]).filter(isChar)), vnOk = !B || chars.size >= 2;
       const cv = box.querySelector('canvas'), h = box.querySelector('h4'), p = box.querySelector('p');
       let i = 0, full = '', n = 0, timer = null;
       function show() {
-        if (i >= lines.length) { box.remove(); talking = null; done(); return; }
+        if (i >= lines.length) { box.remove(); talking = null; document.body.classList.remove('talking'); done(); return; }
         const [who, mood, text, cue] = lines[i], parts = who.split(':');
         if (cue) cue();
-        box.className = 'talk ' + parts[0];
+        const vn = vnOk && !view.art && (isChar(who) || vnEl);
+        if (vn) vnSay(who, mood); else vnHide();
+        box.className = 'talk ' + parts[0] + (vn && isChar(who) ? ' staged' : '');
         // whoever speaks shows up in the profile window beside their words
         const PF = 112;
         if (who === 'sayu' || who === 'phone') { pixelCanvas(cv, A.face(mood || 'smile', 'aoife'), PF); h.textContent = who === 'phone' ? 'Sayu · phone' : 'Sayu'; }
@@ -482,7 +536,7 @@
 
   // a story choice: resolves with the index picked
   function choose(title, options) {
-    return new Promise((res) => menu(title, options.map((o, i) => ({ label: o, on: () => res(i) }))));
+    return new Promise((res) => menu(title, options.map((o, i) => ({ label: o, on: () => res(i) })), 'choice'));
   }
   // Sayu's healing light: a soft blue glow washing over the picture
   function glow(ms = 1600) {
@@ -498,6 +552,7 @@
   const urlOf = (key, src) => (urls[key] = urls[key] || src.toDataURL());
   function cutIn(kind, opt) {
     if (!stage) return Promise.resolve();
+    vnHide();
     const el = document.createElement('div');
     el.className = 'cutin ' + kind;
     const dur = kind === 'chapter' ? 2.6 : kind === 'boss' ? 1.5 : 1.05;
@@ -511,7 +566,7 @@
 
   // ------------------------------------------------------------------ title
   function title() {
-    document.body.classList.remove('play');
+    document.body.classList.remove('play'); document.body.classList.add('full');
     S = null; drawHud();
     scr.innerHTML = '';
     const st = makeStage('title');
@@ -528,7 +583,7 @@
 
   // ------------------------------------------------------------------ new game: name and reason
   function newHero() {
-    document.body.classList.remove('play');
+    document.body.classList.remove('play', 'full');
     let name = 'Marshall';
     scr.innerHTML = `<div class="cc">
       <section class="preview box"><h2>Who are you?</h2>
@@ -563,6 +618,7 @@
   }
 
   function hub(msg) {
+    vnHide();
     if (S.tut === 1) return intro(); // quit during the prologue: it starts over
     if (!$('.log')) gameLayout(); else drawHud();
     Object.assign(view, { art: null, scene: 'room', hero: 'front', heroX: allyIn() ? 170 : 196, enemies: [], sayu: false, spirits: [], echo: null });
@@ -778,25 +834,36 @@
   // saw, sends you to Mr. Markovic. The big one comes back; with her you win, and something
   // tears out of him. She leaves; you go home. S.tut: 1 = prologue to play, 0 = done.
   // show a story artwork over the whole picture (null: back to the scene and sprites)
-  const setArt = (k, ms = 450) => {
+  const setArt = (k, ms = 900) => {
+    if (k) vnHide();
     Object.assign(view, { artPrev: view.art, artPrevT0: view.artT0, art: k, artT0: performance.now(), artMs: ms / OPT.speed });
   };
-  // a chapter card: black, the words fading up, then (unless keep) the black fading away to
-  // reveal whatever is behind it. Resolves once it's gone (or, with keep, once it's been read)
-  async function titleCard(sub, name, { hold = 2400, out = 2600, keep = false } = {}) {
+  // fades to and from black, slow enough to land: blackIn resolves once the screen is black
+  async function blackIn(ms) {
     if (!stage) return null;
     const el = document.createElement('div');
-    el.className = 'titlecard';
+    el.className = 'titlecard gone'; el.style.setProperty('--out', ms / OPT.speed + 'ms');
+    stage.wrap.append(el); void el.offsetWidth; el.classList.remove('gone');
+    await sleep(ms); return el;
+  }
+  async function blackOut(el, ms, wait = true) {
+    if (!el) return;
+    el.style.setProperty('--out', ms / OPT.speed + 'ms'); el.classList.add('gone');
+    setTimeout(() => el.remove(), ms / OPT.speed + 50);
+    if (wait) await sleep(ms);
+  }
+  // a chapter card: (fading to) black, the words fading up and away, then (unless keep) the
+  // black lifting to reveal whatever is behind it. With keep, resolves with the card still up
+  async function titleCard(sub, name, { fadeIn = 0, hold = 2800, out = 4200, keep = false } = {}) {
+    const el = fadeIn ? await blackIn(fadeIn) : await blackIn(1);
+    if (!el) return null;
     el.innerHTML = `<div><small>${esc(sub)}</small><b>${esc(name)}</b></div>`;
-    stage.wrap.append(el);
-    await sleep(60); el.classList.add('on'); // the words fade up
-    await sleep(1300 + hold);
+    await sleep(400); el.classList.add('on'); // the words fade up
+    await sleep(2200 + hold);
     el.classList.add('off'); // the words fade out first
-    await sleep(900);
+    await sleep(1500);
     if (keep) return el;
-    el.style.setProperty('--out', out / OPT.speed + 'ms'); el.classList.add('gone'); // then the black
-    await sleep(out);
-    el.remove(); return null;
+    await blackOut(el, out); return null;
   }
   const P = {
     city: () => [
@@ -851,7 +918,7 @@
       ['Can we talk about this?', 'hurt', [['e:possessed', '', 'We are talking. This is me, talking.']]],
     ],
     wake: () => [
-      ['narr', '', 'Black. Then cold. Then light: soft and blue, like a gas flame. The pain drains out of you like water down a gutter.', () => setArt('reach')],
+      ['narr', '', 'Black. Then cold. Then light: soft and blue, like a gas flame. The pain drains out of you like water down a gutter.'],
       ['sayu', 'smile', `Hey. Hey! There you are. Easy. Don't sit up too fast, you'll redecorate the pavement.`],
       ['hero', 'hurt', `Nngh... am I dead?`],
       ['sayu', 'grin', `Nope. Although you were giving it a really good try.`],
@@ -862,7 +929,7 @@
       ['What was that light? What did you do to me?', 'shock', [['sayu', 'smile', `Fixed you. Mostly. Don't ask me how, you wouldn't believe me anyway. You might crave oranges for a week. That's normal. Probably.`]]],
     ],
     wake2: () => [
-      ['sayu', 'stern', `But seriously. You should be dead. I've seen people walk away from beatings like that... in bags.`],
+      ['sayu', 'stern', `But seriously. You should be dead. I've seen people walk away from beatings like that... in bags.`, () => setArt(null)],
       ['sayu', 'stern', `So think hard for me. Those guys. Did you see anything... abnormal?`],
     ],
     shrug: () => [['sayu', 'grin', `Ha! Fair. Raincourt's finest. But humour me. The big one. Anything strange about him?`]],
@@ -967,7 +1034,7 @@
     menu('', []);
     // black, the title, then the city slowly fading up behind it, then the street
     setArt('city', 1);
-    await titleCard('Prologue', 'The Messenger', { hold: 2000, out: 3000 });
+    await titleCard('Prologue', 'The Messenger', { hold: 2600, out: 4500 });
     await talk(P.city());
     await talk(P.open());
     // the three of them, before the fight: two in front, the big one behind (no aura yet)
@@ -990,10 +1057,15 @@
     });
   }
   async function wakeUp() {
+    menu('', []);
+    const dark = await blackIn(2400);
+    await sleep(1600);
     Object.assign(view, { scene: 'alley', hero: 'front', heroX: 150, enemies: [], sayu: true, spirits: [] });
     stage.ov.innerHTML = '';
     log('You come to on the wet pavement.', true);
-    glow(2400); S.hp = stat('maxHp'); S.sp = stat('maxSp'); drawHud();
+    setArt('reach', 1);
+    blackOut(dark, 4200, false);
+    glow(4200); S.hp = stat('maxHp'); S.sp = stat('maxSp'); drawHud();
     await talk(P.wake());
     await ask('...', P.wakeAsk());
     await talk(P.wake2());
@@ -1044,16 +1116,18 @@
     await ask('Before she goes...', P.leaveAsk());
     await talk(P.leave2());
     view.sayu = false;
-    await sleep(500);
+    const night = await blackIn(2200);
+    await sleep(1200);
     Object.assign(view, { art: null, scene: 'room', hero: 'front', heroX: 196 });
+    blackOut(night, 3200, false);
     log('Home.', true);
     await talk(P.home());
     await ask('Night falls.', P.homeAsk());
     menu('', []);
-    const card = await titleCard('Prologue · The Messenger', 'End', { hold: 2600, keep: true });
+    const card = await titleCard('Prologue · The Messenger', 'End', { fadeIn: 2600, hold: 3000, keep: true });
     S.tut = 0; S.night = 2; S.time = 5; S.hp = stat('maxHp'); S.sp = stat('maxSp'); save();
     hub(`<b>Night 2.</b> <u>Lead:</u> Mr. Markovic, 9 Lantern Row, Old Town. "Sayu Hirano sent you."`);
-    if (card) { card.style.setProperty('--out', 1800 / OPT.speed + 'ms'); card.classList.add('gone'); setTimeout(() => card.remove(), 1900 / OPT.speed); }
+    blackOut(card, 3200, false);
   }
 
   function bossFight(i, boss, final) {
@@ -1167,6 +1241,7 @@
   const spOf = (who) => (who === 'ally' ? S.ally.sp : S.sp);
 
   async function playerTurn() {
+    vnHide();
     B.round++; B.guard = {}; B.taunt = false; B.aim = null; view.front = 'hero';
     drawHud();
     const tip = B.opt.tips && B.opt.tips[B.round];

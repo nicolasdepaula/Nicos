@@ -255,12 +255,103 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 
 /* chapter cards: black, the words fading up and away, then the black lifting */
 .titlecard{position:absolute;inset:0;z-index:9;background:#000;display:grid;place-items:center;text-align:center;opacity:1;transition:opacity var(--out,2600ms) ease-in-out;pointer-events:none}
-.titlecard div{opacity:0;transform:translateY(6px);transition:opacity 1.3s ease,transform 2.4s ease}
+.titlecard div{opacity:0;transform:translateY(6px);transition:opacity 2.2s ease,transform 3.2s ease}
 .titlecard.on div{opacity:1;transform:none}
-.titlecard.off div{opacity:0;transition:opacity .9s ease}
+.titlecard.off div{opacity:0;transition:opacity 1.5s ease}
 .titlecard.gone{opacity:0}
 .titlecard small{display:block;font:16px 'VT323',monospace;letter-spacing:.5em;text-transform:uppercase;color:#9fb4d8;margin-bottom:10px;padding-left:.5em}
 .titlecard b{display:block;font:700 clamp(30px,6vw,56px) 'Pixelify Sans',sans-serif;color:#f1e6c8;letter-spacing:.06em;text-shadow:0 0 18px #7fd0ff55}
 
 /* the hero's splash art on the name screen */
 .cc .splash{display:block;width:100%;max-height:62vh;object-fit:contain;background:#000;border:2px solid #000}
+
+/* ------------------------------------------------------------------ full screen (landscape)
+   The picture takes the whole screen (16:9, letterboxed on black). The HUD floats top left,
+   the story log top right (tap it to read back), and the menu over the bottom: a bar of
+   buttons, a column for story choices, or a panel down the right side for long lists. While
+   someone is talking the menu steps aside: tap the picture to go on. */
+@media(orientation:landscape){
+  body.play,body.full{overflow:hidden;background:#000}
+  body.play #app,body.full #app{position:fixed;inset:0;max-width:none;margin:0;padding:0;display:block;height:auto}
+  body.play #screen,body.full #screen{position:absolute;inset:0;display:grid;place-items:center}
+  body.play .stage,body.full .stage.title{width:min(100vw,calc(100dvh * 16 / 9));border:0;box-shadow:none;border-radius:0;margin:0}
+  body.play .panel{display:contents}
+  body.play .stage{grid-area:auto;align-self:center}
+  body.play #hud .bars{order:0;flex-basis:auto}
+  body.play #hud .ally{order:0;flex-basis:auto;border-top:0;border-left:2px solid #3a3346;padding:0 0 0 8px}
+  body.play #hud .money br{display:inline}
+  body.play #hud{position:fixed;z-index:20;margin:0;top:max(6px,env(safe-area-inset-top));left:max(6px,env(safe-area-inset-left));
+    width:auto;max-width:min(620px,54vw);background:#120f19d0;border-width:2px;box-shadow:0 0 0 2px #000;padding:4px 8px;gap:8px;flex-wrap:nowrap}
+  body.play #hud canvas{max-height:40px}
+  body.play #hud .who h2{font-size:18px}body.play #hud .who span{font-size:14px;white-space:nowrap}
+  body.play #hud .bars{grid-template-columns:auto 80px auto;font-size:14px;gap:0 4px}
+  body.play #hud .bar{height:6px}
+  body.play #hud .ally canvas{max-height:30px}
+  body.play #hud .ally .bars{grid-template-columns:auto 50px auto}
+  body.play #hud .money{font-size:14px}body.play #hud .money b{font-size:18px}
+  body.play #hud .gear{width:32px;height:32px;font-size:20px}
+  body.play .log{position:fixed;z-index:15;margin:0;top:max(6px,env(safe-area-inset-top));right:max(6px,env(safe-area-inset-right));
+    width:min(440px,34vw);min-height:0;max-height:5.4em;overflow:hidden;padding:4px 10px;font-size:16px;line-height:1.15;cursor:pointer;
+    background:#120f19c0;border-width:2px;box-shadow:0 0 0 2px #000;-webkit-mask-image:linear-gradient(transparent 0,#000 1.4em);mask-image:linear-gradient(transparent 0,#000 1.4em)}
+  body.play .log:empty{display:none}
+  body.play .log.open{max-height:70vh;overflow:auto;-webkit-mask-image:none;mask-image:none;background:#120f19f2;z-index:30}
+  body.play .menu{position:fixed;z-index:20;margin:0;left:50%;transform:translateX(-50%);bottom:max(6px,env(safe-area-inset-bottom));
+    width:min(860px,94vw);max-height:44vh;overflow:auto;padding:4px;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:2px 4px;
+    background:#120f19d8;border-width:2px;box-shadow:0 0 0 2px #000}
+  body.play .menu h3,body.play .menu .help{grid-column:1/-1}
+  body.play .menu .help{min-height:0;padding:0 10px 2px;font-size:15px}
+  body.play .menu .help:empty{display:none}
+  body.play .menu button{min-height:40px;padding:4px 10px}
+  body.play .menu.choice{width:min(680px,90vw);grid-template-columns:1fr}
+  body.play .menu.list{left:auto;transform:none;right:max(6px,env(safe-area-inset-right));top:calc(max(6px,env(safe-area-inset-top)) + 5.4em + 14px);bottom:max(6px,env(safe-area-inset-bottom));
+    width:min(380px,36vw);max-height:none;grid-template-columns:1fr;align-content:start}
+  body.play .menu.empty,body.talking .menu{display:none}
+  /* the dialogue sits a little higher off the bottom edge on a full screen */
+  body.play .talk{bottom:3%}
+  /* the title screen too */
+  body.full .title .menu{bottom:7%}
+}
+/* phones held upright: the picture full width, everything else stacked under it */
+@media(orientation:portrait){
+  body.play #app{max-width:none;padding-left:max(6px,env(safe-area-inset-left));padding-right:max(6px,env(safe-area-inset-right))}
+  body.play .stage{border-left:0;border-right:0}
+  body.talking .menu button:not(:first-of-type){display:none}
+}
+/* visual-novel stand-ins: framed, big, one each side above the dialogue */
+.vn{position:absolute;inset:0;z-index:4;pointer-events:none}
+.vn .card{position:absolute;bottom:30%;line-height:0;padding:3px;background:#1d1626;border:3px solid var(--line);box-shadow:0 0 0 3px #000,0 10px 24px #000c;
+  opacity:0;transition:opacity .35s ease,filter .3s ease,transform .3s ease}
+.vn .card canvas{position:static;inset:auto;display:block;background:radial-gradient(circle at 50% 40%,#4b3150,#1d1626 75%)}
+.vn .card.l{left:4%;transform:translateX(-30px)}
+.vn .card.r{right:4%;transform:translateX(30px)}
+.vn .card.e{border-color:#c8423c}.vn .card.e canvas{background:radial-gradient(circle at 50% 40%,#5a2226,#1c0e10 75%)}
+.vn .card.on{opacity:1;transform:translateY(8px) scale(.92);filter:brightness(.45) saturate(.7)}
+.vn .card.on.speak{transform:none;filter:none;z-index:2}
+.vn.out .card{opacity:0}
+.vn .card.swap{animation:vnSwap .35s ease}
+.vn .card.shock{animation:vnShock .45s cubic-bezier(.2,1.6,.4,1)}
+.vn .card.hurt{animation:vnHurt .5s linear}
+.vn .card.hop{animation:vnHop .45s ease}
+@keyframes vnSwap{from{opacity:0;margin-bottom:-20px}to{opacity:1;margin-bottom:0}}
+@keyframes vnShock{0%{margin-bottom:0}30%{margin-bottom:22px}100%{margin-bottom:0}}
+@keyframes vnHurt{0%,100%{margin-left:0}20%{margin-left:-8px}40%{margin-left:7px}60%{margin-left:-5px}80%{margin-left:3px}}
+@keyframes vnHop{0%,100%{margin-bottom:0}40%{margin-bottom:12px}70%{margin-bottom:-2px}}
+/* with the stand-ins up, the dialogue box doesn't need its own little portrait */
+.talk.staged .pf{display:none}
+/* phones on their side: a tighter HUD (the face says who), no help line, smaller log */
+@media(orientation:landscape) and (max-height:540px){
+  body.play #hud .who{display:none}
+  body.play #hud .bars{grid-template-columns:auto 58px auto;font-size:12px}
+  body.play #hud .ally .bars{grid-template-columns:auto 40px auto}
+  body.play #hud canvas{max-height:32px}
+  body.play #hud .ally canvas{max-height:24px}
+  body.play #hud .money{font-size:12px}body.play #hud .money b{font-size:15px}
+  body.play #hud .gear{width:28px;height:28px;font-size:17px}
+  body.play .log{font-size:14px;width:min(340px,32vw)}
+  body.play .menu .help{display:none}
+  body.play .menu button{min-height:36px;padding:2px 8px}
+  body.play .menu{max-height:50vh;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+  body.play .menu.list,body.play .menu.choice{grid-template-columns:1fr}
+}
+/* held upright the picture is small: no stand-ins, the dialogue keeps its own portrait */
+@media(orientation:portrait){.vn{display:none}.talk.staged .pf{display:block}}

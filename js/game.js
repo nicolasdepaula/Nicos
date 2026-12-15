@@ -107,8 +107,10 @@
     x.drawImage(A.scene(view.scene), 0, 0);
     // enemies
     view.enemies.forEach((e, i) => {
-      const im = A.enemy(e.id); if (!im) return;
-      const fx = e.fx, sc = q(e.boss ? 2.3 : 2), w = im.width * sc, h = im.height * sc;
+      // standing, recoiling for a moment after a hit, or down on the ground once beaten
+      const state = e.hp <= 0 ? (e.fled ? '' : '_down') : e.fx.hit > t ? '_hit' : '';
+      const im = A.enemy(e.id, state); if (!im) return;
+      const fx = e.fx, sc = scaleOf(im, e.boss ? 2.3 : 2), w = im.width * sc, h = im.height * sc;
       let ex = e.x - w / 2, ey = view.base - h + Math.round(Math.sin(t / 380 + i) * 1.2);
       if (fx.shake > t) ex += Math.sin(t / 20) * 4;
       if (fx.lunge > t) { const k = (fx.lunge - t) / 300; ey += Math.sin(k * Math.PI) * 14; }
@@ -417,7 +419,7 @@
       { label: 'Search the streets', sub: '1 action', disabled: !S.time, help: 'Look for trouble. Trouble usually finds you first.', on: () => search(i) },
     ];
     if (st.prog >= 4 && !st.cleared) items.push({ label: `Confront ${D.ENEMIES[d.boss].name}`, sub: 'boss', disabled: !S.time, help: d.lead, on: () => bossFight(i, d.boss) });
-    if (st.cleared && d.final && !S.finalDone) items.push({ label: 'The 40th floor', sub: 'final', disabled: !S.time, help: 'Someone behind a mask pulls every string in this city.', on: () => bossFight(i, d.final, true) });
+    if (st.cleared && d.final && !S.finalDone) items.push({ label: 'The 40th floor', sub: 'final', disabled: !S.time, help: 'Someone on the top floor pulls every string in this city.', on: () => bossFight(i, d.final, true) });
     items.push({ label: 'Backpack', on: () => bag(() => district(i)) });
     items.push({ label: 'Back to the map', on: cityMap });
     items.push({ label: 'Go home', back: true, on: () => hub() });
@@ -535,7 +537,7 @@
     spend();
     const d = D.DISTRICTS[i];
     const guard = final ? ['assassin', 'assassin'] : [pick(d.pool)];
-    log(final ? 'The elevator opens on a dark office. A figure in a mask turns around, slowly.' : `You find ${esc(D.ENEMIES[boss].name)}. No more running.`);
+    log(final ? 'The elevator opens on a dark office. A huge man in a gold chain cracks his knuckles.' : `You find ${esc(D.ENEMIES[boss].name)}. No more running.`);
     battle(final ? [guard[0], boss, guard[1]] : [guard[0], boss], {
       district: i, boss: true,
       onWin: () => {
@@ -550,7 +552,7 @@
 
   function ending() {
     Object.assign(view, { scene: 'title', hero: 'front', heroX: 192, enemies: [] });
-    log('The mask hits the floor. Under it, just a tired old man who thought the city belonged to him.', true);
+    log('The Kingpin hits the floor. Under all that muscle, just a tired old man who thought the city belonged to him.', true);
     log(`By morning, the news calls it a "gang dispute". The kids on your block call it something else.`);
     log(`<b>${esc(S.name)} — ${esc(rank())}.</b> ${S.night} nights. ${S.kos} taken down. Justice ${S.justice}.`);
     menu('The end?', [{ label: 'Keep patrolling', on: () => hub() }, { label: 'Title screen', on: title }]);
@@ -596,7 +598,7 @@
     if (!B || view.hero !== 'back') return;
     B.foes.forEach((f) => {
       if (!f.tag) return;
-      const im = A.enemy(f.id), sc = q(f.boss ? 2.3 : 2), top = view.base - im.height * sc - 4;
+      const im = A.enemy(f.id), sc = scaleOf(im, f.boss ? 2.3 : 2), top = view.base - im.height * sc - 4;
       f.tag.style.left = (f.x / A.W) * 100 + '%'; f.tag.style.top = (top / A.H) * 100 + '%';
       const sts = Object.keys(f.st).filter((k) => f.st[k] > 0).join(' ');
       f.tag.className = 'tag' + (f.hp <= 0 ? ' dead' : '') + (B.aim === f ? ' pick' : '');
@@ -683,7 +685,7 @@
     amt = Math.max(1, Math.round(amt));
     f.hp -= amt;
     const now = performance.now();
-    f.fx.flash = now + 160; f.fx.shake = now + 260;
+    f.fx.flash = now + 160; f.fx.shake = now + 260; f.fx.hit = now + 480;
     floatAt(f.x, 70, (crit ? amt + '!' : amt), crit ? 'crit' : 'hurt');
     const L = D.PARTS[part].limb;
     let broke = null;
@@ -692,7 +694,7 @@
       const st = { head: 'concussed', arms: 'disarmed', legs: 'crippled' }[L];
       if (f.limbs[L] <= 0 && !f.st[st]) { f.st[st] = L === 'head' ? 2 : 1; broke = st; if (L === 'head') f.st.stunned = 2; }
     }
-    if (f.hp <= 0) { f.fadeAt = now + 700; }
+    if (f.hp <= 0) { f.fadeAt = now + 1800; } // lies there a moment, then fades
     return broke;
   }
 
@@ -758,13 +760,13 @@
   async function afterPlayer() { return heroDone(); }
   // after the hero's action: Aoife's turn if she's standing, then the enemies
   async function heroDone() {
-    if (!alive().length) { await sleep(500); return endBattle('win'); }
+    if (!alive().length) { await sleep(900); return endBattle('win'); }
     if (B.opt.tut === 3 && !S.ally) await aoifeJoins();
     if (allyUp()) return allyTurn();
     enemyPhase();
   }
   async function afterAlly() {
-    if (!alive().length) { await sleep(500); return endBattle('win'); }
+    if (!alive().length) { await sleep(900); return endBattle('win'); }
     enemyPhase();
   }
   function allyTurn() {

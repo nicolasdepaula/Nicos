@@ -8,7 +8,7 @@ PV.art = (() => {
   const RES = 2.6; // sheet pixels per pixel of the drawing's own grid
   const img = {};
   const names = [];
-  Object.keys(D.ENEMIES).forEach((k) => names.push(['enemy_' + k, 'assets/enemies/' + k + '.png']));
+  Object.keys(D.ENEMIES).forEach((k) => ['', '_hit', '_down'].forEach((st) => names.push(['enemy_' + k + st, `assets/enemies/${k}${st}.png`])));
   Object.entries(SHEETS).forEach(([who, [dir, list]]) => Object.keys(list).forEach((k) => names.push([who + '_' + k, `assets/${dir}/${k}.png`])));
 
   function load(onProgress) {
@@ -42,7 +42,19 @@ PV.art = (() => {
   }
   const face = (mood, who = 'hero') => hero('face_' + mood, who);
 
-  function enemy(id) { return img['enemy_' + id]; }
+  // enemies: state '' (standing), '_hit' or '_down'; cut at sheet resolution like the heroes
+  const ERES = 2.3;
+  function enemy(id, state = '') {
+    const k = 'enemy_' + id + state;
+    if (!sprites[k]) {
+      const im = img[k]; if (!im) return null;
+      const [c, x] = canvas(im.width, im.height);
+      x.drawImage(im, 0, 0);
+      c.res = ERES;
+      sprites[k] = c;
+    }
+    return sprites[k];
+  }
   const whites = new WeakMap();
   function white(src) {
     if (!whites.has(src)) { const [c, x] = canvas(src.width, src.height); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); c.res = src.res; whites.set(src, c); }

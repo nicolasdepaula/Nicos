@@ -60,29 +60,29 @@ PV.data = (() => {
     pipe: { name: 'Steel pipe', atk: 10, acc: -8, price: 190 },
   };
 
-  // a: attacks [name, power, accuracy, effect, weight]
+  // a: attacks [name, power, accuracy, effect, weight]. Sprites: tools/build_enemies.py
   const E = (name, hp, atk, def, agi, xp, cash, a, extra = {}) => ({ name, hp, atk, def, agi, xp, cash, a, ...extra });
   const ENEMIES = {
     street_thug: E('Street Thug', 22, 5, 1, 4, 8, [3, 10], [['Wild swing', 1, 80], ['Headbutt', 1.3, 65, 'stun', 1]]),
-    gang_member: E('Gang Member', 26, 6, 1, 5, 10, [5, 12], [['Staff smash', 1.2, 75], ['Jab', 0.8, 92]]),
-    rioter: E('Rioter', 24, 6, 0, 6, 9, [2, 9], [['Torch swing', 1.25, 70, 'bleed'], ['Brick toss', 1, 78]]),
-    madman: E('Madman', 30, 7, 0, 3, 12, [0, 6], [['Bite', 1.15, 72, 'bleed'], ['Frenzied clawing', 0.6, 85, 'double'], ['Unhinged scream', 0, 100, 'fear', 0.5]]),
-    gang_leader: E('Gang Leader', 75, 8, 3, 6, 50, [40, 60], [['Brass knuckles', 1.35, 85], ['Call the boys', 0, 100, 'summon:gang_member', 0.6], ['Stomp', 1.1, 80, 'stun', 0.6]], { boss: true }),
-    club_brawler: E('Club Brawler', 34, 8, 2, 5, 14, [6, 14], [['Haymaker', 1.4, 70], ['Grapple', 0.8, 85, 'stun']]),
-    debt_collector: E('Debt Collector', 30, 8, 2, 6, 14, [8, 18], [['Knife slash', 1.1, 85, 'bleed'], ['"Pay up."', 0, 90, 'steal', 0.6]]),
-    informant: E('Informant', 22, 6, 1, 9, 13, [10, 20], [['Cheap shot', 1, 90], ['Sand in your eyes', 0, 80, 'blind', 0.6]], { coward: true }),
+    gang_member: E('Hoodlum', 26, 6, 1, 5, 10, [5, 12], [['Staff smash', 1.2, 75], ['Jab', 0.8, 92]]),
+    rioter: E('Rioter', 24, 6, 0, 6, 9, [2, 9], [['Broken bottle', 1.25, 70, 'bleed'], ['Brick toss', 1, 78]]),
+    madman: E('Punk', 30, 7, 0, 3, 12, [0, 6], [['Spiked fist', 1.15, 72, 'bleed'], ['Frenzied flailing', 0.6, 85, 'double'], ['Unhinged scream', 0, 100, 'fear', 0.5]]),
+    gang_leader: E('The Biker', 75, 8, 3, 6, 50, [40, 60], [['Chain swing', 1.35, 85], ['Call the boys', 0, 100, 'summon:gang_member', 0.6], ['Boot stomp', 1.1, 80, 'stun', 0.6]], { boss: true }),
+    club_brawler: E('Club Bouncer', 34, 8, 2, 5, 14, [6, 14], [['Haymaker', 1.4, 70], ['Grapple', 0.8, 85, 'stun']]),
+    debt_collector: E('Dealer', 30, 8, 2, 6, 14, [8, 18], [['Knife slash', 1.1, 85, 'bleed'], ['"Pay up."', 0, 90, 'steal', 0.6]]),
+    informant: E('Pickpocket', 22, 6, 1, 9, 13, [10, 20], [['Cheap shot', 1, 90], ['Sand in your eyes', 0, 80, 'blind', 0.6]], { coward: true }),
     hacker: E('Hacker', 22, 5, 1, 8, 13, [8, 16], [['Taser', 0.9, 85, 'stun'], ['Doxxed you', 0, 90, 'weaken', 0.6]], { coward: true }),
-    yakuza_enforcer: E('Yakuza Enforcer', 100, 10, 4, 8, 85, [70, 90], [['Tanto slash', 1.2, 90, 'bleed'], ['Iai strike', 2, 60], ['Composure', 0, 100, 'heal', 0.4]], { boss: true }),
-    private_security: E('Private Security', 38, 9, 4, 5, 18, [8, 16], [['Baton', 1.1, 85], ['Pepper spray', 0, 80, 'blind', 0.6]]),
-    fanatic_cultist: E('Fanatic Cultist', 34, 9, 1, 6, 17, [2, 10], [['Ritual dagger', 1, 85, 'bleed'], ['Chant', 0, 100, 'rage', 0.5]]),
-    hitman: E('Hitman', 36, 11, 3, 7, 22, [15, 30], [['Pistol whip', 1, 88], ['Gunshot', 1.8, 60, 'bleed']]),
+    yakuza_enforcer: E('Yakuza Lieutenant', 100, 10, 4, 8, 85, [70, 90], [['Tanto slash', 1.2, 90, 'bleed'], ['Iai strike', 2, 60], ['Composure', 0, 100, 'heal', 0.4]], { boss: true }),
+    private_security: E('Mercenary', 38, 9, 4, 5, 18, [8, 16], [['Rifle butt', 1.1, 85], ['Flashbang', 0, 80, 'blind', 0.6]]),
+    fanatic_cultist: E('Cult Follower', 34, 9, 1, 6, 17, [2, 10], [['Ritual dagger', 1, 85, 'bleed'], ['Chant', 0, 100, 'rage', 0.5]]),
+    hitman: E('Triad Enforcer', 36, 11, 3, 7, 22, [15, 30], [['Iron palm', 1, 88], ['Meat cleaver', 1.8, 60, 'bleed']]),
     chemist: E('The Chemist', 115, 10, 3, 6, 110, [90, 120], [['Acid flask', 1.3, 80, 'bleed'], ['Toxic fumes', 0.7, 95, 'weaken'], ['Huffs something', 0, 100, 'heal', 0.4]], { boss: true }),
     corrupt_cop: E('Corrupt Cop', 44, 10, 5, 5, 24, [12, 25], [['Nightstick', 1.2, 85], ['Cuffs', 0.4, 75, 'stun']]),
-    assassin: E('Assassin', 36, 12, 2, 11, 26, [15, 30], [['Twin blades', 0.7, 90, 'double'], ['Throat cut', 1.3, 70, 'bleed']]),
-    sniper: E('Sniper', 30, 14, 2, 7, 25, [15, 30], [['Aimed shot', 2, 55, 'bleed'], ['Quick shot', 1, 75]]),
-    serial_killer: E('The Butcher', 145, 13, 4, 8, 150, [100, 140], [['Cleaver', 1.5, 80, 'bleed'], ['Giggles', 0, 100, 'fear', 0.5], ['Hack and hack', 0.75, 85, 'double']], { boss: true }),
-    executive: E('Executive', 125, 9, 6, 5, 160, [200, 260], [['Golf club', 1.4, 82], ['Call security', 0, 100, 'summon:private_security', 0.6], ['Lawyer up', 0, 100, 'heal', 0.4]], { boss: true }),
-    masked_boss: E('The Masked Boss', 230, 15, 6, 9, 400, [300, 400], [['Crushing blow', 1.6, 80, 'stun'], ['Gas grenade', 0.8, 95, 'blind'], ['Rally', 0, 100, 'summon:assassin', 0.4], ['Slow stare', 0, 100, 'fear', 0.4]], { boss: true }),
+    assassin: E('Gang Girl', 36, 12, 2, 11, 26, [15, 30], [['Butterfly knife', 0.7, 90, 'double'], ['Box cutter', 1.3, 70, 'bleed']]),
+    sniper: E('Sniper Operative', 30, 14, 2, 7, 25, [15, 30], [['Aimed shot', 2, 55, 'bleed'], ['Quick shot', 1, 75]]),
+    serial_killer: E('The Slasher', 145, 13, 4, 8, 150, [100, 140], [['Cleaver', 1.5, 80, 'bleed'], ['Giggles', 0, 100, 'fear', 0.5], ['Hack and hack', 0.75, 85, 'double']], { boss: true }),
+    executive: E('Executive Fixer', 125, 9, 6, 5, 160, [200, 260], [['Golf club', 1.4, 82], ['Call security', 0, 100, 'summon:private_security', 0.6], ['Lawyer up', 0, 100, 'heal', 0.4]], { boss: true }),
+    masked_boss: E('The Kingpin', 230, 15, 6, 9, 400, [300, 400], [['Crushing blow', 1.6, 80, 'stun'], ['Gold-chain lash', 0.8, 95, 'blind'], ['Rally', 0, 100, 'summon:assassin', 0.4], ['Slow stare', 0, 100, 'fear', 0.4]], { boss: true }),
   };
 
   const DISTRICTS = [

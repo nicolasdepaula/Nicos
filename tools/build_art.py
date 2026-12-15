@@ -13,7 +13,6 @@ This script never repaints the art: it cuts layers apart, lines them up and writ
   assets/hero/chead_*.png      rear combat hairstyles
   assets/hero/maskc_*.png      rear combat masks
   assets/hero/{body,outfit,maskicon}_*.png   creator thumbnails
-  assets/enemies/*.png         enemies (paper left between the legs removed)
   assets/hero/manifest.js      anchors and palettes (window.PV_ART)
 
 Composites are made at runtime in a shared "HD" grid, so layers drawn at different pixel
@@ -611,22 +610,12 @@ def build_combat():
         MAN["maskc"][mid] = [round((dx + ox * k) * 4, 1), round((dy + oy * k) * 4, 1), round(k * 4, 3), round(sc, 3)]
 
 
-# ------------------------------------------------------------------ thumbnails, enemies
+# ------------------------------------------------------------------ thumbnails
 def build_misc():
     for i, b in enumerate(BODIES):
         im, _, _ = trim(src(f"01_{i * 4 + 1:02d}_{b}_Default"))
         save(im, f"body_{b}")
-    os.makedirs(os.path.join(OUT, "enemies"), exist_ok=True)
-    for i, e in enumerate(ENEMIES):
-        im, _, _ = trim(src(f"17_{i + 1:02d}_"))
-        # paper showing between the legs (cream, enclosed, low down) goes; white coats stay
-        H = im.shape[0]
-        paper = (np.abs(im[..., :3].astype(int) - (246, 229, 208)).max(2) < 16) & opaque(im)
-        for c in components(paper, conn8=False):
-            if len(c) >= 20 and np.mean([p[0] for p in c]) > 0.55 * H:
-                for py, px in c:
-                    im[py, px] = 0
-        save(im, e, os.path.join(OUT, "enemies"))
+    # enemies now come from tools/build_enemies.py
 
 
 def main():

@@ -8,7 +8,7 @@ PV.art = (() => {
   const RES = 2.6; // sheet pixels per pixel of the drawing's own grid
   const img = {};
   const names = [];
-  names.push(['fx_aura', 'assets/fx/aura.png'], ['fx_ghost', 'assets/fx/ghost.png'], ...['home', 'walk', 'reach', 'ghosts', 'sit', 'city', 'street'].map((k) => ['art_' + k, 'assets/scenes/' + k + '.jpg']));
+  names.push(['fx_aura', 'assets/fx/aura.png'], ['fx_ghost', 'assets/fx/ghost.png'], ...['home', 'walk', 'reach', 'ghosts', 'sit', 'city', 'street', 'splash'].map((k) => ['art_' + k, 'assets/scenes/' + k + '.jpg']));
   Object.keys(D.ENEMIES).filter((k) => !D.ENEMIES[k].sprite).forEach((k) => ['', '_hit', '_down'].forEach((st) => names.push(['enemy_' + k + st, `assets/enemies/${k}${st}.png`])));
   Object.keys(D.WEAPONS).forEach((k) => ['', '_swing'].forEach((st) => names.push(['w_' + k + st, `assets/weapons/${k}${st}.png`])));
   Object.entries(SHEETS).forEach(([who, [dir, list]]) => Object.keys(list).forEach((k) => names.push([who + '_' + k, `assets/${dir}/${k}.png`])));

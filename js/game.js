@@ -177,6 +177,9 @@
     } else if (im.width / im.height > W / H + 0.05) { // wider than the stage: a slow pan across it
       const sw = (im.height * W) / H, e = clamp(dt / 26000, 0, 1), ease = e * e * (3 - 2 * e);
       x.drawImage(im, (im.width - sw) * ease, 0, sw, im.height, 0, 0, W, H);
+    } else if (im.width / im.height < W / H - 0.05) { // narrower: shown whole, on black
+      const w = (im.width * H) / im.height;
+      x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.drawImage(im, (W - w) / 2, 0, w, H);
     } else x.drawImage(im, 0, 0, W, H);
     return true;
   }
@@ -308,7 +311,7 @@
       x.globalAlpha = 1; x.imageSmoothingEnabled = false;
     }
     // rain
-    const outdoors = artKey !== 'home' && view.scene !== 'room';
+    const outdoors = artKey !== 'home' && artKey !== 'splash' && view.scene !== 'room';
     if (outdoors) {
       // a cold wet film over everything, the rain, and lightning from time to time
       x.fillStyle = 'rgba(30,40,80,0.10)'; x.fillRect(0, 0, W, H);
@@ -529,7 +532,7 @@
     let name = 'Marshall';
     scr.innerHTML = `<div class="cc">
       <section class="preview box"><h2>Who are you?</h2>
-        <div class="figs"><figure><canvas class="portrait"></canvas></figure><figure><canvas class="fr"></canvas></figure></div>
+        <img class="splash" src="assets/scenes/splash.jpg" alt="">
       </section>
       <section class="opts box"></section></div>`;
     const opts = $('.opts');
@@ -547,11 +550,6 @@
       $('#back').onclick = title;
     }
     render();
-    // portrait and street figure side by side, shrunk together to fit
-    const figs = $('.figs'), room = (figs.clientWidth || 400) - 30;
-    const items = [['.portrait', A.hero('portrait'), 240], ['.fr', A.hero('standard'), 260]];
-    const wide = items.reduce((t, [, src, h]) => t + src.width / src.height * h, 0), f = Math.min(1, room / wide);
-    items.forEach(([sel, src, h]) => pixelCanvas($(sel), src, Math.floor(h * f)));
   }
 
   // ------------------------------------------------------------------ hub (your room)
@@ -613,8 +611,14 @@
     if (S.ally) { S.ally.hp = Math.min(S.ally.hp, aStat('maxHp')); S.ally.sp = Math.min(S.ally.sp, aStat('maxSp')); }
     drawHud(); save();
   }
+  // the hero's splash art over the picture while you look at his gear or skills
+  function showSplash(on) {
+    if (on && view.art !== 'splash') Object.assign(view, { artPrev: view.art, artPrevT0: view.artT0, art: 'splash', artT0: performance.now(), artMs: 350 });
+    else if (!on && view.art === 'splash') view.art = null;
+  }
   function equipment(back, who = 'hero') {
     if (who === 'ally' && !allyIn()) who = 'hero';
+    showSplash(who === 'hero');
     log(sheet_(who), true);
     const items = D.SLOTS.map(([slot, label]) => {
       const id = S.eq[who][slot], spare = Object.keys(S.inv).filter((k) => S.inv[k] > 0 && slotOf(k) === slot).length;
@@ -641,6 +645,7 @@
     return !S.skills[id] && S.lvl >= k.lvl && (!k.req || S.skills[k.req]) && (!k.any || k.any.some((x) => S.skills[x]));
   }
   function skillTree(back) {
+    showSplash(true);
     log(`<b>Skill points: ${S.pts}.</b> You get one each level. Active skills show up under Skills in a fight; passive ones are always on.`, true);
     const items = [];
     let branch = null;

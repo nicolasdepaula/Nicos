@@ -261,3 +261,6 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .titlecard.gone{opacity:0}
 .titlecard small{display:block;font:16px 'VT323',monospace;letter-spacing:.5em;text-transform:uppercase;color:#9fb4d8;margin-bottom:10px;padding-left:.5em}
 .titlecard b{display:block;font:700 clamp(30px,6vw,56px) 'Pixelify Sans',sans-serif;color:#f1e6c8;letter-spacing:.06em;text-shadow:0 0 18px #7fd0ff55}
+
+/* the hero's splash art on the name screen */
+.cc .splash{display:block;width:100%;max-height:62vh;object-fit:contain;background:#000;border:2px solid #000}

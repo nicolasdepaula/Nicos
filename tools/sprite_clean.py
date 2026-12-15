@@ -10,7 +10,7 @@ import numpy as np
 from scipy import ndimage as nd
 
 
-def clean(rgba, keep_below=0.9, min_pocket=8, keep_box=None):
+def clean(rgba, keep_below=0.9, min_pocket=8, keep_box=None, earring=True):
     a = rgba.copy()
     rgb = a[..., :3].astype(int)
     lum = rgb.mean(2)
@@ -23,7 +23,7 @@ def clean(rgba, keep_below=0.9, min_pocket=8, keep_box=None):
         m = lab == i
         ys, xs = np.where(m)
         # close-ups: tiny gaps between the hair strands below the earring go too
-        tiny_gap = keep_box and xs.mean() / a.shape[1] < 0.45 and 0.72 < ys.mean() / H < 0.85
+        tiny_gap = keep_box and earring and xs.mean() / a.shape[1] < 0.45 and 0.72 < ys.mean() / H < 0.85
         if m.sum() < (2 if tiny_gap else min_pocket):
             continue
         if ys.mean() > keep_below * H:  # soles and the like
@@ -39,7 +39,7 @@ def clean(rgba, keep_below=0.9, min_pocket=8, keep_box=None):
             break
         holes |= ring
     op &= ~holes
-    if keep_box:  # close-ups: the pale outline a removed gap leaves behind goes too
+    if keep_box and earring:  # close-ups (Sayu's): the pale outline a removed gap leaves behind goes too
         new = holes.copy()
         for _ in range(3):
             ring = op & nd.binary_dilation(new) & (lum > 140) & (sat < 30)

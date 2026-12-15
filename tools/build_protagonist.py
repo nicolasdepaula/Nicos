@@ -53,13 +53,30 @@ SAYU_FACE_X = [(20, 164), (174, 311), (317, 456), (462, 603), (608, 758), (763, 
 COMBAT_POSES = ["back", "punch", "kick", "special", "item"]
 COMBAT_X = [(266, 505), (517, 761), (773, 1018), (1029, 1274), (1285, 1525)]
 COMBAT_Y = {"protagonist": (101, 362)}  # Sayu's come from her own sheet
+# Mr. Grenkov's sheet (art/hero/grenkov_sheet.png): same layout. His faces, left to right:
+# tired, crooked grin, laughing wink, squint, shocked shout, calm (eyes closed)
+GRENKOV_BOXES = {
+    "standard": (322, 158, 432, 432, False),
+    "front": (452, 158, 558, 432, False),
+    "side": (588, 158, 668, 432, False),
+    "back": (712, 158, 818, 432, False),
+    "c_punch": (838, 158, 987, 432, False),
+    "c_kick": (989, 158, 1123, 432, False),
+    "c_special": (1125, 150, 1279, 432, False),
+    "c_item": (1280, 158, 1378, 432, False),
+    "c_back": (1392, 158, 1527, 432, False),
+    "portrait": (10, 62, 282, 432, True),
+}
+GRENKOV_FACES = ["stern", "grin", "laugh", "squint", "shock", "calm"]
+GRENKOV_FACE_X = [(18, 162), (168, 311), (314, 457), (459, 602), (604, 762), (764, 908)]
 CHARS = [
     ("protagonist_sheet.png", "protagonist", "PV_HERO", HERO_BOXES, HERO_FACE_X, (860, 1000)),
     ("sayu_sheet.png", "aoife", "PV_AOIFE", SAYU_BOXES, SAYU_FACE_X, (860, 1004)),
+    ("grenkov_sheet.png", "grenkov", "PV_GRENKOV", GRENKOV_BOXES, GRENKOV_FACE_X, (852, 1006), GRENKOV_FACES),
 ]
 
 
-def cut(a, x0, y0, x1, y1, open_bottom, close_up=False):
+def cut(a, x0, y0, x1, y1, open_bottom, close_up=False, keep_face=None):
     c = a[y0:y1, x0:x1].astype(int)
     lum = c.mean(2)
     sat = c.max(2) - c.min(2)
@@ -84,14 +101,18 @@ def cut(a, x0, y0, x1, y1, open_bottom, close_up=False):
             thin = min(np.ptp(ys), np.ptp(xs)) <= 2  # a panel border caught at the edge of the box
             if s < 40 or thin:
                 fg[lab == i] = False
-    rgba = clean(np.dstack([c, np.where(fg, 255, 0)]).astype(np.uint8), **({'keep_box': (0.38, 0.72, 0.38, 0.62)} if close_up else {}))
+    opts = {'keep_box': (0.38, 0.72, 0.38, 0.62)} if close_up else {}
+    if keep_face:  # a face whose teeth and eye whites sit in this box, and no earring fix
+        opts = {'keep_box': keep_face, 'earring': False}
+    rgba = clean(np.dstack([c, np.where(fg, 255, 0)]).astype(np.uint8), **opts)
     fg = rgba[..., 3] > 0
     ys, xs = np.where(fg)
     return rgba[ys.min(): ys.max() + 1, xs.min(): xs.max() + 1], (int(xs.min()), int(ys.min()))
 
 
 def main():
-    for sheet, folder, var, boxes, face_x, face_y in CHARS:
+    for sheet, folder, var, boxes, face_x, face_y, *names in CHARS:
+        faces = names[0] if names else FACES
         a = np.array(Image.open(os.path.join(ROOT, "art", "hero", sheet)).convert("RGB"))
         out = os.path.join(ROOT, "assets", folder)
         os.makedirs(out, exist_ok=True)
@@ -100,8 +121,8 @@ def main():
             img, _ = cut(a, x0, y0, x1, y1, ob)
             Image.fromarray(img).save(os.path.join(out, name + ".png"))
             man["sprites"][name] = [img.shape[1], img.shape[0]]
-        for name, (x0, x1) in zip(FACES, face_x):
-            img, _ = cut(a, x0, face_y[0], x1, face_y[1], True, folder == "aoife")
+        for name, (x0, x1) in zip(faces, face_x):
+            img, _ = cut(a, x0, face_y[0], x1, face_y[1], True, folder == "aoife", (0.35, 0.95, 0.3, 0.85) if folder == "grenkov" else None)
             Image.fromarray(img).save(os.path.join(out, "face_" + name + ".png"))
             man["sprites"]["face_" + name] = [img.shape[1], img.shape[0]]
         cs = np.array(Image.open(os.path.join(ROOT, "art", "hero", "combat_sheet.png")).convert("RGB"))

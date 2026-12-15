@@ -194,6 +194,15 @@
       }
       return true;
     }
+    if (key === view.art && view.focus) { // zoomed in on one spot of the picture, easing there
+      const f = view.focus, k = clamp((performance.now() - f.t0) / 1400, 0, 1), e = k * k * (3 - 2 * k);
+      const z = f.pz + (f.z - f.pz) * e, fx = f.px + (f.x - f.px) * e, fy = f.py + (f.y - f.py) * e;
+      const sh = Math.min(im.height, (im.width * H) / W), oy = (im.height - sh) / 2;
+      const cx = clamp(fx, 0.5 / z, 1 - 0.5 / z), cy = clamp((fy * im.height - oy) / sh, 0.5 / z, 1 - 0.5 / z);
+      const sw = im.width / z, sh2 = sh / z;
+      x.drawImage(im, cx * im.width - sw / 2, oy + cy * sh - sh2 / 2, sw, sh2, 0, 0, W, H);
+      return true;
+    }
     if (key === 'ghosts') { // a strip of four panels, each quarter appearing in turn
       x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
       for (let k = 0; k < 4; k++) {
@@ -360,7 +369,7 @@
     // rain
     x.setTransform(DPU, 0, 0, DPU, 0, 0);
     const drizzle = DRIZZLE.has(artKey);
-    const outdoors = artKey !== 'home' && artKey !== 'splash' && (view.scene !== 'room' || drizzle);
+    const outdoors = artKey !== 'home' && artKey !== 'splash' && !INDOOR.has(artKey) && !INDOOR.has(view.scene) && (view.scene !== 'room' || drizzle);
     if (drizzle) { // daytime: a thin, light drizzle, no storm
       x.strokeStyle = '#e6eeff40'; x.lineWidth = 0.6; x.beginPath();
       rain.forEach((r, i) => { r[1] += r[2] * 0.7; r[0] -= r[2] * 0.12; if (r[1] > H) { r[1] = -5; r[0] = Math.random() * (W + 40); } if (i % 3 === 0) { x.moveTo(r[0], r[1]); x.lineTo(r[0] + 0.6, r[1] - 4); } });
@@ -394,7 +403,8 @@
   }
   // places with a painting: one to talk (or just linger) in front of, and one to fight in
   const DRIZZLE = new Set(['cityday', 'lantern', 'door']); // daytime pictures: drizzle, not storm
-  const PLACE_ART = { alley: 'street' }, FIGHT_ART = { alley: 'fight' };
+  const INDOOR = new Set(['parlour', 'lesson']);
+  const PLACE_ART = { alley: 'street', parlour: 'parlour' }, FIGHT_ART = { alley: 'fight' };
   requestAnimationFrame(frame);
 
   // copy a sprite into a canvas `cssH` CSS px tall, sized in CSS to match exactly. Plain art
@@ -535,10 +545,11 @@
     c.getContext('2d').drawImage(im, Math.round(cx - side / 2), Math.round(cy - side / 2), side, side, 0, 0, side, side);
     return (doorFace_ = c);
   }
-  const isChar = (who) => who === 'hero' || who === 'sayu' || who.startsWith('e:');
+  const isChar = (who) => who === 'hero' || who === 'sayu' || who === 'grenkov' || who.startsWith('e:');
   function vnPic(who, mood) {
     if (who === 'hero') return A.face(mood || 'stern', 'hero');
     if (who === 'sayu') return A.flip(A.face(mood || 'smile', 'aoife')); // on the right, facing him
+    if (who === 'grenkov') return A.flip(A.face(mood || 'stern', 'grenkov'));
     return enemyBust(who.split(':')[1]);
   }
   let vnEl = null;
@@ -563,7 +574,7 @@
     }
     card.classList.add('on', 'speak'); other.classList.remove('speak');
     card.classList.remove('shock', 'hurt', 'hop'); void card.offsetWidth;
-    const fx = { shock: 'shock', hurt: 'hurt', grin: 'hop', happy: 'hop' }[mood];
+    const fx = { shock: 'shock', hurt: 'hurt', grin: 'hop', happy: 'hop', laugh: 'hop' }[mood];
     if (fx) card.classList.add(fx);
   }
   let talking = null;
@@ -591,6 +602,7 @@
         // whoever speaks shows up in the profile window beside their words
         const PF = 112;
         if (who === 'door') { pixelCanvas(cv, doorFace(), PF); h.textContent = '???'; }
+        else if (who === 'grenkov') { pixelCanvas(cv, A.face(mood || 'stern', 'grenkov'), PF); h.textContent = S.metG ? 'Grenkov' : '???'; }
         else if (who === 'sayu' || who === 'phone' || who === 'memory') { pixelCanvas(cv, A.face(mood || 'smile', 'aoife'), PF); h.textContent = who === 'phone' ? 'Sayu · phone' : who === 'memory' ? 'Sayu · memory' : 'Sayu'; }
         else if (who === 'hero') { pixelCanvas(cv, A.face(mood || 'stern', 'hero'), PF); h.textContent = S.name; }
         else if (parts[0] === 'e') { pixelCanvas(cv, enemyHead(parts[1]), PF); h.textContent = parts[2] || D.ENEMIES[parts[1]].name; }
@@ -955,6 +967,12 @@
   // saw, sends you to Mr. Grenkov. The big one comes back; with her you win, and something
   // tears out of him. She leaves; you go home. S.tut: 1 = prologue to play, 0 = done.
   // show a story artwork over the whole picture (null: back to the scene and sprites)
+  // ease the current picture's view to a spot (x, y as fractions of the picture), z times bigger
+  function focusArt(x = 0.5, y = 0.5, z = 1) {
+    const o = view.focus || { x: 0.5, y: 0.5, z: 1, t0: 0, px: 0.5, py: 0.5, pz: 1 };
+    const k = clamp((performance.now() - o.t0) / 1400, 0, 1), e = k * k * (3 - 2 * k);
+    view.focus = { x, y, z, t0: performance.now(), px: o.px + (o.x - o.px) * e, py: o.py + (o.y - o.py) * e, pz: o.pz + (o.z - o.pz) * e };
+  }
   const setArt = (k, ms = 900) => {
     if (k) vnHide();
     Object.assign(view, { artPrev: view.art, artPrevT0: view.artT0, art: k, artT0: performance.now(), artMs: ms / OPT.speed });
@@ -1252,6 +1270,107 @@
       ['hero', 'stern', `(She did warn me about the tea.)`],
       ['narr', '', `He steps aside and opens the door wide enough for you, and not one inch more. It closes behind you with a heavy, final click.`],
     ],
+    // ---- Chapter 1, inside: tea, truth, an offer
+    in1: () => [
+      ['narr', '', `Inside, the house is every bit as dark as it looked from the street. Heavy curtains, candles burning in the middle of the day, a chandelier nobody has dusted since gas lighting was cutting-edge.`],
+      ['narr', '', `Books on every surface. A marble bust that looks offended to be here. A skull on a shelf that you decide, firmly, not to ask about.`],
+      ['grenkov', 'stern', `Sit. Not that one, the leg's loose. That one.`],
+      ['hero', 'stern', `...Thanks.`],
+      ['narr', '', `He vanishes through an archway and comes back with two chipped cups and a teapot older than both of you put together.`],
+      ['grenkov', 'grin', `Tea.`],
+    ],
+    teaAsk: () => [
+      ['(Take a sip.)', '', [
+        ['narr', '', `It's cold. Stone cold. And it tastes of... cinnamon? Pennies? Something that might once have been a flower, or a cough sweet.`],
+        ['hero', 'hurt', `...Mm. Lovely.`],
+        ['grenkov', 'laugh', `Ha! Liar. She warned you about the tea, didn't she?`],
+      ]],
+      ['(Smell it first.)', '', [
+        ['narr', '', `It smells like the inside of a church cupboard. You sip it anyway. It is cold, and it is strange, and it is somehow both at once.`],
+        ['hero', 'hurt', `Is it... supposed to be cold?`],
+        ['grenkov', 'calm', `It's supposed to be drunk. Temperature is a matter of opinion.`],
+      ]],
+      [`What's in it?`, 'stern', [
+        ['grenkov', 'calm', `Tea. Mostly.`],
+        ['narr', '', `You sip. It is cold, and there is definitely something in it that isn't tea. Possibly several somethings.`],
+        ['hero', 'hurt', `...Mostly.`],
+      ]],
+    ],
+    in2: () => [
+      ['grenkov', 'stern', `Right. Introductions. I'm Grenkov. "Mr. Grenkov" to strangers, "Grenkov" to anyone who's had my tea. Congratulations.`, () => { S.metG = 1; }],
+      ['hero', 'shock', `So you ARE him! What was all the "never heard of him" at the door?`],
+      ['grenkov', 'squint', `People who knock on that door usually want something from me. Or want me dead. Sometimes both. It's tiring, and it ruins the carpet.`],
+      ['grenkov', 'stern', `Now. Last night. Let me tell you what you saw, and what she is, and what I am.`],
+      ['grenkov', 'stern', `Sayu and I are exorcists.`],
+      ['hero', 'shock', `Exorcists? Like... priests? Holy water, Latin, heads spinning round?`],
+      ['grenkov', 'laugh', `Ha! No. Fewer robes. More bruises.`],
+      ['grenkov', 'stern', `That thing tearing out of your big friend has a name. An eidolon. A spirit, of a sort. Most people never see one. They feel a chill, a bad mood, a sudden urge to cross the street. That's all.`],
+      ['grenkov', 'squint', `But you saw it. Colour, shape, smoke. You said it looked at you.`],
+      ['hero', 'stern', `It did.`],
+      ['grenkov', 'stern', `Then you have the sight. And the ones who can see an eidolon... have what it takes to become exorcists themselves. Not many do. One in a great many.`],
+    ],
+    sightAsk: () => [
+      ['Why me?', 'stern', [['grenkov', 'calm', `Nobody knows. Bloodlines, some say. Bad luck, say others. A brush with death, say the cheerful ones. You had one of those last night, didn't you?`]]],
+      ['Is that how Sayu started?', 'stern', [['grenkov', 'grin', `Sayu is the finest healer I've ever trained. And the most annoying. The two facts are related.`], ['grenkov', 'calm', `Her story is hers to tell. Ask her nicely. Bring snacks.`]]],
+      [`So what, I just... fight ghosts now?`, 'shock', [['grenkov', 'squint', `Not yet. Not tonight. Possibly not ever. That part is up to you.`]]],
+    ],
+    in3: () => [
+      ['grenkov', 'calm', `I won't lie to you. The road to becoming a true exorcist is long. It is hard, and it is dangerous. People get hurt. People quit. Some don't get the chance to quit.`],
+      ['grenkov', 'grin', `But it's worth it. Every soul you pull back out of the dark, every street that sleeps a little easier... there's nothing else like it. Nothing in the world.`],
+      ['grenkov', 'stern', `So. I'll ask you once, and I'll respect the answer either way.`],
+    ],
+    offerAgain: () => [
+      ['grenkov', 'stern', `...So. I'll ask you once more, and I'll respect the answer either way.`],
+    ],
+    no: () => [
+      ['hero', 'stern', `No. I'm sorry. I just... I want my normal life back.`],
+      ['grenkov', 'calm', `That's a fine answer. It's the one most sensible people give.`],
+      ['grenkov', 'stern', `Go home. Lock your door. And if the smoke ever looks at you again... you know where the green door is.`],
+      ['narr', '', `He walks you out. The 14 is late, as usual.`],
+    ],
+    no2: () => [
+      ['narr', '', `That night, back on the couch. Phone in one hand, cold noodles in the other. Normal. Exactly what you asked for.`],
+      ['narr', '', `Outside, the rain keeps falling. And somewhere out there between the streetlights, something you can still see turns, slowly, toward your window.`],
+    ],
+    yes: () => [
+      ['hero', 'stern', `Yes. Teach me.`],
+      ['grenkov', 'grin', `Good. ...Don't thank me yet.`],
+      ['grenkov', 'stern', `First lesson, and the most important one: forget everything you think you know about fighting.`],
+      ['grenkov', 'squint', `Thugs in an alley are one thing. They feel pain. They run when they lose. They have mothers who'd like them home for dinner.`],
+      ['grenkov', 'stern', `The things we hunt crawled out of hell, or somewhere next door to it. They don't tire. They don't scare. And they don't stop.`],
+      ['grenkov', 'stern', `It gets messy. Bloody. Confusing. You'll see things that make no sense, and some of them will try very hard to kill you. Sometimes they manage it.`],
+    ],
+    warnAsk: () => [
+      ['How bloody are we talking?', 'shock', [['grenkov', 'calm', `Bring a change of clothes. Always. Two, on a Friday.`]]],
+      [`You're really selling this.`, 'grin', [['grenkov', 'laugh', `I'm being honest. The selling is Sayu's job.`]]],
+      ['(Swallow hard.)', '', [['grenkov', 'grin', `That's the right reaction. Keep it. Fear keeps you careful.`]]],
+    ],
+    draw: () => [
+      ['grenkov', 'squint', `Here. You'll want to know what you're up against.`],
+      ['narr', '', `He digs a pen and a sheet of yellowed paper out of a drawer and starts to draw: hunched over, tongue poking out of the corner of his mouth, sighing and scratching out lines as he goes.`],
+      ['grenkov', 'calm', `...There. A visual aid.`],
+    ],
+    lesson: () => [
+      ['narr', '', `He holds up the page with enormous pride. The drawings are... well. A child could have done them. A small child. In the dark. With the wrong hand.`],
+      ['hero', 'stern', `...You drew those just now?`],
+      ['grenkov', 'grin', `Art is not my gift. Pay attention.`],
+      ['grenkov', 'stern', `This one is an eidolon. Like the one you saw last night.`, () => focusArt(0.615, 0.40, 2.6)],
+      ['grenkov', 'calm', `Eidolons are the weakest of them. Scraps of spirit, lost things. Most of them aren't even malicious. They drift. They whisper. They cling.`],
+      ['grenkov', 'stern', `But they can slip inside a person, and once they're in, they bend you. Anger, hunger, spite: they turn it all up. Destructive tendencies, the old books call it.`],
+      ['hero', 'stern', `The big guy.`],
+      ['grenkov', 'calm', `The big guy. Until last night, probably just a big guy.`],
+      ['grenkov', 'squint', `These are therans.`, () => focusArt(0.71, 0.55, 2.4)],
+      ['grenkov', 'stern', `Beasts. Violent, mindless, and always hungry. They feed on human flesh, and some feed on stranger things: fear, grief, memories, joy. A theran can eat your happiness and leave you breathing.`],
+      ['grenkov', 'stern', `No thoughts, no plans, no mercy. Just appetite. You don't reason with a theran. You put it down.`],
+      ['hero', 'shock', `Does it have... spikes?`],
+      ['grenkov', 'grin', `It's a very accurate drawing.`],
+      ['grenkov', 'squint', `And this... is a daemon.`, () => focusArt(0.625, 0.72, 2.5)],
+      ['grenkov', 'stern', `Don't let the pitchfork fool you. Daemons are clever. Patient. They lie beautifully and plan even better.`],
+      ['grenkov', 'stern', `They thrive on chaos and violence. A riot, a war, a family tearing itself apart... to a daemon, that's a banquet. And they're very good at cooking it up themselves.`],
+      ['hero', 'stern', `So the cartoon devil is the worst one.`],
+      ['grenkov', 'stern', `The cartoon devil is the worst one.`, () => focusArt(0.5, 0.5, 1)],
+      ['grenkov', 'calm', `Eidolons. Therans. Daemons. Remember those three words. Your life is going to depend on them.`],
+    ],
     homeAsk: () => [
       ['(Try to get some sleep.)', '', [['narr', '', 'You close your eyes. Red smoke is waiting behind them. You open them again. It is going to be a long night.']]],
       ['(Keep scrolling.)', '', [['narr', '', 'You scroll until the screen blurs. Somewhere around four in the morning, the phone slips out of your hand.']]],
@@ -1374,6 +1493,7 @@
   // S.ch: 1 = chapter 1 to play, 2 = played (the story stops there for now)
   async function chapter1(under) {
     gameLayout(); vnHide(); menu('', []);
+    if (S.chStep) return chapterInside(under || await blackIn(1500), S.chStep);
     Object.assign(view, { art: null, scene: 'room', hero: 'front', heroX: 196, enemies: [], sayu: false, spirits: [], echo: null });
     if (!under) under = await blackIn(1800);
     const card = await titleCard('Chapter 1', 'Bound by an Oath', { hold: 2600, keep: true });
@@ -1411,10 +1531,57 @@
     await ask('He lets you in.', P.doorAsk2());
     await talk(P.door3());
     dark = await blackIn(2600);
+    S.chStep = 'inside'; save();
     await sleep(900);
-    S.ch = 2; save(); setArt(null, 1);
-    wip(`<b>Work in progress.</b> Chapter 1 continues inside 9 Lantern Row soon. Until then, you can keep your fists sharp in the back streets.`);
-    blackOut(dark, 3200, false);
+    chapterInside(dark, 'inside');
+  }
+  // inside 9 Lantern Row: cold tea, the truth about last night, and an offer.
+  // S.chStep marks where to pick up: 'inside' (just came in) or 'offer' (his question)
+  async function chapterInside(dark, from) {
+    gameLayout(); vnHide(); menu('', []);
+    Object.assign(view, { art: null, focus: null, scene: 'parlour', hero: null, enemies: [], sayu: false, spirits: [], echo: null });
+    log('Inside 9 Lantern Row.', true);
+    blackOut(dark, 3000, false); await sleep(1300);
+    if (from === 'inside') {
+      await talk(P.in1());
+      await ask('He hands you a cup.', P.teaAsk());
+      await talk(P.in2());
+      await ask('...', P.sightAsk());
+      await talk(P.in3());
+      S.chStep = 'offer'; save();
+    } else await talk(P.offerAgain());
+    const yes = (await choose('Do you want to become an exorcist?', ['Yes. Teach me.', 'No. I just want my normal life back.'])) === 0;
+    if (!yes) return normalLife();
+    await talk(P.yes());
+    await ask('...', P.warnAsk());
+    await talk(P.draw());
+    // his drawings: the picture, then a closer look at each creature as he explains it
+    setArt('lesson', 1200); view.focus = null;
+    await sleep(1300);
+    await talk(P.lesson());
+    const end = await blackIn(2600);
+    S.ch = 2; S.chStep = null; save();
+    await sleep(900);
+    Object.assign(view, { art: null, focus: null, scene: 'room' });
+    wip(`<b>Work in progress.</b> Chapter 1 continues at 9 Lantern Row soon. Until then, you can keep your fists sharp in the back streets.`);
+    blackOut(end, 3200, false);
+  }
+  // "No": he goes home, and that's the end of it. Game over, with the chance to answer again
+  async function normalLife() {
+    await talk(P.no());
+    const dark = await blackIn(2600);
+    await sleep(900);
+    Object.assign(view, { scene: 'room' }); setArt('home', 1);
+    log('Home.', true);
+    blackOut(dark, 3600, false); await sleep(1600);
+    await talk(P.no2());
+    menu('', []);
+    const card = await titleCard('Game over', 'A Normal Life', { fadeIn: 3000, hold: 3000, keep: true });
+    card.classList.remove('off'); // the words come back and stay while you choose
+    menu('The end?', [
+      { label: 'Answer again', help: 'Back to his question, at 9 Lantern Row.', on: () => { setArt(null, 1); chapterInside(card, 'offer'); } },
+      { label: 'Title screen', on: () => { card.remove(); title(); } },
+    ]);
   }
 
   // ------------------------------------------------------------------ after the prologue: work in progress

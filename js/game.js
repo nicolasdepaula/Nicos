@@ -153,7 +153,7 @@
   // where the right hand is in each combat pose (sprite pixels); a held weapon is drawn there
   const HANDS = {
     hero: { back: [114, 92], punch: [148, 48], kick: [104, 82], special: [140, 82] },
-    aoife: { back: [100, 104], punch: [140, 58], kick: [98, 72], special: [158, 98] },
+    aoife: { back: [118, 131], punch: [126, 62], kick: [80, 74], special: [125, 88] },
   };
   const WTILT = { punch: 0.45, special: 0.25 };
   function frame(t) {

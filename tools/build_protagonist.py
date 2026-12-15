@@ -33,27 +33,29 @@ HERO_BOXES = {
 # face close-ups, left to right: stern, soft smile, cocky grin, hurt (gritted teeth), shocked, wink
 FACES = ["stern", "smile", "grin", "hurt", "shock", "happy"]
 HERO_FACE_X = [(26, 166), (174, 310), (318, 455), (463, 599), (607, 754), (768, 903)]
-# Aoife's sheet has the same layout, her figures sit a little differently
-AOIFE_BOXES = {
-    "standard": (327, 159, 435, 435, False),
-    "front": (479, 159, 586, 435, False),
-    "side": (623, 159, 709, 435, False),
-    "back": (753, 159, 850, 435, False),
-    "punch": (876, 178, 1033, 434, False),
-    "kick": (1049, 178, 1181, 434, False),
-    "special": (1196, 177, 1383, 434, False),
-    "item": (1392, 178, 1520, 434, False),
-    "portrait": (14, 70, 278, 430, True),
+# Sayu's sheet (art/hero/sayu_sheet.png): same idea, and its back-view combat poses are on the
+# same row, so it needs no separate combat sheet. "combat (back)" is her fighting idle.
+SAYU_BOXES = {
+    "standard": (330, 158, 431, 438, False),
+    "front": (457, 158, 556, 438, False),
+    "side": (590, 158, 660, 438, False),
+    "back": (706, 158, 797, 438, False),
+    "c_punch": (819, 158, 965, 438, False),
+    "c_kick": (976, 158, 1091, 438, False),
+    "c_special": (1103, 158, 1254, 438, False),
+    "c_item": (1259, 158, 1378, 438, False),
+    "c_back": (1388, 158, 1530, 438, False),
+    "portrait": (12, 66, 282, 432, True),
 }
-AOIFE_FACE_X = [(22, 165), (172, 313), (317, 459), (463, 605), (608, 756), (762, 908)]
-# combat sheet (art/hero/combat_sheet.png): back-view battle poses, one row per character.
+SAYU_FACE_X = [(20, 164), (174, 311), (317, 456), (462, 603), (608, 758), (763, 907)]
+# combat sheet (art/hero/combat_sheet.png): back-view battle poses for the protagonist.
 # Saved as c_<pose>; the game draws these in fights.
 COMBAT_POSES = ["back", "punch", "kick", "special", "item"]
 COMBAT_X = [(266, 505), (517, 761), (773, 1018), (1029, 1274), (1285, 1525)]
-COMBAT_Y = {"protagonist": (101, 362), "aoife": (417, 674)}
+COMBAT_Y = {"protagonist": (101, 362)}  # Sayu's come from her own sheet
 CHARS = [
     ("protagonist_sheet.png", "protagonist", "PV_HERO", HERO_BOXES, HERO_FACE_X, (860, 1000)),
-    ("aoife_sheet.png", "aoife", "PV_AOIFE", AOIFE_BOXES, AOIFE_FACE_X, (860, 1004)),
+    ("sayu_sheet.png", "aoife", "PV_AOIFE", SAYU_BOXES, SAYU_FACE_X, (860, 1004)),
 ]
 
 
@@ -101,8 +103,8 @@ def main():
             Image.fromarray(img).save(os.path.join(out, "face_" + name + ".png"))
             man["sprites"]["face_" + name] = [img.shape[1], img.shape[0]]
         cs = np.array(Image.open(os.path.join(ROOT, "art", "hero", "combat_sheet.png")).convert("RGB"))
-        y0, y1 = COMBAT_Y[folder]
-        for name, (x0, x1) in zip(COMBAT_POSES, COMBAT_X):
+        y0, y1 = COMBAT_Y.get(folder, (0, 0))
+        for name, (x0, x1) in (zip(COMBAT_POSES, COMBAT_X) if folder in COMBAT_Y else []):
             img, _ = cut(cs, x0, y0, x1, y1, False)
             Image.fromarray(img).save(os.path.join(out, "c_" + name + ".png"))
             man["sprites"]["c_" + name] = [img.shape[1], img.shape[0]]

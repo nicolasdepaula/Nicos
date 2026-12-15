@@ -40,7 +40,7 @@ PV.art = (() => {
       const im = img[k];
       const [c, x] = canvas(im.width, im.height);
       x.drawImage(im, 0, 0);
-      c.res = pose.startsWith('c_') ? CRES : RES;
+      c.res = pose.startsWith('c_') && who === 'hero' ? CRES : RES; // Sayu's combat poses share her reference sheet's scale
       sprites[k] = c;
     }
     return sprites[k];

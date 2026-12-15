@@ -105,3 +105,23 @@ img,canvas{image-rendering:pixelated}
 @media(max-width:560px){#hud{flex-wrap:wrap}#hud .ally{order:5;flex-basis:100%;border-left:0;border-top:2px solid #3a3346;padding:4px 0 0}#hud .ally .bars{grid-template-columns:auto minmax(0,1fr) auto auto minmax(0,1fr) auto;flex:1}#hud .ally canvas{max-height:28px}}
 .skip{display:flex;gap:8px;align-items:center;color:var(--dim);font-size:18px;cursor:pointer}
 .skip input{width:18px;height:18px;accent-color:var(--gold)}
+
+/* Persona-style cut-ins: a slanted band sweeps across the stage with a face (special) or the boss */
+.cutin{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden}
+.cutin::before{content:"";position:absolute;inset:0;background:#000;opacity:0;animation:cutDim 1.05s ease forwards}
+.cutin .band{position:absolute;left:-12%;right:-12%;top:22%;height:46%;transform:skewY(-7deg) translateX(-110%);display:flex;align-items:center;gap:4%;padding-left:16%;
+  background:linear-gradient(90deg,var(--c1) 0 13%,var(--c2) 13% 15%,var(--c1) 15%);border-top:4px solid var(--c2);border-bottom:4px solid var(--c2);box-shadow:0 0 0 3px #000;
+  animation:cutBand 1.05s cubic-bezier(.2,.9,.3,1) forwards}
+.cutin .pic{height:150%;aspect-ratio:1/1;align-self:center;background-repeat:no-repeat;background-size:155%;background-position:62% 26%;
+  transform:skewY(7deg);image-rendering:auto;filter:drop-shadow(4px 4px 0 #000);-webkit-mask-image:linear-gradient(180deg,#000 70%,transparent)}
+.cutin .txt{transform:skewY(7deg);display:flex;flex-direction:column;line-height:1}
+.cutin small{font-size:clamp(14px,2.6vw,22px);color:var(--c2);letter-spacing:.2em;text-transform:uppercase}
+.cutin b{font-size:clamp(26px,6vw,56px);color:#fff;text-transform:uppercase;font-style:italic;text-shadow:3px 3px 0 #000,-1px -1px 0 #000}
+.cutin.hero{--c1:#8f1d1d;--c2:#f2c14e}
+.cutin.ally{--c1:#1d4a8f;--c2:#7fd4ff}
+.cutin.boss{--c1:#16121e;--c2:#e2463c}
+.cutin.boss .band{animation-duration:1.5s}
+.cutin.boss::before{animation-duration:1.5s}
+.cutin.boss .pic{background-size:contain;background-position:50% 20%;height:170%;-webkit-mask-image:none;image-rendering:auto}
+@keyframes cutBand{0%{transform:skewY(-7deg) translateX(-110%)}22%{transform:skewY(-7deg) translateX(0)}78%{transform:skewY(-7deg) translateX(3%)}100%{transform:skewY(-7deg) translateX(115%)}}
+@keyframes cutDim{0%{opacity:0}20%,80%{opacity:.45}100%{opacity:0}}

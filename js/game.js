@@ -106,45 +106,46 @@
     x.globalAlpha = 1;
     x.drawImage(A.scene(view.scene), 0, 0);
     // enemies
-    view.enemies.forEach((e, i) => {
+    // bosses stand a step closer (bigger, lower) and are drawn over their guards
+    [...view.enemies].sort((a, b) => !!a.boss - !!b.boss).forEach((e, i) => {
       // standing, recoiling for a moment after a hit, or down on the ground once beaten
       const state = e.hp <= 0 ? (e.fled ? '' : '_down') : e.fx.hit > t ? '_hit' : '';
       const im = A.enemy(e.id, state); if (!im) return;
-      const fx = e.fx, sc = scaleOf(im, e.boss ? 2.3 : 2), w = im.width * sc, h = im.height * sc;
-      let ex = e.x - w / 2, ey = view.base - h + Math.round(Math.sin(t / 380 + i) * 1.2);
+      const base = footY(e), fx = e.fx, sc = scaleOf(im, e.boss ? BOSS_SC : 2), w = im.width * sc, h = im.height * sc;
+      let ex = e.x - w / 2, ey = base - h + Math.round(Math.sin(t / 380 + i) * 1.2);
       if (fx.shake > t) ex += Math.sin(t / 20) * 4;
       if (fx.lunge > t) { const k = (fx.lunge - t) / 300; ey += Math.sin(k * Math.PI) * 14; }
       if (e.hp <= 0) { const a = (e.fadeAt - t) / 600; if (a <= 0) return; x.globalAlpha = a; }
-      x.fillStyle = '#0008'; x.beginPath(); x.ellipse(e.x, view.base + 2, w * 0.35, 5, 0, 0, 7); x.fill();
+      x.fillStyle = '#0008'; x.beginPath(); x.ellipse(e.x, base + 2, w * 0.35, e.boss ? 7 : 5, 0, 0, 7); x.fill();
       blit(x, im, ex, ey, sc);
       if (fx.flash > t) { x.globalAlpha = 0.85; blit(x, A.white(im), ex, ey, sc); }
       x.globalAlpha = 1;
       e.box = { x: e.x, y: ey };
     });
-    // hero
-    const drawAoife = () => {
-      // Aoife stands at the right edge facing left (mirrored), so the two of you strike inward
-      // at the enemies and never across each other
-      const pose = view.allyPose && view.allyPose.until > t ? view.allyPose.name : 'back';
-      const im = A.flip(A.hero(pose, 'aoife')), sc = scaleOf(im, 1.75), fx = view.allyFx;
-      let ax = W - 2 - im.width * sc, ay = H - im.height * sc + 26 + Math.round(Math.sin(t / 390 + 1) * 1.5);
-      if (fx.lunge > t) { const k = Math.sin(((fx.lunge - t) / 320) * Math.PI); ax -= k * 24; ay -= k * 14; }
-      if (fx.shake > t) ax += Math.sin(t / 18) * 5;
-      blit(x, im, ax, ay, sc);
-      if (fx.flash > t) { x.globalAlpha = 0.7; blit(x, A.white(im), ax, ay, sc); x.globalAlpha = 1; }
-    };
-    const aoifeActing = view.allyPose && view.allyPose.until > t;
-    if (view.hero === 'back' && view.ally && allyUp() && !aoifeActing) drawAoife();
+    // heroes: both on the left. The one whose turn it is takes the front slot (bigger, further
+    // right, drawn on top); the other waits a step behind to the left, out of the swing
     if (view.hero === 'back') {
-      // poses share the feet line and the left edge of the body; action poses reach right
-      const pose = view.heroPose && view.heroPose.until > t ? view.heroPose.name : 'back';
-      const im = A.hero(pose), sc = scaleOf(im, 1.95), fx = view.heroFx;
-      let hx = 4, hy = H - im.height * sc + 34 + Math.round(Math.sin(t / 420) * 1.5);
-      if (fx.lunge > t) { const k = Math.sin(((fx.lunge - t) / 320) * Math.PI); hx += k * 26; hy -= k * 18; }
-      if (fx.shake > t) hx += Math.sin(t / 18) * 5;
-      blit(x, im, hx, hy, sc);
-      if (fx.flash > t) { x.globalAlpha = 0.7; blit(x, A.white(im), hx, hy, sc); x.globalAlpha = 1; }
-      if (view.ally && allyUp() && aoifeActing) drawAoife();
+      const duo = view.ally && allyUp();
+      const want = duo && view.front === 'ally' ? 1 : 0;
+      view.fk = view.fk ?? want;
+      view.fk += (want - view.fk) * Math.min(1, (t - (view.ft || t)) / 120);
+      view.ft = t;
+      const slot = (front) => (front ? { x: duo ? 58 : 6, sc: 1.95, y: 34 } : { x: -6, sc: 1.6, y: 12 });
+      const lerp = (p, q, k) => ({ x: p.x + (q.x - p.x) * k, sc: p.sc + (q.sc - p.sc) * k, y: p.y + (q.y - p.y) * k });
+      const drawOne = (who, k) => { // k: 1 = front slot, 0 = back slot
+        const po = who === 'ally' ? view.allyPose : view.heroPose, fx = who === 'ally' ? view.allyFx : view.heroFx;
+        const pose = po && po.until > t ? po.name : 'back';
+        const im = A.hero(pose, who === 'ally' ? 'aoife' : 'hero'), L = lerp(slot(false), slot(true), k), sc = scaleOf(im, L.sc);
+        let px = L.x, py = H - im.height * sc + L.y + Math.round(Math.sin(t / (who === 'ally' ? 390 : 420) + (who === 'ally' ? 1 : 0)) * 1.5);
+        if (fx.lunge > t) { const q = Math.sin(((fx.lunge - t) / 320) * Math.PI); px += q * 26; py -= q * 18; }
+        if (fx.shake > t) px += Math.sin(t / 18) * 5;
+        blit(x, im, px, py, sc);
+        if (fx.flash > t) { x.globalAlpha = 0.7; blit(x, A.white(im), px, py, sc); x.globalAlpha = 1; }
+      };
+      if (duo) {
+        const order = view.fk > 0.5 ? [['hero', 1 - view.fk], ['ally', view.fk]] : [['ally', view.fk], ['hero', 1 - view.fk]];
+        order.forEach(([who, k]) => drawOne(who, k));
+      } else drawOne('hero', 1);
     } else if (view.hero === 'front') {
       const im = A.hero('standard'), sc = scaleOf(im, 1.45);
       if (allyIn()) {
@@ -286,6 +287,22 @@
       talking = next;
       show();
     });
+  }
+
+  // ------------------------------------------------------------------ cut-ins (specials, bosses)
+  // a slanted band sweeps across the stage: a hero's serious portrait for a special move, or
+  // the boss's own sprite when a boss fight starts
+  const urls = {};
+  const urlOf = (key, src) => (urls[key] = urls[key] || src.toDataURL());
+  function cutIn(kind, opt) {
+    if (!stage) return Promise.resolve();
+    const el = document.createElement('div');
+    el.className = 'cutin ' + kind;
+    const pic = kind === 'boss' ? urlOf('boss_' + opt.id, A.enemy(opt.id)) : urlOf('por_' + opt.who, A.hero('portrait', opt.who === 'ally' ? 'aoife' : 'hero'));
+    el.innerHTML = `<div class="band"><div class="pic" style="background-image:url(${pic})"></div><div class="txt"><small>${esc(opt.sub)}</small><b>${esc(opt.name)}</b></div></div>`;
+    stage.wrap.append(el);
+    sfx(kind === 'boss' ? 'crit' : 'up');
+    return sleep(kind === 'boss' ? 1500 : 1050).then(() => el.remove());
   }
 
   // ------------------------------------------------------------------ title
@@ -543,7 +560,7 @@
     const guard = final ? ['assassin', 'assassin'] : [pick(d.pool)];
     log(final ? 'The elevator opens on a dark office. A huge man in a gold chain cracks his knuckles.' : `You find ${esc(D.ENEMIES[boss].name)}. No more running.`);
     battle(final ? [guard[0], boss, guard[1]] : [guard[0], boss], {
-      district: i, boss: true,
+      district: i, boss: true, final,
       onWin: () => {
         if (final) { S.finalDone = true; S.justice += 30; save(); ending(); return; }
         S.districts[i].cleared = true; S.justice += 10;
@@ -564,13 +581,12 @@
 
   // ------------------------------------------------------------------ combat
   let B = null; // battle state
-  // enemy positions: with Aoife on the right edge, the enemies stand between the two of you
-  const AOIFE_X = 350;
-  const slots = () => (allyUp() ? { 1: [205], 2: [165, 250], 3: [140, 205, 270] } : { 1: [250], 2: [200, 300], 3: [160, 250, 335] });
-  function relayout() {
-    const fs = B.foes.filter((f) => f.hp > 0), xs = slots()[Math.min(3, fs.length)];
-    fs.forEach((f, i) => (f.x = xs[i]));
-  }
+  // enemies stand right of the heroes; a boss stands a step closer and bigger
+  const BOSS_SC = 2.5;
+  const slots = () => ({ 1: [262], 2: [205, 300], 3: [178, 262, 345] });
+  const footY = (e) => view.base + (e.boss ? 22 : 0);
+  // where each hero's floating numbers appear: over whoever is in front, or the one behind
+  const posX = (who) => (!(view.ally && allyUp()) ? 60 : view.front === who ? 110 : 40);
   function battle(ids, opt) {
     const xs = slots()[ids.length];
     B = {
@@ -583,10 +599,12 @@
     };
     nameFoes();
     B.as = {}; // Aoife's status effects
-    Object.assign(view, { scene: D.DISTRICTS[opt.district].scene, hero: 'back', ally: allyUp() ? 'back' : null, enemies: B.foes, base: 168, heroFx: {}, allyFx: {} });
+    Object.assign(view, { scene: D.DISTRICTS[opt.district].scene, hero: 'back', ally: allyUp() ? 'back' : null, front: 'hero', fk: 0, enemies: B.foes, base: 166, heroFx: {}, allyFx: {} });
     stage.ov.innerHTML = '';
     B.foes.forEach((f) => { f.tag = document.createElement('div'); f.tag.className = 'tag'; stage.ov.append(f.tag); });
     log(`<em>${B.foes.map((f) => esc(f.label)).join(', ')} ${B.foes.length > 1 ? 'block' : 'blocks'} your way.</em>`);
+    const boss = B.foes.find((f) => f.boss);
+    if (boss) { menu('', []); cutIn('boss', { id: boss.id, name: boss.name, sub: opt.final ? 'Final boss' : 'Boss · ' + D.DISTRICTS[opt.district].name }).then(playerTurn); return; }
     playerTurn();
   }
   function nameFoes() {
@@ -609,7 +627,7 @@
     if (!B || view.hero !== 'back') return;
     B.foes.forEach((f) => {
       if (!f.tag) return;
-      const im = A.enemy(f.id), sc = scaleOf(im, f.boss ? 2.3 : 2), top = view.base - im.height * sc - 4;
+      const im = A.enemy(f.id), sc = scaleOf(im, f.boss ? BOSS_SC : 2), top = Math.max(24, footY(f) - im.height * sc - 4);
       f.tag.style.left = (f.x / A.W) * 100 + '%'; f.tag.style.top = (top / A.H) * 100 + '%';
       const sts = Object.keys(f.st).filter((k) => f.st[k] > 0).join(' ');
       f.tag.className = 'tag' + (f.hp <= 0 ? ' dead' : '') + (B.aim === f ? ' pick' : '');
@@ -628,7 +646,7 @@
   const pStatus = () => Object.keys(B.ps).filter((k) => B.ps[k] > 0);
 
   async function playerTurn() {
-    B.round++; B.guard = false; B.taunt = false; B.aim = null;
+    B.round++; B.guard = false; B.taunt = false; B.aim = null; view.front = 'hero';
     drawHud();
     const tip = B.opt.tut && TUT.tips[B.opt.tut] && TUT.tips[B.opt.tut][B.round];
     if (tip && !(B.opt.tut === 3 && S.ally)) await talk(tip());
@@ -676,7 +694,7 @@
     const done = (txt) => { view.heroPose = { name: 'item', until: performance.now() + 900 }; S.items[k]--; log(txt); drawHud(); heroDone(); };
     if (u.blind) return chooseTarget((f) => { f.st.blind = u.blind; done(`You spray <b>${esc(f.label)}</b> in the face. They're blinded!`); }, () => bag(playerTurn, battleItem));
     if (u.aoe) { alive().forEach((f) => damage(f, u.aoe, 'torso', false)); return done('The firecracker goes off in their faces!'); }
-    if (u.hp) { S.hp = Math.min(stat('maxHp'), S.hp + u.hp); floatAt(60, 120, '+' + u.hp, 'heal'); }
+    if (u.hp) { S.hp = Math.min(stat('maxHp'), S.hp + u.hp); floatAt(posX('hero'), 120, '+' + u.hp, 'heal'); }
     if (u.sp) S.sp = Math.min(stat('maxSp'), S.sp + u.sp);
     if (u.cure) B.ps[u.cure] = 0;
     done(`You use the ${esc(it.name)}.`);
@@ -724,8 +742,8 @@
       view.allyPose = { name: m.pose, until: performance.now() + 900 };
       const heroLow = S.hp / stat('maxHp') <= S.ally.hp / aStat('maxHp');
       const amt = Math.round((heroLow ? stat('maxHp') : aStat('maxHp')) * m.heal);
-      if (heroLow) { S.hp = Math.min(stat('maxHp'), S.hp + amt); B.ps.bleed = 0; floatAt(60, 120, '+' + amt, 'heal'); log(`Aoife patches you up. <b>+${amt} HP.</b>`); }
-      else { S.ally.hp = Math.min(aStat('maxHp'), S.ally.hp + amt); B.as.bleed = 0; floatAt(AOIFE_X, 120, '+' + amt, 'heal'); log(`Aoife patches herself up. <b>+${amt} HP.</b>`); }
+      if (heroLow) { S.hp = Math.min(stat('maxHp'), S.hp + amt); B.ps.bleed = 0; floatAt(posX('hero'), 120, '+' + amt, 'heal'); log(`Aoife patches you up. <b>+${amt} HP.</b>`); }
+      else { S.ally.hp = Math.min(aStat('maxHp'), S.ally.hp + amt); B.as.bleed = 0; floatAt(posX('ally'), 120, '+' + amt, 'heal'); log(`Aoife patches herself up. <b>+${amt} HP.</b>`); }
       drawHud(); await sleep(450); return done();
     }
     if (k === 'guard') { B.guard = true; log('You raise your guard and breathe.'); return heroDone(); }
@@ -739,6 +757,7 @@
       } else log(`<b>${esc(t.label)}</b> isn't scared${t.st.crippled ? ' — they can barely walk anyway' : ''}.`);
       await sleep(500); return afterPlayer();
     }
+    if (m.pose === 'special') await cutIn(ally ? 'ally' : 'hero', { who: who, name: m.name, sub: ally ? 'Aoife' : S.name });
     const pose = { name: m.pose || 'punch', until: performance.now() + (m.hits || m.all ? 950 : 650) };
     if (ally) { view.allyFx.lunge = performance.now() + 320; view.allyPose = pose; } else { view.heroFx.lunge = performance.now() + 320; view.heroPose = pose; }
     await sleep(200);
@@ -781,6 +800,7 @@
     enemyPhase();
   }
   function allyTurn() {
+    view.front = 'ally';
     drawHud();
     if (B.as.stun > 0) { B.as.stun--; log('<em>Aoife is stunned!</em>'); return enemyPhase(); }
     menu(`Aoife · ${S.ally.hp} HP · ${S.ally.sp} SP`, Object.entries(D.ALLY_MOVES).map(([k, m]) => ({
@@ -790,13 +810,12 @@
   }
   async function aoifeJoins() {
     joinAlly();
-    view.ally = 'back'; view.allyPose = { name: 'special', until: performance.now() + 1200 }; view.allyFx = {};
-    relayout();
+    view.ally = 'back'; view.front = 'ally'; view.allyPose = { name: 'special', until: performance.now() + 1200 }; view.allyFx = {};
     sfx('up');
     log('<b>Someone drops from the fire escape and lands beside you.</b>');
     await sleep(700);
     const heal = Math.round(stat('maxHp') * 0.3);
-    S.hp = Math.min(stat('maxHp'), S.hp + heal); floatAt(60, 120, '+' + heal, 'heal');
+    S.hp = Math.min(stat('maxHp'), S.hp + heal); floatAt(posX('hero'), 120, '+' + heal, 'heal');
     drawHud();
     await talk(TUT.join());
     log(`Aoife shoves an energy gel into your hand. <b>+${heal} HP.</b>`);
@@ -818,7 +837,7 @@
     }
     // end of round
     for (const f of B.foes) Object.keys(f.st).forEach((k) => { if (k === 'blind' || k === 'rage') f.st[k] = Math.max(0, f.st[k] - (k === 'blind' ? 1 : 0)); });
-    if (B.ps.bleed > 0 && S.hp > 0) { const b = Math.max(2, Math.round(stat('maxHp') * 0.05)); S.hp -= b; B.ps.bleed--; log(`<em>You bleed for ${b}.</em>`); floatAt(60, 120, b, 'hurt'); }
+    if (B.ps.bleed > 0 && S.hp > 0) { const b = Math.max(2, Math.round(stat('maxHp') * 0.05)); S.hp -= b; B.ps.bleed--; log(`<em>You bleed for ${b}.</em>`); floatAt(posX('hero'), 120, b, 'hurt'); }
     ['blind', 'weaken', 'fear'].forEach((k) => { if (B.ps[k] > 0) B.ps[k]--; });
     drawHud();
     if (S.hp <= 0) { await sleep(500); return endBattle('lose'); }
@@ -851,14 +870,14 @@
     // Aoife: always the target while she taunts, otherwise 40% of the time
     if (allyUp() && (B.taunt || Math.random() < 0.4)) {
       for (let h = 0; h < hits; h++) {
-        if (Math.random() * 100 >= chance - (aStat('agi') - stat('agi')) * 2) { floatAt(AOIFE_X, 110, 'miss', 'miss'); sfx('miss'); log(`${esc(f.label)}: <i>${esc(name)}</i> — Aoife slips it.`); continue; }
+        if (Math.random() * 100 >= chance - (aStat('agi') - stat('agi')) * 2) { floatAt(posX('ally'), 110, 'miss', 'miss'); sfx('miss'); log(`${esc(f.label)}: <i>${esc(name)}</i> — Aoife slips it.`); continue; }
         let dmg = (f.atk + (f.st.rage || 0)) * pow * (0.85 + Math.random() * 0.3) - aStat('def') * 0.6;
         if (f.st.disarmed) dmg *= 0.6;
         dmg = Math.max(1, Math.round(dmg));
         S.ally.hp = Math.max(0, S.ally.hp - dmg);
         const now = performance.now();
         view.allyFx.flash = now + 150; view.allyFx.shake = now + 260;
-        sfx('hurt'); floatAt(AOIFE_X, 110, dmg, 'hurt');
+        sfx('hurt'); floatAt(posX('ally'), 110, dmg, 'hurt');
         let line = `${esc(f.label)}: <i>${esc(name)}</i> — <em>Aoife takes ${dmg}</em>.`;
         if (fx === 'stun' && Math.random() < 0.3) { B.as.stun = 1; line += ' <em>She\'s stunned!</em>'; }
         if (S.ally.hp <= 0) line += ' <b>Aoife goes down!</b>';
@@ -869,7 +888,7 @@
       return;
     }
     for (let h = 0; h < hits; h++) {
-      if (Math.random() * 100 >= chance) { floatAt(60, 110, 'miss', 'miss'); sfx('miss'); log(`${esc(f.label)}: <i>${esc(name)}</i> — you dodge.`); continue; }
+      if (Math.random() * 100 >= chance) { floatAt(posX('hero'), 110, 'miss', 'miss'); sfx('miss'); log(`${esc(f.label)}: <i>${esc(name)}</i> — you dodge.`); continue; }
       let dmg = (f.atk + (f.st.rage || 0)) * pow * (0.85 + Math.random() * 0.3) - stat('def') * 0.6;
       if (f.st.disarmed) dmg *= 0.6;
       if (B.guard) dmg *= 0.5;
@@ -877,7 +896,7 @@
       S.hp = Math.max(B.opt.tut === 1 ? 1 : 0, S.hp - dmg); // the first tutorial fight can't be lost
       const now = performance.now();
       view.heroFx.flash = now + 150; view.heroFx.shake = now + 260; view.flash = now + 120;
-      sfx('hurt'); floatAt(60, 110, dmg, 'hurt'); if (S.hp > 0) setMood('shock', 600);
+      sfx('hurt'); floatAt(posX('hero'), 110, dmg, 'hurt'); if (S.hp > 0) setMood('shock', 600);
       let line = `${esc(f.label)}: <i>${esc(name)}</i> — <em>${dmg} damage</em>${B.guard ? ' (guarded)' : ''}.`;
       if (fx === 'bleed' && Math.random() < 0.45) { B.ps.bleed = 3; line += ' <em>You\'re bleeding.</em>'; }
       if (fx === 'stun' && Math.random() < 0.3) { B.ps.stun = 1; line += ' <em>Stunned!</em>'; }

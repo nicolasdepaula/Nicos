@@ -224,3 +224,19 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 /* faces keep their shape whenever a max-height shrinks them (phone layouts) */
 .talk canvas,#hud canvas{width:auto!important;height:auto!important}
 .talk canvas{max-height:64px}
+
+/* dialogue speakers: narration (no face), tips, enemies */
+.talk.narr p{font-style:italic;color:#d8d0e6}
+.talk.narr h4,.talk.narr canvas{display:none}
+.talk.tip{border-color:var(--gold)}
+.talk.tip h4::before{content:'★ '}
+.talk.e{border-color:#c8423c}
+.talk.e h4{color:#ff7a6a}
+.talk.e canvas{background:#2a1416}
+/* Sayu's healing light */
+.healglow{position:absolute;inset:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse at 40% 70%,#8fe3ffcc 0,#4fb8ff66 30%,transparent 70%);mix-blend-mode:screen;opacity:0;animation:healglow var(--d,1.6s) ease-out forwards}
+@keyframes healglow{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
+/* chapter banner */
+.cutin.chapter{--c1:#0e0c14;--c2:#c8423c}
+.cutin.chapter .band{justify-content:center;padding-left:0}
+.cutin.chapter .txt{align-items:center}

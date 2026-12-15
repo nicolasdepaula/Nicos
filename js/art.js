@@ -8,7 +8,8 @@ PV.art = (() => {
   const RES = 2.6; // sheet pixels per pixel of the drawing's own grid
   const img = {};
   const names = [];
-  Object.keys(D.ENEMIES).forEach((k) => ['', '_hit', '_down'].forEach((st) => names.push(['enemy_' + k + st, `assets/enemies/${k}${st}.png`])));
+  names.push(['fx_aura', 'assets/fx/aura.png']);
+  Object.keys(D.ENEMIES).filter((k) => !D.ENEMIES[k].sprite).forEach((k) => ['', '_hit', '_down'].forEach((st) => names.push(['enemy_' + k + st, `assets/enemies/${k}${st}.png`])));
   Object.keys(D.WEAPONS).forEach((k) => ['', '_swing'].forEach((st) => names.push(['w_' + k + st, `assets/weapons/${k}${st}.png`])));
   Object.entries(SHEETS).forEach(([who, [dir, list]]) => Object.keys(list).forEach((k) => names.push([who + '_' + k, `assets/${dir}/${k}.png`])));
 
@@ -58,6 +59,7 @@ PV.art = (() => {
   // enemies: state '' (standing), '_hit' or '_down'; cut at sheet resolution like the heroes
   const ERES = 2.3;
   function enemy(id, state = '') {
+    id = (D.ENEMIES[id] && D.ENEMIES[id].sprite) || id; // story enemies borrow another's sprite
     const k = 'enemy_' + id + state;
     if (!sprites[k]) {
       const im = img[k]; if (!im) return null;

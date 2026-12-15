@@ -1,4 +1,4 @@
-// Pixel Vigilante: screens, menus, adventure loop and turn-based combat.
+// Downton Exorcist: screens, menus, adventure loop and turn-based combat.
 {
   const D = PV.data, A = PV.art, C = D.CHAR;
   const $ = (s, el = document) => el.querySelector(s);
@@ -62,7 +62,7 @@
   // share of a damage type that someone's gear blocks (capped)
   const resOf = (who, type) => Math.min(0.6, worn(who).reduce((t, g) => t + ((g.res || {})[type] || 0), 0));
   const stat = (k) => S.base[k] + bonus('hero', k);
-  // Aoife grows with the hero's level; S.ally holds her current HP / SP once she has joined
+  // Sayu grows with the hero's level; S.ally holds her current HP / SP once she has joined
   const aStat = (k) => D.ALLY.base[k] + D.ALLY.grow[k] * (S.lvl - 1) + bonus('ally', k);
   const statOf = (who, k) => (who === 'ally' ? aStat(k) : stat(k));
   const weaponOf = (who) => S.eq[who].weapon;
@@ -78,6 +78,7 @@
       if (!s || s.v !== 1) return null;
       delete s.look; // saves from the character-creator days
       s.seen = s.seen || {};
+      if (s.tut > 1) s.tut = 0; // saves from the old phone tutorial
       if (!s.eq) { // saves from before equipment and the skill tree
         s.eq = { hero: noGear(), ally: noGear() }; s.inv = {}; s.skills = {}; s.known = {}; s.pts = Math.max(0, s.lvl - 1);
         const old = { knuckles: 'knuckles', bat: 'club', tonfa: 'club', pipe: 'club' };
@@ -125,6 +126,29 @@
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; stage.ctx.imageSmoothingEnabled = false; }
     DPU = w / A.W;
   }
+  // the possession aura: the ring slowly turning and breathing behind someone
+  function drawAura(x, cx, cy, size, t, alpha = 1, grow = 0) {
+    const im = A.img.fx_aura; if (!im || !im.width) return;
+    const s = size * (1 + 0.04 * Math.sin(t / 260) + grow), r = t / 2400;
+    x.save(); x.imageSmoothingEnabled = true; x.globalCompositeOperation = 'lighter';
+    x.globalAlpha = alpha * (0.75 + 0.2 * Math.sin(t / 330));
+    x.translate(cx, cy); x.rotate(r); x.drawImage(im, -s / 2, -s / 2 * (im.height / im.width), s, s * (im.height / im.width));
+    x.restore();
+  }
+  // a tinted copy of a sprite (the spirit leaving a body)
+  const tints = new Map();
+  function tint(src, color) {
+    const k = src; if (tints.has(k)) return tints.get(k);
+    const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.res = src.res;
+    const x = c.getContext('2d'); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height);
+    tints.set(k, c); return c;
+  }
+  // where the right hand is in each combat pose (sprite pixels); a held weapon is drawn there
+  const HANDS = {
+    hero: { back: [114, 92], punch: [148, 48], kick: [104, 82], special: [140, 82] },
+    aoife: { back: [100, 104], punch: [140, 58], kick: [98, 72], special: [158, 98] },
+  };
+  const WTILT = { punch: 0.45, special: 0.25 };
   function frame(t) {
     requestAnimationFrame(frame);
     if (!stage || !document.body.contains(stage.cv)) return;
@@ -145,6 +169,7 @@
       if (fx.lunge > t) { const k = (fx.lunge - t) / 300; ey += Math.sin(k * Math.PI) * 14; }
       if (e.hp <= 0) { const a = (e.fadeAt - t) / 600; if (a <= 0) return; x.globalAlpha = a; }
       x.fillStyle = '#0008'; x.beginPath(); x.ellipse(e.x, base + 2, w * 0.35, e.boss ? 7 : 5, 0, 0, 7); x.fill();
+      if (e.aura && e.hp > 0) drawAura(x, e.x, ey + h * 0.45, h * 1.15, t, x.globalAlpha);
       blit(x, im, ex, ey, sc);
       if (fx.flash > t) { x.globalAlpha = 0.85; blit(x, A.white(im), ex, ey, sc); }
       x.globalAlpha = 1;
@@ -169,6 +194,17 @@
         if (fx.shake > t) px += Math.sin(t / 18) * 5;
         blit(x, im, px, py, sc);
         if (fx.flash > t) { x.globalAlpha = 0.7; blit(x, A.white(im), px, py, sc); x.globalAlpha = 1; }
+        // the weapon in the right hand (not while using an item)
+        const wid = S && S.eq && S.eq[who === 'ally' ? 'ally' : 'hero'].weapon, hand = HANDS[who === 'ally' ? 'aoife' : 'hero'][pose];
+        const wi = wid && hand && A.weapon(wid);
+        if (wi && wi.width) {
+          const k = (0.36 * L.sc) / 1.95 * (wid === 'knuckles' ? 0.55 : 1), ww = wi.width * k, wh = wi.height * k;
+          x.save(); x.imageSmoothingEnabled = true;
+          x.translate(px + hand[0] * sc, py + hand[1] * sc); x.rotate(WTILT[pose] || 0);
+          // hold it a little above the pommel (icons point up and to the right)
+          if (wid === 'knuckles') x.drawImage(wi, -ww / 2, -wh / 2, ww, wh); else x.drawImage(wi, -ww * 0.2, -wh * 0.82, ww, wh);
+          x.restore();
+        }
       };
       if (duo) {
         const order = view.fk > 0.5 ? [['hero', 1 - view.fk], ['ally', view.fk]] : [['ally', view.fk], ['hero', 1 - view.fk]];
@@ -176,13 +212,27 @@
       } else drawOne('hero', 1);
     } else if (view.hero === 'front') {
       const im = A.hero('standard'), sc = scaleOf(im, 1.45);
-      if (allyIn()) {
+      if (allyIn() || view.sayu) {
         const a = A.hero('standard', 'aoife'), as = scaleOf(a, 1.4), axc = view.heroX + 64;
         x.fillStyle = '#0008'; x.beginPath(); x.ellipse(axc, 198, 22, 4, 0, 0, 7); x.fill();
         blit(x, a, axc - (a.width * as) / 2, 198 - a.height * as + Math.round(Math.sin(t / 470 + 2)), as);
       }
       x.fillStyle = '#0008'; x.beginPath(); x.ellipse(view.heroX, 200, 26, 5, 0, 0, 7); x.fill();
       blit(x, im, view.heroX - (im.width * sc) / 2, 200 - im.height * sc + Math.round(Math.sin(t / 500)), sc);
+    }
+    // a spirit tearing out of a beaten body: rises, stretches and fades (placeholder art)
+    if (view.spirits && view.spirits.length) {
+      view.spirits = view.spirits.filter((sp) => t - sp.t0 < sp.dur);
+      view.spirits.forEach((sp) => {
+        const k = (t - sp.t0) / sp.dur; if (k < 0) return;
+        const im = tint(sp.im, '#ff4f6d'), sc = scaleOf(sp.im, BOSS_SC);
+        const w = sp.im.width * sc, h = sp.im.height * sc;
+        drawAura(x, sp.x, sp.base - h * 0.5 - k * 60, h * (1.1 + k * 0.8), t, 1 - k, k);
+        x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = 0.55 * (1 - k) * (0.8 + 0.2 * Math.sin(t / 50));
+        x.imageSmoothingEnabled = true;
+        x.drawImage(im, sp.x - (w * (1 + k * 0.3)) / 2 + Math.sin(t / 90) * 3, sp.base - h - k * 70, w * (1 + k * 0.3), h * (1 + k * 0.15));
+        x.restore();
+      });
     }
     // weapon swings over whoever got hit: pop in, drift, fade
     if (view.swings && view.swings.length) {
@@ -298,9 +348,21 @@
     setTimeout(() => { if (S) drawHud(); }, ms + 20);
   }
 
-  // ------------------------------------------------------------------ Aoife talks
-  // lines: [face, text] or [face, text, 'phone'] (before she meets you, she calls). Resolves
-  // when every line has been read; tap, click, Enter, Z or Space moves on.
+  // ------------------------------------------------------------------ dialogue
+  // lines: [speaker, mood, text]. speaker: 'sayu', 'phone' (Sayu calling), 'hero', 'narr'
+  // (no portrait), 'tip', or 'e:<enemy id>[:<name>]' (portrait cut from their sprite's head).
+  // Resolves when every line has been read; tap, click, Enter, Z or Space moves on.
+  const heads = new Map();
+  function enemyHead(id) {
+    if (heads.has(id)) return heads.get(id);
+    const im = A.enemy(id), w = im.width, h = im.height, d = im.getContext('2d').getImageData(0, 0, w, Math.round(h * 0.14)).data;
+    let x0 = w, x1 = 0;
+    for (let y = 0; y < Math.round(h * 0.14); y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 40) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
+    const side = Math.round(h * 0.27), cx = (x0 + x1) / 2;
+    const c = document.createElement('canvas'); c.width = side; c.height = side; c.res = im.res;
+    c.getContext('2d').drawImage(im, Math.round(cx - side / 2), 0, side, side, 0, 0, side, side);
+    heads.set(id, c); return c;
+  }
   let talking = null;
   function talk(lines) {
     if (!lines || !lines.length || !stage) return Promise.resolve();
@@ -315,11 +377,14 @@
       let i = 0, full = '', n = 0, timer = null;
       function show() {
         if (i >= lines.length) { box.remove(); talking = null; done(); return; }
-        const [mood, text, phone] = lines[i];
-        box.classList.toggle('phone', phone === 'phone');
-        pixelCanvas(cv, A.face(mood, 'aoife'), 64);
-        h.textContent = phone === 'phone' ? 'Aoife · phone' : 'Aoife';
-        full = text; n = 0; p.textContent = '';
+        const [who, mood, text] = lines[i], parts = who.split(':');
+        box.className = 'talk ' + parts[0];
+        cv.hidden = who === 'narr' || who === 'tip';
+        if (who === 'sayu' || who === 'phone') { pixelCanvas(cv, A.face(mood, 'aoife'), 64); h.textContent = who === 'phone' ? 'Sayu · phone' : 'Sayu'; }
+        else if (who === 'hero') { pixelCanvas(cv, A.face(mood, 'hero'), 64); h.textContent = S.name; }
+        else if (parts[0] === 'e') { pixelCanvas(cv, enemyHead(parts[1]), 64); h.textContent = parts[2] || D.ENEMIES[parts[1]].name; }
+        else h.textContent = who === 'tip' ? 'Tip' : '';
+        full = typeof text === 'function' ? text() : text; n = 0; p.textContent = '';
         if (OPT.text >= 3) { p.textContent = full; return; }
         timer = setInterval(() => { n += 2 * OPT.text; p.textContent = full.slice(0, n); if (n >= full.length) { clearInterval(timer); timer = null; } }, 20);
       }
@@ -338,6 +403,17 @@
     });
   }
 
+  // a story choice: resolves with the index picked
+  function choose(title, options) {
+    return new Promise((res) => menu(title, options.map((o, i) => ({ label: o, on: () => res(i) }))));
+  }
+  // Sayu's healing light: a soft blue glow washing over the picture
+  function glow(ms = 1600) {
+    if (!stage) return;
+    const el = document.createElement('div'); el.className = 'healglow'; el.style.setProperty('--d', ms / OPT.speed + 'ms');
+    stage.wrap.append(el); sfx('up'); setTimeout(() => el.remove(), ms / OPT.speed);
+  }
+
   // ------------------------------------------------------------------ cut-ins (specials, bosses)
   // a slanted band sweeps across the stage: a hero's serious portrait for a special move, or
   // the boss's own sprite when a boss fight starts
@@ -347,12 +423,13 @@
     if (!stage) return Promise.resolve();
     const el = document.createElement('div');
     el.className = 'cutin ' + kind;
-    el.style.setProperty('--d', (kind === 'boss' ? 1.5 : 1.05) / OPT.speed + 's');
-    const pic = kind === 'boss' ? urlOf('boss_' + opt.id, A.enemy(opt.id)) : urlOf('por_' + opt.who, A.hero('portrait', opt.who === 'ally' ? 'aoife' : 'hero'));
-    el.innerHTML = `<div class="band"><div class="pic" style="background-image:url(${pic})"></div><div class="txt"><small>${esc(opt.sub)}</small><b>${esc(opt.name)}</b></div></div>`;
+    const dur = kind === 'chapter' ? 2.6 : kind === 'boss' ? 1.5 : 1.05;
+    el.style.setProperty('--d', dur / OPT.speed + 's');
+    const pic = kind === 'chapter' ? '' : kind === 'boss' ? urlOf('boss_' + opt.id, A.enemy(opt.id)) : urlOf('por_' + opt.who, A.hero('portrait', opt.who === 'ally' ? 'aoife' : 'hero'));
+    el.innerHTML = `<div class="band">${pic ? `<div class="pic" style="background-image:url(${pic})"></div>` : ''}<div class="txt"><small>${esc(opt.sub)}</small><b>${esc(opt.name)}</b></div></div>`;
     stage.wrap.append(el);
     sfx(kind === 'boss' ? 'crit' : 'up');
-    return sleep(kind === 'boss' ? 1500 : 1050).then(() => el.remove());
+    return sleep(dur * 1000).then(() => el.remove());
   }
 
   // ------------------------------------------------------------------ title
@@ -361,7 +438,7 @@
     S = null; drawHud();
     scr.innerHTML = '';
     const st = makeStage('title');
-    st.insertAdjacentHTML('beforeend', `<div class="logo"><h1>PIXEL VIGILANTE</h1><p>The city stopped protecting you. So you stopped waiting.</p></div><div class="menu box"></div>`);
+    st.insertAdjacentHTML('beforeend', `<div class="logo"><h1>DOWNTON EXORCIST</h1><p>Some of the monsters in this city are real.</p></div><div class="menu box"></div>`);
     scr.append(st);
     Object.assign(view, { scene: 'title', hero: null, enemies: [] });
     const saved = loadSave();
@@ -385,7 +462,7 @@
     function render() {
       opts.innerHTML = `<div class="row"><label for="nm">Name</label><input id="nm" maxlength="14" value="${esc(name)}"></div>` +
         `<div class="row"><label>Why</label><div class="motives">${C.motives.map((m, i) => `<button class="${motive === i ? 'on' : ''}" data-m="${i}"><b>${esc(m.name)}</b>${esc(m.txt)}</button>`).join('')}</div></div>` +
-        `<label class="skip"><input type="checkbox" id="skip"> Skip the tutorial (Aoife joins you from the start)</label>` +
+        `<label class="skip"><input type="checkbox" id="skip"> Skip the prologue</label>` +
         `<div class="actions"><button class="btn" id="back">Back</button><button class="btn go" id="go">Hit the streets</button></div>`;
       opts.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => { motive = +b.dataset.m; sfx('blip'); render(); }));
       const nm = $('#nm'); nm.addEventListener('input', () => (name = nm.value));
@@ -393,7 +470,6 @@
         name = (name || '').trim() || 'Kai';
         const skip = $('#skip').checked;
         S = newState(name.slice(0, 14), motive, skip);
-        if (skip) joinAlly();
         save(); intro();
       };
       $('#back').onclick = title;
@@ -409,28 +485,27 @@
   // ------------------------------------------------------------------ hub (your room)
   async function intro() {
     gameLayout();
-    Object.assign(view, { scene: 'room', hero: 'front', heroX: S.ally ? 170 : 196, enemies: [] });
+    if (S.tut === 1) return prologue();
+    Object.assign(view, { scene: 'room', hero: 'front', heroX: 196, enemies: [], sayu: false });
     log(`Night 1. Your room smells like instant noodles and rage.`, true);
     log(`${esc(C.motives[S.motive].name)}. Nobody did anything about it. <b>Tonight, you will.</b>`);
-    if (S.tut === 1) {
-      log('Your phone buzzes. Unknown number.');
-      await talk(TUT.intro());
-    } else log(`<u>Tip:</u> every hit is slash, blunt or pierce. Enemies take some badly: watch for <b>WEAK</b>. Gear up under Equipment, learn skills under Skills.`);
+    log(`<u>Tip:</u> every hit is slash, blunt or pierce. Enemies take some badly: watch for <b>WEAK</b>. Gear up under Equipment, learn skills under Skills.`);
     menu('', [{ label: 'Pull up the hood', on: hub }]);
   }
 
   function hub(msg) {
+    if (S.tut === 1) return intro(); // quit during the prologue: it starts over
     if (!$('.log')) gameLayout(); else drawHud();
-    Object.assign(view, { scene: 'room', hero: 'front', heroX: allyIn() ? 170 : 196, enemies: [] });
+    Object.assign(view, { scene: 'room', hero: 'front', heroX: allyIn() ? 170 : 196, enemies: [], sayu: false, spirits: [] });
     save();
-    const early = S.tut === 1 && S.time > 0; // first night: Patrol only, until the first fight
+    const early = false;
     if (msg) log(msg);
     else log(`Your room. Night ${S.night}. ${S.time ? 'The city is still awake.' : 'It is almost dawn. Get some sleep.'}`);
     menu('Hideout', [
       { label: 'Patrol', sub: S.time ? `${S.time} actions left` : 'too late', disabled: !S.time, help: 'Head out into the city.', on: cityMap },
       { label: 'Sleep', sub: early ? 'later' : 'next night', disabled: early, help: 'Full HP and SP. The night counter goes up.', on: () => { S.night++; S.time = 5; S.hp = stat('maxHp'); S.sp = stat('maxSp'); if (S.ally) { S.ally.hp = aStat('maxHp'); S.ally.sp = aStat('maxSp'); } hub(`You sleep like a stone. <b>Night ${S.night}</b> begins.`); } },
       { label: 'Corner store', sub: early ? 'later' : '', disabled: early, help: 'Bandages, drinks, and a pawn shop in the back.', on: shop },
-      { label: 'Equipment', help: 'Weapons and gear, for you and Aoife.', on: () => equipment(() => hub()) },
+      { label: 'Equipment', help: 'Weapons and gear, for you and Sayu.', on: () => equipment(() => hub()) },
       { label: 'Skills', sub: S.pts ? `${S.pts} point${S.pts > 1 ? 's' : ''}` : '', help: 'Spend skill points: new moves, or tricks that sharpen what you do.', on: () => skillTree(() => hub()) },
       { label: 'Backpack', help: 'Use items.', on: () => bag(hub) },
       { label: 'Status', on: status },
@@ -451,7 +526,7 @@
     Object.entries(it.res || {}).forEach(([t, v]) => out.push(`${t} −${Math.round(v * 100)}%`));
     return out.join(' · ');
   }
-  const whoName = (who) => (who === 'ally' ? 'Aoife' : S.name);
+  const whoName = (who) => (who === 'ally' ? 'Sayu' : S.name);
   function sheet_(who) {
     const st = (k) => statOf(who, k), w = weaponOf(who);
     const res = ['slash', 'blunt', 'pierce'].map((t) => [t, resOf(who, t)]).filter(([, v]) => v > 0).map(([t, v]) => `${t} ${Math.round(v * 100)}%`).join(', ');
@@ -475,7 +550,7 @@
       return { label: `${label}: ${id ? itemOf(id).name : '—'}`, sub: spare ? `${spare} spare` : '', icon: id ? iconOf(id) : null,
         help: id ? `${statLine(id)}. ${itemOf(id).txt}` : (slot === 'weapon' ? 'Bare hands: Punch and Kick.' : 'Nothing.'), on: () => pickGear(who, slot, back) };
     });
-    if (allyIn()) items.unshift({ label: `Gear for: ${whoName(who)}`, sub: `switch to ${who === 'hero' ? 'Aoife' : S.name}`, on: () => equipment(back, who === 'hero' ? 'ally' : 'hero') });
+    if (allyIn()) items.unshift({ label: `Gear for: ${whoName(who)}`, sub: `switch to ${who === 'hero' ? 'Sayu' : S.name}`, on: () => equipment(back, who === 'hero' ? 'ally' : 'hero') });
     menu('Equipment', items.concat([{ label: 'Back', back: true, on: back }]));
   }
   function pickGear(who, slot, back) {
@@ -576,9 +651,8 @@
   async function cityMap() {
     Object.assign(view, { scene: 'title', hero: null, enemies: [] });
     log('Where to tonight?', true);
-    if (S.tut && !S.seen.map) { S.seen.map = 1; await talk(TUT.map()); }
     menu('The city', D.DISTRICTS.map((d, i) => {
-      const st = S.districts[i], open = i === 0 || (S.districts[i - 1].cleared && !S.tut);
+      const st = S.districts[i], open = i === 0 || S.districts[i - 1].cleared;
       return { label: d.name, sub: !open ? 'locked' : st.cleared ? (d.final && !S.finalDone ? 'one more…' : 'cleared') : `${'■'.repeat(st.prog)}${'□'.repeat(4 - st.prog)}`, disabled: !open,
         help: open ? (st.prog >= 4 || st.cleared ? d.lead : 'Patrol to learn who runs this place.') : 'Clear the previous district first.', on: () => district(i, true) };
     }).concat([{ label: 'Go home', back: true, on: () => hub() }]));
@@ -590,7 +664,6 @@
     Object.assign(view, { scene: d.scene, hero: 'front', heroX: 70, enemies: [] });
     drawHud();
     if (arrive) log(`<b>${esc(d.name)}.</b> ${['Rain on cold concrete.', 'Somewhere, a bottle breaks.', 'A siren, far off, going the other way.'][rnd(0, 2)]}`, true);
-    if (arrive && S.tut && !S.seen.alley) { S.seen.alley = 1; talk(TUT.alley()).then(() => district(i)); return; }
     const items = [
       { label: 'Search the streets', sub: '1 action', disabled: !S.time, help: 'Look for trouble. Trouble usually finds you first.', on: () => search(i) },
     ];
@@ -607,7 +680,6 @@
   function search(i) {
     const d = D.DISTRICTS[i], st = S.districts[i];
     spend();
-    if (S.tut) return tutorialFight(i);
     const roll = Math.random();
     if (roll < 0.68) {
       const n = clamp(1 + (Math.random() < 0.3 + st.prog * 0.12 + i * 0.05 ? 1 : 0) + (Math.random() < 0.08 + st.prog * 0.05 + i * 0.04 ? 1 : 0), 1, 3);
@@ -624,96 +696,142 @@
       district(i);
     } else { log('Nothing. Just wet streets and buzzing signs.'); district(i); }
   }
-  // ------------------------------------------------------------------ tutorial (Aoife)
-  // S.tut: 1 = before fight 1, 2 = before fight 2, 3 = before fight 3 (she joins), 0 = done.
-  // Lines are functions so they can use the player's name.
-  const TUT = {
-    intro: () => [
-      ['smile', `Hey. Hoodie. Yeah, you. I saw you staring down those creeps on Fifth like you wanted to start something.`, 'phone'],
-      ['grin', `Name's Aoife. Don't ask how I got your number. Ask what I can teach you.`, 'phone'],
-      ['stern', `This city chews up people who go out alone and clueless. So listen, I'll only explain this once. Okay, maybe twice.`, 'phone'],
-      ['smile', `Top of your screen. HP keeps you standing. SP pays for the fancy moves. The diamonds are your night: five actions, and patrolling eats them.`, 'phone'],
-      ['grin', `Now hit Patrol. I'll be watching. Try not to make it boring.`, 'phone'],
+  // ------------------------------------------------------------------ prologue
+  // Walking home, three thugs. Two of them are a warm-up (tips, can't be lost). Then the big one
+  // steps in with a red aura, and he can't be beaten: you black out. Sayu heals you, asks what you
+  // saw, sends you to Mr. Markovic. The big one comes back; with her you win, and something
+  // tears out of him. She leaves; you go home. S.tut: 1 = prologue to play, 0 = done.
+  const P = {
+    open: () => [
+      ['narr', '', 'Fifth Street, a little after midnight. You walk home alone, hood up, head down.'],
+      ['hero', 'stern', `Almost there. Don't look at anyone. Don't stop.`],
+      ['narr', '', 'Three of them peel off the wall and fall into step around you.'],
     ],
-    map: () => [
-      ['stern', `Back Alleys only, for now. The rest of the city would eat you alive, and I'm not scraping you off a pavement.`, 'phone'],
-    ],
-    alley: () => [
-      ['smile', `This is it. Search the streets. Trouble finds you fast around here.`, 'phone'],
+    thugs: () => [
+      ['e:street_thug:Thug', '', `Nice shoes, kid. Nice jacket. Bet there's a nice phone in there too.`],
+      ['e:gang_member:Hoodlum', '', `Empty your pockets. Then we'll see how many teeth you get to keep.`],
+      ['hero', 'stern', `...I don't have anything.`],
+      ['e:street_thug:Thug', '', `Then we'll take it out of you.`],
+      ['narr', '', `The big one doesn't say a word. He steps back into the dark and watches. Something about him makes your skin crawl.`],
     ],
     tips: {
-      1: {
-        1: () => [
-          ['grin', `One guy, half drunk. Perfect first date.`, 'phone'],
-          ['smile', `Punch is free and almost never misses. Kick hits harder but misses more. Tap one, and it lands.`, 'phone'],
-        ],
-        2: () => [['stern', `Getting hit? Block halves what you take this round and gives you 3 SP back. SP pays for skills. You'll earn those as you level up.`, 'phone']],
-      },
-      2: {
-        1: () => [
-          ['stern', `Two of them. When there's more than one, you pick who eats the hit first.`, 'phone'],
-          ['smile', `Watch the numbers. Some people take certain hits badly. When you see WEAK, keep doing exactly that.`, 'phone'],
-        ],
-        2: () => [['stern', `If it goes bad, Items has your bandage. And Flee is always there. No shame in living to fight tomorrow.`, 'phone']],
-      },
-      3: {
-        1: () => [['shock', `Wait, three? They're boxing you in from both ends! ...Ugh. Fine. Hold on. Throw one hit and I'm there.`, 'phone']],
-      },
+      1: [['tip', '', 'Tap Punch or Kick, then who to hit. Punch is free and almost never misses. Kick hits harder, but misses more.']],
+      2: [['tip', '', 'Getting hurt? Block halves the damage you take this round and gives you 3 SP back.']],
+      3: [['tip', '', 'Every hit is blunt, slash or pierce. Bare fists are blunt: they can daze. Some people take certain hits badly. Watch for WEAK.']],
     },
-    join: () => [
-      ['grin', `Did you miss me? Don't answer that.`],
-      ['stern', `And eat this, you look awful.`],
-      ['stern', `Turns go you, then me, then them. You call my moves too. I trust you. Mostly.`],
-      ['smile', `I punch, kick and block like you. Under my Skills: Taunt pulls them onto me, Patch Up keeps whoever's worse off standing, and Blue Streak hits everyone when I've got the SP.`],
-      ['grin', `Your move, partner.`],
+    boss: () => [
+      ['narr', '', 'The big one steps out of the dark. The air around him bends, like heat over a road. Red, and moving.'],
+      ['e:possessed', '', 'Not bad. Not bad at all. Now hold still.'],
+      ['hero', 'shock', `What... what is that? Around him...`],
     ],
-    after: {
-      1: () => [
-        ['happy', `Not bad, ${S.name}! You didn't even cry.`, 'phone'],
-        ['smile', `Fights give XP. Fill the bar and you level up: tougher, stronger, and a skill point to spend. Cash buys stuff at the corner store, it's open to you now.`, 'phone'],
-        ['grin', `He dropped a bandage and an energy drink. Grab them. Backpack is where they live, and in a fight they're under Items.`, 'phone'],
-        ['stern', `Search again. Around here they travel in pairs.`, 'phone'],
-      ],
-      2: () => [
-        ['grin', `Okay. I'm impressed. A little. Don't let it go to your head.`, 'phone'],
-        ['shock', `Wait. Did one of them just drop a knife? Pick it up. By the handle, genius.`, 'phone'],
-        ['smile', `Weapons change how you hit. Every hit is slash, blunt or pierce. Fists and clubs are blunt: they can daze. Blades slash: people bleed. Points pierce: they go through armour and crit more.`, 'phone'],
-        ['grin', `A switchblade does two of those. With it in your hand, Punch turns into Slash and Stab. You keep your Kick and Block.`, 'phone'],
-        ['stern', `Everyone takes some hits badly and shrugs off others. Leather turns a blade, a big guy laughs off a punch. Hit them, watch for WEAK, and switch.`, 'phone'],
-        ['smile', `It works for you too. Equipment, at home or out here: weapon, head, torso, legs, hands, feet. Better gear in shops, on the street, and on whoever you knock down.`, 'phone'],
-        ['grin', `I already put it in your hand. You're welcome. One more sweep and we call it a night.`, 'phone'],
-      ],
-      3: () => [
-        ['happy', `THAT is how it's done.`],
-        ['stern', `These goons all answer to one guy. He holds court behind the laundromat. When you're ready, we go get him. Together.`],
-        ['smile', `Every level gives you a skill point. Skills, at the hideout: new moves, or tricks that make you better at what you already do.`],
-        ['smile', `But go home and sleep first. I'm serious. I'm not carrying you.`],
-      ],
-    },
+    wake: () => [
+      ['narr', '', 'Black. Then cold. Then light: soft and blue, like a gas flame. The pain drains out of you like water.'],
+      ['sayu', 'smile', `Easy. Don't sit up too fast.`],
+      ['sayu', 'stern', `Honestly? You should be dead. Nobody walks away from a beating like that. Nobody.`],
+      ['hero', 'hurt', `Who... who are you?`],
+      ['sayu', 'stern', `Later. First, think hard. Those thugs. Did you see anything... abnormal?`],
+    ],
+    shrug: () => [['sayu', 'grin', `Ha. Fair. But humour me. The big one. Anything strange about him?`]],
+    liar: () => [['sayu', 'stern', `Liar. You flinched when I said "the big one". Try again.`]],
+    saw: () => [
+      ['sayu', 'shock', `...You saw it? You actually saw it?`],
+      ['sayu', 'smile', `Huh. Okay. That changes things.`],
+      ['sayu', 'stern', `There's someone you need to meet. Mr. Markovic. 9 Lantern Row, in Old Town. Go and see him.`],
+      ['hero', 'stern', `Wait. Aura? What is going on?`],
+      ['sayu', 'grin', `So many questions. Ask him, not me. I just—`],
+      ['narr', '', 'Heavy footsteps. Slow. Coming back.'],
+    ],
+    back: () => [
+      ['e:possessed2', '', `Still breathing, kid? Let's fix that.`],
+      ['sayu', 'stern', `Get up. Stand next to me. I'll keep you on your feet. You hit him.`],
+    ],
+    tips2: { 1: [['sayu', 'smile', `Hit him with anything you've got. When he hurts you, I'll fix it.`]] },
+    after: () => [
+      ['narr', '', 'He drops to his knees. Something tears loose from his back: red, screaming without a sound. It claws at the air, and then it is gone.'],
+      ['e:possessed2:The Big One', '', `...Wh-where am I? My head...`],
+      ['narr', '', 'He stumbles off into the night without looking back.'],
+      ['hero', 'shock', `What the HELL was that?!`],
+      ['sayu', 'stern', `Mr. Markovic will answer your questions. All of them. Probably more than you want.`],
+    ],
+    knife: () => [
+      ['sayu', 'smile', `Oh, and he dropped that. Keep it. You'll need it more than he does.`],
+      ['sayu', 'smile', `A switchblade cuts two ways. With it in your hand, Punch becomes Slash and Stab. Blades make people bleed. Points go through armour.`],
+      ['sayu', 'grin', `Change what you carry and wear under Equipment. Weapon, head, torso, legs, hands, feet.`],
+    ],
+    leave: () => [
+      ['sayu', 'stern', `Go and see Markovic. Tell him "Sayu Hirano sent you."`],
+      ['sayu', 'smile', `He'll know what that means. Get home safe.`],
+      ['narr', '', `You blink, and she's gone. Just rain, and an empty street.`],
+    ],
+    home: () => [
+      ['narr', '', `You don't remember the walk home. You lie awake until dawn, staring at the ceiling. Every time you close your eyes, you see red smoke.`],
+    ],
   };
-  function tutorialFight(i) {
-    const T = S.tut, st = S.districts[i];
-    const setup = {
-      1: [['street_thug'], 'A drunk thug is shoving a kid against a wall. He turns to you.'],
-      2: [['street_thug', 'gang_member'], 'Two of them, working a shopkeeper over for "rent".'],
-      3: [['street_thug', 'gang_member', 'rioter'], '"Hey, it\'s the hero." They step out from both ends of the alley.'],
-    }[T];
-    log(setup[1]);
-    battle(setup[0], {
-      district: i, tut: T, hpMul: T === 1 ? 0.65 : 0.8,
-      onWin: async () => {
-        st.prog = Math.min(4, st.prog + 1);
-        if (T === 2) { S.inv.switchblade = (S.inv.switchblade || 0) + 1; equip('hero', 'weapon', 'switchblade'); log('One of them drops something as he runs. <b>+ Switchblade</b> <u>(slash and pierce)</u>.'); }
-        await talk(TUT.after[T]());
-        if (T === 1) {
-          S.items.bandage = (S.items.bandage || 0) + 1; S.items.energy = (S.items.energy || 0) + 1;
-          log('<b>+1 Bandage, +1 Energy drink</b>');
-        }
-        if (T === 3) { st.prog = 4; log(`<b>Aoife joins you.</b> <u>Lead:</u> ${esc(D.DISTRICTS[i].lead)}`); }
-        S.tut = T === 3 ? 0 : T + 1;
-        save(); drawHud(); district(i);
+  const fakeFoe = (id, x, aura = false) => ({ ...D.ENEMIES[id], id, x, hp: 1, maxHp: 1, st: {}, fx: {}, aura });
+  async function prologue() {
+    Object.assign(view, { scene: 'alley', hero: 'front', heroX: 150, enemies: [], sayu: false, spirits: [] });
+    log('<b>Prologue.</b> Fifth Street, a little after midnight.', true);
+    await talk(P.open());
+    // the three of them, before the fight: two in front, the big one behind (no aura yet)
+    Object.assign(view, { hero: 'back', ally: null, front: 'hero', fk: 0, base: 166, heroFx: {}, allyFx: {}, swings: [],
+      enemies: [{ ...fakeFoe('possessed', 345), boss: false }, fakeFoe('street_thug', 180), fakeFoe('gang_member', 262)] });
+    await talk(P.thugs());
+    battle(['street_thug', 'gang_member'], {
+      district: 0, story: true, boss: true, protect: true, hpMul: 0.7, tips: P.tips,
+      phase2: async () => {
+        await sleep(700);
+        await talk(P.boss());
+        addFoe('possessed');
+        B.foes[B.foes.length - 1].x = 262;
+        await cutIn('boss', { id: 'possessed', name: '???', sub: 'Something is wrong with him' });
       },
+      onLose: wakeUp, onWin: wakeUp,
     });
+  }
+  async function wakeUp() {
+    Object.assign(view, { scene: 'alley', hero: 'front', heroX: 150, enemies: [], sayu: true, spirits: [] });
+    stage.ov.innerHTML = '';
+    log('You come to on the wet pavement.', true);
+    glow(2400); S.hp = stat('maxHp'); S.sp = stat('maxSp'); drawHud();
+    await talk(P.wake());
+    for (let tries = 0; ; tries++) {
+      const pickd = await choose('What did you see?', ['One of them had a weird aura around him.', tries ? '...Nothing.' : `Abnormal? They beat me up. That's normal around here.`]);
+      if (pickd === 0) break;
+      await talk(tries ? P.liar() : P.shrug());
+    }
+    await talk(P.saw());
+    // he's back
+    Object.assign(view, { hero: 'back', sayu: false, enemies: [fakeFoe('possessed2', 262, true)] });
+    await talk(P.back());
+    fightBack();
+  }
+  function fightBack() {
+    joinAlly(); S.hp = stat('maxHp');
+    battle(['possessed2'], {
+      district: 0, story: true, boss: true, allyAuto: true, tips: P.tips2,
+      onWin: exorcised,
+      onLose: async () => { glow(1600); await talk([['sayu', 'stern', `Up. UP. I'm not done with you. Again.`]]); gameLayout(); fightBack(); },
+    });
+  }
+  async function exorcised() {
+    // the first line plays over the fight, while the thing is still tearing loose
+    await talk(P.after().slice(0, 1));
+    S.ally = null; // she's not staying
+    Object.assign(view, { scene: 'alley', hero: 'front', heroX: 150, enemies: [], sayu: true, spirits: [] });
+    drawHud();
+    await talk(P.after().slice(1));
+    S.inv.switchblade = (S.inv.switchblade || 0) + 1; equip('hero', 'weapon', 'switchblade');
+    log('<b>+ Switchblade</b> <u>(slash and pierce)</u> — in your hand.');
+    await talk(P.knife());
+    await talk(P.leave());
+    view.sayu = false;
+    await sleep(500);
+    Object.assign(view, { scene: 'room', hero: 'front', heroX: 196 });
+    log('Home.', true);
+    await talk(P.home());
+    await cutIn('chapter', { name: 'End of Prologue', sub: 'Downton Exorcist' });
+    S.tut = 0; S.night = 2; S.time = 5; S.hp = stat('maxHp'); S.sp = stat('maxSp'); save();
+    hub(`<b>Night 2.</b> <u>Lead:</u> Mr. Markovic, 9 Lantern Row, Old Town. "Sayu Hirano sent you."`);
   }
 
   function bossFight(i, boss, final) {
@@ -754,7 +872,7 @@
     const xs = slots()[ids.length];
     B = { opt, round: 0, guard: {}, ps: {}, foes: ids.map((id, k) => newFoe(id, xs[k], opt.hpMul)) };
     nameFoes();
-    B.as = {}; // Aoife's status effects
+    B.as = {}; // Sayu's status effects
     Object.assign(view, { scene: D.DISTRICTS[opt.district].scene, hero: 'back', ally: allyUp() ? 'back' : null, front: 'hero', fk: 0, enemies: B.foes, base: 166, heroFx: {}, allyFx: {}, swings: [] });
     stage.ov.innerHTML = '';
     B.foes.forEach((f) => { f.tag = document.createElement('div'); f.tag.className = 'tag'; stage.ov.append(f.tag); });
@@ -828,8 +946,8 @@
   async function playerTurn() {
     B.round++; B.guard = {}; B.taunt = false; B.aim = null; view.front = 'hero';
     drawHud();
-    const tip = B.opt.tut && TUT.tips[B.opt.tut] && TUT.tips[B.opt.tut][B.round];
-    if (tip && !(B.opt.tut === 3 && S.ally)) await talk(tip());
+    const tip = B.opt.tips && B.opt.tips[B.round];
+    if (tip) await talk(tip);
     if (B.ps.stun > 0) { B.ps.stun--; log('<em>You are stunned and can\'t move!</em>'); return heroDone(); }
     turnMenu('hero');
   }
@@ -837,7 +955,7 @@
   function turnMenu(who) {
     const ally = who === 'ally', back = () => turnMenu(who);
     const sts = ally ? Object.keys(B.as).filter((k) => B.as[k] > 0) : pStatus();
-    const title = ally ? `Aoife · ${S.ally.hp} HP · ${S.ally.sp} SP` : `Round ${B.round}`;
+    const title = ally ? `Sayu · ${S.ally.hp} HP · ${S.ally.sp} SP` : `Round ${B.round}`;
     const atk = attacks(who).map((m) => ({ label: m.name, sub: typeTag(m.type), icon: m.wid ? iconOf(m.wid) : null, help: m.txt,
       on: () => (m.all ? act(m, null, who) : chooseTarget((f) => act(m, f, who), back, m)) }));
     const sk = mySkills(who);
@@ -901,6 +1019,11 @@
     f.fx.flash = now + 160; f.fx.shake = now + 260; f.fx.hit = now + 480;
     floatAt(f.x, 70, (crit ? amt + '!' : amt), crit ? 'crit' : 'hurt');
     if (f.hp <= 0) { f.fadeAt = now + 1800; } // lies there a moment, then fades
+    if (f.hp <= 0 && f.aura) { // the thing inside him tears loose
+      f.aura = false;
+      view.spirits = (view.spirits || []).concat([{ im: A.enemy(f.id), x: f.x, base: footY(f), t0: now + 250, dur: 4200 }]);
+      sfx('crit');
+    }
   }
   // the weapon's swing frame flashes over the target as the hit lands
   function swingAt(wid, f) {
@@ -939,27 +1062,27 @@
   }
 
   async function act(m, f, who = 'hero') {
-    const ally = who === 'ally', F = fighter(who), prefix = ally ? 'Aoife: ' : '';
+    const ally = who === 'ally', F = fighter(who), prefix = ally ? 'Sayu: ' : '';
     menu('', []);
     if (m.sp) { if (ally) S.ally.sp = clamp(S.ally.sp - m.sp, 0, aStat('maxSp')); else S.sp = clamp(S.sp - m.sp, 0, stat('maxSp')); }
     drawHud();
     const done = ally ? afterAlly : heroDone;
     if (m.kind === 'block') {
       B.guard[who] = true; setPose(who, 'back', 300);
-      log(ally ? 'Aoife raises her guard.' : 'You raise your guard and breathe.');
+      log(ally ? 'Sayu raises her guard.' : 'You raise your guard and breathe.');
       await sleep(300); return done();
     }
     if (m.kind === 'taunt') {
       B.taunt = true; setPose(who, m.pose, 900);
-      log('Aoife whistles at them: "Hey! Over here, handsome." They turn on <b>her</b> this round.');
+      log('Sayu whistles at them: "Hey! Over here, handsome." They turn on <b>her</b> this round.');
       await sleep(450); return done();
     }
     if (m.kind === 'patch') {
       setPose(who, m.pose, 900);
       const heroLow = S.hp / stat('maxHp') <= S.ally.hp / aStat('maxHp');
       const amt = Math.round((heroLow ? stat('maxHp') : aStat('maxHp')) * m.heal);
-      if (heroLow) { S.hp = Math.min(stat('maxHp'), S.hp + amt); B.ps.bleed = 0; floatAt(posX('hero'), 120, '+' + amt, 'heal'); log(`Aoife patches you up. <b>+${amt} HP.</b>`); }
-      else { S.ally.hp = Math.min(aStat('maxHp'), S.ally.hp + amt); B.as.bleed = 0; floatAt(posX('ally'), 120, '+' + amt, 'heal'); log(`Aoife patches herself up. <b>+${amt} HP.</b>`); }
+      if (heroLow) { S.hp = Math.min(stat('maxHp'), S.hp + amt); B.ps.bleed = 0; floatAt(posX('hero'), 120, '+' + amt, 'heal'); log(`Sayu patches you up. <b>+${amt} HP.</b>`); }
+      else { S.ally.hp = Math.min(aStat('maxHp'), S.ally.hp + amt); B.as.bleed = 0; floatAt(posX('ally'), 120, '+' + amt, 'heal'); log(`Sayu patches herself up. <b>+${amt} HP.</b>`); }
       drawHud(); await sleep(450); return done();
     }
     if (m.kind === 'heal') {
@@ -977,7 +1100,7 @@
       } else log(`<b>${esc(t.label)}</b> isn't scared.`);
       await sleep(500); return done();
     }
-    if (m.pose === 'special') await cutIn(ally ? 'ally' : 'hero', { who, name: m.name, sub: ally ? 'Aoife' : S.name });
+    if (m.pose === 'special') await cutIn(ally ? 'ally' : 'hero', { who, name: m.name, sub: ally ? 'Sayu' : S.name });
     // Twin Strike: one hit of every damage type the weapon has (twice with one type)
     let seq = [m];
     if (m.kind === 'twin') {
@@ -997,36 +1120,42 @@
     }
     done();
   }
-  // after the hero's action: Aoife's turn if she's standing, then the enemies
+  // after the hero's action: Sayu's turn if she's standing, then the enemies
+  // everyone down? Either a second wave (opt.phase2, once) or the win
+  async function allDown() {
+    if (alive().length) return false;
+    if (B.opt.phase2 && !B.phase2Done) { B.phase2Done = true; await B.opt.phase2(); return false; }
+    await sleep(900); endBattle('win'); return true;
+  }
   async function heroDone() {
-    if (!alive().length) { await sleep(900); return endBattle('win'); }
-    if (B.opt.tut === 3 && !S.ally) await aoifeJoins();
+    if (await allDown()) return;
     if (allyUp()) return allyTurn();
     enemyPhase();
   }
   async function afterAlly() {
-    if (!alive().length) { await sleep(900); return endBattle('win'); }
+    if (await allDown()) return;
     enemyPhase();
+  }
+  // story fights: Sayu acts on her own. She heals you when you're hurt, otherwise she fights
+  async function autoSayu() {
+    menu('', []);
+    await sleep(400);
+    if (S.hp < stat('maxHp') * 0.55) {
+      view.allyPose = { name: 'special', until: performance.now() + 1100 }; glow(1300);
+      const amt = Math.round(stat('maxHp') * 0.45);
+      S.hp = Math.min(stat('maxHp'), S.hp + amt); B.ps.bleed = 0; floatAt(posX('hero'), 120, '+' + amt, 'heal');
+      log(`Sayu presses a hand to your back. Cold blue light. <b>+${amt} HP.</b>`); drawHud();
+      await sleep(800); return afterAlly();
+    }
+    act(Math.random() < 0.5 ? D.BASIC.punch : D.BASIC.kick, alive()[0], 'ally');
   }
   function allyTurn() {
     view.front = 'ally';
     drawHud();
-    if (B.as.stun > 0) { B.as.stun--; log('<em>Aoife is stunned!</em>'); return enemyPhase(); }
+    if (B.as.stun > 0) { B.as.stun--; log('<em>Sayu is stunned!</em>'); return enemyPhase(); }
+    if (B.opt.allyAuto) return autoSayu();
     turnMenu('ally');
   }
-  async function aoifeJoins() {
-    joinAlly();
-    view.ally = 'back'; view.front = 'ally'; view.allyPose = { name: 'special', until: performance.now() + 1200 }; view.allyFx = {};
-    sfx('up');
-    log('<b>Someone drops from the fire escape and lands beside you.</b>');
-    await sleep(700);
-    const heal = Math.round(stat('maxHp') * 0.3);
-    S.hp = Math.min(stat('maxHp'), S.hp + heal); floatAt(posX('hero'), 120, '+' + heal, 'heal');
-    drawHud();
-    await talk(TUT.join());
-    log(`Aoife shoves an energy gel into your hand. <b>+${heal} HP.</b>`);
-  }
-
   async function enemyPhase() {
     menu('', []);
     await sleep(350);
@@ -1049,11 +1178,11 @@
       }
       if (f.st.blind > 0) f.st.blind--;
     }
-    if (B.ps.bleed > 0 && S.hp > 0) { const b = Math.max(2, Math.round(stat('maxHp') * 0.05)); S.hp = Math.max(B.opt.tut === 1 ? 1 : 0, S.hp - b); B.ps.bleed--; log(`<em>You bleed for ${b}.</em>`); floatAt(posX('hero'), 120, b, 'hurt'); }
+    if (B.ps.bleed > 0 && S.hp > 0) { const b = Math.max(2, Math.round(stat('maxHp') * 0.05)); S.hp = Math.max(B.opt.protect && !B.phase2Done ? 1 : 0, S.hp - b); B.ps.bleed--; log(`<em>You bleed for ${b}.</em>`); floatAt(posX('hero'), 120, b, 'hurt'); }
     ['blind', 'weaken', 'fear'].forEach((k) => { if (B.ps[k] > 0) B.ps[k]--; });
     drawHud();
     if (S.hp <= 0) { await sleep(500); return endBattle('lose'); }
-    if (!alive().length) { await sleep(700); return endBattle('win'); }
+    if (await allDown()) return;
     playerTurn();
   }
 
@@ -1078,11 +1207,11 @@
       drawHud(); return;
     }
     const hits = fx === 'double' ? 2 : 1;
-    // Aoife: always the target while she taunts, otherwise 40% of the time
+    // Sayu: always the target while she taunts, otherwise 40% of the time
     const onAlly = allyUp() && (B.taunt || Math.random() < 0.4), who = onAlly ? 'ally' : 'hero';
     if (onAlly) chance -= (aStat('agi') - stat('agi')) * 2;
     for (let h = 0; h < hits; h++) {
-      if (Math.random() * 100 >= chance) { floatAt(posX(who), 110, 'miss', 'miss'); sfx('miss'); log(`${esc(f.label)}: <i>${esc(name)}</i> — ${onAlly ? 'Aoife slips it' : 'you dodge'}.`); continue; }
+      if (Math.random() * 100 >= chance) { floatAt(posX(who), 110, 'miss', 'miss'); sfx('miss'); log(`${esc(f.label)}: <i>${esc(name)}</i> — ${onAlly ? 'Sayu slips it' : 'you dodge'}.`); continue; }
       let dmg = ((f.atk + (f.st.rage || 0)) * pow * (0.85 + Math.random() * 0.3) - statOf(who, 'def') * 0.6) * (1 - resOf(who, type));
       if (B.guard[who]) dmg *= 0.5;
       dmg = Math.max(1, Math.round(dmg));
@@ -1091,12 +1220,12 @@
       if (onAlly) {
         S.ally.hp = Math.max(0, S.ally.hp - dmg);
         view.allyFx.flash = now + 150; view.allyFx.shake = now + 260;
-        line = `${esc(f.label)}: <i>${esc(name)}</i> — <em>Aoife takes ${dmg}</em>${B.guard.ally ? ' (blocked)' : ''}.`;
+        line = `${esc(f.label)}: <i>${esc(name)}</i> — <em>Sayu takes ${dmg}</em>${B.guard.ally ? ' (blocked)' : ''}.`;
         if (fx === 'bleed' && Math.random() < 0.45) { B.as.bleed = 3; line += ' <em>She\'s bleeding.</em>'; }
         if (fx === 'stun' && Math.random() < 0.3) { B.as.stun = 1; line += ' <em>She\'s stunned!</em>'; }
-        if (S.ally.hp <= 0) line += ' <b>Aoife goes down!</b>';
+        if (S.ally.hp <= 0) line += ' <b>Sayu goes down!</b>';
       } else {
-        S.hp = Math.max(B.opt.tut === 1 ? 1 : 0, S.hp - dmg); // the first tutorial fight can't be lost
+        S.hp = Math.max(B.opt.protect && !B.phase2Done ? 1 : 0, S.hp - dmg); // protected: the warm-up can't be lost
         view.heroFx.flash = now + 150; view.heroFx.shake = now + 260; view.flash = now + 120;
         if (S.hp > 0) setMood('shock', 600);
         line = `${esc(f.label)}: <i>${esc(name)}</i> — <em>${dmg} damage</em>${B.guard.hero ? ' (blocked)' : ''}.`;
@@ -1114,7 +1243,7 @@
   function loot(opt, beaten) {
     const drops = [];
     beaten.forEach((f) => { if (D.BOSS_LOOT[f.id]) drops.push(D.BOSS_LOOT[f.id]); });
-    if (!opt.tut && Math.random() < 0.15 + 0.08 * beaten.length) drops.push(pick(D.LOOT[opt.district]));
+    if (!opt.story && Math.random() < 0.15 + 0.08 * beaten.length) drops.push(pick(D.LOOT[opt.district]));
     drops.forEach((id) => { S.inv[id] = (S.inv[id] || 0) + 1; log(`<b>Found: ${esc(itemOf(id).name)}</b> <u>(${esc(statLine(id))})</u> — check Equipment.`); });
   }
   async function endBattle(res) {
@@ -1132,6 +1261,9 @@
       opt.onWin();
     } else if (res === 'fled') {
       drawHud(); district(opt.district);
+    } else if (opt.onLose) {
+      view.hero = 'front'; log(`<em>Everything goes black.</em>`); drawHud();
+      await sleep(1100); opt.onLose();
     } else {
       const lost = Math.floor(S.cash / 2);
       S.cash -= lost; S.night++; S.time = 5; S.hp = Math.ceil(stat('maxHp') / 2); S.sp = stat('maxSp');

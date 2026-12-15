@@ -1,4 +1,4 @@
-// Downton Exorcist: screens, menus, adventure loop and turn-based combat.
+// Downtown Exorcist: screens, menus, adventure loop and turn-based combat.
 {
   const D = PV.data, A = PV.art, C = D.CHAR;
   const $ = (s, el = document) => el.querySelector(s);
@@ -570,7 +570,7 @@
     S = null; drawHud();
     scr.innerHTML = '';
     const st = makeStage('title');
-    st.insertAdjacentHTML('beforeend', `<div class="logo"><h1>DOWNTON EXORCIST</h1><p>Some of the monsters in this city are real.</p></div><div class="menu box"></div>`);
+    st.insertAdjacentHTML('beforeend', `<div class="logo"><h1>DOWNTOWN EXORCIST</h1><p>Some of the monsters in this city are real.</p></div><div class="menu box"></div>`);
     scr.append(st);
     Object.assign(view, { art: 'street', artT0: 0, scene: 'title', hero: null, enemies: [] });
     const saved = loadSave();

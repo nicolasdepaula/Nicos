@@ -831,7 +831,7 @@
   // ------------------------------------------------------------------ prologue
   // Walking home, three thugs. Two of them are a warm-up (tips, can't be lost). Then the big one
   // steps in with a red aura, and he can't be beaten: you black out. Sayu heals you, asks what you
-  // saw, sends you to Mr. Markovic. The big one comes back; with her you win, and something
+  // saw, sends you to Mr. Grenkov. The big one comes back; with her you win, and something
   // tears out of him. She leaves; you go home. S.tut: 1 = prologue to play, 0 = done.
   // show a story artwork over the whole picture (null: back to the scene and sprites)
   const setArt = (k, ms = 900) => {
@@ -987,9 +987,9 @@
     ],
     after2: () => [
       ['sayu', 'stern', `Okay. Where was I, before Mr. Big so rudely interrupted? Right.`],
-      ['sayu', 'stern', `There's someone you need to meet. Mr. Markovic. 9 Lantern Row, in Old Town. Big green door. Ring twice, he's a bit deaf.`],
-      ['hero', 'stern', `Markovic? Who is he? What does he have to do with... that?`],
-      ['sayu', 'grin', `Mr. Markovic will answer your questions. All of them. Probably more than you want. He'll make you tea. You'll regret the tea.`],
+      ['sayu', 'stern', `There's someone you need to meet. Mr. Grenkov. 9 Lantern Row, in Old Town. Big green door. Ring twice, he's a bit deaf.`],
+      ['hero', 'stern', `Grenkov? Who is he? What does he have to do with... that?`],
+      ['sayu', 'grin', `Mr. Grenkov will answer your questions. All of them. Probably more than you want. He'll make you tea. You'll regret the tea.`],
     ],
     leave: () => [
       ['sayu', 'stern', `Go and see him. Tell him "Sayu Hirano sent you."`],
@@ -1001,7 +1001,7 @@
     leaveAsk: () => [
       ['Will I see you again?', 'smile', [['sayu', 'grin', `Oh, definitely. You're clearly a magnet for trouble. Next time I'll bring snacks.`]]],
       ['Thanks. For... you know. Saving my life.', 'smile', [['sayu', 'happy', `Twice! But who's counting? ...Me. I'm counting.`]]],
-      ['Who even ARE you?', 'stern', [['sayu', 'grin', `Sayu Hirano. I literally just said. Were you not listening? Rude.`], ['sayu', 'smile', `...The rest, Markovic can tell you. Or I will. Some other night.`]]],
+      ['Who even ARE you?', 'stern', [['sayu', 'grin', `Sayu Hirano. I literally just said. Were you not listening? Rude.`], ['sayu', 'smile', `...The rest, Grenkov can tell you. Or I will. Some other night.`]]],
     ],
     leave2: () => [
       ['sayu', 'smile', `Get home safe, okay? Lock your door. Maybe both locks.`],
@@ -1009,7 +1009,7 @@
     ],
     home: () => [
       ['narr', '', `You don't remember the walk home. Couch. Cold noodles. A can of something with a lightning bolt on it. The rain won't stop drumming on the window.`],
-      ['hero', 'stern', `Sayu Hirano. Mr. Markovic. 9 Lantern Row.`],
+      ['hero', 'stern', `Sayu Hirano. Mr. Grenkov. 9 Lantern Row.`],
       ['narr', '', `You search both names. Nothing. Not a profile, not a photo, not a single post. As if neither of them exists.`],
       ['hero', 'stern', `...Red smoke. Blue light. A girl who heals people with her hands. Great. I've finally lost it.`],
     ],
@@ -1126,7 +1126,7 @@
     menu('', []);
     const card = await titleCard('Prologue · The Messenger', 'End', { fadeIn: 2600, hold: 3000, keep: true });
     S.tut = 0; S.night = 2; S.time = 5; S.hp = stat('maxHp'); S.sp = stat('maxSp'); save();
-    hub(`<b>Night 2.</b> <u>Lead:</u> Mr. Markovic, 9 Lantern Row, Old Town. "Sayu Hirano sent you."`);
+    hub(`<b>Night 2.</b> <u>Lead:</u> Mr. Grenkov, 9 Lantern Row, Old Town. "Sayu Hirano sent you."`);
     blackOut(card, 3200, false);
   }
 

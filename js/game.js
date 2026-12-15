@@ -822,6 +822,7 @@
     return Object.keys(S.skills).map((id) => D.SKILLS[id]).filter((k) => !k.passive)
       .map((k) => ({ ...k, type: k.type || main, armed: !k.type && !k.kind, wid: !k.type && !k.kind ? w : null }));
   }
+  const SKILLS_LOCKED = true; // battle Skills menu greyed out until the story unlocks it
   const spOf = (who) => (who === 'ally' ? S.ally.sp : S.sp);
 
   async function playerTurn() {
@@ -843,7 +844,8 @@
     const items = atk.concat([
       { label: 'Block', sub: '+3 SP', help: D.BASIC.block.txt, on: () => act(D.BASIC.block, null, who) },
     ]);
-    if (sk.length) items.push({ label: 'Skills', sub: `${spOf(who)} SP`, help: 'Moves that cost SP.', on: () => skillMenu(who) });
+    // the Skills (specials) window is locked for now: the story will open it up
+    if (sk.length) items.push({ label: 'Skills', sub: SKILLS_LOCKED ? 'locked' : `${spOf(who)} SP`, disabled: SKILLS_LOCKED, help: SKILLS_LOCKED ? 'Not yet.' : 'Moves that cost SP.', on: () => { if (!SKILLS_LOCKED) skillMenu(who); } });
     if (!ally) {
       items.push({ label: 'Items', help: 'Use something from your backpack.', on: () => bag(back, (k) => battleItem(k)) });
       items.push({ label: 'Flee', disabled: !!B.opt.boss, sub: B.opt.boss ? 'no' : fleeChance() + '%', help: 'Run for it. Dazed or downed enemies can\'t chase.', on: flee });

@@ -206,7 +206,8 @@
     // from the one before it (or from black)
     // while people talk visual-novel style with no picture of their own, the place they're in
     // fills the screen behind them (fading up as the talk starts)
-    const vnBg = !view.art && vnEl && PLACE_ART[view.scene];
+    // Outside a fight, the place is shown that way too, rather than him standing there idle.
+    const vnBg = !view.art && (vnEl || !B) && PLACE_ART[view.scene];
     if (vnBg !== view.vnBg) { view.vnBg = vnBg; view.vnBgT0 = t; }
     const artKey = view.art || (view.scene === 'room' ? 'home' : vnBg || null), artIm = artKey && A.img['art_' + artKey];
     const art = artIm && artIm.width ? artIm : null;
@@ -352,10 +353,16 @@
   }
   // the place itself, drawn to cover the stage however wide it is
   function drawScene(x, W, H) {
+    if (FIGHT_ART[view.scene]) { // a painting: drawn smoothly
+      x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+      const ok = drawArt(x, FIGHT_ART[view.scene], 0, W, H); x.imageSmoothingEnabled = false;
+      if (ok) return;
+    }
     const sc = A.scene(view.scene), sh = (A.W * H) / W;
     x.drawImage(sc, 0, (A.H - sh) / 2, A.W, sh, 0, 0, W, H);
   }
-  const PLACE_ART = { alley: 'alley' }; // places with a painting to talk in front of
+  // places with a painting: one to talk (or just linger) in front of, and one to fight in
+  const PLACE_ART = { alley: 'street' }, FIGHT_ART = { alley: 'fight' };
   requestAnimationFrame(frame);
 
   // copy a sprite into a canvas `cssH` CSS px tall, sized in CSS to match exactly. Plain art

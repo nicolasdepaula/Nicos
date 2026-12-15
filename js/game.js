@@ -135,13 +135,20 @@
     x.translate(cx, cy); x.rotate(r); x.drawImage(im, -s / 2, -s / 2 * (im.height / im.width), s, s * (im.height / im.width));
     x.restore();
   }
-  // a tinted copy of a sprite (the spirit leaving a body)
-  const tints = new Map();
-  function tint(src, color) {
-    const k = src; if (tints.has(k)) return tints.get(k);
-    const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.res = src.res;
-    const x = c.getContext('2d'); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height);
-    tints.set(k, c); return c;
+  // the ghost: swaying, breathing, flickering, with two faint smears trailing below it
+  function drawGhost(x, cx, cy, size, t, alpha) {
+    const im = A.img.fx_ghost; if (!im || !im.width || alpha <= 0) return;
+    const w = size * (im.width / im.height) * (1 + 0.03 * Math.sin(t / 520)), h = size * (1 + 0.04 * Math.sin(t / 610));
+    const flick = 0.78 + 0.22 * Math.sin(t / 83) * Math.sin(t / 37 + 1);
+    const sway = Math.sin(t / 700) * 6;
+    x.save(); x.imageSmoothingEnabled = true;
+    [[24, 0.12], [12, 0.22]].forEach(([dy, a]) => { // smears
+      x.globalAlpha = alpha * a; x.drawImage(im, cx - w / 2 - sway * 0.6, cy - h / 2 + dy, w, h);
+    });
+    x.translate(cx + sway, cy); x.rotate(Math.sin(t / 900) * 0.05);
+    x.globalAlpha = alpha * 0.8 * flick; x.drawImage(im, -w / 2, -h / 2, w, h);
+    x.globalCompositeOperation = 'lighter'; x.globalAlpha = alpha * 0.18 * flick; x.drawImage(im, -w / 2, -h / 2, w, h);
+    x.restore();
   }
   // where the right hand is in each combat pose (sprite pixels); a held weapon is drawn there
   const HANDS = {
@@ -220,19 +227,28 @@
       x.fillStyle = '#0008'; x.beginPath(); x.ellipse(view.heroX, 200, 26, 5, 0, 0, 7); x.fill();
       blit(x, im, view.heroX - (im.width * sc) / 2, 200 - im.height * sc + Math.round(Math.sin(t / 500)), sc);
     }
-    // a spirit tearing out of a beaten body: rises, stretches and fades (placeholder art)
+    // the ghost tearing out of a beaten body: it slips out, then rises slowly, swaying and
+    // flickering, trailing smears of itself, while the street darkens around it
     if (view.spirits && view.spirits.length) {
       view.spirits = view.spirits.filter((sp) => t - sp.t0 < sp.dur);
       view.spirits.forEach((sp) => {
         const k = (t - sp.t0) / sp.dur; if (k < 0) return;
-        const im = tint(sp.im, '#ff4f6d'), sc = scaleOf(sp.im, BOSS_SC);
-        const w = sp.im.width * sc, h = sp.im.height * sc;
-        drawAura(x, sp.x, sp.base - h * 0.5 - k * 60, h * (1.1 + k * 0.8), t, 1 - k, k);
-        x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = 0.55 * (1 - k) * (0.8 + 0.2 * Math.sin(t / 50));
-        x.imageSmoothingEnabled = true;
-        x.drawImage(im, sp.x - (w * (1 + k * 0.3)) / 2 + Math.sin(t / 90) * 3, sp.base - h - k * 70, w * (1 + k * 0.3), h * (1 + k * 0.15));
-        x.restore();
+        // slips out quickly (first 8%), then drifts up slowly and steadily
+        const ease = Math.min(k / 0.08, 1) * 0.25 + k * 0.75, sc = scaleOf(sp.im, BOSS_SC), h = sp.im.height * sc;
+        const dim = Math.min(1, k * 5, (1 - k) * 4);
+        const g = x.createRadialGradient(sp.x, sp.base - h * 0.6, 20, sp.x, sp.base - h * 0.6, 260);
+        g.addColorStop(0, 'rgba(20,8,30,0)'); g.addColorStop(1, `rgba(10,4,18,${0.55 * dim})`);
+        x.fillStyle = g; x.fillRect(0, 0, W, H);
+        drawAura(x, sp.x, sp.base - h * 0.5 - ease * 40, h * (1.05 + k * 0.6), t, Math.max(0, 1 - k * 2.2), k);
+        drawGhost(x, sp.x, sp.base - h * 0.42 - ease * 70, 150 * Math.min(1, 0.55 + k * 4), t,
+          Math.min(1, k * 6) * Math.min(1, (1 - k) * 3.5));
       });
+    }
+    // remembering it: the ghost hangs faintly over the scene while they talk about it
+    if (view.echo) {
+      const e = view.echo, a = Math.min(1, (t - e.t0) / 1500) * (e.out ? Math.max(0, 1 - (t - e.out) / 1200) : 1);
+      if (a <= 0 && e.out) view.echo = null;
+      else drawGhost(x, 300, 92 - (t - e.t0) / 400, 140, t, a * 0.5);
     }
     // weapon swings over whoever got hit: pop in, drift, fade
     if (view.swings && view.swings.length) {
@@ -377,7 +393,8 @@
       let i = 0, full = '', n = 0, timer = null;
       function show() {
         if (i >= lines.length) { box.remove(); talking = null; done(); return; }
-        const [who, mood, text] = lines[i], parts = who.split(':');
+        const [who, mood, text, cue] = lines[i], parts = who.split(':');
+        if (cue) cue();
         box.className = 'talk ' + parts[0];
         cv.hidden = who === 'narr' || who === 'tip';
         if (who === 'sayu' || who === 'phone') { pixelCanvas(cv, A.face(mood, 'aoife'), 64); h.textContent = who === 'phone' ? 'Sayu · phone' : 'Sayu'; }
@@ -496,7 +513,7 @@
   function hub(msg) {
     if (S.tut === 1) return intro(); // quit during the prologue: it starts over
     if (!$('.log')) gameLayout(); else drawHud();
-    Object.assign(view, { scene: 'room', hero: 'front', heroX: allyIn() ? 170 : 196, enemies: [], sayu: false, spirits: [] });
+    Object.assign(view, { scene: 'room', hero: 'front', heroX: allyIn() ? 170 : 196, enemies: [], sayu: false, spirits: [], echo: null });
     save();
     const early = false;
     if (msg) log(msg);
@@ -750,7 +767,7 @@
       ['narr', '', 'He drops to his knees. Something tears loose from his back: red, screaming without a sound. It claws at the air, and then it is gone.'],
       ['e:possessed2:The Big One', '', `...Wh-where am I? My head...`],
       ['narr', '', 'He stumbles off into the night without looking back.'],
-      ['hero', 'shock', `What the HELL was that?!`],
+      ['hero', 'shock', `What the HELL was that?!`, () => { view.echo = { t0: performance.now() }; }],
       ['sayu', 'stern', `Mr. Markovic will answer your questions. All of them. Probably more than you want.`],
     ],
     knife: () => [
@@ -817,9 +834,10 @@
     // the first line plays over the fight, while the thing is still tearing loose
     await talk(P.after().slice(0, 1));
     S.ally = null; // she's not staying
-    Object.assign(view, { scene: 'alley', hero: 'front', heroX: 150, enemies: [], sayu: true, spirits: [] });
+    Object.assign(view, { scene: 'alley', hero: 'front', heroX: 150, enemies: [], sayu: true });
     drawHud();
     await talk(P.after().slice(1));
+    if (view.echo) view.echo.out = performance.now();
     S.inv.switchblade = (S.inv.switchblade || 0) + 1; equip('hero', 'weapon', 'switchblade');
     log('<b>+ Switchblade</b> <u>(slash and pierce)</u> — in your hand.');
     await talk(P.knife());
@@ -1021,7 +1039,7 @@
     if (f.hp <= 0) { f.fadeAt = now + 1800; } // lies there a moment, then fades
     if (f.hp <= 0 && f.aura) { // the thing inside him tears loose
       f.aura = false;
-      view.spirits = (view.spirits || []).concat([{ im: A.enemy(f.id), x: f.x, base: footY(f), t0: now + 250, dur: 4200 }]);
+      view.spirits = (view.spirits || []).concat([{ im: A.enemy(f.id), x: f.x, base: footY(f), t0: now + 250, dur: 10000 }]);
       sfx('crit');
     }
   }

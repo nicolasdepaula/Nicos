@@ -163,13 +163,27 @@
     const x = stage.ctx, W = A.W, H = A.H;
     x.setTransform(DPU, 0, 0, DPU, 0, 0); x.imageSmoothingEnabled = false;
     x.globalAlpha = 1;
-    // at home: the painted picture of him on the couch, in place of the room and his sprite
-    const art = view.scene === 'room' && A.img.art_home && A.img.art_home.width ? A.img.art_home : null;
-    if (art) { x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(art, 0, 0, W, H); x.imageSmoothingEnabled = false; }
-    else x.drawImage(A.scene(view.scene), 0, 0);
+    // story artwork fills the picture in place of the scene and the sprites: whatever view.art
+    // names (setArt), or at home, the painting of him on the couch
+    const artKey = view.art || (view.scene === 'room' ? 'home' : null), artIm = artKey && A.img['art_' + artKey];
+    const art = artIm && artIm.width ? artIm : null;
+    if (art) {
+      x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+      if (artKey === 'ghosts') { // a strip of four panels, revealed one by one
+        x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
+        for (let k = 0; k < 4; k++) {
+          const a = clamp((t - (view.artT0 || t) - k * 1500) / 700, 0, 1); if (a <= 0) break;
+          x.globalAlpha = a; x.drawImage(art, (k * art.width) / 4, 0, art.width / 4, art.height, (k * W) / 4, 0, W / 4, H);
+        }
+        x.globalAlpha = 1;
+      } else x.drawImage(art, 0, 0, W, H);
+      const fade = view.art && view.artT0 && artKey !== 'ghosts' ? 1 - (t - view.artT0) / 450 : 0; // in from black
+      if (fade > 0) { x.fillStyle = `rgba(0,0,0,${fade})`; x.fillRect(0, 0, W, H); }
+      x.imageSmoothingEnabled = false;
+    } else x.drawImage(A.scene(view.scene), 0, 0);
     // enemies
     // bosses stand a step closer (bigger, lower) and are drawn over their guards
-    [...view.enemies].sort((a, b) => !!a.boss - !!b.boss).forEach((e, i) => {
+    [...(art ? [] : view.enemies)].sort((a, b) => !!a.boss - !!b.boss).forEach((e, i) => {
       // standing, recoiling for a moment after a hit, or down on the ground once beaten
       const state = e.hp <= 0 ? (e.fled ? '' : '_down') : e.fx.hit > t ? '_hit' : '';
       const im = A.enemy(e.id, state); if (!im) return;
@@ -187,7 +201,7 @@
     });
     // heroes: both on the left. The one whose turn it is takes the front slot (bigger, further
     // right, drawn on top); the other waits a step behind to the left, out of the swing
-    if (view.hero === 'back') {
+    if (!art && view.hero === 'back') {
       const duo = view.ally && allyUp();
       const want = duo && view.front === 'ally' ? 1 : 0;
       view.fk = view.fk ?? want;
@@ -239,7 +253,7 @@
     }
     // the ghost tearing out of a beaten body: it slips out, then rises slowly, swaying and
     // flickering, trailing smears of itself, while the street darkens around it
-    if (view.spirits && view.spirits.length) {
+    if (!art && view.spirits && view.spirits.length) {
       view.spirits = view.spirits.filter((sp) => t - sp.t0 < sp.dur);
       view.spirits.forEach((sp) => {
         const k = (t - sp.t0) / sp.dur; if (k < 0) return;
@@ -258,6 +272,7 @@
     if (view.echo) {
       const e = view.echo, a = Math.min(1, (t - e.t0) / 1500) * (e.out ? Math.max(0, 1 - (t - e.out) / 1200) : 1);
       if (a <= 0 && e.out) view.echo = null;
+      else if (art) drawGhost(x, 172, 64 - (t - e.t0) / 700, 72, t, a * 0.55); // up in the archway, between the two of them
       else drawGhost(x, 300, 92 - (t - e.t0) / 400, 140, t, a * 0.5);
     }
     // weapon swings over whoever got hit: pop in, drift, fade
@@ -272,7 +287,7 @@
       x.globalAlpha = 1; x.imageSmoothingEnabled = false;
     }
     // rain
-    if (view.scene !== 'room') {
+    if (view.scene !== 'room' && !art) {
       x.strokeStyle = '#9fb4d855'; x.lineWidth = 1; x.beginPath();
       rain.forEach((r) => { r[1] += r[2]; r[0] -= r[2] * 0.25; if (r[1] > H) { r[1] = -5; r[0] = Math.random() * (W + 40); } x.moveTo(r[0], r[1]); x.lineTo(r[0] + 1.5, r[1] - 6); });
       x.stroke();
@@ -468,7 +483,7 @@
     const st = makeStage('title');
     st.insertAdjacentHTML('beforeend', `<div class="logo"><h1>DOWNTON EXORCIST</h1><p>Some of the monsters in this city are real.</p></div><div class="menu box"></div>`);
     scr.append(st);
-    Object.assign(view, { scene: 'title', hero: null, enemies: [] });
+    Object.assign(view, { art: null, scene: 'title', hero: null, enemies: [] });
     const saved = loadSave();
     menu('', [
       { label: 'Continue', sub: saved ? `${saved.name} · Lv ${saved.lvl}` : '', disabled: !saved, on: () => { S = saved; hub(); } },
@@ -524,7 +539,7 @@
   function hub(msg) {
     if (S.tut === 1) return intro(); // quit during the prologue: it starts over
     if (!$('.log')) gameLayout(); else drawHud();
-    Object.assign(view, { scene: 'room', hero: 'front', heroX: allyIn() ? 170 : 196, enemies: [], sayu: false, spirits: [], echo: null });
+    Object.assign(view, { art: null, scene: 'room', hero: 'front', heroX: allyIn() ? 170 : 196, enemies: [], sayu: false, spirits: [], echo: null });
     save();
     const early = false;
     if (msg) log(msg);
@@ -677,7 +692,7 @@
 
   // ------------------------------------------------------------------ city
   async function cityMap() {
-    Object.assign(view, { scene: 'title', hero: null, enemies: [] });
+    Object.assign(view, { art: null, scene: 'title', hero: null, enemies: [] });
     log('Where to tonight?', true);
     menu('The city', D.DISTRICTS.map((d, i) => {
       const st = S.districts[i], open = i === 0 || S.districts[i - 1].cleared;
@@ -729,12 +744,14 @@
   // steps in with a red aura, and he can't be beaten: you black out. Sayu heals you, asks what you
   // saw, sends you to Mr. Markovic. The big one comes back; with her you win, and something
   // tears out of him. She leaves; you go home. S.tut: 1 = prologue to play, 0 = done.
+  // show a story artwork over the whole picture (null: back to the scene and sprites)
+  const setArt = (k) => { view.art = k; view.artT0 = performance.now(); };
   const P = {
     open: () => [
-      ['narr', '', 'Fifth Street, a little after midnight. The rain has stopped pretending to be light. You walk home alone, hood up, head down.'],
+      ['narr', '', 'Fifth Street, a little after midnight. The rain has stopped pretending to be light. You walk home alone, hood up, head down.', () => setArt('walk')],
       ['narr', '', 'Your phone buzzes. 3% battery, and a coupon for a pizza place that closed in March. At least the universe is consistent.'],
       ['hero', 'stern', `Two more blocks. Don't look at anyone. Don't stop. Don't be interesting.`],
-      ['narr', '', 'Three shapes peel off the laundromat wall and fall into step around you. One of them is very, very big.'],
+      ['narr', '', 'Three shapes peel off the laundromat wall and fall into step around you. One of them is very, very big.', () => setArt(null)],
     ],
     thugs: () => [
       ['e:street_thug:Thug', '', `Evening, sunshine. Nice shoes. Nice jacket. Bet there's a nice phone in there too.`],
@@ -778,7 +795,7 @@
       ['Can we talk about this?', 'hurt', [['e:possessed', '', 'We are talking. This is me, talking.']]],
     ],
     wake: () => [
-      ['narr', '', 'Black. Then cold. Then light: soft and blue, like a gas flame. The pain drains out of you like water down a gutter.'],
+      ['narr', '', 'Black. Then cold. Then light: soft and blue, like a gas flame. The pain drains out of you like water down a gutter.', () => setArt('reach')],
       ['sayu', 'smile', `Hey. Hey! There you are. Easy. Don't sit up too fast, you'll redecorate the pavement.`],
       ['hero', 'hurt', `Nngh... am I dead?`],
       ['sayu', 'grin', `Nope. Although you were giving it a really good try.`],
@@ -810,7 +827,7 @@
       ['sayu', 'stern', `Listen. There's someone you need to meet. Mr. Markovic. 9 Lantern Row, in Old Town. Big green door. Ring twice, he's a bit deaf.`],
       ['hero', 'stern', `Wait. Markovic? Auras? What is going on?`],
       ['sayu', 'grin', `So many questions! Ask him, not me. He loves questions. He'll make you tea. You'll regret the tea. I just—`],
-      ['narr', '', 'Heavy footsteps. Slow. Wet. Coming back up the street.'],
+      ['narr', '', 'Heavy footsteps. Slow. Wet. Coming back up the street.', () => setArt(null)],
       ['sayu', 'stern', `...Oh, you have GOT to be kidding me.`],
     ],
     back: () => [
@@ -834,10 +851,12 @@
     ],
     tips2: { 1: [['sayu', 'smile', `Hit him with everything you've got. Whenever he hurts you, I'll patch you up. Promise.`]] },
     after: () => [
-      ['narr', '', 'He drops to his knees. Something tears loose from his back: red, screaming without a sound. It claws at the air, and then it is gone.'],
+      ['narr', '', 'He drops to his knees. Something tears loose from his back: pale, screaming without a sound. It claws at the air, rises over the rooftops, and then it is gone.', () => setArt('ghosts')],
       ['e:possessed2:The Big One', '', `...Wh-where am I? Why am I wet? My head...`],
       ['sayu', 'smile', `Go home, big guy. Drink some water. Call your mum.`],
       ['narr', '', 'He stares at her, then at you, then stumbles off into the rain without a word.'],
+      ['narr', '', 'Your legs finally give out. You slide down the wall and land on the wet stones again. Sayu squats down next to you, grinning like she just won a bet.', () => setArt('sit')],
+      ['sayu', 'grin', `Look at you! Still in one piece. Mostly. I'm a genius.`],
       ['hero', 'shock', `What the HELL was that?!`, () => { view.echo = { t0: performance.now() }; }],
     ],
     afterAsk: () => [
@@ -864,7 +883,7 @@
     ],
     leave2: () => [
       ['sayu', 'smile', `He'll know what that means. Get home safe, okay? Lock your door. Maybe both locks.`],
-      ['narr', '', `You blink, and she's gone. Just rain, an empty street, and the faint smell of a storm.`],
+      ['narr', '', `You blink, and she's gone. Just rain, an empty street, and the faint smell of a storm.`, () => { setArt(null); view.sayu = false; }],
     ],
     home: () => [
       ['narr', '', `You don't remember the walk home. Couch. Cold noodles. A can of something with a lightning bolt on it. The rain won't stop drumming on the window.`],
@@ -952,8 +971,10 @@
   async function exorcised() {
     // the first line plays over the fight, while the thing is still tearing loose
     await talk(P.after().slice(0, 1));
+    // let the strip finish: four panels, the last an empty street
+    const left = 6400 - (performance.now() - view.artT0); if (left > 0) await sleep(left * OPT.speed);
     S.ally = null; // she's not staying
-    Object.assign(view, { scene: 'alley', hero: 'front', heroX: 150, enemies: [], sayu: true });
+    Object.assign(view, { art: null, scene: 'alley', hero: 'front', heroX: 150, enemies: [], sayu: true });
     drawHud();
     await talk(P.after().slice(1));
     await ask('...', P.afterAsk());
@@ -1016,7 +1037,7 @@
     nameFoes();
     B.as = {}; // Sayu's status effects
     if (opt.blessed) B.ps.blessed = 1; // Sayu's blue light: hits harder, takes less, for the whole fight
-    Object.assign(view, { scene: D.DISTRICTS[opt.district].scene, hero: 'back', ally: allyUp() ? 'back' : null, front: 'hero', fk: 0, enemies: B.foes, base: 166, heroFx: {}, allyFx: {}, swings: [] });
+    Object.assign(view, { art: null, scene: D.DISTRICTS[opt.district].scene, hero: 'back', ally: allyUp() ? 'back' : null, front: 'hero', fk: 0, enemies: B.foes, base: 166, heroFx: {}, allyFx: {}, swings: [] });
     stage.ov.innerHTML = '';
     B.foes.forEach((f) => { f.tag = document.createElement('div'); f.tag.className = 'tag'; stage.ov.append(f.tag); });
     log(`<em>${B.foes.map((f) => esc(f.label)).join(', ')} ${B.foes.length > 1 ? 'block' : 'blocks'} your way.</em>`);

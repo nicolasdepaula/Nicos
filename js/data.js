@@ -38,6 +38,9 @@ PV.data = (() => {
     whip: W('Bullwhip', 6, [['slash', 'Lash', 1, 88]], { price: 120, agi: 1, sweep: true, txt: 'Reaches everyone. Lashes hit all enemies.' }),
     kunai: W('Kunai', 6, [['pierce', 'Stab', 1, 92], ['pierce', 'Throw', 0.9, 95]], { crit: 8, txt: 'Stab up close or throw it.' }),
     mace: W('Spiked mace', 9, [['blunt', 'Crush', 1, 82], ['pierce', 'Spike', 0.85, 86]], { price: 210, agi: -1, txt: 'Spikes on a heavy head.' }),
+    // exorcists' steel: consecrated, so it cuts spirits (holy). Not sold anywhere
+    blessed_knife: W('Blessed knife', 4, [['slash', 'Slash', 1, 92], ['pierce', 'Stab', 0.95, 88]], { holy: true, sprite: 'dagger', crit: 5, txt: 'Isabella\'s spare. Consecrated steel: it cuts what shouldn\'t be there.' }),
+    oath_sabre: W('Consecrated sabre', 9, [['slash', 'Slash', 1, 92], ['pierce', 'Thrust', 0.9, 90]], { holy: true, sprite: 'sabre', txt: 'Isabella\'s. Old, gold-hilted, and it always comes back to her.' }),
     sabre: W('Sabre', 9, [['slash', 'Slash', 1, 90]], { price: 230, txt: 'A curved blade for long, clean cuts.' }),
     chain: W('Chain flail', 9, [['blunt', 'Swing', 1, 84]], { agi: -1, sweep: true, txt: 'A steel ball on a chain. Swings can hit everyone.' }),
     spear: W('Spear', 10, [['pierce', 'Thrust', 1, 90], ['slash', 'Sweep', 0.75, 86]], { price: 260, sweep: true, txt: 'Reach. Thrust one, or sweep them all.' }),
@@ -111,13 +114,20 @@ PV.data = (() => {
     last: { branch: 'Survival', name: 'Last Stand', lvl: 5, req: 'skin', passive: { last: 0.35 }, txt: 'Below 35% HP you hit 35% harder.' },
   };
 
-  // Aoife, the companion: punches, kicks and blocks like you, plus her own skills
-  const ALLY = {
-    name: 'Sayu',
-    base: { maxHp: 34, maxSp: 14, str: 5, def: 2, agi: 8 },
-    grow: { maxHp: 6, maxSp: 2, str: 1, def: 1, agi: 1 }, // per level of the hero
+  // the companions (one at a time): punch, kick and block like you, plus their own skills.
+  // sheet: their sprite folder. faces: the HUD face out of a fight, in one, and when hurt
+  const ALLIES = {
+    sayu: { name: 'Sayu', sheet: 'aoife', skills: ['taunt', 'patch', 'streak'], faces: ['smile', 'stern', 'hurt'],
+      base: { maxHp: 34, maxSp: 14, str: 5, def: 2, agi: 8 },
+      grow: { maxHp: 6, maxSp: 2, str: 1, def: 1, agi: 1 } }, // per level of the hero
+    isabella: { name: 'Isabella', sheet: 'isabella', skills: ['blade', 'cover'], faces: ['calm', 'stern', 'angry'], splash: 'isabella',
+      base: { maxHp: 44, maxSp: 16, str: 8, def: 3, agi: 9 },
+      grow: { maxHp: 6, maxSp: 2, str: 1, def: 1, agi: 1 } },
   };
   const ALLY_SKILLS = {
+    // Isabella's: she throws her sabre and it comes back (sure: never misses)
+    blade: { name: 'Returning Blade', sp: 4, pow: 1.5, sure: true, throw: true, type: 'slash', pose: 'special', txt: 'She throws her sabre. It never misses, and it always comes back to her hand.' },
+    cover: { name: 'Cover', sp: 2, kind: 'cover', self: true, pose: 'back', txt: 'She steps in front of you: enemies go after her this round, and she blocks.' },
     taunt: { name: 'Taunt', sp: 1, kind: 'taunt', self: true, pose: 'item', txt: 'Enemies go after her instead of you this round.' },
     patch: { name: 'Patch Up', sp: 3, kind: 'patch', self: true, heal: 1, pose: 'item', txt: 'Heals whichever of you is worse off back to full, and stops bleeding.' },
     streak: { name: 'Blue Streak', sp: 6, pow: 0.75, acc: 88, all: true, type: 'blunt', pose: 'special', txt: 'Her signature. Hits every enemy.' },
@@ -128,6 +138,7 @@ PV.data = (() => {
     painkillers: { name: 'Painkillers', price: 15, txt: 'Heal 45 HP.', use: { hp: 45 } },
     energy: { name: 'Energy drink', price: 5, txt: 'Restore 8 SP.', use: { sp: 8 } },
     spray: { name: 'Pepper spray', price: 12, txt: 'Blind one enemy for 3 turns.', battle: true, use: { blind: 3 } },
+    holy_water: { name: 'Holy water', price: 0, txt: '22 damage to a spirit, or to whatever is wearing a body. Does nothing to the living.', battle: true, use: { holy: 22 } },
     firecracker: { name: 'Firecracker', price: 14, txt: '12 damage to every enemy.', battle: true, use: { aoe: 12 } },
   };
 
@@ -157,6 +168,10 @@ PV.data = (() => {
     // the prologue: the big thug with the aura. First he can't be hurt; then, with Sayu, he can
     possessed: E('???', 400, 17, 9, 7, 0, [0, 0], [['Crushing grip', 1.5, 92], ['Backhand', 1.25, 96], ['Something whispers', 0, 100, 'fear', 0.3]], { boss: true, sprite: 'masked_boss', aura: true, res: { slash: 0.15, blunt: 0.15, pierce: 0.15 } }),
     possessed2: E('The Big One', 115, 12, 2, 5, 30, [25, 35], [['Crushing grip', 1.2, 80], ['Backhand', 0.9, 90], ['Something whispers', 0, 100, 'fear', 0.4]], { boss: true, sprite: 'masked_boss', aura: true }),
+    // Chapter 1, the Chainer Street site. spirit: the share of damage they take from anything
+    // that isn't consecrated (fists, ordinary weapons). charge: a wind-up, then this blow next turn
+    restless_worker: E('Restless Worker', 30, 7, 1, 5, 14, [0, 0], [['Cold grasp', 1, 88], ['Lunge', 1.3, 72], ['Wail', 0, 90, 'fear', 0.5]], { spirit: 0.25 }),
+    possessed_worker: E('The Foreman', 175, 13, 3, 5, 70, [20, 30], [['Shovel swing', 1.3, 84, 'stun'], ['Grab and bite', 1, 88, 'bleed'], ['Raises the shovel', 0, 100, 'charge', 0.8], ['Dead man\'s groan', 0, 100, 'fear', 0.4]], { boss: true, aura: true, spirit: 0.5, big: ['Overhead smash', 2.7, 97] }),
     masked_boss: E('The Kingpin', 230, 15, 6, 9, 400, [300, 400], [['Crushing blow', 1.6, 80, 'stun'], ['Gold-chain lash', 0.8, 95, 'blind'], ['Rally', 0, 100, 'summon:assassin', 0.4], ['Slow stare', 0, 100, 'fear', 0.4]], { boss: true, res: { blunt: 0.7, slash: 0.85, pierce: 1.3 } }),
   };
 
@@ -164,7 +179,7 @@ PV.data = (() => {
   const ATK_TYPE = {
     'Knife slash': 'slash', 'Tanto slash': 'slash', 'Iai strike': 'slash', 'Ritual dagger': 'pierce', 'Meat cleaver': 'slash',
     'Butterfly knife': 'slash', 'Box cutter': 'slash', 'Aimed shot': 'pierce', 'Quick shot': 'pierce', 'Cleaver': 'slash',
-    'Hack and hack': 'slash', 'Broken bottle': 'slash', 'Spiked fist': 'pierce', 'Acid flask': 'slash', 'Taser': 'pierce',
+    'Hack and hack': 'slash', 'Broken bottle': 'slash', 'Spiked fist': 'pierce', 'Acid flask': 'slash', 'Taser': 'pierce', 'Grab and bite': 'pierce',
   };
 
   // what can drop after a fight, by district (bosses drop their own thing)
@@ -198,5 +213,5 @@ PV.data = (() => {
 
   const RANKS = [[0, 'Nobody'], [8, 'Rumour'], [25, 'Street Myth'], [60, 'Urban Legend'], [120, 'The Vigilante']];
 
-  return { CHAR, TYPES, BASIC, WEAPONS, SWEEP, GEAR, SLOTS, SKILLS, ALLY, ALLY_SKILLS, ITEMS, ENEMIES, ATK_TYPE, LOOT, BOSS_LOOT, DISTRICTS, EVENTS, RANKS };
+  return { CHAR, TYPES, BASIC, WEAPONS, SWEEP, GEAR, SLOTS, SKILLS, ALLIES, ALLY_SKILLS, ITEMS, ENEMIES, ATK_TYPE, LOOT, BOSS_LOOT, DISTRICTS, EVENTS, RANKS };
 })();

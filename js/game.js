@@ -77,13 +77,22 @@
   // share of a damage type that someone's gear blocks (capped)
   const resOf = (who, type) => Math.min(0.6, worn(who).reduce((t, g) => t + ((g.res || {})[type] || 0), 0));
   const stat = (k) => S.base[k] + bonus('hero', k);
-  // Sayu grows with the hero's level; S.ally holds her current HP / SP once she has joined
-  const aStat = (k) => D.ALLY.base[k] + D.ALLY.grow[k] * (S.lvl - 1) + bonus('ally', k);
+  // the companion (Sayu, or Isabella from chapter 1: S.allyId) grows with the hero's level;
+  // S.ally holds their current HP / SP while they're in the party
+  const AL = () => D.ALLIES[(S && S.allyId) || 'sayu'];
+  const aStat = (k) => AL().base[k] + AL().grow[k] * (S.lvl - 1) + bonus('ally', k);
   const statOf = (who, k) => (who === 'ally' ? aStat(k) : stat(k));
   const weaponOf = (who) => S.eq[who].weapon;
   const allyIn = () => !!(S && S.ally);
   const allyUp = () => allyIn() && S.ally.hp > 0;
   function joinAlly() { S.ally = { hp: aStat('maxHp'), sp: aStat('maxSp') }; }
+  // a different companion takes the slot; the one before keeps their gear for when they're back
+  function setAlly(id, gear) {
+    const was = S.allyId || 'sayu';
+    if (was === id) return;
+    S.gear = S.gear || {}; S.gear[was] = S.eq.ally;
+    S.allyId = id; S.eq.ally = S.gear[id] || { ...noGear(), ...gear };
+  }
   const xpNext = () => Math.round(25 * S.lvl ** 1.6);
   const rank = () => D.RANKS.filter(([n]) => S.justice >= n).pop()[1];
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage may be blocked */ } }
@@ -175,13 +184,17 @@
   const HANDS = {
     hero: { back: [114, 92], punch: [148, 48], kick: [104, 82], special: [140, 82] },
     aoife: { back: [118, 131], punch: [126, 62], kick: [80, 74], special: [125, 88] },
+    isabella: {}, // her sabre is drawn into her own sprites (on her hip, or in the swing)
   };
+  // small blades sit in the fist: smaller, drawn under the hand so the fingers close over the grip.
+  // k: size against a normal weapon; ax, ay: where the grip is in the picture
+  const GRIP = { blessed_knife: { k: 0.55, ax: 0.27, ay: 0.73 } };
   const WTILT = { punch: 0.45, special: 0.25 };
   // one story picture, `dt` ms after it was put up
   function drawArt(x, key, dt, W, H) {
     const im = A.img['art_' + key]; if (!im || !im.width) return false;
     const a0 = x.globalAlpha;
-    if (key === 'splash') {
+    if (SPLASH.has(key)) {
       const e = clamp(dt / 750, 0, 1), out = 1 - Math.pow(1 - e, 3);
       const sc = 1.1 - 0.08 * out + 0.02 * (1 - Math.cos(dt / 2600)) / 2, dx = -26 * (1 - out);
       const sh = Math.min(im.height, (im.width * H) / W), w = W * sc, h = H * sc;
@@ -237,7 +250,7 @@
     // while people talk visual-novel style with no picture of their own, the place they're in
     // fills the screen behind them (fading up as the talk starts)
     // Outside a fight, the place is shown that way too, rather than him standing there idle.
-    const vnBg = !view.art && (vnEl || !B) && PLACE_ART[view.scene];
+    const vnBg = !view.art && (vnEl || !B) && !view.hold && PLACE_ART[view.scene];
     if (vnBg !== view.vnBg) { view.vnBg = vnBg; view.vnBgT0 = t; }
     const artKey = view.art || (view.scene === 'room' ? 'home' : vnBg || null), artIm = artKey && A.img['art_' + artKey];
     const art = artIm && artIm.width ? artIm : null;
@@ -268,7 +281,7 @@
       let ex = e.x - w / 2, ey = base - h + Math.round(Math.sin(t / 380 + i) * 1.2);
       if (fx.shake > t) ex += Math.sin(t / 20) * 4;
       if (fx.lunge > t) { const k = (fx.lunge - t) / 300; ey += Math.sin(k * Math.PI) * 14; }
-      if (e.hp <= 0) { const a = (e.fadeAt - t) / 600; if (a <= 0) return; x.globalAlpha = a; }
+      if (e.hp <= 0) { const a = (e.fadeAt - t) / 600; if (a <= 0) return; x.globalAlpha = Math.min(1, a); }
       x.fillStyle = '#0008'; x.beginPath(); x.ellipse(e.x, base + 2, w * 0.35, e.boss ? 7 : 5, 0, 0, 7); x.fill();
       if (e.aura && e.hp > 0) drawAura(x, e.x, ey + h * 0.45, h * 1.15, t, x.globalAlpha);
       blit(x, im, ex, ey, sc);
@@ -279,7 +292,7 @@
     // heroes: both on the left. The one whose turn it is takes the front slot (bigger, further
     // right, drawn on top); the other waits a step behind to the left, out of the swing
     if (!art && view.hero === 'back') {
-      const duo = view.ally && allyUp();
+      const duo = view.ally && allyUp() && !view.solo;
       const want = duo && view.front === 'ally' ? 1 : 0;
       view.fk = view.fk ?? want;
       view.fk += (want - view.fk) * Math.min(1, (t - (view.ft || t)) / 120);
@@ -289,7 +302,7 @@
       const drawOne = (who, k) => { // k: 1 = front slot, 0 = back slot
         const po = who === 'ally' ? view.allyPose : view.heroPose, fx = who === 'ally' ? view.allyFx : view.heroFx;
         const pose = po && po.until > t ? po.name : 'back';
-        const im = A.hero('c_' + pose, who === 'ally' ? 'aoife' : 'hero'), L = lerp(slot(false), slot(true), k), sc = scaleOf(im, L.sc);
+        const im = A.hero('c_' + pose, who === 'ally' ? AL().sheet : 'hero'), L = lerp(slot(false), slot(true), k), sc = scaleOf(im, L.sc);
         let px = L.x, py = H - im.height * sc + L.y + Math.round(Math.sin(t / (who === 'ally' ? 390 : 420) + (who === 'ally' ? 1 : 0)) * 1.5);
         if (fx.lunge > t) { const q = Math.sin(((fx.lunge - t) / 320) * Math.PI); px += q * 26; py -= q * 18; }
         if (fx.shake > t) px += Math.sin(t / 18) * 5;
@@ -299,29 +312,34 @@
           g.addColorStop(0, 'rgba(127,208,255,0.32)'); g.addColorStop(1, 'rgba(127,208,255,0)');
           x.fillStyle = g; x.fillRect(cx - r, cy - r, r * 2, r * 2);
         }
-        blit(x, im, px, py, sc);
-        if (who === 'hero' && B && B.ps.blessed) { x.globalAlpha = 0.16 + Math.sin(t / 300) * 0.06; x.globalCompositeOperation = 'lighter'; blit(x, A.tint(im), px, py, sc); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; }
-        if (fx.flash > t) { x.globalAlpha = 0.7; blit(x, A.white(im), px, py, sc); x.globalAlpha = 1; }
-        // the weapon in the right hand (not while using an item)
-        const wid = S && S.eq && S.eq[who === 'ally' ? 'ally' : 'hero'].weapon, hand = HANDS[who === 'ally' ? 'aoife' : 'hero'][pose];
-        const wi = wid && hand && A.weapon(wid);
-        if (wi && wi.width) {
-          const k = (0.36 * L.sc) / 1.95 * (wid === 'knuckles' ? 0.55 : 1), ww = wi.width * k, wh = wi.height * k;
+        // the weapon in the right hand (not while using an item); a knife goes under the fist
+        const wid = S && S.eq && S.eq[who === 'ally' ? 'ally' : 'hero'].weapon, hand = HANDS[who === 'ally' ? AL().sheet : 'hero'][pose];
+        const wi = wid && hand && A.weapon(wid), grip = GRIP[wid];
+        const drawWeapon = () => {
+          if (!(wi && wi.width)) return;
+          const k = (0.36 * L.sc) / 1.95 * (wid === 'knuckles' ? 0.55 : grip ? grip.k : 1), ww = wi.width * k, wh = wi.height * k;
           x.save(); x.imageSmoothingEnabled = true;
           x.translate(px + hand[0] * sc, py + hand[1] * sc); x.rotate(WTILT[pose] || 0);
           // hold it a little above the pommel (icons point up and to the right)
-          if (wid === 'knuckles') x.drawImage(wi, -ww / 2, -wh / 2, ww, wh); else x.drawImage(wi, -ww * 0.2, -wh * 0.82, ww, wh);
+          if (wid === 'knuckles') x.drawImage(wi, -ww / 2, -wh / 2, ww, wh);
+          else if (grip) x.drawImage(wi, -ww * grip.ax, -wh * grip.ay, ww, wh);
+          else x.drawImage(wi, -ww * 0.2, -wh * 0.82, ww, wh);
           x.restore();
-        }
+        };
+        if (grip) drawWeapon();
+        blit(x, im, px, py, sc);
+        if (who === 'hero' && B && B.ps.blessed) { x.globalAlpha = 0.16 + Math.sin(t / 300) * 0.06; x.globalCompositeOperation = 'lighter'; blit(x, A.tint(im), px, py, sc); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; }
+        if (fx.flash > t) { x.globalAlpha = 0.7; blit(x, A.white(im), px, py, sc); x.globalAlpha = 1; }
+        if (!grip) drawWeapon();
       };
       if (duo) {
         const order = view.fk > 0.5 ? [['hero', 1 - view.fk], ['ally', view.fk]] : [['ally', view.fk], ['hero', 1 - view.fk]];
         order.forEach(([who, k]) => drawOne(who, k));
-      } else drawOne('hero', 1);
+      } else drawOne(view.solo ? 'ally' : 'hero', 1);
     } else if (view.hero === 'front' && !art) {
       const im = A.hero('standard'), sc = scaleOf(im, 1.45);
       if (allyIn() || view.sayu) {
-        const a = A.hero('standard', 'aoife'), as = scaleOf(a, 1.4), axc = view.heroX + 64;
+        const a = A.hero('standard', AL().sheet), as = scaleOf(a, 1.4), axc = view.heroX + 64;
         x.fillStyle = '#0008'; x.beginPath(); x.ellipse(axc, 198, 22, 4, 0, 0, 7); x.fill();
         blit(x, a, axc - (a.width * as) / 2, 198 - a.height * as + Math.round(Math.sin(t / 470 + 2)), as);
       }
@@ -366,10 +384,22 @@
       });
       x.globalAlpha = 1; x.imageSmoothingEnabled = false;
     }
+    // a thrown blade: out to the target, spinning, and back to the hand
+    if (view.throws && view.throws.length) {
+      view.throws = view.throws.filter((th) => t - th.t0 < th.dur);
+      x.imageSmoothingEnabled = true;
+      view.throws.forEach((th) => {
+        const k = (t - th.t0) / th.dur, e = k < 0.5 ? k * 2 : 2 - k * 2, s = e * e * (3 - 2 * e);
+        const cx = th.x0 + (th.x1 - th.x0) * s, cy = th.y0 + (th.y1 - th.y0) * s - Math.sin(s * Math.PI) * 18, w = 46, h = (w * th.im.height) / th.im.width;
+        x.save(); x.translate(cx, cy); x.rotate(k * Math.PI * 6); x.globalAlpha = 0.25; x.drawImage(th.im, -w / 2, -h / 2 + 6, w, h);
+        x.globalAlpha = 1; x.drawImage(th.im, -w / 2, -h / 2, w, h); x.restore();
+      });
+      x.imageSmoothingEnabled = false;
+    }
     // rain
     x.setTransform(DPU, 0, 0, DPU, 0, 0);
     const drizzle = DRIZZLE.has(artKey);
-    const outdoors = artKey !== 'home' && artKey !== 'splash' && !INDOOR.has(artKey) && !INDOOR.has(view.scene) && (view.scene !== 'room' || drizzle);
+    const outdoors = artKey !== 'home' && !SPLASH.has(artKey) && !INDOOR.has(artKey) && !INDOOR.has(view.scene) && !DRY.has(artKey) && !DRY.has(view.scene) && (view.scene !== 'room' || drizzle);
     if (drizzle) { // daytime: a thin, light drizzle, no storm
       x.strokeStyle = '#e6eeff40'; x.lineWidth = 0.6; x.beginPath();
       rain.forEach((r, i) => { r[1] += r[2] * 0.7; r[0] -= r[2] * 0.12; if (r[1] > H) { r[1] = -5; r[0] = Math.random() * (W + 40); } if (i % 3 === 0) { x.moveTo(r[0], r[1]); x.lineTo(r[0] + 0.6, r[1] - 4); } });
@@ -404,7 +434,9 @@
   // places with a painting: one to talk (or just linger) in front of, and one to fight in
   const DRIZZLE = new Set(['cityday', 'lantern', 'door']); // daytime pictures: drizzle, not storm
   const INDOOR = new Set(['parlour', 'lesson']);
-  const PLACE_ART = { alley: 'street', parlour: 'parlour' }, FIGHT_ART = { alley: 'fight' };
+  const DRY = new Set(['site', 'scaffold', 'meet']); // the rain has stopped (puddles, sun)
+  const SPLASH = new Set(['splash', 'isabella']); // splash art behind the gear and skill menus
+  const PLACE_ART = { alley: 'street', parlour: 'parlour', site: 'site' }, FIGHT_ART = { alley: 'fight', site: 'site' };
   requestAnimationFrame(frame);
 
   // copy a sprite into a canvas `cssH` CSS px tall, sized in CSS to match exactly. Plain art
@@ -493,7 +525,8 @@
     hud.querySelector('.gear').onclick = () => options();
     const cvs = hud.querySelectorAll('canvas');
     pixelCanvas(cvs[0], A.face(heroMood()), 54);
-    if (allyIn()) pixelCanvas(cvs[1], A.face(S.ally.hp <= 0 || S.ally.hp < aStat('maxHp') * 0.35 ? 'hurt' : B ? 'stern' : 'smile', 'aoife'), 40);
+    const fc = AL().faces;
+    if (allyIn()) pixelCanvas(cvs[1], A.face(S.ally.hp <= 0 || S.ally.hp < aStat('maxHp') * 0.35 ? fc[2] : B ? fc[1] : fc[0], AL().sheet), 40);
   }
   // the HUD face: a passing expression (hit, win) or his state
   let mood = null;
@@ -545,11 +578,12 @@
     c.getContext('2d').drawImage(im, Math.round(cx - side / 2), Math.round(cy - side / 2), side, side, 0, 0, side, side);
     return (doorFace_ = c);
   }
-  const isChar = (who) => who === 'hero' || who === 'sayu' || who === 'grenkov' || who.startsWith('e:');
+  const isChar = (who) => who === 'hero' || who === 'sayu' || who === 'grenkov' || who === 'isabella' || who.startsWith('e:');
   function vnPic(who, mood) {
     if (who === 'hero') return A.face(mood || 'stern', 'hero');
     if (who === 'sayu') return A.flip(A.face(mood || 'smile', 'aoife')); // on the right, facing him
     if (who === 'grenkov') return A.flip(A.face(mood || 'stern', 'grenkov'));
+    if (who === 'isabella') return A.flip(A.face(mood || 'calm', 'isabella'));
     return enemyBust(who.split(':')[1]);
   }
   let vnEl = null;
@@ -605,6 +639,7 @@
         else if (who === 'grenkov') { pixelCanvas(cv, A.face(mood || 'stern', 'grenkov'), PF); h.textContent = S.metG ? 'Grenkov' : '???'; }
         else if (who === 'sayu' || who === 'phone' || who === 'memory') { pixelCanvas(cv, A.face(mood || 'smile', 'aoife'), PF); h.textContent = who === 'phone' ? 'Sayu · phone' : who === 'memory' ? 'Sayu · memory' : 'Sayu'; }
         else if (who === 'hero') { pixelCanvas(cv, A.face(mood || 'stern', 'hero'), PF); h.textContent = S.name; }
+        else if (who === 'isabella') { pixelCanvas(cv, A.face(mood || 'calm', 'isabella'), PF); h.textContent = 'Isabella'; }
         else if (parts[0] === 'e') { pixelCanvas(cv, enemyHead(parts[1]), PF); h.textContent = parts[2] || D.ENEMIES[parts[1]].name; }
         else h.textContent = who === 'tip' ? 'Tip' : '';
         full = typeof text === 'function' ? text() : text; n = 0; p.textContent = '';
@@ -649,7 +684,7 @@
     el.className = 'cutin ' + kind;
     const dur = kind === 'chapter' ? 2.6 : kind === 'boss' ? 1.5 : 1.05;
     el.style.setProperty('--d', dur / OPT.speed + 's');
-    const pic = kind === 'chapter' ? '' : kind === 'boss' ? urlOf('boss_' + opt.id, A.enemy(opt.id)) : urlOf('por_' + opt.who, A.hero('portrait', opt.who === 'ally' ? 'aoife' : 'hero'));
+    const pic = kind === 'chapter' ? '' : kind === 'boss' ? urlOf('boss_' + opt.id, A.enemy(opt.id)) : urlOf('por_' + (opt.who === 'ally' ? AL().sheet : 'hero'), A.hero('portrait', opt.who === 'ally' ? AL().sheet : 'hero'));
     el.innerHTML = `<div class="band">${pic ? `<div class="pic" style="background-image:url(${pic})"></div>` : ''}<div class="txt"><small>${esc(opt.sub)}</small><b>${esc(opt.name)}</b></div></div>`;
     stage.wrap.append(el);
     sfx(kind === 'boss' ? 'crit' : 'up');
@@ -727,7 +762,7 @@
       { label: 'Patrol', sub: S.time ? `${S.time} actions left` : 'too late', disabled: !S.time, help: 'Head out into the city.', on: cityMap },
       { label: 'Sleep', sub: early ? 'later' : 'next night', disabled: early, help: 'Full HP and SP. The night counter goes up.', on: () => { S.night++; S.time = 5; S.hp = stat('maxHp'); S.sp = stat('maxSp'); if (S.ally) { S.ally.hp = aStat('maxHp'); S.ally.sp = aStat('maxSp'); } hub(`You sleep like a stone. <b>Night ${S.night}</b> begins.`); } },
       { label: 'Corner store', sub: early ? 'later' : '', disabled: early, help: 'Bandages, drinks, and a pawn shop in the back.', on: shop },
-      { label: 'Equipment', help: 'Weapons and gear, for you and Sayu.', on: () => equipment(() => hub()) },
+      { label: 'Equipment', help: `Weapons and gear${allyIn() ? `, for you and ${AL().name}` : ''}.`, on: () => equipment(() => hub()) },
       { label: 'Skills', sub: S.pts ? `${S.pts} point${S.pts > 1 ? 's' : ''}` : '', help: 'Spend skill points: new moves, or tricks that sharpen what you do.', on: () => skillTree(() => hub()) },
       { label: 'Backpack', help: 'Use items.', on: () => bag(hub) },
       { label: 'Status', on: status },
@@ -748,7 +783,7 @@
     Object.entries(it.res || {}).forEach(([t, v]) => out.push(`${t} −${Math.round(v * 100)}%`));
     return out.join(' · ');
   }
-  const whoName = (who) => (who === 'ally' ? 'Sayu' : S.name);
+  const whoName = (who) => (who === 'ally' ? AL().name : S.name);
   function sheet_(who) {
     const st = (k) => statOf(who, k), w = weaponOf(who);
     const res = ['slash', 'blunt', 'pierce'].map((t) => [t, resOf(who, t)]).filter(([, v]) => v > 0).map(([t, v]) => `${t} ${Math.round(v * 100)}%`).join(', ');
@@ -764,21 +799,28 @@
     if (S.ally) { S.ally.hp = Math.min(S.ally.hp, aStat('maxHp')); S.ally.sp = Math.min(S.ally.sp, aStat('maxSp')); }
     drawHud(); save();
   }
-  // the hero's splash art over the picture while you look at his gear or skills
-  function showSplash(on) {
-    if (on && view.art !== 'splash') Object.assign(view, { artPrev: view.art, artPrevT0: view.artT0, art: 'splash', artT0: performance.now(), artMs: 420 });
-    else if (!on && view.art === 'splash') { view.fadeOut = { key: 'splash', t0: performance.now(), from: view.artT0 }; view.art = null; }
+  // splash art over the picture while you look at gear or skills: the hero's, or a companion's.
+  // Whatever picture was up comes back when you leave
+  function showSplash(on, key = 'splash') {
+    if (on && view.art !== key) {
+      if (!SPLASH.has(view.art)) view.underArt = view.art;
+      Object.assign(view, { artPrev: view.art, artPrevT0: view.artT0, art: key, artT0: performance.now(), artMs: 420 });
+    } else if (!on && SPLASH.has(view.art)) {
+      view.fadeOut = { key: view.art, t0: performance.now(), from: view.artT0 };
+      view.art = view.underArt || null; view.artT0 = view.art ? performance.now() - 5000 : 0; view.underArt = null;
+    }
   }
   function equipment(back, who = 'hero') {
     if (who === 'ally' && !allyIn()) who = 'hero';
-    showSplash(who === 'hero');
+    const spl = who === 'hero' ? 'splash' : AL().splash;
+    showSplash(!!spl, spl);
     log(sheet_(who), true);
     const items = D.SLOTS.map(([slot, label]) => {
       const id = S.eq[who][slot], spare = Object.keys(S.inv).filter((k) => S.inv[k] > 0 && slotOf(k) === slot).length;
       return { label: `${label}: ${id ? itemOf(id).name : '—'}`, sub: spare ? `${spare} spare` : '', icon: id ? iconOf(id) : null,
         help: id ? `${statLine(id)}. ${itemOf(id).txt}` : (slot === 'weapon' ? 'Bare hands: Punch and Kick.' : 'Nothing.'), on: () => pickGear(who, slot, back) };
     });
-    if (allyIn()) items.unshift({ label: `Gear for: ${whoName(who)}`, sub: `switch to ${who === 'hero' ? 'Sayu' : S.name}`, on: () => equipment(back, who === 'hero' ? 'ally' : 'hero') });
+    if (allyIn()) items.unshift({ label: `Gear for: ${whoName(who)}`, sub: `switch to ${who === 'hero' ? AL().name : S.name}`, on: () => equipment(back, who === 'hero' ? 'ally' : 'hero') });
     menu('Equipment', items.concat([{ label: 'Back', back: true, on: back }]));
   }
   function pickGear(who, slot, back) {
@@ -855,14 +897,14 @@
     const first = $('.menu button:not([disabled])'); first && first.focus({ preventScroll: true });
   }
 
-  function status() {
+  function status(back = () => hub()) {
     log(sheet_('hero'), true);
     if (allyIn()) log(sheet_('ally'));
     log(`Lv ${S.lvl} ${esc(rank())}. Justice ${S.justice}, ${S.kos} taken down.`);
     const list = attacks('hero').concat([D.BASIC.block], mySkills()).map((m) => ({
       label: m.name, sub: m.sp > 0 ? `${m.sp} SP` : m.sp < 0 ? `+${-m.sp} SP` : m.type ? typeTag(m.type) : 'free',
       help: m.txt || `${D.TYPES[m.type].name} damage, ${D.TYPES[m.type].txt}.`, on: () => {} }));
-    menu('Your moves', list.concat([{ label: 'Back', back: true, on: () => hub() }]));
+    menu('Your moves', list.concat([{ label: 'Back', back: true, on: back }]));
   }
 
   // the corner store: supplies, and a pawn shop in the back that gets better stock as the
@@ -1359,9 +1401,9 @@
       ['grenkov', 'stern', `But they can slip inside a person, and once they're in, they bend you. Anger, hunger, spite: they turn it all up. Destructive tendencies, the old books call it.`],
       ['hero', 'stern', `The big guy.`],
       ['grenkov', 'calm', `The big guy. Until last night, probably just a big guy.`],
-      ['grenkov', 'squint', `These are therans.`, () => focusArt(0.71, 0.55, 2.4)],
-      ['grenkov', 'stern', `Beasts. Violent, mindless, and always hungry. They feed on human flesh, and some feed on stranger things: fear, grief, memories, joy. A theran can eat your happiness and leave you breathing.`],
-      ['grenkov', 'stern', `No thoughts, no plans, no mercy. Just appetite. You don't reason with a theran. You put it down.`],
+      ['grenkov', 'squint', `These are terans.`, () => focusArt(0.71, 0.55, 2.4)],
+      ['grenkov', 'stern', `Beasts. Violent, mindless, and always hungry. They feed on human flesh, and some feed on stranger things: fear, grief, memories, joy. A teran can eat your happiness and leave you breathing.`],
+      ['grenkov', 'stern', `No thoughts, no plans, no mercy. Just appetite. You don't reason with a teran. You put it down.`],
       ['hero', 'shock', `Does it have... spikes?`],
       ['grenkov', 'grin', `It's a very accurate drawing.`],
       ['grenkov', 'squint', `And this... is a daemon.`, () => focusArt(0.625, 0.72, 2.5)],
@@ -1369,7 +1411,156 @@
       ['grenkov', 'stern', `They thrive on chaos and violence. A riot, a war, a family tearing itself apart... to a daemon, that's a banquet. And they're very good at cooking it up themselves.`],
       ['hero', 'stern', `So the cartoon devil is the worst one.`],
       ['grenkov', 'stern', `The cartoon devil is the worst one.`, () => focusArt(0.5, 0.5, 1)],
-      ['grenkov', 'calm', `Eidolons. Therans. Daemons. Remember those three words. Your life is going to depend on them.`],
+      ['grenkov', 'calm', `Eidolons. Terans. Daemons. Remember those three words. Your life is going to depend on them.`],
+    ],
+    // back at the table: not ready, and a job to go and watch
+    weak: () => [
+      ['narr', '', `He lets the page drop onto the table, next to your untouched tea.`],
+      ['grenkov', 'calm', `Now. The bad news.`],
+      ['hero', 'stern', `There's worse news than the cartoon devil?`],
+      ['grenkov', 'stern', `You. Look at you. One possessed thug threw you around an alley like a wet coat, and Sayu had to scrape you off the pavement.`],
+      ['grenkov', 'squint', `Right now you're too weak to even start down this road. And honestly? I don't know if you have what it takes. Nobody does, on the first day.`],
+    ],
+    weakAsk: () => [
+      ['I took a beating and got back up.', 'grin', [['grenkov', 'grin', `You did. It's the only reason we're still talking.`]]],
+      ['Then why offer at all?', 'stern', [['grenkov', 'calm', `Because the sight doesn't come to people by accident. And because Sayu doesn't send me strays. Usually.`]]],
+      ['(Hold his stare.)', '', [['narr', '', `You hold his stare. He seems to approve of that. A little.`]]],
+    ],
+    weak2: () => [
+      ['grenkov', 'stern', `So before I teach you anything, you watch. You see what this work really looks like, from a safe distance. Relatively safe.`],
+      ['grenkov', 'grin', `And you're in luck. One of ours is on a job right around the corner. A simple one.`],
+      ['hero', 'stern', `How simple?`],
+      ['grenkov', 'calm', `Simple enough for a first look. There's a construction site on Chainer Street, ten minutes' walk from here. Work stopped months ago. The crew swore the place was haunted, and for once, the crew was right.`],
+      ['grenkov', 'stern', `Her name is Isabella. Break in, find her, and introduce yourself as Mr. Grenkov's new apprentice.`],
+      ['hero', 'shock', `Break in?`],
+      ['grenkov', 'grin', `The gate is chained. You're a young man with legs. I believe in you.`],
+    ],
+    isaAsk: () => [
+      [`What's she like?`, 'stern', [['grenkov', 'squint', `Serious. Capable. Doesn't laugh at my jokes.`], ['hero', 'grin', `So, sensible.`], ['grenkov', 'stern', `Get out of my house.`]]],
+      [`Does she know I'm coming?`, 'stern', [['grenkov', 'laugh', `Absolutely not.`], ['grenkov', 'grin', `Tell her I said it'll be good for her too. She'll love that.`]]],
+      [`"Apprentice." I like the sound of that.`, 'grin', [['grenkov', 'calm', `Don't get used to it. Apprentices who get eaten don't stay apprentices.`]]],
+    ],
+    weak3: () => [
+      ['grenkov', 'calm', `Off you go. Good luck, apprentice. Try not to get eaten.`],
+      ['narr', '', `When you close the green door behind you, he's already pouring himself another cup of that tea.`],
+    ],
+    // ten minutes on foot: the city, then the site
+    walk: () => [
+      ['narr', '', `Lantern Row tips you back out into the city. Ten minutes on foot, he said.`],
+      ['narr', '', `The drizzle thins as you walk, and somewhere between the old town and the new blocks it gives up altogether. Raincourt blinks up at a pale sky like it forgot what one was.`],
+      ['hero', 'stern', `Apprentice. ...I'm an apprentice now. Of what, exactly?`],
+      ['narr', '', `Chainer Street. You can see the scaffolding from two blocks away.`],
+    ],
+    site: () => [
+      ['narr', '', `The site sits behind a tall wooden fence covered in faded notices. KEEP OUT. DANGER. HARD HATS MUST BE WORN. Under one of them, someone has scrawled: NOPE.`],
+      ['narr', '', `Two boards don't quite meet near the corner. You squeeze through the gap. Technically, you have now broken in.`],
+      ['narr', '', `Inside: mud, puddles, pallets of stone blocks nobody came back for. An old building half-restored, wrapped in rusting scaffolds and creeping ivy. It's quiet. Too quiet, for the middle of the day.`],
+      ['hero', 'stern', `Hello? ...Isabella? Mr. Grenkov sent me?`],
+    ],
+    siteAsk: () => [
+      ['(Check under the tarps.)', '', [['narr', '', `Under the first tarp: cement bags. Under the second: more cement bags. A rat looks up at you like you're the weird one here.`]]],
+      ['(Look into the old building.)', '', [['narr', '', `The archway breathes out cold air. Colder than it has any right to be, on a day like this.`]]],
+      ['(Call out again.)', '', [['hero', 'shock', `ISABELLA?`], ['hero', 'stern', `...Great. Yelling a stranger's name in an empty haunted building. That's how every horror movie starts.`]]],
+    ],
+    site2: () => [
+      ['narr', '', `You poke around for a while. Nothing. Nobody.`],
+      ['narr', '', `Then, from somewhere above you: metal ringing on metal. A scrape. And a groan, a man's groan, stretched out far too long.`, () => sfx('hit')],
+      ['narr', '', `It's coming from the scaffolding. You find a ladder and climb.`],
+    ],
+    scaffold: () => [
+      ['narr', '', `Up on the boards, a girl in a school blazer stands with a sabre in her hand. Facing her, something that used to be a workman lurches out of the archway: pale, torn, trailing smoke.`],
+      ['hero', 'shock', `...Oh, you have GOT to be kidding me.`],
+      ['isabella', 'stern', `Civilian. Get behind me and don't touch anything.`],
+      ['hero', 'shock', `I'm not a... Mr. Grenkov sent me! I'm his new apprentice!`],
+      ['isabella', 'squint', `...Of course he did.`],
+      ['isabella', 'calm', `Fine. Then stand there and watch. Don't blink, apprentice.`],
+    ],
+    // the lesson fight: she fights, he watches
+    tipsA: {
+      1: [['isabella', 'calm', `Lesson one. That's an eidolon. Fists go straight through them, and ordinary steel barely scratches them.`],
+        ['isabella', 'stern', `So you use the right tools. Holy water first. It burns them.`],
+        ['tip', '', `Isabella fights this one alone. Open Items and use the Holy water.`]],
+      2: [['isabella', 'calm', `Lesson two. Every trained exorcist has a special: a technique that is theirs and nobody else's.`],
+        ['isabella', 'stern', `You'll get one too, once you're a real exorcist. Not today.`],
+        ['tip', '', `Open Special and use Returning Blade. She throws her sabre, and it never misses.`]],
+      3: [['tip', '', `The lesson's over. Fight however you like.`]],
+    },
+    afterA: () => [
+      ['narr', '', `The sabre spins back out of the air and slaps into her palm like it never left. The workman comes apart into cold smoke.`],
+      ['hero', 'shock', `Did your sword just... come back?`],
+      ['isabella', 'calm', `It always comes back.`],
+      ['narr', '', `Then the archway breathes out again. Three more shapes shuffle out of the dark, caps pulled low, hands reaching.`],
+      ['isabella', 'stern', `...Three. Wonderful.`],
+      ['isabella', 'stern', `Apprentice. Catch.`],
+      ['narr', '', `Something spins through the air at you. You catch it more by luck than skill: a plain-handled knife, its blade etched with tiny letters you can't read.`],
+      ['isabella', 'calm', `That one's special. Blessed steel. It cuts what shouldn't be there. Your fists won't do a thing to them.`],
+      ['hero', 'stern', `You're handing a knife to a guy you met forty seconds ago?`],
+      ['isabella', 'stern', `Lending it. To Grenkov's apprentice. Don't make me regret it.`],
+      ['tip', '', `You got the Blessed knife (equipped). Spirits barely feel ordinary hits: only consecrated steel and holy water really hurt them.`],
+    ],
+    tipsB: {
+      1: [['isabella', 'stern', `Stay beside me. Watch their hands. They grab.`],
+        ['tip', '', `Now you both fight: you first, then Isabella. Your Special window stays locked until you've had some training.`]],
+    },
+    // and then the one that was holding them here
+    foreman: () => [
+      ['narr', '', `The last of them sinks into the boards like water into sand. Quiet again. You realise you're breathing very hard.`],
+      ['hero', 'stern', `Is that... is that it?`],
+      ['isabella', 'squint', `No. Those were the small ones. Something was keeping them here.`],
+      ['narr', '', `Down in the yard, a pallet of stone blocks shifts. Then a hand comes over the edge of the platform. A work glove. An orange vest. A yellow hard hat, cracked down the middle.`],
+      ['narr', '', `He hauls himself up onto the scaffold. A workman. Or he was, months ago. The thing wearing him now burns red around the edges.`],
+      ['isabella', 'stern', `A corpse. One of them found a body to wear.`],
+      ['isabella', 'angry', `That makes it much stronger. Don't let it get its hands on you. And when it winds up, block, or get behind me.`],
+    ],
+    foremanAsk: () => [
+      [`He's... dead? He's DEAD?`, 'shock', [['isabella', 'stern', `Very. Focus.`]]],
+      ['(Grip the knife.)', '', [['narr', '', `Your hand is shaking. You hold on to the knife anyway.`]]],
+    ],
+    tipsC: {
+      1: [['tip', '', `When the Foreman raises his shovel, the next blow is enormous. Block it, or have Isabella step in with Cover. Holy water hurts him too.`]],
+    },
+    fallen: () => [
+      ['isabella', 'angry', `Get UP. I am not explaining to Grenkov how I lost his apprentice on day one.`],
+    ],
+    // after: the picture of the two of them on the scaffold
+    meet: () => [
+      ['narr', '', `The red thing tears loose and thins into nothing. What's left on the boards is just a man in a hard hat, finally still.`],
+      ['isabella', 'calm', `...Rest now.`],
+      ['narr', '', `She sheathes the sabre. Then she turns and looks at you properly for the first time: arms crossed, eyes narrowed, like someone checking a receipt.`],
+      ['isabella', 'stern', `So. Grenkov's new apprentice.`],
+      ['hero', 'grin', () => `${S.name}. Hi.`],
+      ['isabella', 'stern', `Isabella. How long have you been his apprentice?`],
+      ['hero', 'stern', `Since... about an hour ago? It's a long story.`],
+      ['isabella', 'calm', `Make it short.`],
+      ['narr', '', `So you do. The alley. The big guy with the red aura. The girl with the blue light. The green door, the cold tea, the terrible drawings.`],
+    ],
+    meetAsk: () => [
+      ['(Mention Sayu.)', '', [['hero', 'stern', `Sayu found me. She's the one who sent me to him.`], ['isabella', 'squint', `Sayu. That explains a lot.`], ['hero', 'stern', `Meaning?`], ['isabella', 'calm', `Meaning she likes strays.`]]],
+      ['(Mention the drawings.)', '', [['hero', 'grin', `He drew me a teran. With spikes.`], ['isabella', 'calm', `He showed you the spiky one.`], ['hero', 'grin', `He was very proud of it.`], ['isabella', 'smile', `He always is.`]]],
+      ['(Keep it brief.)', '', [['hero', 'stern', `Got jumped. Saw a ghost. Met a man with bad tea. Here I am.`], ['isabella', 'calm', `Good. Short and in order. You can be taught, then.`]]],
+    ],
+    meet2: () => [
+      ['isabella', 'calm', `He sent you to watch. To see whether you'd run.`],
+      ['hero', 'stern', `I didn't run.`],
+      ['isabella', 'stern', `No. You didn't.`],
+      ['isabella', 'squint', `You also nearly got your arm bitten off.`],
+      ['isabella', 'calm', `Keep the knife for now. We're not finished. The foreman was holding them here, but a few eidolons are still drifting around the site.`],
+      ['isabella', 'stern', `Better we clear them out before they find another corpse to wear. One was plenty.`],
+      ['hero', 'stern', `We?`],
+      ['isabella', 'calm', `You're here, aren't you? Stay close, do as I say, and try not to die. Grenkov would never let me hear the end of it.`],
+    ],
+    meetAsk2: () => [
+      [`Yes, ma'am.`, 'grin', [['isabella', 'squint', `Don't call me ma'am.`]]],
+      [`This is the "simple mission"?`, 'stern', [['isabella', 'calm', `This is the simple mission.`], ['hero', 'stern', `...Great.`]]],
+    ],
+    // the rest of the site, once all six are gone
+    cleared: () => [
+      ['narr', '', `The last one fades with a sigh that might have been relief. The cold goes out of the air. Somewhere below, a pigeon lands on a pallet like nothing ever happened here.`],
+      ['isabella', 'calm', `That's all of them. The site's clean.`],
+      ['hero', 'stern', `So that's the job? Every day?`],
+      ['isabella', 'stern', `On a good day.`],
+      ['isabella', 'calm', `...You did all right. For someone who's been an apprentice for half a day. I'll tell Grenkov.`],
+      ['hero', 'grin', `"All right." I'll take it.`],
     ],
     homeAsk: () => [
       ['(Try to get some sleep.)', '', [['narr', '', 'You close your eyes. Red smoke is waiting behind them. You open them again. It is going to be a long night.']]],
@@ -1493,6 +1684,11 @@
   // S.ch: 1 = chapter 1 to play, 2 = played (the story stops there for now)
   async function chapter1(under) {
     gameLayout(); vnHide(); menu('', []);
+    if (S.chStep === 'site') return walkToSite(under || await blackIn(1500));
+    if (S.chStep === 'foreman') {
+      Object.assign(view, { art: null, focus: null, scene: 'site', hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false });
+      blackOut(under || await blackIn(1), 2000, false); await talk(P.foreman().slice(5)); return foremanFight(); }
+    if (S.chStep === 'mission') { if (under) blackOut(under, 1500, false); return siteHub(); }
     if (S.chStep) return chapterInside(under || await blackIn(1500), S.chStep);
     Object.assign(view, { art: null, scene: 'room', hero: 'front', heroX: 196, enemies: [], sayu: false, spirits: [], echo: null });
     if (!under) under = await blackIn(1800);
@@ -1559,12 +1755,15 @@
     setArt('lesson', 1200); view.focus = null;
     await sleep(1300);
     await talk(P.lesson());
-    const end = await blackIn(2600);
-    S.ch = 2; S.chStep = null; save();
-    await sleep(900);
-    Object.assign(view, { art: null, focus: null, scene: 'room' });
-    wip(`<b>Work in progress.</b> Chapter 1 continues at 9 Lantern Row soon. Until then, you can keep your fists sharp in the back streets.`);
-    blackOut(end, 3200, false);
+    // back at the table: he's not ready, so he goes to watch someone who is
+    setArt(null, 900); await sleep(300); view.focus = null; await sleep(700);
+    await talk(P.weak());
+    await ask('...', P.weakAsk());
+    await talk(P.weak2());
+    await ask('He sips his cold tea.', P.isaAsk());
+    await talk(P.weak3());
+    S.chStep = 'site'; save();
+    walkToSite(await blackIn(2200));
   }
   // "No": he goes home, and that's the end of it. Game over, with the chance to answer again
   async function normalLife() {
@@ -1584,19 +1783,166 @@
     ]);
   }
 
+  // ------------------------------------------------------------------ Chapter 1: Chainer Street
+  // Grenkov sends him to watch Isabella work: a building site on Chainer Street, haunted by its
+  // old crew. S.chStep: 'site' (on his way), 'foreman' (the boss), 'mission' (clearing the rest)
+  async function walkToSite(dark) {
+    gameLayout(); vnHide(); menu('', []);
+    Object.assign(view, { art: null, focus: null, scene: 'site', hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false });
+    setArt('cityday', 1);
+    log('Chainer Street, ten minutes away on foot.', true);
+    blackOut(dark, 3000, false); await sleep(1500);
+    await talk(P.walk());
+    setArt('site', 1400); await sleep(1500);
+    await talk(P.site());
+    await ask('(Look around.)', P.siteAsk());
+    await talk(P.site2());
+    setArt('scaffold', 1200); await sleep(1300);
+    await talk(P.scaffold());
+    setArt(null, 600);
+    lessonFight();
+  }
+  // she fights, he watches: holy water, then her special
+  function lessonFight() {
+    setAlly('isabella', { weapon: 'oath_sabre' }); joinAlly();
+    S.items.holy_water = Math.max(3, S.items.holy_water || 0); drawHud();
+    battle(['restless_worker'], { district: 0, scene: 'site', story: true, solo: true, tips: P.tipsA, script: { 1: 'Items', 2: 'Special' },
+      onWin: workers, onLose: () => { gameLayout(); lessonFight(); } });
+  }
+  async function workers() {
+    await sleep(500);
+    await talk(P.afterA().slice(0, 7));
+    // the knife she throws him: consecrated steel (whatever he held goes in the bag)
+    const cur = S.eq.hero.weapon;
+    if (cur && cur !== 'blessed_knife') S.inv[cur] = (S.inv[cur] || 0) + 1;
+    S.eq.hero.weapon = 'blessed_knife'; sfx('up'); drawHud(); save();
+    await talk(P.afterA().slice(7));
+    secondWave();
+  }
+  function secondWave() {
+    S.hp = stat('maxHp'); S.sp = stat('maxSp'); S.ally.hp = aStat('maxHp'); S.ally.sp = aStat('maxSp'); drawHud();
+    battle(['restless_worker', 'restless_worker', 'restless_worker'], { district: 0, scene: 'site', story: true, tips: P.tipsB,
+      onWin: foremanIntro, onLose: () => fallen(secondWave) });
+  }
+  async function foremanIntro() {
+    await sleep(500);
+    S.chStep = 'foreman'; save();
+    await talk(P.foreman());
+    await ask('It lurches toward you.', P.foremanAsk());
+    foremanFight();
+  }
+  // the boss: he winds up for a huge blow (block it, or let Isabella cover you). Losing is possible
+  function foremanFight() {
+    if (!allyIn()) joinAlly();
+    S.hp = stat('maxHp'); S.sp = stat('maxSp'); S.ally.hp = aStat('maxHp'); S.ally.sp = aStat('maxSp'); drawHud();
+    battle(['possessed_worker'], { district: 0, scene: 'site', story: true, boss: true, bossSub: 'Boss · Chainer Street', tips: P.tipsC, hold: true,
+      onWin: afterForeman, onLose: () => fallen(foremanFight) });
+  }
+  // down: she shouts, and you get to try again
+  async function fallen(retry) {
+    menu('', []);
+    await talk(P.fallen());
+    menu('You fell', [
+      { label: 'Try again', help: 'Back on your feet, at full strength, for another go.', on: () => { gameLayout(); retry(); } },
+      { label: 'Title screen', help: 'Your progress is saved from just before this fight.', on: () => { save(); title(); } },
+    ]);
+  }
+  async function afterForeman() {
+    // the fight stays up a moment: the thing in him tears loose and rises
+    await talk(P.meet().slice(0, 2));
+    await sleep(1200);
+    view.hold = false; view.enemies = [];
+    setArt('meet', 1400); await sleep(1500);
+    await talk(P.meet().slice(2));
+    await ask('...', P.meetAsk());
+    await talk(P.meet2());
+    await ask('...', P.meetAsk2());
+    // she's with you now: her picture, then the site
+    setArt('isabella', 900); await sleep(1100);
+    await popup({ kicker: 'Party', title: 'Isabella joined the party',
+      body: 'She fights beside you, on her own turn, with her own gear. Her specials: Returning Blade (she throws her sabre: it never misses) and Cover (she takes the hits meant for you).',
+      buttons: [{ label: 'OK', primary: true, value: true }], stamp: 'Joined' });
+    setArt('site', 1200); await sleep(600);
+    S.chStep = 'mission'; S.mission = 0; save();
+    await popup({ kicker: 'New mission', title: 'Clear the Chainer Street site',
+      body: `Six eidolons are still drifting around the site. Find them and put them to rest before they find another body to wear.`,
+      foot: 'You can explore the site, rest, save, and check your equipment and skills.' });
+    siteHub();
+  }
+  // the site, between fights: explore, rest, gear, skills
+  const MISSION = 6;
+  function siteHub(msg) {
+    vnHide();
+    if (!$('.log')) gameLayout(); else drawHud();
+    if (!allyIn()) joinAlly();
+    Object.assign(view, { scene: 'site', hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, underArt: null });
+    if (view.art !== 'site') setArt('site', 700);
+    save();
+    const n = S.mission || 0, back = () => siteHub();
+    log(msg || `The Chainer Street site. Isabella leans on a scaffold pole, sabre on her shoulder, watching the archway.`, true);
+    log(`<b>Mission:</b> put the site's eidolons to rest. <u>${n}/${MISSION}</u>`);
+    menu(`Chainer Street site`, [
+      { label: 'Explore', sub: `${n}/${MISSION}`, help: 'Search the yard, the scaffolds and the old building. Eidolons, mostly. Sometimes something useful.', on: explore },
+      { label: 'Catch your breath', help: 'Sit on a pallet for a few minutes. You both get back to full HP and SP.', on: () => {
+        S.hp = stat('maxHp'); S.sp = stat('maxSp'); S.ally.hp = aStat('maxHp'); S.ally.sp = aStat('maxSp'); sfx('up');
+        siteHub(pick([`You sit on a pallet. Isabella doesn't. "Two minutes," she says. It's exactly two minutes.`, `Isabella hands you a bottle of water without a word. You feel better. She checks her sabre's edge.`, `You catch your breath. Somewhere in the old building, something sighs. Isabella doesn't even look up.`]));
+      } },
+      { label: 'Equipment', help: 'Weapons and gear, for you and Isabella.', on: () => equipment(back) },
+      { label: 'Skills', sub: S.pts ? `${S.pts} point${S.pts > 1 ? 's' : ''}` : '', help: 'Spend skill points.', on: () => skillTree(back) },
+      { label: 'Backpack', help: 'Use items.', on: () => bag(back) },
+      { label: 'Status', on: () => status(back) },
+      { label: 'Save & quit', on: () => { save(); title(); } },
+    ]);
+  }
+  async function explore() {
+    menu('', []);
+    const left = MISSION - (S.mission || 0);
+    if (Math.random() < 0.28) { // nothing to fight: something useful, or just the cold
+      const finds = [
+        [`Behind a stack of blocks: a small glass bottle with a cross scratched into the cap. Isabella nods. "One of mine. Keep it."`, () => (S.items.holy_water = (S.items.holy_water || 0) + 1), 'Holy water'],
+        [`A first-aid box in the site office, untouched. Bandages, still sealed.`, () => (S.items.bandage = (S.items.bandage || 0) + 1), 'Bandage'],
+        [`Under a pallet, somebody's forgotten wages in a soggy envelope.`, () => { S.cash += rnd(6, 14); }, ''],
+        [`A cold draught from a stairwell. Nothing there. Isabella stares into the dark for a long moment anyway.`, () => {}, ''],
+      ];
+      const [t, give, what] = pick(finds); give(); if (what) sfx('up');
+      return siteHub(t + (what ? ` <b>Found: ${what}.</b>` : ''));
+    }
+    const n = Math.min(left, pick([1, 1, 2, 2, 3]));
+    log(pick([`The air turns cold around a stack of pallets. Shapes in caps rise out of the puddles.`, `In the old building's archway, something shuffles out of the dark to meet you.`, `Up on the scaffold, the boards creak under feet that aren't there.`]));
+    await sleep(700);
+    battle(Array(n).fill('restless_worker'), { district: 0, scene: 'site',
+      onWin: () => {
+        S.mission = Math.min(MISSION, (S.mission || 0) + n); save();
+        if (S.mission >= MISSION) return missionDone();
+        siteHub(`${n > 1 ? 'They fade' : 'It fades'} into cold smoke. <b>${S.mission}/${MISSION}</b> laid to rest.`);
+      },
+      onLose: () => { S.hp = Math.ceil(stat('maxHp') / 2); S.ally.hp = Math.max(S.ally.hp, Math.ceil(aStat('maxHp') / 2)); siteHub(`<em>You come to behind a pallet. Isabella dragged you there, and she does not look happy about it.</em>`); },
+      onFlee: () => siteHub(`You back off down the ladder. Isabella follows you, unimpressed.`),
+    });
+  }
+  async function missionDone() {
+    view.hold = false;
+    await talk(P.cleared());
+    const end = await blackIn(2600);
+    S.ch = 2; S.chStep = null; save();
+    await sleep(900);
+    wip(`<b>Work in progress.</b> Chapter 1 continues soon. Until then, you and Isabella can keep your edge sharp in the back streets.`);
+    blackOut(end, 3200, false);
+  }
+
   // ------------------------------------------------------------------ after the prologue: work in progress
   // the story stops here for now; random fights are just for fun (no XP, no cash, no drops)
   function wip(msg) {
     vnHide();
     if (!$('.log')) gameLayout(); else drawHud();
     Object.assign(view, { art: null, scene: 'room', hero: 'front', heroX: 196, enemies: [], sayu: false, spirits: [], echo: null });
-    S.hp = stat('maxHp'); S.sp = stat('maxSp'); drawHud(); save();
+    S.hp = stat('maxHp'); S.sp = stat('maxSp'); if (S.ally) { S.ally.hp = aStat('maxHp'); S.ally.sp = aStat('maxSp'); } drawHud(); save();
     log(msg || `<b>Work in progress.</b> The story picks up at 9 Lantern Row soon. Until then, you can keep your fists sharp in the back streets.`, true);
     menu('Work in progress', [
       { label: 'Random battle', help: 'A random street fight. No XP, no cash, no items: just practice. You heal up after.', on: practice },
       { label: 'Equipment', help: 'Weapons and gear.', on: () => equipment(() => wip()) },
       { label: 'Skills', sub: S.pts ? `${S.pts} point${S.pts > 1 ? 's' : ''}` : '', help: 'Spend skill points.', on: () => skillTree(() => wip()) },
-      { label: 'Status', on: status },
+      { label: 'Status', on: () => status(() => wip()) },
       { label: 'Save & quit', on: () => { save(); title(); } },
     ]);
   }
@@ -1642,20 +1988,21 @@
   const slots = () => ({ 1: [262], 2: [205, 300], 3: [178, 262, 345] });
   const footY = (e) => view.base + (e.boss ? 22 : 0);
   // where each hero's floating numbers appear: over whoever is in front, or the one behind
-  const posX = (who) => (!(view.ally && allyUp()) ? 60 : view.front === who ? 110 : 40);
+  const posX = (who) => (!(view.ally && allyUp()) || view.solo ? 60 : view.front === who ? 110 : 40);
   const newFoe = (id, x, hpMul = 1) => { const e = D.ENEMIES[id], hp = Math.round(e.hp * hpMul); return { id, ...e, hp, maxHp: hp, x, st: {}, fx: {} }; };
   function battle(ids, opt) {
     const xs = slots()[ids.length];
     B = { opt, round: 0, guard: {}, ps: {}, foes: ids.map((id, k) => newFoe(id, xs[k], opt.hpMul)) };
     nameFoes();
-    B.as = {}; // Sayu's status effects
+    B.as = {}; // the companion's status effects
     if (opt.blessed) B.ps.blessed = 1; // Sayu's blue light: hits harder, takes less, for the whole fight
-    Object.assign(view, { art: null, scene: D.DISTRICTS[opt.district].scene, hero: 'back', ally: allyUp() ? 'back' : null, front: 'hero', fk: 0, enemies: B.foes, base: 166, heroFx: {}, allyFx: {}, swings: [] });
+    // solo: the companion fights alone while the hero watches (opt.solo)
+    Object.assign(view, { art: null, scene: opt.scene || D.DISTRICTS[opt.district].scene, hero: 'back', ally: allyUp() ? 'back' : null, solo: !!opt.solo, front: opt.solo ? 'ally' : 'hero', fk: opt.solo ? 1 : 0, enemies: B.foes, base: 166, heroFx: {}, allyFx: {}, swings: [], throws: [] });
     stage.ov.innerHTML = '';
     B.foes.forEach((f) => { f.tag = document.createElement('div'); f.tag.className = 'tag'; stage.ov.append(f.tag); });
     log(`<em>${B.foes.map((f) => esc(f.label)).join(', ')} ${B.foes.length > 1 ? 'block' : 'blocks'} your way.</em>`);
     const boss = B.foes.find((f) => f.boss);
-    if (boss) { menu('', []); cutIn('boss', { id: boss.id, name: boss.name, sub: opt.final ? 'Final boss' : 'Boss · ' + D.DISTRICTS[opt.district].name }).then(playerTurn); return; }
+    if (boss) { menu('', []); cutIn('boss', { id: boss.id, name: boss.name, sub: opt.final ? 'Final boss' : opt.bossSub || 'Boss · ' + D.DISTRICTS[opt.district].name }).then(playerTurn); return; }
     playerTurn();
   }
   function nameFoes() {
@@ -1712,7 +2059,7 @@
   }
   // the hero's learned active skills; strikes use the weapon's main damage type
   function mySkills(who = 'hero') {
-    if (who === 'ally') return Object.values(D.ALLY_SKILLS);
+    if (who === 'ally') return AL().skills.map((id) => D.ALLY_SKILLS[id]).map((k) => (k.throw ? { ...k, armed: true, wid: weaponOf('ally') } : k));
     const w = weaponOf('hero'), main = w ? D.WEAPONS[w].hits[0][0] : 'blunt';
     return Object.keys(S.skills).map((id) => D.SKILLS[id]).filter((k) => !k.passive)
       .map((k) => ({ ...k, type: k.type || main, armed: !k.type && !k.kind, wid: !k.type && !k.kind ? w : null }));
@@ -1726,6 +2073,7 @@
     drawHud();
     const tip = B.opt.tips && B.opt.tips[B.round];
     if (tip) await talk(tip);
+    if (B.opt.solo) return allyTurn();
     if (B.ps.stun > 0) { B.ps.stun--; log('<em>You are stunned and can\'t move!</em>'); return heroDone(); }
     turnMenu('hero');
   }
@@ -1733,19 +2081,22 @@
   function turnMenu(who) {
     const ally = who === 'ally', back = () => turnMenu(who);
     const sts = ally ? Object.keys(B.as).filter((k) => B.as[k] > 0) : pStatus();
-    const title = ally ? `Sayu · ${S.ally.hp} HP · ${S.ally.sp} SP` : `Round ${B.round}`;
+    const title = ally ? `${AL().name} · ${S.ally.hp} HP · ${S.ally.sp} SP` : `Round ${B.round}`;
     const atk = attacks(who).map((m) => ({ label: m.name, sub: typeTag(m.type), icon: m.wid ? iconOf(m.wid) : null, help: m.txt,
       on: () => (m.all ? act(m, null, who) : chooseTarget((f) => act(m, f, who), back, m)) }));
     const sk = mySkills(who);
     const items = atk.concat([
       { label: 'Block', sub: '+3 SP', help: D.BASIC.block.txt, on: () => act(D.BASIC.block, null, who) },
     ]);
-    // the Skills (specials) window is locked for now: the story will open it up
-    if (sk.length) items.push({ label: 'Skills', sub: SKILLS_LOCKED ? 'locked' : `${spOf(who)} SP`, disabled: SKILLS_LOCKED, help: SKILLS_LOCKED ? 'Not yet.' : 'Moves that cost SP.', on: () => { if (!SKILLS_LOCKED) skillMenu(who); } });
-    if (!ally) {
-      items.push({ label: 'Items', help: 'Use something from your backpack.', on: () => bag(back, (k) => battleItem(k)) });
-      items.push({ label: 'Flee', disabled: !!B.opt.boss, sub: B.opt.boss ? 'no' : fleeChance() + '%', help: 'Run for it. Dazed or downed enemies can\'t chase.', on: flee });
-    }
+    // the hero's Special window is locked for now (the story will open it up); a trained
+    // exorcist's is open
+    const locked = SKILLS_LOCKED && !ally;
+    if (sk.length || !ally) items.push({ label: 'Special', sub: locked ? 'locked' : `${spOf(who)} SP`, disabled: locked, help: locked ? 'Not yet. Specials come with training.' : 'Moves that cost SP.', on: () => { if (!locked) skillMenu(who); } });
+    items.push({ label: 'Items', help: 'Use something from the backpack.', on: () => bag(back, (k) => battleItem(k, who)) });
+    if (!ally) items.push({ label: 'Flee', disabled: !!B.opt.boss, sub: B.opt.boss ? 'no' : fleeChance() + '%', help: 'Run for it. Dazed or downed enemies can\'t chase.', on: flee });
+    // a lesson: this round only one thing can be picked (opt.script[round] = its label)
+    const only = B.opt.script && B.opt.script[B.round];
+    if (only) items.forEach((it) => { if (it.label !== only) { it.disabled = true; it.sub = 'watch'; } else it.sub = (it.sub ? it.sub + ' · ' : '') + 'this'; });
     menu(title + (sts.length ? ' · ' + sts.join(', ') : ''), items);
   }
   function skillMenu(who) {
@@ -1769,11 +2120,24 @@
     if (F.ps.blind > 0) c -= 30; if (F.ps.fear > 0) c -= 15; if (f.st.stunned > 0 || f.st.down > 0) c += 25;
     return clamp(Math.round(c), 5, 98);
   }
-  function battleItem(k) {
-    const it = D.ITEMS[k], u = it.use;
-    const done = (txt) => { view.heroPose = { name: 'item', until: performance.now() + 900 }; S.items[k]--; log(txt); drawHud(); heroDone(); };
-    if (u.blind) return chooseTarget((f) => { f.st.blind = u.blind; done(`You spray <b>${esc(f.label)}</b> in the face. They're blinded!`); }, () => bag(() => turnMenu('hero'), battleItem));
+  // an item used in a fight, by the hero or the companion (on themselves)
+  function battleItem(k, who = 'hero') {
+    const it = D.ITEMS[k], u = it.use, ally = who === 'ally', name = ally ? AL().name : 'You';
+    const done = (txt) => { setPose(who, 'item', 900); S.items[k]--; log(txt); drawHud(); ally ? afterAlly() : heroDone(); };
+    const reBag = () => bag(() => turnMenu(who), (j) => battleItem(j, who));
+    if (u.blind) return chooseTarget((f) => { f.st.blind = u.blind; done(`${name} ${ally ? 'sprays' : 'spray'} <b>${esc(f.label)}</b> in the face. They're blinded!`); }, reBag);
+    if (u.holy) return chooseTarget((f) => {
+      if (!f.spirit) return done(`${name} ${ally ? 'splashes' : 'splash'} <b>${esc(f.label)}</b>. They're wet now. That's all.`);
+      sfx('crit'); damage(f, u.holy, false);
+      done(`${name} ${ally ? 'flicks' : 'flick'} holy water at <b>${esc(f.label)}</b>. It hisses and smokes: <b>${u.holy}</b>.${f.hp <= 0 ? ` <b>${esc(f.label)} goes down.</b>` : ''}`);
+    }, reBag);
     if (u.aoe) { alive().forEach((f) => damage(f, u.aoe, false)); return done('The firecracker goes off in their faces!'); }
+    if (ally) {
+      if (u.hp) { S.ally.hp = Math.min(aStat('maxHp'), S.ally.hp + u.hp); floatAt(posX('ally'), 120, '+' + u.hp, 'heal'); }
+      if (u.sp) S.ally.sp = Math.min(aStat('maxSp'), S.ally.sp + u.sp);
+      if (u.cure) B.as[u.cure] = 0;
+      return done(`${name} uses the ${esc(it.name)}.`);
+    }
     if (u.hp) { S.hp = Math.min(stat('maxHp'), S.hp + u.hp); floatAt(posX('hero'), 120, '+' + u.hp, 'heal'); }
     if (u.sp) S.sp = Math.min(stat('maxSp'), S.sp + u.sp);
     if (u.cure) B.ps[u.cure] = 0;
@@ -1812,7 +2176,7 @@
 
   // one hit of move m from fighter F on t
   async function strike(m, t, F, prefix) {
-    if (Math.random() * 100 >= hitChance(m, t, F)) { floatAt(t.x, 80, 'miss', 'miss'); sfx('miss'); log(`${prefix}${m.name} on ${esc(t.label)} — miss.`); return; }
+    if (!m.sure && Math.random() * 100 >= hitChance(m, t, F)) { floatAt(t.x, 80, 'miss', 'miss'); sfx('miss'); log(`${prefix}${m.name} on ${esc(t.label)} — miss.`); return; }
     const type = m.type || 'blunt', hero = F.who === 'hero';
     const crit = Math.random() * 100 < 5 + F.agi / 2 + F.crit + (F.w && m.armed ? F.w.crit || 0 : 0) + (type === 'pierce' ? 5 : 0);
     const mul = t.res[type] ?? 1;
@@ -1822,14 +2186,18 @@
     if (hero && S.hp < stat('maxHp') * 0.35) dmg *= 1 + passive('last');
     if (F.ps.weaken > 0) dmg *= 0.75;
     if (hero && B.ps.blessed) dmg *= 1.5;
+    // a spirit barely feels ordinary hits: only consecrated steel really cuts it
+    const dull = t.spirit && !(m.armed && F.w && F.w.holy);
+    if (dull) dmg *= t.spirit;
     sfx(crit ? 'crit' : 'hit');
-    if (m.armed && m.wid) swingAt(m.wid, t);
+    if (m.armed && m.wid && !m.throw) swingAt(m.wid, t);
     damage(t, dmg, crit);
     // you learn how they take this kind of hit
     const kn = (S.known[t.id] = S.known[t.id] || {}), fresh = kn[type] === undefined;
     kn[type] = mul;
     let line = `${prefix}${m.name} → ${esc(t.label)}: ${Math.max(1, Math.round(dmg))}${crit ? ' <b>critical!</b>' : '.'}`;
-    if (mul > 1.05) { line += ` <b>Weak to ${type}!</b>`; if (fresh) floatAt(t.x, 52, 'WEAK!', 'crit'); }
+    if (dull) { line += ` <em>It barely feels it${F.w ? '' : ' (bare hands)'}.</em>`; if (!B.dullSeen) { B.dullSeen = true; floatAt(t.x, 52, 'barely', 'miss'); } }
+    else if (mul > 1.05) { line += ` <b>Weak to ${type}!</b>`; if (fresh) floatAt(t.x, 52, 'WEAK!', 'crit'); }
     else if (mul < 0.95) { line += ` <em>Resists ${type}.</em>`; if (fresh) floatAt(t.x, 52, 'resists', 'miss'); }
     if (t.hp > 0) {
       if (type === 'slash' && Math.random() * 100 < 30 + (hero ? passive('bleed') : 0)) { t.st.bleed = 3; line += ' Bleeding!'; }
@@ -1841,19 +2209,24 @@
   }
 
   async function act(m, f, who = 'hero') {
-    const ally = who === 'ally', F = fighter(who), prefix = ally ? 'Sayu: ' : '';
+    const ally = who === 'ally', F = fighter(who), prefix = ally ? AL().name + ': ' : '';
     menu('', []);
     if (m.sp) { if (ally) S.ally.sp = clamp(S.ally.sp - m.sp, 0, aStat('maxSp')); else S.sp = clamp(S.sp - m.sp, 0, stat('maxSp')); }
     drawHud();
     const done = ally ? afterAlly : heroDone;
     if (m.kind === 'block') {
       B.guard[who] = true; setPose(who, 'back', 300);
-      log(ally ? 'Sayu raises her guard.' : 'You raise your guard and breathe.');
+      log(ally ? `${AL().name} raises her guard.` : 'You raise your guard and breathe.');
       await sleep(300); return done();
     }
     if (m.kind === 'taunt') {
       B.taunt = true; setPose(who, m.pose, 900);
       log('Sayu whistles at them: "Hey! Over here, handsome." They turn on <b>her</b> this round.');
+      await sleep(450); return done();
+    }
+    if (m.kind === 'cover') { // Isabella steps in front of him and braces
+      B.taunt = true; B.guard[who] = true; setPose(who, 'back', 900);
+      log(`${AL().name} steps in front of you, blade up. They'll have to go through <b>her</b> this round.`);
       await sleep(450); return done();
     }
     if (m.kind === 'patch') {
@@ -1879,7 +2252,7 @@
       } else log(`<b>${esc(t.label)}</b> isn't scared.`);
       await sleep(500); return done();
     }
-    if (m.pose === 'special') await cutIn(ally ? 'ally' : 'hero', { who, name: m.name, sub: ally ? 'Sayu' : S.name });
+    if (m.pose === 'special') await cutIn(ally ? 'ally' : 'hero', { who, name: m.name, sub: ally ? AL().name : S.name });
     // Twin Strike: one hit of every damage type the weapon has (twice with one type)
     let seq = [m];
     if (m.kind === 'twin') {
@@ -1888,6 +2261,13 @@
     }
     const pose = { name: m.pose || 'punch', until: performance.now() + (m.hits || m.all || seq.length > 1 ? 950 : 650) };
     if (ally) { view.allyFx.lunge = performance.now() + 320; view.allyPose = pose; } else { view.heroFx.lunge = performance.now() + 320; view.heroPose = pose; }
+    // thrown: the blade flies out to the target and comes back
+    const wi = m.throw && m.wid && A.weapon(m.wid);
+    if (wi && wi.width && f) {
+      pose.until = performance.now() + 1300;
+      view.throws.push({ im: wi, x0: posX(who) + 30, y0: 120, x1: f.x, y1: footY(f) - 60, t0: performance.now(), dur: 1100 });
+      await sleep(450);
+    }
     await sleep(200);
     const targets = m.all ? alive() : [f];
     for (const t of targets) {
@@ -1932,7 +2312,7 @@
   function allyTurn() {
     view.front = 'ally';
     drawHud();
-    if (B.as.stun > 0) { B.as.stun--; log('<em>Sayu is stunned!</em>'); return enemyPhase(); }
+    if (B.as.stun > 0) { B.as.stun--; log(`<em>${AL().name} is stunned!</em>`); return enemyPhase(); }
     if (B.opt.allyAuto) return autoSayu();
     turnMenu('ally');
   }
@@ -1973,7 +2353,14 @@
     for (const a of f.a) { r -= a[4] ?? 1; if (r <= 0) { atk = a; break; } }
     // a story opener: the first blow is his biggest, and it lands
     const opener = B.opt.opener && !B.openerDone; if (opener) { B.openerDone = true; atk = f.a[0]; }
+    // a wind-up last turn: the big blow comes now
+    if (f.st.charged) { f.st.charged = 0; atk = f.big; }
     const [name, pow, acc, fx = ''] = atk, type = D.ATK_TYPE[name] || 'blunt';
+    if (fx === 'charge') {
+      f.st.charged = 1;
+      log(`${esc(f.label)}: <i>${esc(name)}</i>. <b>Something big is coming next turn.</b> <u>Block, or take cover.</u>`);
+      return sleep(500);
+    }
     // support moves
     if (fx === 'heal') { const h = Math.round(f.maxHp * 0.15); f.hp = Math.min(f.maxHp, f.hp + h); floatAt(f.x, 70, '+' + h, 'heal'); log(`${esc(f.label)}: <i>${esc(name)}</i>. Recovers ${h}.`); return sleep(400); }
     if (fx.startsWith('summon')) { const id = fx.split(':')[1]; if (addFoe(id)) log(`${esc(f.label)}: <i>${esc(name)}</i>! A ${esc(D.ENEMIES[id].name)} joins in.`); else log(`${esc(f.label)} shouts, but nobody else comes.`); return sleep(500); }
@@ -1981,6 +2368,7 @@
     f.fx.lunge = performance.now() + 300;
     await sleep(180);
     let chance = opener ? 100 : clamp(acc + (f.agi - stat('agi')) * 2 - (f.st.blind > 0 ? 40 : 0), 5, 97);
+    if (pow === 0 && B.opt.solo) { log(`${esc(f.label)}: <i>${esc(name)}</i>. ${AL().name} doesn't even blink.`); return; }
     if (pow === 0) {
       if (Math.random() * 100 >= chance) { log(`${esc(f.label)}: <i>${esc(name)}</i> — you shrug it off.`); return; }
       if (fx === 'blind') { B.ps.blind = 2; log(`${esc(f.label)}: <i>${esc(name)}</i>! <em>You can't see!</em>`); }
@@ -1990,11 +2378,11 @@
       drawHud(); return;
     }
     const hits = fx === 'double' ? 2 : 1;
-    // Sayu: always the target while she taunts, otherwise 40% of the time
-    const onAlly = allyUp() && (B.taunt || (!B.opt.focusHero && Math.random() < 0.4)), who = onAlly ? 'ally' : 'hero';
+    // the companion: always the target while taunting or fighting alone, otherwise 40% of the time
+    const onAlly = allyUp() && (B.opt.solo || B.taunt || (!B.opt.focusHero && Math.random() < 0.4)), who = onAlly ? 'ally' : 'hero';
     if (onAlly) chance -= (aStat('agi') - stat('agi')) * 2;
     for (let h = 0; h < hits; h++) {
-      if (Math.random() * 100 >= chance) { floatAt(posX(who), 110, 'miss', 'miss'); sfx('miss'); log(`${esc(f.label)}: <i>${esc(name)}</i> — ${onAlly ? 'Sayu slips it' : 'you dodge'}.`); continue; }
+      if (Math.random() * 100 >= chance) { floatAt(posX(who), 110, 'miss', 'miss'); sfx('miss'); log(`${esc(f.label)}: <i>${esc(name)}</i> — ${onAlly ? AL().name + ' slips it' : 'you dodge'}.`); continue; }
       let dmg = ((f.atk + (f.st.rage || 0)) * FOE_HIT * pow * (0.85 + Math.random() * 0.3) - statOf(who, 'def') * 0.6) * (1 - resOf(who, type));
       if (B.guard[who]) dmg *= 0.5;
       if (!onAlly && B.ps.blessed) dmg *= 0.75;
@@ -2002,12 +2390,12 @@
       const now = performance.now();
       let line;
       if (onAlly) {
-        S.ally.hp = Math.max(0, S.ally.hp - dmg);
+        S.ally.hp = Math.max(B.opt.solo ? 1 : 0, S.ally.hp - dmg); // the lesson can't be lost
         view.allyFx.flash = now + 150; view.allyFx.shake = now + 260;
-        line = `${esc(f.label)}: <i>${esc(name)}</i> — <em>Sayu takes ${dmg}</em>${B.guard.ally ? ' (blocked)' : ''}.`;
+        line = `${esc(f.label)}: <i>${esc(name)}</i> — <em>${AL().name} takes ${dmg}</em>${B.guard.ally ? ' (blocked)' : ''}.`;
         if (fx === 'bleed' && Math.random() < 0.45) { B.as.bleed = 3; line += ' <em>She\'s bleeding.</em>'; }
         if (fx === 'stun' && Math.random() < 0.3) { B.as.stun = 1; line += ' <em>She\'s stunned!</em>'; }
-        if (S.ally.hp <= 0) line += ' <b>Sayu goes down!</b>';
+        if (S.ally.hp <= 0) line += ` <b>${AL().name} goes down!</b>`;
       } else {
         S.hp = Math.max(B.opt.protect && !B.phase2Done ? 1 : 0, S.hp - dmg); // protected: the warm-up can't be lost
         view.heroFx.flash = now + 150; view.heroFx.shake = now + 260; view.flash = now + 120;
@@ -2032,7 +2420,10 @@
   }
   async function endBattle(res) {
     const opt = B.opt, fs = B.foes;
-    view.enemies = []; view.swings = []; stage.ov.innerHTML = ''; B = null;
+    // hold: the fight stays on screen after a win (the beaten lie where they fell)
+    view.hold = !!opt.hold && res === 'win';
+    if (view.hold) fs.forEach((f) => (f.fadeAt = Infinity)); else view.enemies = [];
+    view.swings = []; stage.ov.innerHTML = ''; B = null;
     if (res === 'win' && opt.practice) {
       S.kos += fs.filter((f) => !f.fled).length; log(`<b>Victory.</b> Practice: no XP, no cash, no drops.`);
       mood = { name: 'happy', until: performance.now() + 2500 }; drawHud(); save(); opt.onWin();

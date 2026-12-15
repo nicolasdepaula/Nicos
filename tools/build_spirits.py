@@ -1,0 +1,116 @@
+"""Cut the spirit enemies: the restless worker (art/ghost_sheet.png, panel 01) and the possessed
+construction worker (art/zombie_sheet.png). Three states each: standing, hit, defeated.
+
+The ghost's smoke is part of the look: it is pale and blends into the paper, so instead of a
+hard cut it gets soft transparency, its colour un-mixed from the paper behind it. The comic
+"hit" bursts (bright yellow strokes) are dropped. Both are scaled to match the other enemies'
+sheet size and turned to face left, toward the heroes.
+
+    python3 tools/build_spirits.py      -> assets/enemies/{id}.png, {id}_hit.png, {id}_down.png
+"""
+import os
+
+import numpy as np
+from PIL import Image
+from scipy import ndimage as nd
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "assets", "enemies")
+STATES = ["", "_hit", "_down"]
+# id: (sheet, paper colour, [boxes x0 y0 x1 y1 per state], scale, mirror)
+SPIRITS = {
+    "restless_worker": ("ghost_sheet.png", (243, 232, 222),
+                        [(45, 133, 228, 366), (272, 133, 478, 366), (510, 160, 750, 366)], 0.68, True),
+    "possessed_worker": ("zombie_sheet.png", (254, 254, 254),
+                         [(250, 40, 690, 722), (690, 20, 1255, 722), (1200, 380, 1990, 722)], 0.245, True),
+}
+
+
+def cut(a, box, paper, soft):
+    x0, y0, x1, y1 = box
+    c = a[y0:y1, x0:x1].astype(float)
+    dist = np.sqrt(((c - np.array(paper)) ** 2).sum(2))
+    rgb = c.astype(int)
+    sat = rgb.max(2) - rgb.min(2)
+    lum = rgb.mean(2)
+    # burst marks: saturated orange-yellow
+    burst = (sat > 90) & (rgb[..., 0] > 200) & (rgb[..., 2] < 90) & (rgb[..., 1] > 120)
+    burst = nd.binary_dilation(burst, iterations=2)
+    near = dist < 14
+    lab, _ = nd.label(near)
+    seeds = set(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]).tolist()) - {0}
+    bg = np.isin(lab, list(seeds))
+    for _ in range(2):  # the pale fringe around the outline
+        halo = nd.binary_dilation(bg) & ~bg & (dist < 40) & (sat < 25)
+        if not halo.any():
+            break
+        bg |= halo
+    fg = ~bg
+    # the burst strokes and anything touching them that's small
+    lab, n = nd.label(fg)
+    for i in range(1, n + 1):
+        m = lab == i
+        s = m.sum()
+        if s < 30 or ((m & burst).any() and s < 3000):
+            fg[m] = False
+    # paper showing through gaps (between the legs, an arm and the body), below the face
+    lab, n = nd.label(near & ~bg)
+    H = near.shape[0]
+    for i in range(1, n + 1):
+        m = lab == i
+        if m.sum() >= 30 and np.where(m)[0].mean() > 0.3 * H:
+            fg[m] = False
+    # keep the figure: the biggest shape and whatever is close to it (not a neighbour's hand)
+    lab, n = nd.label(fg)
+    if n:
+        sizes = nd.sum(fg, lab, range(1, n + 1))
+        main = lab == (int(np.argmax(sizes)) + 1)
+        close = nd.binary_dilation(main, iterations=12 if soft else 3)
+        for i in range(1, n + 1):
+            m = lab == i
+            if not (m & close).any():
+                fg[m] = False
+        reach = nd.binary_dilation(main, iterations=30)
+    alpha = np.where(fg, 1.0, 0.0)
+    if soft:
+        # the body: solid, clearly-not-paper pixels and a little around them
+        solid = fg & (dist > 70)
+        lab, n = nd.label(solid)
+        sizes = nd.sum(solid, lab, range(1, n + 1))
+        body = np.isin(lab, [i + 1 for i, s in enumerate(sizes) if s > 400])
+        body = nd.binary_closing(body, iterations=4)
+        body = nd.binary_fill_holes(body)
+        body = nd.binary_dilation(body, iterations=2)
+        smoke = (~body) & (sat < 40) & (lum > 110)
+        # smoke over the paper: alpha from how far it is from the paper colour
+        sa = np.clip(dist / 95.0, 0, 1) ** 0.8
+        sa = np.where(smoke, sa, 1.0)
+        alpha = np.where(fg, np.where(smoke, sa, 1.0), 0.0)
+        # faint wisps the flood took with the paper
+        alpha = np.where(bg & smoke & (dist > 10), np.clip(dist / 95.0, 0, 1) ** 0.8 * 0.8, alpha)
+        alpha = np.where(nd.binary_dilation(burst, iterations=6) | ~reach | (dist < 10), 0.0, alpha)
+        # un-mix the paper: observed = a*col + (1-a)*paper
+        p = np.array(paper, float)
+        a3 = np.maximum(alpha, 1e-3)[..., None]
+        c = np.where(alpha[..., None] < 1, np.clip((c - (1 - a3) * p) / a3, 0, 255), c)
+    rgba = np.dstack([c, alpha * 255]).astype(np.uint8)
+    ys, xs = np.where(rgba[..., 3] > 6)
+    return rgba[ys.min(): ys.max() + 1, xs.min(): xs.max() + 1]
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    for eid, (sheet, paper, boxes, scale, mirror) in SPIRITS.items():
+        a = np.array(Image.open(os.path.join(ROOT, "art", sheet)).convert("RGB"))
+        for box, st in zip(boxes, STATES):
+            img = cut(a, box, paper, eid == "restless_worker")
+            if mirror:
+                img = np.ascontiguousarray(img[:, ::-1])
+            im = Image.fromarray(img, "RGBA").convert("RGBa")
+            im = im.resize((max(1, round(im.width * scale)), max(1, round(im.height * scale))), Image.LANCZOS).convert("RGBA")
+            im.save(os.path.join(OUT, eid + st + ".png"))
+            print(eid + st, im.size)
+
+
+if __name__ == "__main__":
+    main()

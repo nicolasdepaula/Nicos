@@ -5,7 +5,7 @@ the sheet's resolution and drawn smoothly by the game ("faux pixel"). Each cut r
 white grid background by flooding it in from the edges of the box, then peels off the pale
 anti-aliased halo the background leaves around the dark outline.
 
-    python3 tools/build_protagonist.py      -> assets/protagonist/, assets/aoife/ + manifest.js
+    python3 tools/build_protagonist.py      -> assets/protagonist/, assets/aoife/, assets/grenkov/, assets/isabella/ + manifest.js
 """
 import json
 import os
@@ -69,11 +69,48 @@ GRENKOV_BOXES = {
 }
 GRENKOV_FACES = ["stern", "grin", "laugh", "squint", "shock", "calm"]
 GRENKOV_FACE_X = [(18, 162), (168, 311), (314, 457), (459, 602), (604, 762), (764, 908)]
+# Isabella's sheet (art/hero/isabella_sheet.png): Sayu's layout, sabre in its scabbard on her hip
+# (drawn in, so the game adds no weapon); her punch is a sword swing. Faces, left to right:
+# calm, stern, squint, angry (teeth), shocked (with a burst mark, removed), eyes closed
+ISABELLA_BOXES = {
+    "standard": (322, 158, 432, 438, False),
+    "front": (452, 158, 556, 438, False),
+    "side": (586, 158, 668, 438, False),
+    "back": (704, 158, 818, 438, False),
+    "c_punch": (822, 158, 997, 438, False),  # "sword (back)": her sabre swing
+    "c_kick": (996, 158, 1118, 438, False),
+    "c_special": (1112, 158, 1264, 438, False),
+    "c_item": (1262, 158, 1388, 438, False),
+    "c_back": (1388, 158, 1523, 438, False),
+    "portrait": (12, 66, 282, 432, True),
+}
+ISABELLA_FACES = ["calm", "stern", "squint", "angry", "shock", "smile"]
+ISABELLA_FACE_X = [(20, 164), (174, 311), (317, 456), (462, 603), (608, 758), (763, 907)]
 CHARS = [
     ("protagonist_sheet.png", "protagonist", "PV_HERO", HERO_BOXES, HERO_FACE_X, (860, 1000)),
     ("sayu_sheet.png", "aoife", "PV_AOIFE", SAYU_BOXES, SAYU_FACE_X, (860, 1004)),
     ("grenkov_sheet.png", "grenkov", "PV_GRENKOV", GRENKOV_BOXES, GRENKOV_FACE_X, (852, 1006), GRENKOV_FACES),
+    ("isabella_sheet.png", "isabella", "PV_ISABELLA", ISABELLA_BOXES, ISABELLA_FACE_X, (860, 1004), ISABELLA_FACES),
 ]
+
+
+def drop_marks(img):
+    """Remove a comic "burst" mark (bright orange-yellow strokes) from a face's top-right corner."""
+    rgb = img[..., :3].astype(int)
+    sat = rgb.max(2) - rgb.min(2)
+    h, w = img.shape[:2]
+    m = (img[..., 3] > 0) & (sat > 90) & (rgb[..., 0] > 200) & (rgb[..., 2] < 90)
+    m[:, : int(w * 0.75)] = False
+    m[int(h * 0.3):] = False
+    m = nd.binary_dilation(m, iterations=2) & (img[..., 3] > 0)
+    lab, n = nd.label(img[..., 3] > 0)
+    out = img.copy()
+    for i in range(1, n + 1):
+        c = lab == i
+        if (c & m).any() and c.sum() < 2000:
+            out[c, 3] = 0
+    ys, xs = np.where(out[..., 3] > 0)
+    return out[ys.min(): ys.max() + 1, xs.min(): xs.max() + 1]
 
 
 def cut(a, x0, y0, x1, y1, open_bottom, close_up=False, keep_face=None):
@@ -118,11 +155,15 @@ def main():
         os.makedirs(out, exist_ok=True)
         man = {"sprites": {}}
         for name, (x0, y0, x1, y1, ob) in boxes.items():
-            img, _ = cut(a, x0, y0, x1, y1, ob)
+            # Isabella's portrait: keep its whites (eye shine, shirt collar)
+            keep = (0.3, 0.88, 0.3, 1.0) if (folder, name) == ("isabella", "portrait") else None
+            img, _ = cut(a, x0, y0, x1, y1, ob, keep_face=keep)
             Image.fromarray(img).save(os.path.join(out, name + ".png"))
             man["sprites"][name] = [img.shape[1], img.shape[0]]
         for name, (x0, x1) in zip(faces, face_x):
-            img, _ = cut(a, x0, face_y[0], x1, face_y[1], True, folder == "aoife", (0.35, 0.95, 0.3, 0.85) if folder == "grenkov" else None)
+            img, _ = cut(a, x0, face_y[0], x1, face_y[1], True, folder in ("aoife", "isabella"), (0.35, 0.95, 0.3, 0.85) if folder == "grenkov" else None)
+            if folder == "isabella" and name == "shock":
+                img = drop_marks(img)
             Image.fromarray(img).save(os.path.join(out, "face_" + name + ".png"))
             man["sprites"]["face_" + name] = [img.shape[1], img.shape[0]]
         cs = np.array(Image.open(os.path.join(ROOT, "art", "hero", "combat_sheet.png")).convert("RGB"))

@@ -252,3 +252,12 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .talk.sayu .pf canvas,.talk.phone .pf canvas{background:radial-gradient(circle at 50% 40%,#2d4a66,#141c2a 75%)}
 @media(max-width:600px){.talk .pf{margin-top:-34px}.talk .pf canvas{max-height:60px}}
 @media(orientation:landscape) and (max-height:540px){.talk .pf{margin-top:-36px}.talk .pf canvas{max-height:66px}}
+
+/* chapter cards: black, the words fading up and away, then the black lifting */
+.titlecard{position:absolute;inset:0;z-index:9;background:#000;display:grid;place-items:center;text-align:center;opacity:1;transition:opacity var(--out,2600ms) ease-in-out;pointer-events:none}
+.titlecard div{opacity:0;transform:translateY(6px);transition:opacity 1.3s ease,transform 2.4s ease}
+.titlecard.on div{opacity:1;transform:none}
+.titlecard.off div{opacity:0;transition:opacity .9s ease}
+.titlecard.gone{opacity:0}
+.titlecard small{display:block;font:16px 'VT323',monospace;letter-spacing:.5em;text-transform:uppercase;color:#9fb4d8;margin-bottom:10px;padding-left:.5em}
+.titlecard b{display:block;font:700 clamp(30px,6vw,56px) 'Pixelify Sans',sans-serif;color:#f1e6c8;letter-spacing:.06em;text-shadow:0 0 18px #7fd0ff55}

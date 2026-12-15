@@ -26,6 +26,15 @@
     buzz(kind);
     if (!OPT.sound) return;
     try {
+      if (kind === 'thunder') { // a low rumble of filtered noise (only once sound has started)
+        if (!actx) return;
+        const n = actx.sampleRate * 2.2, buf = actx.createBuffer(1, n, actx.sampleRate), d = buf.getChannelData(0);
+        let v = 0; for (let i = 0; i < n; i++) { v = (v + (Math.random() * 2 - 1) * 0.08) * 0.985; d[i] = v; }
+        const src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain(), t = actx.currentTime;
+        f.type = 'lowpass'; f.frequency.value = 220; src.buffer = buf;
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.9, t + 0.15); g.gain.exponentialRampToValueAtTime(0.001, t + 2.2);
+        src.connect(f).connect(g).connect(actx.destination); src.start(t); return;
+      }
       actx = actx || new (window.AudioContext || window.webkitAudioContext)();
       const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
       const set = { blip: ['square', 660, 0.04, 0.05], hit: ['sawtooth', 140, 0.12, 0.12], miss: ['triangle', 320, 0.1, 0.06], crit: ['square', 90, 0.2, 0.16], hurt: ['sawtooth', 90, 0.18, 0.14], up: ['square', 520, 0.3, 0.07] }[kind];
@@ -101,7 +110,7 @@
     stage = { wrap, cv, ctx, ov: wrap.querySelector('.ov') };
     return wrap;
   }
-  const rain = Array.from({ length: 70 }, () => [Math.random() * A.W, Math.random() * A.H, 3 + Math.random() * 3]);
+  const rain = Array.from({ length: 110 }, () => [Math.random() * A.W, Math.random() * A.H, 3 + Math.random() * 3]);
   // The canvas is rendered at the screen's real (device) resolution. Plain sprites are drawn
   // at a whole number of device pixels per art pixel and at integer positions. Hero composites
   // are finer grids (.res cells per art pixel) and are scaled smoothly to the same size.
@@ -156,6 +165,23 @@
     aoife: { back: [118, 131], punch: [126, 62], kick: [80, 74], special: [125, 88] },
   };
   const WTILT = { punch: 0.45, special: 0.25 };
+  // one story picture, `dt` ms after it was put up
+  function drawArt(x, key, dt, W, H) {
+    const im = A.img['art_' + key]; if (!im || !im.width) return false;
+    const a0 = x.globalAlpha;
+    if (key === 'ghosts') { // a strip of four panels, each quarter appearing in turn
+      x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
+      for (let k = 0; k < 4; k++) {
+        const a = clamp((dt - k * 1500) / 700, 0, 1); if (a <= 0) break;
+        x.globalAlpha = a0 * a; x.drawImage(im, (k * im.width) / 4, 0, im.width / 4, im.height, (k * W) / 4, 0, W / 4, H);
+      }
+      x.globalAlpha = a0;
+    } else if (im.width / im.height > W / H + 0.05) { // wider than the stage: a slow pan across it
+      const sw = (im.height * W) / H, e = clamp(dt / 26000, 0, 1), ease = e * e * (3 - 2 * e);
+      x.drawImage(im, (im.width - sw) * ease, 0, sw, im.height, 0, 0, W, H);
+    } else x.drawImage(im, 0, 0, W, H);
+    return true;
+  }
   function frame(t) {
     requestAnimationFrame(frame);
     if (!stage || !document.body.contains(stage.cv)) return;
@@ -164,22 +190,19 @@
     x.setTransform(DPU, 0, 0, DPU, 0, 0); x.imageSmoothingEnabled = false;
     x.globalAlpha = 1;
     // story artwork fills the picture in place of the scene and the sprites: whatever view.art
-    // names (setArt), or at home, the painting of him on the couch
+    // names (setArt), or at home, the painting of him on the couch. A new picture fades in
+    // from the one before it (or from black)
     const artKey = view.art || (view.scene === 'room' ? 'home' : null), artIm = artKey && A.img['art_' + artKey];
     const art = artIm && artIm.width ? artIm : null;
     if (art) {
       x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
-      if (artKey === 'ghosts') { // a strip of four panels, revealed one by one
-        x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
-        for (let k = 0; k < 4; k++) {
-          const a = clamp((t - (view.artT0 || t) - k * 1500) / 700, 0, 1); if (a <= 0) break;
-          x.globalAlpha = a; x.drawImage(art, (k * art.width) / 4, 0, art.width / 4, art.height, (k * W) / 4, 0, W / 4, H);
-        }
-        x.globalAlpha = 1;
-      } else x.drawImage(art, 0, 0, W, H);
-      const fade = view.art && view.artT0 && artKey !== 'ghosts' ? 1 - (t - view.artT0) / 450 : 0; // in from black
-      if (fade > 0) { x.fillStyle = `rgba(0,0,0,${fade})`; x.fillRect(0, 0, W, H); }
-      x.imageSmoothingEnabled = false;
+      const k = view.art && view.artT0 ? clamp((t - view.artT0) / (view.artMs || 450), 0, 1) : 1;
+      if (k < 1) {
+        if (!(view.artPrev && drawArt(x, view.artPrev, t - view.artPrevT0, W, H))) { x.fillStyle = '#000'; x.fillRect(0, 0, W, H); }
+        x.globalAlpha = k;
+      }
+      drawArt(x, artKey, t - (view.artT0 || t), W, H);
+      x.globalAlpha = 1; x.imageSmoothingEnabled = false;
     } else x.drawImage(A.scene(view.scene), 0, 0);
     // enemies
     // bosses stand a step closer (bigger, lower) and are drawn over their guards
@@ -287,7 +310,17 @@
       x.globalAlpha = 1; x.imageSmoothingEnabled = false;
     }
     // rain
-    if (view.scene !== 'room' && !art) {
+    const outdoors = artKey !== 'home' && view.scene !== 'room';
+    if (outdoors) {
+      // a cold wet film over everything, the rain, and lightning from time to time
+      x.fillStyle = 'rgba(30,40,80,0.10)'; x.fillRect(0, 0, W, H);
+      if (!view.nextBolt) view.nextBolt = t + 5000 + Math.random() * 9000;
+      if (t > view.nextBolt) { view.bolt = t; view.nextBolt = t + 9000 + Math.random() * 16000; setTimeout(() => sfx('thunder'), 500 + Math.random() * 900); }
+      const bt = t - (view.bolt || -1e9);
+      if (bt < 900) {
+        const f = bt < 70 ? 0.42 : bt < 140 ? 0.05 : bt < 240 ? 0.3 : 0.3 * (1 - (bt - 240) / 660);
+        x.fillStyle = `rgba(210,222,255,${Math.max(0, f)})`; x.fillRect(0, 0, W, H);
+      }
       x.strokeStyle = '#9fb4d855'; x.lineWidth = 1; x.beginPath();
       rain.forEach((r) => { r[1] += r[2]; r[0] -= r[2] * 0.25; if (r[1] > H) { r[1] = -5; r[0] = Math.random() * (W + 40); } x.moveTo(r[0], r[1]); x.lineTo(r[0] + 1.5, r[1] - 6); });
       x.stroke();
@@ -363,7 +396,7 @@
     if (!S) { hud.hidden = true; return; }
     hud.hidden = false; hud.className = 'box';
     hud.innerHTML = `<canvas width="1" height="1"></canvas>
-      <div class="who"><h2>${esc(S.name)}</h2><span>Lv ${S.lvl} · ${esc(rank())} · Night ${S.night}</span></div>
+      <div class="who"><h2>${esc(S.name)}</h2><span>Lv ${S.lvl} · ${esc(rank())} · ${S.tut ? 'Prologue' : 'Night ' + S.night}</span></div>
       <div class="bars"><span>HP</span>${bar(S.hp, stat('maxHp'), 'var(--hp)')}<span>${S.hp}/${stat('maxHp')}</span>
       <span>SP</span>${bar(S.sp, stat('maxSp'), 'var(--sp)')}<span>${S.sp}/${stat('maxSp')}</span>
       <span>XP</span>${bar(S.xp, xpNext(), 'var(--gold)')}<span>${S.xp}/${xpNext()}</span></div>
@@ -483,7 +516,7 @@
     const st = makeStage('title');
     st.insertAdjacentHTML('beforeend', `<div class="logo"><h1>DOWNTON EXORCIST</h1><p>Some of the monsters in this city are real.</p></div><div class="menu box"></div>`);
     scr.append(st);
-    Object.assign(view, { art: null, scene: 'title', hero: null, enemies: [] });
+    Object.assign(view, { art: 'street', artT0: 0, scene: 'title', hero: null, enemies: [] });
     const saved = loadSave();
     menu('', [
       { label: 'Continue', sub: saved ? `${saved.name} · Lv ${saved.lvl}` : '', disabled: !saved, on: () => { S = saved; hub(); } },
@@ -529,7 +562,7 @@
   async function intro() {
     gameLayout();
     if (S.tut === 1) return prologue();
-    Object.assign(view, { scene: 'room', hero: 'front', heroX: 196, enemies: [], sayu: false });
+    Object.assign(view, { art: null, scene: 'room', hero: 'front', heroX: 196, enemies: [], sayu: false });
     log(`Night 1. Your room smells like instant noodles and rage.`, true);
     log(`${esc(C.motives[S.motive].name)}. Nobody did anything about it. <b>Tonight, you will.</b>`);
     log(`<u>Tip:</u> every hit is slash, blunt or pierce. Enemies take some badly: watch for <b>WEAK</b>. Gear up under Equipment, learn skills under Skills.`);
@@ -692,7 +725,7 @@
 
   // ------------------------------------------------------------------ city
   async function cityMap() {
-    Object.assign(view, { art: null, scene: 'title', hero: null, enemies: [] });
+    Object.assign(view, { art: 'city', artT0: 0, scene: 'title', hero: null, enemies: [] });
     log('Where to tonight?', true);
     menu('The city', D.DISTRICTS.map((d, i) => {
       const st = S.districts[i], open = i === 0 || S.districts[i - 1].cleared;
@@ -704,7 +737,7 @@
   function district(i, arrive) {
     const d = D.DISTRICTS[i], st = S.districts[i];
     if (!$('.log')) gameLayout();
-    Object.assign(view, { scene: d.scene, hero: 'front', heroX: 70, enemies: [] });
+    Object.assign(view, { art: null, scene: d.scene, hero: 'front', heroX: 70, enemies: [] });
     drawHud();
     if (arrive) log(`<b>${esc(d.name)}.</b> ${['Rain on cold concrete.', 'Somewhere, a bottle breaks.', 'A siren, far off, going the other way.'][rnd(0, 2)]}`, true);
     const items = [
@@ -745,10 +778,33 @@
   // saw, sends you to Mr. Markovic. The big one comes back; with her you win, and something
   // tears out of him. She leaves; you go home. S.tut: 1 = prologue to play, 0 = done.
   // show a story artwork over the whole picture (null: back to the scene and sprites)
-  const setArt = (k) => { view.art = k; view.artT0 = performance.now(); };
+  const setArt = (k, ms = 450) => {
+    Object.assign(view, { artPrev: view.art, artPrevT0: view.artT0, art: k, artT0: performance.now(), artMs: ms / OPT.speed });
+  };
+  // a chapter card: black, the words fading up, then (unless keep) the black fading away to
+  // reveal whatever is behind it. Resolves once it's gone (or, with keep, once it's been read)
+  async function titleCard(sub, name, { hold = 2400, out = 2600, keep = false } = {}) {
+    if (!stage) return null;
+    const el = document.createElement('div');
+    el.className = 'titlecard';
+    el.innerHTML = `<div><small>${esc(sub)}</small><b>${esc(name)}</b></div>`;
+    stage.wrap.append(el);
+    await sleep(60); el.classList.add('on'); // the words fade up
+    await sleep(1300 + hold);
+    el.classList.add('off'); // the words fade out first
+    await sleep(900);
+    if (keep) return el;
+    el.style.setProperty('--out', out / OPT.speed + 'ms'); el.classList.add('gone'); // then the black
+    await sleep(out);
+    el.remove(); return null;
+  }
   const P = {
+    city: () => [
+      ['narr', '', 'Raincourt. A city of bridges, domes and towers, and of rain that never quite stops. It has fallen here, on and off, for as long as anyone can remember.'],
+      ['narr', '', 'Most people stop hearing it. Most people stop looking up. Most people never notice what moves in the dark between the streetlights.'],
+    ],
     open: () => [
-      ['narr', '', 'Fifth Street, a little after midnight. The rain has stopped pretending to be light. You walk home alone, hood up, head down.', () => setArt('walk')],
+      ['narr', '', 'Fifth Street, a little after midnight. The rain has stopped pretending to be light. You walk home alone, hood up, head down.', () => setArt('walk', 2200)],
       ['narr', '', 'Your phone buzzes. 3% battery, and a coupon for a pizza place that closed in March. At least the universe is consistent.'],
       ['hero', 'stern', `Two more blocks. Don't look at anyone. Don't stop. Don't be interesting.`],
       ['narr', '', 'Three shapes peel off the laundromat wall and fall into step around you. One of them is very, very big.', () => setArt(null)],
@@ -809,7 +865,7 @@
       ['sayu', 'stern', `But seriously. You should be dead. I've seen people walk away from beatings like that... in bags.`],
       ['sayu', 'stern', `So think hard for me. Those guys. Did you see anything... abnormal?`],
     ],
-    shrug: () => [['sayu', 'grin', `Ha! Fair. Downton's finest. But humour me. The big one. Anything strange about him?`]],
+    shrug: () => [['sayu', 'grin', `Ha! Fair. Raincourt's finest. But humour me. The big one. Anything strange about him?`]],
     stars: () => [['sayu', 'happy', `Cute. Everybody sees stars. I'm asking about the big guy. Anything... off about him?`]],
     liar: () => [['sayu', 'stern', `Liar. You flinched when I said "the big one". Your face is terrible at secrets. Try again.`]],
     saw: () => [
@@ -901,8 +957,13 @@
   }
   const fakeFoe = (id, x, aura = false) => ({ ...D.ENEMIES[id], id, x, hp: 1, maxHp: 1, st: {}, fx: {}, aura });
   async function prologue() {
-    Object.assign(view, { scene: 'alley', hero: 'front', heroX: 150, enemies: [], sayu: false, spirits: [] });
-    log('<b>Prologue.</b> Fifth Street, a little after midnight.', true);
+    Object.assign(view, { art: null, scene: 'alley', hero: 'front', heroX: 150, enemies: [], sayu: false, spirits: [] });
+    log('<b>Prologue: The Messenger.</b> Raincourt, a little after midnight.', true);
+    menu('', []);
+    // black, the title, then the city slowly fading up behind it, then the street
+    setArt('city', 1);
+    await titleCard('Prologue', 'The Messenger', { hold: 2000, out: 3000 });
+    await talk(P.city());
     await talk(P.open());
     // the three of them, before the fight: two in front, the big one behind (no aura yet)
     Object.assign(view, { hero: 'back', ally: null, front: 'hero', fk: 0, base: 166, heroFx: {}, allyFx: {}, swings: [],
@@ -979,13 +1040,15 @@
     await talk(P.leave2());
     view.sayu = false;
     await sleep(500);
-    Object.assign(view, { scene: 'room', hero: 'front', heroX: 196 });
+    Object.assign(view, { art: null, scene: 'room', hero: 'front', heroX: 196 });
     log('Home.', true);
     await talk(P.home());
     await ask('Night falls.', P.homeAsk());
-    await cutIn('chapter', { name: 'End of Prologue', sub: 'Downton Exorcist' });
+    menu('', []);
+    const card = await titleCard('Prologue · The Messenger', 'End', { hold: 2600, keep: true });
     S.tut = 0; S.night = 2; S.time = 5; S.hp = stat('maxHp'); S.sp = stat('maxSp'); save();
     hub(`<b>Night 2.</b> <u>Lead:</u> Mr. Markovic, 9 Lantern Row, Old Town. "Sayu Hirano sent you."`);
+    if (card) { card.style.setProperty('--out', 1800 / OPT.speed + 'ms'); card.classList.add('gone'); setTimeout(() => card.remove(), 1900 / OPT.speed); }
   }
 
   function bossFight(i, boss, final) {
@@ -1006,7 +1069,7 @@
   }
 
   function ending() {
-    Object.assign(view, { scene: 'title', hero: 'front', heroX: 192, enemies: [] });
+    Object.assign(view, { art: null, scene: 'title', hero: 'front', heroX: 192, enemies: [] });
     log('The Kingpin hits the floor. Under all that muscle, just a tired old man who thought the city belonged to him.', true);
     log(`By morning, the news calls it a "gang dispute". The kids on your block call it something else.`);
     log(`<b>${esc(S.name)} — ${esc(rank())}.</b> ${S.night} nights. ${S.kos} taken down. Justice ${S.justice}.`);

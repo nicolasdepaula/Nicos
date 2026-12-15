@@ -240,3 +240,15 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .cutin.chapter{--c1:#0e0c14;--c2:#c8423c}
 .cutin.chapter .band{justify-content:center;padding-left:0}
 .cutin.chapter .txt{align-items:center}
+
+/* the speaker's profile window: a framed portrait standing up out of the left of the dialogue box */
+.talk .tx{flex:1;min-width:0}
+.talk .pf{flex:none;align-self:flex-end;margin:-58px 0 -4px -6px;padding:3px;line-height:0;background:#2a2036;border:3px solid var(--line);box-shadow:0 0 0 3px #000,0 8px 18px #000c}
+.talk .pf canvas{border:0;max-height:104px;background:radial-gradient(circle at 50% 40%,#4b3150,#1d1626 75%)}
+.talk.narr .pf,.talk.tip .pf{display:none}
+.talk.e .pf{border-color:#c8423c}
+.talk.e .pf canvas{background:radial-gradient(circle at 50% 40%,#5a2226,#1c0e10 75%)}
+.talk.phone .pf{border-color:#7fd0ff}
+.talk.sayu .pf canvas,.talk.phone .pf canvas{background:radial-gradient(circle at 50% 40%,#2d4a66,#141c2a 75%)}
+@media(max-width:600px){.talk .pf{margin-top:-34px}.talk .pf canvas{max-height:60px}}
+@media(orientation:landscape) and (max-height:540px){.talk .pf{margin-top:-36px}.talk .pf canvas{max-height:66px}}

@@ -3,13 +3,14 @@
 - Pockets: pure, flat white areas inside a figure are the sheet's paper showing through a gap
   (between hair strands, an arm and the body, the legs). They become transparent, with the pale
   anti-aliasing around them. White details low on the figure (shoe soles) are kept.
-- Only areas of 8+ pixels count: smaller pure whites are highlights, stripes or laces.
+- Only areas of 8+ pixels count (min_pocket): smaller pure whites are highlights, stripes or laces.
+  Close-ups pass a higher bar, so eye whites and earring charms stay.
 """
 import numpy as np
 from scipy import ndimage as nd
 
 
-def clean(rgba, keep_below=0.9):
+def clean(rgba, keep_below=0.9, min_pocket=8):
     a = rgba.copy()
     rgb = a[..., :3].astype(int)
     lum = rgb.mean(2)
@@ -20,7 +21,7 @@ def clean(rgba, keep_below=0.9):
     holes = np.zeros_like(op)
     for i in range(1, n + 1):
         m = lab == i
-        if m.sum() < 8:
+        if m.sum() < min_pocket:
             continue
         if np.where(m)[0].mean() > keep_below * H:  # soles and the like
             continue

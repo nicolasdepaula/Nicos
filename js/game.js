@@ -163,7 +163,10 @@
     const x = stage.ctx, W = A.W, H = A.H;
     x.setTransform(DPU, 0, 0, DPU, 0, 0); x.imageSmoothingEnabled = false;
     x.globalAlpha = 1;
-    x.drawImage(A.scene(view.scene), 0, 0);
+    // at home: the painted picture of him on the couch, in place of the room and his sprite
+    const art = view.scene === 'room' && A.img.art_home && A.img.art_home.width ? A.img.art_home : null;
+    if (art) { x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(art, 0, 0, W, H); x.imageSmoothingEnabled = false; }
+    else x.drawImage(A.scene(view.scene), 0, 0);
     // enemies
     // bosses stand a step closer (bigger, lower) and are drawn over their guards
     [...view.enemies].sort((a, b) => !!a.boss - !!b.boss).forEach((e, i) => {
@@ -199,7 +202,14 @@
         let px = L.x, py = H - im.height * sc + L.y + Math.round(Math.sin(t / (who === 'ally' ? 390 : 420) + (who === 'ally' ? 1 : 0)) * 1.5);
         if (fx.lunge > t) { const q = Math.sin(((fx.lunge - t) / 320) * Math.PI); px += q * 26; py -= q * 18; }
         if (fx.shake > t) px += Math.sin(t / 18) * 5;
+        if (who === 'hero' && B && B.ps.blessed) {
+          const cx = px + (im.width * sc) / 2, cy = py + (im.height * sc) * 0.5, r = im.height * sc * (0.62 + Math.sin(t / 300) * 0.04);
+          const g = x.createRadialGradient(cx, cy, r * 0.15, cx, cy, r);
+          g.addColorStop(0, 'rgba(127,208,255,0.32)'); g.addColorStop(1, 'rgba(127,208,255,0)');
+          x.fillStyle = g; x.fillRect(cx - r, cy - r, r * 2, r * 2);
+        }
         blit(x, im, px, py, sc);
+        if (who === 'hero' && B && B.ps.blessed) { x.globalAlpha = 0.16 + Math.sin(t / 300) * 0.06; x.globalCompositeOperation = 'lighter'; blit(x, A.tint(im), px, py, sc); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; }
         if (fx.flash > t) { x.globalAlpha = 0.7; blit(x, A.white(im), px, py, sc); x.globalAlpha = 1; }
         // the weapon in the right hand (not while using an item)
         const wid = S && S.eq && S.eq[who === 'ally' ? 'ally' : 'hero'].weapon, hand = HANDS[who === 'ally' ? 'aoife' : 'hero'][pose];
@@ -217,7 +227,7 @@
         const order = view.fk > 0.5 ? [['hero', 1 - view.fk], ['ally', view.fk]] : [['ally', view.fk], ['hero', 1 - view.fk]];
         order.forEach(([who, k]) => drawOne(who, k));
       } else drawOne('hero', 1);
-    } else if (view.hero === 'front') {
+    } else if (view.hero === 'front' && !art) {
       const im = A.hero('standard'), sc = scaleOf(im, 1.45);
       if (allyIn() || view.sayu) {
         const a = A.hero('standard', 'aoife'), as = scaleOf(a, 1.4), axc = view.heroX + 64;
@@ -387,7 +397,7 @@
     return new Promise((done) => {
       const box = document.createElement('div');
       box.className = 'talk';
-      box.innerHTML = '<canvas width="1" height="1"></canvas><div><h4></h4><p></p></div><i>▼</i><button class="skipall" title="Skip the rest of this talk">Skip ▸▸</button>';
+      box.innerHTML = '<div class="pf"><canvas width="1" height="1"></canvas></div><div class="tx"><h4></h4><p></p></div><i>▼</i><button class="skipall" title="Skip the rest of this talk">Skip ▸▸</button>';
       stage.wrap.append(box);
       const cv = box.querySelector('canvas'), h = box.querySelector('h4'), p = box.querySelector('p');
       let i = 0, full = '', n = 0, timer = null;
@@ -396,10 +406,11 @@
         const [who, mood, text, cue] = lines[i], parts = who.split(':');
         if (cue) cue();
         box.className = 'talk ' + parts[0];
-        cv.hidden = who === 'narr' || who === 'tip';
-        if (who === 'sayu' || who === 'phone') { pixelCanvas(cv, A.face(mood, 'aoife'), 64); h.textContent = who === 'phone' ? 'Sayu · phone' : 'Sayu'; }
-        else if (who === 'hero') { pixelCanvas(cv, A.face(mood, 'hero'), 64); h.textContent = S.name; }
-        else if (parts[0] === 'e') { pixelCanvas(cv, enemyHead(parts[1]), 64); h.textContent = parts[2] || D.ENEMIES[parts[1]].name; }
+        // whoever speaks shows up in the profile window beside their words
+        const PF = 112;
+        if (who === 'sayu' || who === 'phone') { pixelCanvas(cv, A.face(mood || 'smile', 'aoife'), PF); h.textContent = who === 'phone' ? 'Sayu · phone' : 'Sayu'; }
+        else if (who === 'hero') { pixelCanvas(cv, A.face(mood || 'stern', 'hero'), PF); h.textContent = S.name; }
+        else if (parts[0] === 'e') { pixelCanvas(cv, enemyHead(parts[1]), PF); h.textContent = parts[2] || D.ENEMIES[parts[1]].name; }
         else h.textContent = who === 'tip' ? 'Tip' : '';
         full = typeof text === 'function' ? text() : text; n = 0; p.textContent = '';
         if (OPT.text >= 3) { p.textContent = full; return; }
@@ -720,16 +731,34 @@
   // tears out of him. She leaves; you go home. S.tut: 1 = prologue to play, 0 = done.
   const P = {
     open: () => [
-      ['narr', '', 'Fifth Street, a little after midnight. You walk home alone, hood up, head down.'],
-      ['hero', 'stern', `Almost there. Don't look at anyone. Don't stop.`],
-      ['narr', '', 'Three of them peel off the wall and fall into step around you.'],
+      ['narr', '', 'Fifth Street, a little after midnight. The rain has stopped pretending to be light. You walk home alone, hood up, head down.'],
+      ['narr', '', 'Your phone buzzes. 3% battery, and a coupon for a pizza place that closed in March. At least the universe is consistent.'],
+      ['hero', 'stern', `Two more blocks. Don't look at anyone. Don't stop. Don't be interesting.`],
+      ['narr', '', 'Three shapes peel off the laundromat wall and fall into step around you. One of them is very, very big.'],
     ],
     thugs: () => [
-      ['e:street_thug:Thug', '', `Nice shoes, kid. Nice jacket. Bet there's a nice phone in there too.`],
+      ['e:street_thug:Thug', '', `Evening, sunshine. Nice shoes. Nice jacket. Bet there's a nice phone in there too.`],
+    ],
+    // what you say to the thugs: it goes the same way whatever you pick
+    thugsAsk: () => [
+      [`It's on 3%. Honestly, you'd be doing me a favour.`, 'grin', [
+        ['e:street_thug:Thug', '', `Ha! A funny guy.`],
+        ['e:gang_member:Hoodlum', '', `I love funny guys. They squeal in a different key.`],
+      ]],
+      [`Look, I don't want any trouble.`, 'stern', [
+        ['e:gang_member:Hoodlum', '', `Nobody wants trouble, kid. Trouble wants you.`],
+        ['e:street_thug:Thug', '', `...That's deep, man.`],
+        ['e:gang_member:Hoodlum', '', `I read.`],
+      ]],
+      ['(Say nothing. Keep walking.)', '', [
+        ['narr', '', 'You make it two whole steps. Then a hand closes on your hood and yanks you back like a dog on a leash.'],
+        ['e:street_thug:Thug', '', `Rude. We were talking to you.`],
+      ]],
+    ],
+    thugs2: () => [
       ['e:gang_member:Hoodlum', '', `Empty your pockets. Then we'll see how many teeth you get to keep.`],
-      ['hero', 'stern', `...I don't have anything.`],
-      ['e:street_thug:Thug', '', `Then we'll take it out of you.`],
-      ['narr', '', `The big one doesn't say a word. He steps back into the dark and watches. Something about him makes your skin crawl.`],
+      ['narr', '', `The big one doesn't say a word. He steps back into the dark and watches. His eyes catch the streetlight wrong, like a cat's.`],
+      ['hero', 'stern', `(Okay. Two of them. Fists up. Like in the videos.)`],
     ],
     tips: {
       1: [['tip', '', 'Tap Punch or Kick, then who to hit. Punch is free and almost never misses. Kick hits harder, but misses more.']],
@@ -737,53 +766,126 @@
       3: [['tip', '', 'Every hit is blunt, slash or pierce. Bare fists are blunt: they can daze. Some people take certain hits badly. Watch for WEAK.']],
     },
     boss: () => [
-      ['narr', '', 'The big one steps out of the dark. The air around him bends, like heat over a road. Red, and moving.'],
-      ['e:possessed', '', 'Not bad. Not bad at all. Now hold still.'],
+      ['narr', '', 'Your knuckles are split and your lip is bleeding, but the two of them are down. For one stupid second, you feel like a hero.'],
+      ['narr', '', 'Then the big one steps out of the dark. The air around him bends, like heat over a road. Red. Moving. Breathing.'],
+      ['e:possessed', '', 'Not bad. Not bad at all, little man.'],
+      ['e:possessed', '', 'Now hold still. This won\'t take long. It never does.'],
       ['hero', 'shock', `What... what is that? Around him...`],
     ],
-    wake: () => [
-      ['narr', '', 'Black. Then cold. Then light: soft and blue, like a gas flame. The pain drains out of you like water.'],
-      ['sayu', 'smile', `Easy. Don't sit up too fast.`],
-      ['sayu', 'stern', `Honestly? You should be dead. Nobody walks away from a beating like that. Nobody.`],
-      ['hero', 'hurt', `Who... who are you?`],
-      ['sayu', 'stern', `Later. First, think hard. Those thugs. Did you see anything... abnormal?`],
+    bossAsk: () => [
+      ['Run!', 'shock', [['narr', '', 'Your legs refuse. Something in his stare nails your feet to the pavement.']]],
+      ['...Come on, then.', 'stern', [['e:possessed', '', 'Brave. They always taste better brave.']]],
+      ['Can we talk about this?', 'hurt', [['e:possessed', '', 'We are talking. This is me, talking.']]],
     ],
-    shrug: () => [['sayu', 'grin', `Ha. Fair. But humour me. The big one. Anything strange about him?`]],
-    liar: () => [['sayu', 'stern', `Liar. You flinched when I said "the big one". Try again.`]],
+    wake: () => [
+      ['narr', '', 'Black. Then cold. Then light: soft and blue, like a gas flame. The pain drains out of you like water down a gutter.'],
+      ['sayu', 'smile', `Hey. Hey! There you are. Easy. Don't sit up too fast, you'll redecorate the pavement.`],
+      ['hero', 'hurt', `Nngh... am I dead?`],
+      ['sayu', 'grin', `Nope. Although you were giving it a really good try.`],
+    ],
+    wakeAsk: () => [
+      ['Who are you?', 'hurt', [['sayu', 'grin', `The girl who just saved your life. You're welcome, by the way. Take your time with the thank-you.`]]],
+      ['Are you... an angel?', 'hurt', [['sayu', 'happy', `Aww. That's the concussion talking, but I'm keeping it.`]]],
+      ['What was that light? What did you do to me?', 'shock', [['sayu', 'smile', `Fixed you. Mostly. You might be craving oranges for a week. That's normal. Probably.`]]],
+    ],
+    wake2: () => [
+      ['sayu', 'stern', `But seriously. You should be dead. I've seen people walk away from beatings like that... in bags.`],
+      ['sayu', 'stern', `So think hard for me. Those guys. Did you see anything... abnormal?`],
+    ],
+    shrug: () => [['sayu', 'grin', `Ha! Fair. Downton's finest. But humour me. The big one. Anything strange about him?`]],
+    stars: () => [['sayu', 'happy', `Cute. Everybody sees stars. I'm asking about the big guy. Anything... off about him?`]],
+    liar: () => [['sayu', 'stern', `Liar. You flinched when I said "the big one". Your face is terrible at secrets. Try again.`]],
     saw: () => [
-      ['sayu', 'shock', `...You saw it? You actually saw it?`],
-      ['sayu', 'smile', `Huh. Okay. That changes things.`],
-      ['sayu', 'stern', `There's someone you need to meet. Mr. Markovic. 9 Lantern Row, in Old Town. Go and see him.`],
-      ['hero', 'stern', `Wait. Aura? What is going on?`],
-      ['sayu', 'grin', `So many questions. Ask him, not me. I just—`],
-      ['narr', '', 'Heavy footsteps. Slow. Coming back.'],
+      ['sayu', 'shock', `...Wait. You saw it? You actually SAW it?`],
+      ['hero', 'stern', `Red. Like smoke, but it moved. Like it was alive. Like it was... looking at me.`],
+      ['sayu', 'smile', `Huh. Okay. Okay okay okay. That changes things.`],
+      ['sayu', 'grin', `Most people can't see that. They get a bad feeling and cross the street. You got a front-row seat. Lucky you!`],
+    ],
+    sawAsk: () => [
+      ['Is that... good?', 'shock', [['sayu', 'grin', `Depends. Do you enjoy sleeping at night?`]]],
+      [`I'd like to return my ticket, please.`, 'hurt', [['sayu', 'happy', `Sorry! No refunds, no exchanges. Store policy.`]]],
+      ['(Stare at her.)', '', [['sayu', 'smile', `Don't look at me like that. I didn't make the rules. I just break them for a living.`]]],
+    ],
+    saw2: () => [
+      ['sayu', 'stern', `Listen. There's someone you need to meet. Mr. Markovic. 9 Lantern Row, in Old Town. Big green door. Ring twice, he's a bit deaf.`],
+      ['hero', 'stern', `Wait. Markovic? Auras? What is going on?`],
+      ['sayu', 'grin', `So many questions! Ask him, not me. He loves questions. He'll make you tea. You'll regret the tea. I just—`],
+      ['narr', '', 'Heavy footsteps. Slow. Wet. Coming back up the street.'],
+      ['sayu', 'stern', `...Oh, you have GOT to be kidding me.`],
     ],
     back: () => [
       ['e:possessed2', '', `Still breathing, kid? Let's fix that.`],
-      ['sayu', 'stern', `Get up. Stand next to me. I'll keep you on your feet. You hit him.`],
+      ['e:possessed2', '', `And you brought a little friend. Good. I was getting hungry.`],
+      ['sayu', 'grin', `Little?! Excuse me, I'm medium. Medium at LEAST.`],
+      ['sayu', 'stern', `Okay. Up you get. Stand next to me.`],
     ],
-    tips2: { 1: [['sayu', 'smile', `Hit him with anything you've got. When he hurts you, I'll fix it.`]] },
+    backAsk: () => [
+      ['Can you fight?', 'stern', [['sayu', 'grin', `Me? Oh, no. I'm the support. You're the punching. It's a great system. Very modern.`]]],
+      [`Shouldn't we run?`, 'shock', [['sayu', 'stern', `From that? It'll just follow you home. Better here, where I can see it.`]]],
+      [`I can't beat him. I already tried.`, 'hurt', [['sayu', 'smile', `You tried alone. This is a different fight now. Trust me.`]]],
+    ],
+    // her blessing, before the fight: the same blue light, sinking into him
+    bless: () => [
+      ['sayu', 'smile', `Hold still. This tickles a little.`, () => glow(2600)],
+      ['narr', '', 'Blue light pours off her hands and sinks into your skin. The bruises stop aching. Your fists feel heavy and solid, like they belong to someone else. Someone dangerous.'],
+      ['hero', 'shock', `...Whoa.`],
+      ['sayu', 'grin', `Right? I'd say "use it wisely", but you're going to use it on his face, so... use it hard.`],
+      ['sayu', 'stern', `You hit him. I'll keep you standing. And don't you dare die on me, I literally just fixed you.`],
+    ],
+    tips2: { 1: [['sayu', 'smile', `Hit him with everything you've got. Whenever he hurts you, I'll patch you up. Promise.`]] },
     after: () => [
       ['narr', '', 'He drops to his knees. Something tears loose from his back: red, screaming without a sound. It claws at the air, and then it is gone.'],
-      ['e:possessed2:The Big One', '', `...Wh-where am I? My head...`],
-      ['narr', '', 'He stumbles off into the night without looking back.'],
+      ['e:possessed2:The Big One', '', `...Wh-where am I? Why am I wet? My head...`],
+      ['sayu', 'smile', `Go home, big guy. Drink some water. Call your mum.`],
+      ['narr', '', 'He stares at her, then at you, then stumbles off into the rain without a word.'],
       ['hero', 'shock', `What the HELL was that?!`, () => { view.echo = { t0: performance.now() }; }],
+    ],
+    afterAsk: () => [
+      ['Was that a GHOST?', 'shock', [['sayu', 'stern', `Ghost, spirit, demon, hungry little something. The names don't matter much at one in the morning.`]]],
+      ['Did that thing just... come out of him?', 'shock', [['sayu', 'stern', `Out of him, yes. Out of the city? Sadly, no. There are always more.`]]],
+      [`I think I'm going to be sick.`, 'hurt', [['sayu', 'smile', `Not on my boots, please. Over there. Good. Deep breaths. In through the nose.`]]],
+    ],
+    after2: () => [
       ['sayu', 'stern', `Mr. Markovic will answer your questions. All of them. Probably more than you want.`],
     ],
     knife: () => [
-      ['sayu', 'smile', `Oh, and he dropped that. Keep it. You'll need it more than he does.`],
+      ['sayu', 'grin', `Oh! And Mr. Big dropped this. Finders keepers.`],
+      ['narr', '', 'She tosses you a switchblade. You fumble it, twice. She politely pretends not to see.'],
       ['sayu', 'smile', `A switchblade cuts two ways. With it in your hand, Punch becomes Slash and Stab. Blades make people bleed. Points go through armour.`],
-      ['sayu', 'grin', `Change what you carry and wear under Equipment. Weapon, head, torso, legs, hands, feet.`],
+      ['sayu', 'grin', `You can change what you carry and wear under Equipment. Weapon, head, torso, legs, hands, feet. Maybe find a jacket that isn't mostly holes.`],
     ],
     leave: () => [
       ['sayu', 'stern', `Go and see Markovic. Tell him "Sayu Hirano sent you."`],
-      ['sayu', 'smile', `He'll know what that means. Get home safe.`],
-      ['narr', '', `You blink, and she's gone. Just rain, and an empty street.`],
+    ],
+    leaveAsk: () => [
+      ['Will I see you again?', 'smile', [['sayu', 'grin', `Oh, definitely. You're clearly a magnet for trouble. Next time I'll bring snacks.`]]],
+      ['Thanks. For... you know. Saving my life.', 'smile', [['sayu', 'happy', `Twice! But who's counting? ...Me. I'm counting.`]]],
+      ['Who even ARE you?', 'stern', [['sayu', 'grin', `Sayu Hirano. I literally just said. Were you not listening? Rude.`]]],
+    ],
+    leave2: () => [
+      ['sayu', 'smile', `He'll know what that means. Get home safe, okay? Lock your door. Maybe both locks.`],
+      ['narr', '', `You blink, and she's gone. Just rain, an empty street, and the faint smell of a storm.`],
     ],
     home: () => [
-      ['narr', '', `You don't remember the walk home. You lie awake until dawn, staring at the ceiling. Every time you close your eyes, you see red smoke.`],
+      ['narr', '', `You don't remember the walk home. Couch. Cold noodles. A can of something with a lightning bolt on it. The rain won't stop drumming on the window.`],
+      ['hero', 'stern', `Sayu Hirano. Mr. Markovic. 9 Lantern Row.`],
+      ['narr', '', `You search both names. Nothing. Not a profile, not a photo, not a single post. As if neither of them exists.`],
+      ['hero', 'stern', `...Red smoke. Blue light. A girl who heals people with her hands. Great. I've finally lost it.`],
+    ],
+    homeAsk: () => [
+      ['(Try to get some sleep.)', '', [['narr', '', 'You close your eyes. Red smoke is waiting behind them. You open them again. It is going to be a long night.']]],
+      ['(Keep scrolling.)', '', [['narr', '', 'You scroll until the screen blurs. Somewhere around four in the morning, the phone slips out of your hand.']]],
+      ['(Stare at the ceiling.)', '', [['narr', '', 'There is a crack in the ceiling shaped like a grin. You have never noticed it before. You wish you hadn\'t.']]],
     ],
   };
+  // a faux choice: whatever you pick, the story goes on the same way. You say it, they answer
+  // it. Options: [label, your mood, their reply]; a label in (brackets) is something you do.
+  async function ask(title, opts) {
+    const i = await choose(title, opts.map((o) => o[0]));
+    const [label, mood, reply] = opts[i];
+    await talk([...(label.startsWith('(') ? [] : [['hero', mood, label]]), ...reply]);
+    return i;
+  }
   const fakeFoe = (id, x, aura = false) => ({ ...D.ENEMIES[id], id, x, hp: 1, maxHp: 1, st: {}, fx: {}, aura });
   async function prologue() {
     Object.assign(view, { scene: 'alley', hero: 'front', heroX: 150, enemies: [], sayu: false, spirits: [] });
@@ -793,11 +895,14 @@
     Object.assign(view, { hero: 'back', ally: null, front: 'hero', fk: 0, base: 166, heroFx: {}, allyFx: {}, swings: [],
       enemies: [{ ...fakeFoe('possessed', 345), boss: false }, fakeFoe('street_thug', 180), fakeFoe('gang_member', 262)] });
     await talk(P.thugs());
+    await ask('What do you say?', P.thugsAsk());
+    await talk(P.thugs2());
     battle(['street_thug', 'gang_member'], {
       district: 0, story: true, boss: true, protect: true, hpMul: 0.7, tips: P.tips,
       phase2: async () => {
         await sleep(700);
         await talk(P.boss());
+        await ask('The big one is coming.', P.bossAsk());
         addFoe('possessed');
         B.foes[B.foes.length - 1].x = 262;
         await cutIn('boss', { id: 'possessed', name: '???', sub: 'Something is wrong with him' });
@@ -811,24 +916,38 @@
     log('You come to on the wet pavement.', true);
     glow(2400); S.hp = stat('maxHp'); S.sp = stat('maxSp'); drawHud();
     await talk(P.wake());
+    await ask('...', P.wakeAsk());
+    await talk(P.wake2());
     for (let tries = 0; ; tries++) {
-      const pickd = await choose('What did you see?', ['One of them had a weird aura around him.', tries ? '...Nothing.' : `Abnormal? They beat me up. That's normal around here.`]);
-      if (pickd === 0) break;
-      await talk(tries ? P.liar() : P.shrug());
+      const opts = ['One of them had a weird aura around him.', tries ? '...Nothing. I saw nothing.' : `Abnormal? They beat me up. That's a Tuesday around here.`, 'I saw stars. Does that count?'];
+      const pickd = await choose('What did you see?', opts);
+      if (pickd === 0) { await talk([['hero', 'stern', opts[0]]]); break; }
+      await talk([['hero', pickd === 1 ? 'stern' : 'grin', opts[pickd]], ...(pickd === 2 ? P.stars() : tries ? P.liar() : P.shrug())]);
     }
     await talk(P.saw());
+    await ask('...', P.sawAsk());
+    await talk(P.saw2());
     // he's back
     Object.assign(view, { hero: 'back', sayu: false, enemies: [fakeFoe('possessed2', 262, true)] });
+    joinAlly(); view.ally = 'back'; drawHud();
     await talk(P.back());
+    await ask('Sayu stands beside you.', P.backAsk());
+    await talk(P.bless());
     fightBack();
   }
   function fightBack() {
-    joinAlly(); S.hp = stat('maxHp');
+    if (!allyIn()) joinAlly();
+    S.hp = stat('maxHp');
     battle(['possessed2'], {
-      district: 0, story: true, boss: true, allyAuto: true, tips: P.tips2,
+      district: 0, story: true, boss: true, allyAuto: true, blessed: true, tips: P.tips2,
       onWin: exorcised,
-      onLose: async () => { glow(1600); await talk([['sayu', 'stern', `Up. UP. I'm not done with you. Again.`]]); gameLayout(); fightBack(); },
+      onLose: async () => {
+        glow(1600);
+        await talk([['sayu', 'stern', `Up. UP. I did not fix you twice for you to quit on me now. Again!`]]);
+        gameLayout(); joinAlly(); fightBack();
+      },
     });
+    log(`<b>Blessed:</b> Sayu's light runs under your skin. <u>You hit harder and take less damage this fight.</u>`);
   }
   async function exorcised() {
     // the first line plays over the fight, while the thing is still tearing loose
@@ -837,16 +956,21 @@
     Object.assign(view, { scene: 'alley', hero: 'front', heroX: 150, enemies: [], sayu: true });
     drawHud();
     await talk(P.after().slice(1));
+    await ask('...', P.afterAsk());
+    await talk(P.after2());
     if (view.echo) view.echo.out = performance.now();
     S.inv.switchblade = (S.inv.switchblade || 0) + 1; equip('hero', 'weapon', 'switchblade');
     log('<b>+ Switchblade</b> <u>(slash and pierce)</u> — in your hand.');
     await talk(P.knife());
     await talk(P.leave());
+    await ask('Before she goes...', P.leaveAsk());
+    await talk(P.leave2());
     view.sayu = false;
     await sleep(500);
     Object.assign(view, { scene: 'room', hero: 'front', heroX: 196 });
     log('Home.', true);
     await talk(P.home());
+    await ask('Night falls.', P.homeAsk());
     await cutIn('chapter', { name: 'End of Prologue', sub: 'Downton Exorcist' });
     S.tut = 0; S.night = 2; S.time = 5; S.hp = stat('maxHp'); S.sp = stat('maxSp'); save();
     hub(`<b>Night 2.</b> <u>Lead:</u> Mr. Markovic, 9 Lantern Row, Old Town. "Sayu Hirano sent you."`);
@@ -891,6 +1015,7 @@
     B = { opt, round: 0, guard: {}, ps: {}, foes: ids.map((id, k) => newFoe(id, xs[k], opt.hpMul)) };
     nameFoes();
     B.as = {}; // Sayu's status effects
+    if (opt.blessed) B.ps.blessed = 1; // Sayu's blue light: hits harder, takes less, for the whole fight
     Object.assign(view, { scene: D.DISTRICTS[opt.district].scene, hero: 'back', ally: allyUp() ? 'back' : null, front: 'hero', fk: 0, enemies: B.foes, base: 166, heroFx: {}, allyFx: {}, swings: [] });
     stage.ov.innerHTML = '';
     B.foes.forEach((f) => { f.tag = document.createElement('div'); f.tag.className = 'tag'; stage.ov.append(f.tag); });
@@ -1061,6 +1186,7 @@
     dmg -= t.def * (type === 'pierce' ? 0.3 : 0.6);
     if (hero && S.hp < stat('maxHp') * 0.35) dmg *= 1 + passive('last');
     if (F.ps.weaken > 0) dmg *= 0.75;
+    if (hero && B.ps.blessed) dmg *= 1.5;
     sfx(crit ? 'crit' : 'hit');
     if (m.armed && m.wid) swingAt(m.wid, t);
     damage(t, dmg, crit);
@@ -1232,6 +1358,7 @@
       if (Math.random() * 100 >= chance) { floatAt(posX(who), 110, 'miss', 'miss'); sfx('miss'); log(`${esc(f.label)}: <i>${esc(name)}</i> — ${onAlly ? 'Sayu slips it' : 'you dodge'}.`); continue; }
       let dmg = ((f.atk + (f.st.rage || 0)) * pow * (0.85 + Math.random() * 0.3) - statOf(who, 'def') * 0.6) * (1 - resOf(who, type));
       if (B.guard[who]) dmg *= 0.5;
+      if (!onAlly && B.ps.blessed) dmg *= 0.75;
       dmg = Math.max(1, Math.round(dmg));
       const now = performance.now();
       let line;

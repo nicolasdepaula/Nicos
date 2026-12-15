@@ -8,7 +8,7 @@ PV.art = (() => {
   const RES = 2.6; // sheet pixels per pixel of the drawing's own grid
   const img = {};
   const names = [];
-  names.push(['fx_aura', 'assets/fx/aura.png'], ['fx_ghost', 'assets/fx/ghost.png']);
+  names.push(['fx_aura', 'assets/fx/aura.png'], ['fx_ghost', 'assets/fx/ghost.png'], ['art_home', 'assets/scenes/home.jpg']);
   Object.keys(D.ENEMIES).filter((k) => !D.ENEMIES[k].sprite).forEach((k) => ['', '_hit', '_down'].forEach((st) => names.push(['enemy_' + k + st, `assets/enemies/${k}${st}.png`])));
   Object.keys(D.WEAPONS).forEach((k) => ['', '_swing'].forEach((st) => names.push(['w_' + k + st, `assets/weapons/${k}${st}.png`])));
   Object.entries(SHEETS).forEach(([who, [dir, list]]) => Object.keys(list).forEach((k) => names.push([who + '_' + k, `assets/${dir}/${k}.png`])));
@@ -70,11 +70,15 @@ PV.art = (() => {
     }
     return sprites[k];
   }
-  const whites = new WeakMap();
-  function white(src) {
-    if (!whites.has(src)) { const [c, x] = canvas(src.width, src.height); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); c.res = src.res; whites.set(src, c); }
-    return whites.get(src);
+  // a sprite's silhouette in one flat colour: white for hit flashes, blue for Sayu's blessing
+  const flats = { '#fff': new WeakMap(), '#7fd0ff': new WeakMap() };
+  function flat(src, col) {
+    const m = flats[col];
+    if (!m.has(src)) { const [c, x] = canvas(src.width, src.height); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); c.res = src.res; m.set(src, c); }
+    return m.get(src);
   }
+  const white = (src) => flat(src, '#fff');
+  const tint = (src) => flat(src, '#7fd0ff');
 
   // ---------------------------------------------------------------- backdrops (384x216)
   const W = 384, H = 216;
@@ -182,5 +186,5 @@ PV.art = (() => {
 
   // weapon icon (menus) and its swing frame (drawn over the target when it lands)
   const weapon = (id, swing) => img['w_' + id + (swing ? '_swing' : '')];
-  return { load, hero, face, flip, enemy, white, scene, weapon, img, W, H };
+  return { load, hero, face, flip, enemy, white, tint, scene, weapon, img, W, H };
 })();

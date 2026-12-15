@@ -84,7 +84,7 @@ def cut(a, x0, y0, x1, y1, open_bottom, close_up=False):
             thin = min(np.ptp(ys), np.ptp(xs)) <= 2  # a panel border caught at the edge of the box
             if s < 40 or thin:
                 fg[lab == i] = False
-    rgba = clean(np.dstack([c, np.where(fg, 255, 0)]).astype(np.uint8), *((0.75, 30) if close_up else ()))
+    rgba = clean(np.dstack([c, np.where(fg, 255, 0)]).astype(np.uint8), **({'keep_box': (0.38, 0.72, 0.38, 0.62)} if close_up else {}))
     fg = rgba[..., 3] > 0
     ys, xs = np.where(fg)
     return rgba[ys.min(): ys.max() + 1, xs.min(): xs.max() + 1], (int(xs.min()), int(ys.min()))
@@ -97,7 +97,7 @@ def main():
         os.makedirs(out, exist_ok=True)
         man = {"sprites": {}}
         for name, (x0, y0, x1, y1, ob) in boxes.items():
-            img, _ = cut(a, x0, y0, x1, y1, ob, folder == "aoife" and name == "portrait")
+            img, _ = cut(a, x0, y0, x1, y1, ob)
             Image.fromarray(img).save(os.path.join(out, name + ".png"))
             man["sprites"][name] = [img.shape[1], img.shape[0]]
         for name, (x0, x1) in zip(FACES, face_x):

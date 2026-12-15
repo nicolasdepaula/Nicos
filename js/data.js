@@ -1,14 +1,8 @@
 // Game data: character options, moves, items, enemies, districts.
 window.PV = window.PV || {};
 PV.data = (() => {
-  // the protagonist is fixed (assets/protagonist); the player picks a name and a reason
-  const CHAR = {
-    motives: [
-      { name: 'Bullied for years', txt: 'You learned how to take a hit.', bonus: { def: 2, maxHp: 10 } },
-      { name: 'Family shop robbed', txt: 'Every punch is for your parents.', bonus: { str: 2 } },
-      { name: 'Friend got hooked', txt: 'Fast, restless, never sleeping.', bonus: { agi: 2, maxSp: 4 } },
-    ],
-  };
+  // the protagonist is fixed (assets/protagonist); the player only picks his name
+  const CHAR = {};
 
   // ---------------------------------------------------------------- damage types
   // slash: can make them bleed. blunt: can daze them. pierce: goes through half their DEF

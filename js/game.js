@@ -46,18 +46,16 @@
   }
 
   // ------------------------------------------------------------------ save / stats
-  function newState(name, motive, skipTutorial) {
+  function newState(name, skipTutorial) {
     const s = {
-      v: 1, name, motive, tut: skipTutorial ? 0 : 1, seen: {}, lvl: 1, xp: 0, cash: 15, night: 1, time: 5, justice: 0, kos: 0,
-      base: { maxHp: 40, maxSp: 12, str: 6, def: 3, agi: 5 },
+      v: 1, name, tut: skipTutorial ? 0 : 1, seen: {}, lvl: 1, xp: 0, cash: 15, night: 1, time: 5, justice: 0, kos: 0,
+      base: { maxHp: 46, maxSp: 13, str: 7, def: 4, agi: 6 },
       items: { bandage: 2, energy: 1 },
       // gear: what each of you wears (ids from WEAPONS / GEAR), and the spare pieces you carry
       eq: { hero: { ...noGear(), torso: 'hoodie', legs: 'jeans', feet: 'sneakers' }, ally: { ...noGear(), torso: 'leather_jacket', feet: 'combat_boots' } },
       inv: {}, skills: {}, pts: 0, known: {},
       districts: D.DISTRICTS.map(() => ({ prog: 0, cleared: false })), finalDone: false,
     };
-    const b = C.motives[motive].bonus;
-    Object.keys(b).forEach((k) => (s.base[k] += b[k]));
     s.hp = s.base.maxHp; s.sp = s.base.maxSp;
     return s;
   }
@@ -528,7 +526,7 @@
   // ------------------------------------------------------------------ new game: name and reason
   function newHero() {
     document.body.classList.remove('play');
-    let name = 'Kai', motive = 0;
+    let name = 'Marshall';
     scr.innerHTML = `<div class="cc">
       <section class="preview box"><h2>Who are you?</h2>
         <div class="figs"><figure><canvas class="portrait"></canvas></figure><figure><canvas class="fr"></canvas></figure></div>
@@ -537,15 +535,13 @@
     const opts = $('.opts');
     function render() {
       opts.innerHTML = `<div class="row"><label for="nm">Name</label><input id="nm" maxlength="14" value="${esc(name)}"></div>` +
-        `<div class="row"><label>Why</label><div class="motives">${C.motives.map((m, i) => `<button class="${motive === i ? 'on' : ''}" data-m="${i}"><b>${esc(m.name)}</b>${esc(m.txt)}</button>`).join('')}</div></div>` +
         `<label class="skip"><input type="checkbox" id="skip"> Skip the prologue</label>` +
         `<div class="actions"><button class="btn" id="back">Back</button><button class="btn go" id="go">Hit the streets</button></div>`;
-      opts.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => { motive = +b.dataset.m; sfx('blip'); render(); }));
       const nm = $('#nm'); nm.addEventListener('input', () => (name = nm.value));
       $('#go').onclick = () => {
-        name = (name || '').trim() || 'Kai';
+        name = (name || '').trim() || 'Marshall';
         const skip = $('#skip').checked;
-        S = newState(name.slice(0, 14), motive, skip);
+        S = newState(name.slice(0, 14), skip);
         save(); intro();
       };
       $('#back').onclick = title;
@@ -564,7 +560,6 @@
     if (S.tut === 1) return prologue();
     Object.assign(view, { art: null, scene: 'room', hero: 'front', heroX: 196, enemies: [], sayu: false });
     log(`Night 1. Your room smells like instant noodles and rage.`, true);
-    log(`${esc(C.motives[S.motive].name)}. Nobody did anything about it. <b>Tonight, you will.</b>`);
     log(`<u>Tip:</u> every hit is slash, blunt or pierce. Enemies take some badly: watch for <b>WEAK</b>. Gear up under Equipment, learn skills under Skills.`);
     menu('', [{ label: 'Pull up the hood', on: hub }]);
   }
@@ -858,8 +853,8 @@
     ],
     wakeAsk: () => [
       ['Who are you?', 'hurt', [['sayu', 'grin', `The girl who just saved your life. You're welcome, by the way. Take your time with the thank-you.`]]],
-      ['Are you... an angel?', 'hurt', [['sayu', 'happy', `Aww. That's the concussion talking, but I'm keeping it.`]]],
-      ['What was that light? What did you do to me?', 'shock', [['sayu', 'smile', `Fixed you. Mostly. You might be craving oranges for a week. That's normal. Probably.`]]],
+      ['Are you... an angel?', 'hurt', [['sayu', 'grin', `Me? Ha! No. Definitely not me.`], ['sayu', 'smile', `...That's the concussion talking. Lie still.`]]],
+      ['What was that light? What did you do to me?', 'shock', [['sayu', 'smile', `Fixed you. Mostly. Don't ask me how, you wouldn't believe me anyway. You might crave oranges for a week. That's normal. Probably.`]]],
     ],
     wake2: () => [
       ['sayu', 'stern', `But seriously. You should be dead. I've seen people walk away from beatings like that... in bags.`],
@@ -880,9 +875,7 @@
       ['(Stare at her.)', '', [['sayu', 'smile', `Don't look at me like that. I didn't make the rules. I just break them for a living.`]]],
     ],
     saw2: () => [
-      ['sayu', 'stern', `Listen. There's someone you need to meet. Mr. Markovic. 9 Lantern Row, in Old Town. Big green door. Ring twice, he's a bit deaf.`],
-      ['hero', 'stern', `Wait. Markovic? Auras? What is going on?`],
-      ['sayu', 'grin', `So many questions! Ask him, not me. He loves questions. He'll make you tea. You'll regret the tea. I just—`],
+      ['sayu', 'stern', `Listen. If you can see that, then there's someone you really need to—`],
       ['narr', '', 'Heavy footsteps. Slow. Wet. Coming back up the street.', () => setArt(null)],
       ['sayu', 'stern', `...Oh, you have GOT to be kidding me.`],
     ],
@@ -893,7 +886,7 @@
       ['sayu', 'stern', `Okay. Up you get. Stand next to me.`],
     ],
     backAsk: () => [
-      ['Can you fight?', 'stern', [['sayu', 'grin', `Me? Oh, no. I'm the support. You're the punching. It's a great system. Very modern.`]]],
+      ['Can you fight?', 'stern', [['sayu', 'grin', `Not the punching kind. I'm the support. You're the punching. It's a great system. Very modern.`]]],
       [`Shouldn't we run?`, 'shock', [['sayu', 'stern', `From that? It'll just follow you home. Better here, where I can see it.`]]],
       [`I can't beat him. I already tried.`, 'hurt', [['sayu', 'smile', `You tried alone. This is a different fight now. Trust me.`]]],
     ],
@@ -916,23 +909,30 @@
       ['hero', 'shock', `What the HELL was that?!`, () => { view.echo = { t0: performance.now() }; }],
     ],
     afterAsk: () => [
-      ['Was that a GHOST?', 'shock', [['sayu', 'stern', `Ghost, spirit, demon, hungry little something. The names don't matter much at one in the morning.`]]],
+      ['Was that a GHOST?', 'shock', [['sayu', 'stern', `Close enough. Something hungry, that was wearing him like a coat. It's gone now. That's what matters tonight.`]]],
       ['Did that thing just... come out of him?', 'shock', [['sayu', 'stern', `Out of him, yes. Out of the city? Sadly, no. There are always more.`]]],
       [`I think I'm going to be sick.`, 'hurt', [['sayu', 'smile', `Not on my boots, please. Over there. Good. Deep breaths. In through the nose.`]]],
     ],
     after2: () => [
-      ['sayu', 'stern', `Mr. Markovic will answer your questions. All of them. Probably more than you want.`],
+      ['sayu', 'stern', `Okay. Where was I, before Mr. Big so rudely interrupted? Right.`],
+      ['sayu', 'stern', `There's someone you need to meet. Mr. Markovic. 9 Lantern Row, in Old Town. Big green door. Ring twice, he's a bit deaf.`],
+      ['hero', 'stern', `Markovic? Who is he? What does he have to do with... that?`],
+      ['sayu', 'grin', `Mr. Markovic will answer your questions. All of them. Probably more than you want. He'll make you tea. You'll regret the tea.`],
     ],
     leave: () => [
-      ['sayu', 'stern', `Go and see Markovic. Tell him "Sayu Hirano sent you."`],
+      ['sayu', 'stern', `Go and see him. Tell him "Sayu Hirano sent you."`],
+      ['sayu', 'grin', `Oh! And tell him I'm sorry I didn't practise this week. He'll say he's not upset. He's upset.`],
+      ['sayu', 'happy', `And if Kaz is there too, say hi to Kaz for me!`],
+      ['hero', 'stern', `...Who's Kaz?`],
+      ['sayu', 'grin', `You'll see.`],
     ],
     leaveAsk: () => [
       ['Will I see you again?', 'smile', [['sayu', 'grin', `Oh, definitely. You're clearly a magnet for trouble. Next time I'll bring snacks.`]]],
       ['Thanks. For... you know. Saving my life.', 'smile', [['sayu', 'happy', `Twice! But who's counting? ...Me. I'm counting.`]]],
-      ['Who even ARE you?', 'stern', [['sayu', 'grin', `Sayu Hirano. I literally just said. Were you not listening? Rude.`]]],
+      ['Who even ARE you?', 'stern', [['sayu', 'grin', `Sayu Hirano. I literally just said. Were you not listening? Rude.`], ['sayu', 'smile', `...The rest, Markovic can tell you. Or I will. Some other night.`]]],
     ],
     leave2: () => [
-      ['sayu', 'smile', `He'll know what that means. Get home safe, okay? Lock your door. Maybe both locks.`],
+      ['sayu', 'smile', `Get home safe, okay? Lock your door. Maybe both locks.`],
       ['narr', '', `You blink, and she's gone. Just rain, an empty street, and the faint smell of a storm.`, () => { setArt(null); view.sayu = false; }],
     ],
     home: () => [

@@ -173,6 +173,19 @@
   function drawArt(x, key, dt, W, H) {
     const im = A.img['art_' + key]; if (!im || !im.width) return false;
     const a0 = x.globalAlpha;
+    if (key === 'splash') {
+      const e = clamp(dt / 750, 0, 1), out = 1 - Math.pow(1 - e, 3);
+      const sc = 1.1 - 0.08 * out + 0.02 * (1 - Math.cos(dt / 2600)) / 2, dx = -26 * (1 - out);
+      const sh = Math.min(im.height, (im.width * H) / W), w = W * sc, h = H * sc;
+      x.drawImage(im, 0, (im.height - sh) / 2, im.width, sh, (W - w) / 2 + dx, (H - h) / 2, w, h);
+      if (dt < 900) { // the light streak
+        const k = dt / 900, cx = -W * 0.3 + k * W * 1.6;
+        const g = x.createLinearGradient(cx - 60, 0, cx + 60, H * 0.4);
+        g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, `rgba(255,240,220,${0.35 * (1 - k)})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+        x.save(); x.globalCompositeOperation = 'lighter'; x.fillStyle = g; x.fillRect(0, 0, W, H); x.restore();
+      }
+      return true;
+    }
     if (key === 'ghosts') { // a strip of four panels, each quarter appearing in turn
       x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
       for (let k = 0; k < 4; k++) {
@@ -183,7 +196,7 @@
       }
       x.globalAlpha = a0;
     } else if (im.width / im.height > W / H + 0.05) { // wider than the stage: a slow pan across it
-      const sw = (im.height * W) / H, e = clamp(dt / 26000, 0, 1), ease = e * e * (3 - 2 * e);
+      const sw = (im.height * W) / H, e = clamp(dt / 48000, 0, 1), ease = e * e * (3 - 2 * e);
       x.drawImage(im, (im.width - sw) * ease, 0, sw, im.height, 0, 0, W, H);
     } else if (im.width / im.height < 1.6) { // much narrower than 16:9: shown whole, on black
       const w = (im.width * H) / im.height;
@@ -222,6 +235,11 @@
       drawArt(x, artKey, t - (view.artT0 || t), W, H);
       x.globalAlpha = 1; x.imageSmoothingEnabled = false;
     } else drawScene(x, W, H);
+    if (view.fadeOut) { // a picture just taken away fades out over whatever is now behind it
+      const f = view.fadeOut, k = (t - f.t0) / 420;
+      if (k >= 1 || view.art === f.key) view.fadeOut = null;
+      else { x.imageSmoothingEnabled = true; x.globalAlpha = 1 - k * k; x.translate(-W * 0.04 * k, 0); drawArt(x, f.key, t - f.from, W, H); x.setTransform(DPU, 0, 0, DPU, 0, 0); x.globalAlpha = 1; x.imageSmoothingEnabled = false; }
+    }
     x.setTransform(DPU, 0, 0, DPU, OX * DPU, 0); // the people and the fight: in the middle
     // enemies
     // bosses stand a step closer (bigger, lower) and are drawn over their guards
@@ -405,8 +423,11 @@
     el.classList.toggle('list', !kind && (items.length > 7 || items.some((it) => it.head)));
     el.classList.toggle('choice', kind === 'choice');
     el.classList.toggle('empty', !items.length);
+    const key = (kind || '') + '|' + title + '|' + el.classList.contains('list');
+    if (items.length && (key !== el.dataset.key || el.dataset.was === '0')) { el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); }
+    el.dataset.key = key; el.dataset.was = items.length ? '1' : '0';
     el.innerHTML = (title ? `<h3>${esc(title)}</h3>` : '') + items.map((it, i) =>
-      `<button data-i="${i}" ${it.disabled ? 'disabled' : ''} ${it.back ? 'data-back' : ''}${it.head ? ' class="head"' : ''}>${it.icon ? `<img class="ic" src="${it.icon}" alt="">` : ''}<span>${esc(it.label)}</span>${it.sub !== undefined ? `<small>${esc(it.sub)}</small>` : ''}</button>`).join('') + '<div class="help"></div>';
+      `<button style="--i:${Math.min(i, 12)}" data-i="${i}" ${it.disabled ? 'disabled' : ''} ${it.back ? 'data-back' : ''}${it.head ? ' class="head"' : ''}>${it.icon ? `<img class="ic" src="${it.icon}" alt="">` : ''}<span>${esc(it.label)}</span>${it.sub !== undefined ? `<small>${esc(it.sub)}</small>` : ''}</button>`).join('') + '<div class="help"></div>';
     const help = el.querySelector('.help');
     el.querySelectorAll('button').forEach((b) => {
       const it = items[+b.dataset.i];
@@ -604,7 +625,7 @@
     S = null; drawHud();
     scr.innerHTML = '';
     const st = makeStage('title');
-    st.insertAdjacentHTML('beforeend', `<div class="logo"><h1>DOWNTOWN EXORCIST</h1><p>Some of the monsters in this city are real.</p></div><div class="menu box"></div>`);
+    st.insertAdjacentHTML('beforeend', `<div class="logo"><h1>Downtown Exorcist</h1><p>Some of the monsters in this city are real.</p></div><div class="menu box"></div>`);
     scr.append(st);
     Object.assign(view, { art: 'street', artT0: 0, scene: 'title', hero: null, enemies: [] });
     const saved = loadSave();
@@ -647,7 +668,7 @@
     if (S.tut === 1) return prologue();
     if (WIP) return wip();
     Object.assign(view, { art: null, scene: 'room', hero: 'front', heroX: 196, enemies: [], sayu: false });
-    log(`Night 1. Your room smells like instant noodles and rage.`, true);
+    log(`Night 1. Your room smells like instant noodles and bad decisions.`, true);
     log(`<u>Tip:</u> every hit is slash, blunt or pierce. Enemies take some badly: watch for <b>WEAK</b>. Gear up under Equipment, learn skills under Skills.`);
     menu('', [{ label: 'Pull up the hood', on: hub }]);
   }
@@ -706,8 +727,8 @@
   }
   // the hero's splash art over the picture while you look at his gear or skills
   function showSplash(on) {
-    if (on && view.art !== 'splash') Object.assign(view, { artPrev: view.art, artPrevT0: view.artT0, art: 'splash', artT0: performance.now(), artMs: 350 });
-    else if (!on && view.art === 'splash') view.art = null;
+    if (on && view.art !== 'splash') Object.assign(view, { artPrev: view.art, artPrevT0: view.artT0, art: 'splash', artT0: performance.now(), artMs: 420 });
+    else if (!on && view.art === 'splash') { view.fadeOut = { key: 'splash', t0: performance.now(), from: view.artT0 }; view.art = null; }
   }
   function equipment(back, who = 'hero') {
     if (who === 'ally' && !allyIn()) who = 'hero';
@@ -737,6 +758,47 @@
     const k = D.SKILLS[id];
     return !S.skills[id] && S.lvl >= k.lvl && (!k.req || S.skills[k.req]) && (!k.any || k.any.some((x) => S.skills[x]));
   }
+  // a card about one skill: what it does and what it takes, before anything else happens
+  async function skillCard(id, need, back) {
+    const k = D.SKILLS[id], have = S.skills[id], can = !have && canLearn(id) && S.pts > 0;
+    const pick_ = await popup({
+      kicker: `${k.branch} · ${k.passive ? 'Passive' : 'Active · ' + k.sp + ' SP'}`, title: k.name, body: k.txt,
+      foot: have ? 'You know this one.' : can ? `Costs 1 skill point. You have ${S.pts}.` : canLearn(id) ? 'No skill points right now. You earn one every level.' : `Locked: ${need}.`,
+      buttons: [can ? { label: 'Learn', primary: true, value: 'learn' } : null, { label: have || !can ? 'Close' : 'Not now', value: null }].filter(Boolean),
+      stamp: can ? 'Learned!' : null,
+    });
+    if (pick_ === 'learn') {
+      S.skills[id] = 1; S.pts--; sfx('up');
+      if (k.passive && k.passive.maxHp) S.hp += k.passive.maxHp;
+      log(`<b>Learned ${esc(k.name)}.</b> ${esc(k.txt)}`); drawHud(); save();
+    }
+    skillTree(back);
+  }
+  // a window over the game: a short card with a few buttons. Resolves with the chosen value
+  function popup({ kicker = '', title, body = '', foot = '', buttons = [{ label: 'OK', primary: true, value: true }], stamp = null }) {
+    return new Promise((done) => {
+      const el = document.createElement('div'); el.className = 'popup';
+      el.innerHTML = `<div class="card box"><small>${esc(kicker)}</small><h2>${esc(title)}</h2><p>${esc(body)}</p>${foot ? `<p class="foot">${esc(foot)}</p>` : ''}
+        <div class="acts">${buttons.map((b, i) => `<button class="btn${b.primary ? ' go' : ''}" data-i="${i}">${esc(b.label)}</button>`).join('')}</div></div>`;
+      document.body.append(el); sfx('blip');
+      const close = async (b) => {
+        if (el.dataset.closing) return; el.dataset.closing = '1';
+        document.removeEventListener('keydown', key, true);
+        if (b && b.primary && stamp) { const st = document.createElement('div'); st.className = 'stamp'; st.textContent = stamp; el.querySelector('.card').append(st); await sleep(650); }
+        el.classList.add('out'); await sleep(220); el.remove(); done(b ? b.value : null);
+      };
+      const key = (e) => {
+        e.stopPropagation();
+        if (e.key === 'Escape' || e.key === 'x' || e.key === 'Backspace') { e.preventDefault(); close(null); }
+        else if (e.key === 'Enter' || e.key === 'z' || e.key === ' ') { e.preventDefault(); const f = document.activeElement.closest && document.activeElement.closest('.popup button'); close(buttons[f ? +f.dataset.i : 0]); }
+        else if (e.key.startsWith('Arrow')) { e.preventDefault(); const bs = [...el.querySelectorAll('button')], i = bs.indexOf(document.activeElement); bs[(i + 1) % bs.length].focus(); }
+      };
+      document.addEventListener('keydown', key, true);
+      el.querySelectorAll('button').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); close(buttons[+b.dataset.i]); }));
+      el.addEventListener('click', (e) => { if (e.target === el) close(null); });
+      setTimeout(() => { const b = el.querySelector('button'); b && b.focus({ preventScroll: true }); }, 30);
+    });
+  }
   function skillTree(back) {
     showSplash(true);
     log(`<b>Skill points: ${S.pts}.</b> You get one each level. Active skills show up under Skills in a fight; passive ones are always on.`, true);
@@ -746,14 +808,9 @@
       if (k.branch !== branch) { branch = k.branch; items.push({ label: `— ${branch} —`, head: true, disabled: true }); }
       const have = S.skills[id], open = canLearn(id);
       const need = have ? 'learned' : open ? (S.pts ? '1 point' : 'no points') : S.lvl < k.lvl ? `Lv ${k.lvl}` : `needs ${k.req ? D.SKILLS[k.req].name : 'a Weapons skill'}`;
-      items.push({ label: (have ? '✓ ' : '') + k.name, sub: need, disabled: !have && !(open && S.pts),
+      items.push({ label: (have ? '✓ ' : '') + k.name, sub: need,
         help: `${k.passive ? 'Passive. ' : `${k.sp} SP. `}${k.txt}`,
-        on: () => {
-          if (have) return;
-          S.skills[id] = 1; S.pts--; sfx('up');
-          if (k.passive && k.passive.maxHp) S.hp += k.passive.maxHp;
-          log(`<b>Learned ${esc(k.name)}.</b> ${esc(k.txt)}`); drawHud(); save(); skillTree(back);
-        } });
+        on: () => skillCard(id, need, back) });
     });
     menu('Skills', items.concat([{ label: 'Back', back: true, on: back }]));
     const first = $('.menu button:not([disabled])'); first && first.focus({ preventScroll: true });
@@ -904,8 +961,12 @@
   }
   const P = {
     city: () => [
-      ['narr', '', 'Raincourt. A city of bridges, domes and towers, and of rain that never quite stops. It has fallen here, on and off, for as long as anyone can remember.'],
-      ['narr', '', 'Most people stop hearing it. Most people stop looking up. Most people never notice what moves in the dark between the streetlights.'],
+      ['narr', '', 'Raincourt. Three million people, eleven bridges, and rain that never quite stops. It has fallen here, on and off, for as long as anyone can remember.'],
+      ['narr', '', 'A hundred years ago this was the workshop of the whole country. Foundries and cotton mills lined the river Vell, shipyards hammered day and night, and a thousand chimneys smoked into the clouds.'],
+      ['narr', '', 'The mills closed, one by one. The money stayed, and moved downtown: glass towers, banks, cranes that never seem to finish anything, and a skyline that changes every spring.'],
+      ['narr', '', `But cross the river into the Old Town and the century hasn't quite turned. Gas lamps on iron brackets. Brick terraces, cobbled lanes, the great dome of St. Aldric's over the rooftops. Victorian, and stubborn about it.`],
+      ['narr', '', 'It is a good city, mostly. Good pubs, terrible buses, a crime rate the council would rather you did not ask about, and people who look out for their own street.'],
+      ['narr', '', 'Most of them stop hearing the rain. Most stop looking up. And most never notice what moves in the dark between the streetlights.'],
     ],
     open: () => [
       ['narr', '', 'Fifth Street, a little after midnight. The rain has stopped pretending to be light. You walk home alone, hood up, head down.', () => setArt('walk', 2200)],
@@ -966,10 +1027,10 @@
       ['What was that light? What did you do to me?', 'shock', [['sayu', 'smile', `Fixed you. Mostly. Don't ask me how, you wouldn't believe me anyway. You might crave oranges for a week. That's normal. Probably.`]]],
     ],
     wake2: () => [
-      ['sayu', 'stern', `But seriously. You should be dead. I've seen people walk away from beatings like that... in bags.`, () => setArt(null)],
+      ['sayu', 'stern', `But seriously. You should be in a hospital bed for a month. That big guy doesn't hit like a person.`, () => setArt(null)],
       ['sayu', 'stern', `So think hard for me. Those guys. Did you see anything... abnormal?`],
     ],
-    shrug: () => [['sayu', 'grin', `Ha! Fair. Raincourt's finest. But humour me. The big one. Anything strange about him?`]],
+    shrug: () => [['sayu', 'grin', `Ha! Fair. Bad luck happens. But humour me. The big one. Anything strange about him?`]],
     stars: () => [['sayu', 'happy', `Cute. Everybody sees stars. I'm asking about the big guy. Anything... off about him?`]],
     liar: () => [['sayu', 'stern', `Liar. You flinched when I said "the big one". Your face is terrible at secrets. Try again.`]],
     saw: () => [
@@ -1007,7 +1068,7 @@
       ['sayu', 'grin', `Right? I'd say "use it wisely", but you're going to use it on his face, so... use it hard.`],
       ['sayu', 'stern', `You hit him. I'll keep you standing. And don't you dare die on me, I literally just fixed you.`],
     ],
-    tips2: { 1: [['sayu', 'smile', `Hit him with everything you've got. Whenever he hurts you, I'll patch you up. Promise.`]] },
+    tips2: { 1: [['sayu', 'smile', `Hit him with everything you've got. He hits like a truck, so when he hurts you, I'll put you back together. All the way. Promise.`]] },
     after: () => [
       ['narr', '', 'He drops to his knees. Something tears loose from his back: pale, screaming without a sound. It claws at the air, rises over the rooftops, and then it is gone.', () => setArt('ghosts')],
       ['e:possessed2:The Big One', '', `...Wh-where am I? Why am I wet? My head...`],
@@ -1145,7 +1206,7 @@
     await ask('...', P.wakeAsk());
     await talk(P.wake2());
     for (let tries = 0; ; tries++) {
-      const opts = ['One of them had a weird aura around him.', tries ? '...Nothing. I saw nothing.' : `Abnormal? They beat me up. That's a Tuesday around here.`, 'I saw stars. Does that count?'];
+      const opts = ['One of them had a weird aura around him.', tries ? '...Nothing. I saw nothing.' : `Abnormal? I got mugged. Wrong street, wrong night.`, 'I saw stars. Does that count?'];
       const pickd = await choose('What did you see?', opts);
       if (pickd === 0) { await talk([['hero', 'stern', opts[0]]]); break; }
       await talk([['hero', pickd === 1 ? 'stern' : 'grin', opts[pickd]], ...(pickd === 2 ? P.stars() : tries ? P.liar() : P.shrug())]);
@@ -1165,7 +1226,7 @@
     if (!allyIn()) joinAlly();
     S.hp = stat('maxHp');
     battle(['possessed2'], {
-      district: 0, story: true, boss: true, allyAuto: true, blessed: true, tips: P.tips2,
+      district: 0, story: true, boss: true, allyAuto: true, blessed: true, tips: P.tips2, focusHero: true, opener: true,
       onWin: exorcised,
       onLose: async () => {
         glow(1600);
@@ -1224,7 +1285,7 @@
     if (!$('.log')) gameLayout(); else drawHud();
     Object.assign(view, { art: null, scene: 'room', hero: 'front', heroX: 196, enemies: [], sayu: false, spirits: [], echo: null });
     S.hp = stat('maxHp'); S.sp = stat('maxSp'); drawHud(); save();
-    log(msg || `<b>Work in progress.</b> The story picks up at 9 Lantern Row soon. Until then, Raincourt's streets are always open for a scrap.`, true);
+    log(msg || `<b>Work in progress.</b> The story picks up at 9 Lantern Row soon. Until then, you can keep your fists sharp in the back streets.`, true);
     menu('Work in progress', [
       { label: 'Random battle', help: 'A random street fight. No XP, no cash, no items: just practice. You heal up after.', on: practice },
       { label: 'Equipment', help: 'Weapons and gear.', on: () => equipment(() => wip()) },
@@ -1492,7 +1553,7 @@
     if (m.kind === 'patch') {
       setPose(who, m.pose, 900);
       const heroLow = S.hp / stat('maxHp') <= S.ally.hp / aStat('maxHp');
-      const amt = Math.round((heroLow ? stat('maxHp') : aStat('maxHp')) * m.heal);
+      const amt = heroLow ? stat('maxHp') - S.hp : aStat('maxHp') - S.ally.hp; // she heals all the way
       if (heroLow) { S.hp = Math.min(stat('maxHp'), S.hp + amt); B.ps.bleed = 0; floatAt(posX('hero'), 120, '+' + amt, 'heal'); log(`Sayu patches you up. <b>+${amt} HP.</b>`); }
       else { S.ally.hp = Math.min(aStat('maxHp'), S.ally.hp + amt); B.as.bleed = 0; floatAt(posX('ally'), 120, '+' + amt, 'heal'); log(`Sayu patches herself up. <b>+${amt} HP.</b>`); }
       drawHud(); await sleep(450); return done();
@@ -1552,11 +1613,12 @@
   async function autoSayu() {
     menu('', []);
     await sleep(400);
-    if (S.hp < stat('maxHp') * 0.55) {
+    // she's a superb healer: when you're hurt, she puts you right back to full
+    if (S.hp < stat('maxHp') * 0.5) {
       view.allyPose = { name: 'special', until: performance.now() + 1100 }; glow(1300);
-      const amt = Math.round(stat('maxHp') * 0.45);
-      S.hp = Math.min(stat('maxHp'), S.hp + amt); B.ps.bleed = 0; floatAt(posX('hero'), 120, '+' + amt, 'heal');
-      log(`Sayu presses a hand to your back. Cold blue light. <b>+${amt} HP.</b>`); drawHud();
+      const amt = stat('maxHp') - S.hp;
+      S.hp = stat('maxHp'); B.ps.bleed = 0; floatAt(posX('hero'), 120, '+' + amt, 'heal');
+      log(pick([`Sayu presses a hand to your back. Cold blue light. <b>Fully healed.</b>`, `"Hold still!" Blue light floods through you. <b>Fully healed.</b>`, `Sayu's light knits you back together. <b>Back to full.</b>`])); drawHud();
       await sleep(800); return afterAlly();
     }
     act(Math.random() < 0.5 ? D.BASIC.punch : D.BASIC.kick, alive()[0], 'ally');
@@ -1598,10 +1660,13 @@
     playerTurn();
   }
 
+  const FOE_HIT = 1.55; // enemies hit hard: this is meant to be a tough game
   async function foeAttack(f) {
     const tot = f.a.reduce((s, a) => s + (a[4] ?? 1), 0);
     let r = Math.random() * tot, atk = f.a[0];
     for (const a of f.a) { r -= a[4] ?? 1; if (r <= 0) { atk = a; break; } }
+    // a story opener: the first blow is his biggest, and it lands
+    const opener = B.opt.opener && !B.openerDone; if (opener) { B.openerDone = true; atk = f.a[0]; }
     const [name, pow, acc, fx = ''] = atk, type = D.ATK_TYPE[name] || 'blunt';
     // support moves
     if (fx === 'heal') { const h = Math.round(f.maxHp * 0.15); f.hp = Math.min(f.maxHp, f.hp + h); floatAt(f.x, 70, '+' + h, 'heal'); log(`${esc(f.label)}: <i>${esc(name)}</i>. Recovers ${h}.`); return sleep(400); }
@@ -1609,7 +1674,7 @@
     if (fx === 'rage') { f.st.rage = (f.st.rage || 0) + 3; log(`${esc(f.label)}: <i>${esc(name)}</i>. Their eyes go wild.`); return sleep(400); }
     f.fx.lunge = performance.now() + 300;
     await sleep(180);
-    let chance = clamp(acc + (f.agi - stat('agi')) * 2 - (f.st.blind > 0 ? 40 : 0), 5, 97);
+    let chance = opener ? 100 : clamp(acc + (f.agi - stat('agi')) * 2 - (f.st.blind > 0 ? 40 : 0), 5, 97);
     if (pow === 0) {
       if (Math.random() * 100 >= chance) { log(`${esc(f.label)}: <i>${esc(name)}</i> — you shrug it off.`); return; }
       if (fx === 'blind') { B.ps.blind = 2; log(`${esc(f.label)}: <i>${esc(name)}</i>! <em>You can't see!</em>`); }
@@ -1620,11 +1685,11 @@
     }
     const hits = fx === 'double' ? 2 : 1;
     // Sayu: always the target while she taunts, otherwise 40% of the time
-    const onAlly = allyUp() && (B.taunt || Math.random() < 0.4), who = onAlly ? 'ally' : 'hero';
+    const onAlly = allyUp() && (B.taunt || (!B.opt.focusHero && Math.random() < 0.4)), who = onAlly ? 'ally' : 'hero';
     if (onAlly) chance -= (aStat('agi') - stat('agi')) * 2;
     for (let h = 0; h < hits; h++) {
       if (Math.random() * 100 >= chance) { floatAt(posX(who), 110, 'miss', 'miss'); sfx('miss'); log(`${esc(f.label)}: <i>${esc(name)}</i> — ${onAlly ? 'Sayu slips it' : 'you dodge'}.`); continue; }
-      let dmg = ((f.atk + (f.st.rage || 0)) * pow * (0.85 + Math.random() * 0.3) - statOf(who, 'def') * 0.6) * (1 - resOf(who, type));
+      let dmg = ((f.atk + (f.st.rage || 0)) * FOE_HIT * pow * (0.85 + Math.random() * 0.3) - statOf(who, 'def') * 0.6) * (1 - resOf(who, type));
       if (B.guard[who]) dmg *= 0.5;
       if (!onAlly && B.ps.blessed) dmg *= 0.75;
       dmg = Math.max(1, Math.round(dmg));

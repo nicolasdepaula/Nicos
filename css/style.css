@@ -1,3 +1,8 @@
+/* fonts, served with the game: VT323 to read, Pixelify Sans for buttons and numbers,
+   Jacquard 24 (pixel blackletter) for names, titles and the logo */
+@font-face{font-family:'VT323';src:url(../assets/fonts/vt323.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'Pixelify Sans';src:url(../assets/fonts/pixelifysans.woff2) format('woff2');font-weight:400 700;font-display:swap}
+@font-face{font-family:'Jacquard 24';src:url(../assets/fonts/jacquard24.woff2) format('woff2');font-display:swap}
 :root{color-scheme:dark;--bg:#0e0c14;--panel:#15121d;--line:#d9d2c4;--dim:#8a8396;--ink:#ece6da;--red:#c8423c;--hp:#c8423c;--sp:#4aa3c8;--gold:#e0b04a;--sel:#2b2338}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:21px/1.2 'VT323',ui-monospace,monospace;overflow-x:clip}
@@ -28,7 +33,7 @@ img,canvas{image-rendering:pixelated}
 .log p{margin:0 0 4px}.log p:last-child{color:#fff}
 .log b{color:var(--gold);font-weight:normal}.log em{color:#ff7a6a;font-style:normal}.log u{color:#7fd0ff;text-decoration:none}
 .menu{padding:8px;display:flex;flex-direction:column;gap:2px;max-height:260px;overflow:auto}
-.menu h3{font-size:16px;color:var(--dim);padding:2px 8px 4px;font-weight:500}
+.menu h3{font:400 22px/1 'Jacquard 24',serif;color:#cfc4dd;padding:2px 8px 4px;letter-spacing:.5px}
 .menu button{display:flex;justify-content:space-between;gap:8px;text-align:left;padding:6px 10px;min-height:38px;align-items:center;border:2px solid transparent}
 .menu button:hover,.menu button:focus{background:var(--sel);border-color:var(--line);outline:none}
 .menu button span{flex:1}
@@ -50,7 +55,7 @@ img,canvas{image-rendering:pixelated}
 /* title */
 .title{position:relative}
 .title .logo{position:absolute;left:0;right:0;top:16%;text-align:center;pointer-events:none}
-.title .logo h1{font-size:clamp(40px,9vw,88px);color:#fff;text-shadow:4px 4px 0 var(--red),8px 8px 0 #000;letter-spacing:2px}
+.title .logo h1{font:400 clamp(48px,10vw,104px) 'Jacquard 24',serif;color:#fff;text-shadow:3px 3px 0 var(--red),6px 6px 0 #000;letter-spacing:1px}
 .title .logo p{margin:8px 0 0;font-size:clamp(18px,2.6vw,24px);color:#e9dcc8;text-shadow:2px 2px 0 #000}
 .title .menu{position:absolute;left:50%;bottom:8%;transform:translateX(-50%);width:min(300px,80%);pointer-events:auto}
 /* creator */
@@ -91,7 +96,7 @@ img,canvas{image-rendering:pixelated}
 /* Aoife: dialogue box over the stage, HUD row, skip option */
 .talk{position:absolute;left:2%;right:2%;bottom:3%;display:flex;gap:12px;align-items:flex-start;background:#120f19f0;border:3px solid var(--line);box-shadow:0 0 0 3px #000;padding:8px 12px 10px;cursor:pointer;z-index:5;min-height:90px;user-select:none}
 .talk canvas{position:static;inset:auto;flex:none;border:2px solid var(--line);background:#3a2433}
-.talk h4{margin:0 0 3px;font:700 18px 'Pixelify Sans',sans-serif;color:var(--gold)}
+.talk h4{margin:0 0 2px;font:400 26px/1 'Jacquard 24',serif;color:var(--gold);letter-spacing:.5px}
 .talk.phone h4::before{content:'☎ ';color:#7fd0ff}
 .talk.phone{border-color:#7fd0ff}
 .talk p{margin:0;font-size:22px;line-height:1.15;color:#fff}
@@ -260,7 +265,7 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .titlecard.off div{opacity:0;transition:opacity 1.5s ease}
 .titlecard.gone{opacity:0}
 .titlecard small{display:block;font:16px 'VT323',monospace;letter-spacing:.5em;text-transform:uppercase;color:#9fb4d8;margin-bottom:10px;padding-left:.5em}
-.titlecard b{display:block;font:700 clamp(30px,6vw,56px) 'Pixelify Sans',sans-serif;color:#f1e6c8;letter-spacing:.06em;text-shadow:0 0 18px #7fd0ff55}
+.titlecard b{display:block;font:400 clamp(44px,8vw,84px) 'Jacquard 24',serif;color:#f1e6c8;letter-spacing:.03em;text-shadow:0 0 18px #7fd0ff55}
 
 /* the hero's splash art on the name screen */
 .cc .splash{display:block;width:100%;max-height:62vh;object-fit:contain;background:#000;border:2px solid #000}
@@ -359,3 +364,36 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 /* Sayu's words, remembered */
 .talk.memory p{font-style:italic;color:#bcd6ff}
 .talk.memory .pf canvas{opacity:.7;filter:saturate(.6) brightness(1.1)}
+
+/* ------------------------------------------------------------------ motion
+   Menus rise in when they change, their buttons one after another; the picked one glints
+   and its arrow nudges. Skill cards pop up over a dimmed screen. */
+@keyframes menuIn{from{opacity:0;translate:0 16px}to{opacity:1;translate:0 0}}
+@keyframes listIn{from{opacity:0;translate:46px 0}to{opacity:1;translate:0 0}}
+@keyframes btnIn{from{opacity:0;translate:-12px 0}to{opacity:1;translate:0 0}}
+@keyframes glint{from{translate:-120% 0}to{translate:320% 0}}
+@keyframes nudge{0%,100%{translate:0 0}50%{translate:3px 0}}
+.menu.enter{animation:menuIn .32s cubic-bezier(.2,.9,.25,1)}
+.menu.list.enter{animation-name:listIn}
+.menu button{position:relative;overflow:hidden;animation:btnIn .28s cubic-bezier(.2,.9,.25,1) both;animation-delay:calc(var(--i,0) * 24ms);transition:background .15s,border-color .15s,translate .15s}
+.menu button:not([disabled]):focus,.menu button:not([disabled]):hover{translate:2px 0}
+.menu button:not([disabled]):focus::after{content:"";position:absolute;top:0;bottom:0;left:0;width:30%;pointer-events:none;
+  background:linear-gradient(100deg,transparent,#fff3 50%,transparent);animation:glint .6s ease-out .05s both}
+.menu button:focus span::before{display:inline-block;content:'▶';margin-right:.5em;animation:nudge .9s ease-in-out infinite}
+.popup{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#05030acc;animation:fadeIn .2s ease both;padding:12px}
+.popup .card{position:relative;width:min(520px,92vw);padding:16px 20px 14px;animation:popIn .32s cubic-bezier(.2,1.3,.4,1) both;
+  background:linear-gradient(180deg,#1d1828,#120f19);box-shadow:0 0 0 3px #000,0 18px 50px #000c,inset 0 0 0 2px #000}
+.popup small{display:block;color:#9fb4d8;font-size:16px;letter-spacing:.18em;text-transform:uppercase}
+.popup h2{font:400 44px/1 'Jacquard 24',serif;color:var(--gold);margin:4px 0 10px;text-shadow:2px 2px 0 #000}
+.popup p{margin:0 0 10px;font-size:22px;line-height:1.15}
+.popup p.foot{color:var(--dim);font-size:18px;border-top:2px solid #2c2638;padding-top:8px}
+.popup .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.popup.out{animation:fadeOut .22s ease both}.popup.out .card{animation:popOut .22s ease both}
+.popup .stamp{position:absolute;right:18px;top:12px;font:400 40px 'Jacquard 24',serif;color:#7fd0ff;border:3px solid #7fd0ff;padding:2px 12px;rotate:-10deg;
+  text-shadow:0 0 12px #7fd0ff;box-shadow:0 0 16px #7fd0ff66;animation:stampIn .35s cubic-bezier(.2,1.6,.4,1) both;background:#0d1a26e0}
+@keyframes fadeIn{from{opacity:0}}@keyframes fadeOut{to{opacity:0}}
+@keyframes popIn{from{opacity:0;scale:.86;translate:0 18px}to{opacity:1;scale:1;translate:0 0}}
+@keyframes popOut{to{opacity:0;scale:.94;translate:0 10px}}
+@keyframes stampIn{from{opacity:0;scale:2.2}to{opacity:1;scale:1}}
+@media(orientation:landscape) and (max-height:540px){.popup h2{font-size:34px}.popup p{font-size:18px}.popup p.foot{font-size:15px}.popup .card{padding:10px 14px}}
+@media(prefers-reduced-motion:reduce){.menu.enter,.menu button,.popup,.popup .card,.menu button:focus span::before,.menu button:focus::after{animation:none!important}}

@@ -67,7 +67,7 @@ PV.data = (() => {
     track_jacket: G('torso', 'Track jacket', 40, { def: 1, agi: 2 }, 'Light. Easy to move in.'),
     leather_jacket: G('torso', 'Leather jacket', 75, { def: 3, res: { slash: 0.15 } }, 'Thick hide turns a blade.'),
     padded_vest: G('torso', 'Padded vest', 90, { def: 3, maxHp: 10, agi: -1, res: { blunt: 0.15 } }, 'Soaks up punches.'),
-    stab_vest: G('torso', 'Stab vest', 170, { def: 4, agi: -1, res: { slash: 0.3, pierce: 0.15 } }, 'Made for exactly this city.'),
+    stab_vest: G('torso', 'Stab vest', 170, { def: 4, agi: -1, res: { slash: 0.3, pierce: 0.15 } }, 'Better safe than sorry.'),
     kevlar: G('torso', 'Kevlar vest', 0, { def: 6, agi: -2, res: { pierce: 0.35, slash: 0.1 } }, 'Off the Fixer\'s security. Stops almost anything sharp.'),
     // legs
     jeans: G('legs', 'Heavy jeans', 15, { def: 1 }, 'Rough denim.'),
@@ -119,7 +119,7 @@ PV.data = (() => {
   };
   const ALLY_SKILLS = {
     taunt: { name: 'Taunt', sp: 1, kind: 'taunt', self: true, pose: 'item', txt: 'Enemies go after her instead of you this round.' },
-    patch: { name: 'Patch Up', sp: 3, kind: 'patch', self: true, heal: 0.3, pose: 'item', txt: 'Heals whichever of you is worse off, and stops bleeding.' },
+    patch: { name: 'Patch Up', sp: 3, kind: 'patch', self: true, heal: 1, pose: 'item', txt: 'Heals whichever of you is worse off back to full, and stops bleeding.' },
     streak: { name: 'Blue Streak', sp: 6, pow: 0.75, acc: 88, all: true, type: 'blunt', pose: 'special', txt: 'Her signature. Hits every enemy.' },
   };
 
@@ -156,7 +156,7 @@ PV.data = (() => {
     executive: E('Executive Fixer', 125, 9, 6, 5, 160, [200, 260], [['Golf club', 1.4, 82], ['Call security', 0, 100, 'summon:private_security', 0.6], ['Lawyer up', 0, 100, 'heal', 0.4]], { boss: true, res: { slash: 1.3, blunt: 0.85 } }),
     // the prologue: the big thug with the aura. First he can't be hurt; then, with Sayu, he can
     possessed: E('???', 400, 17, 9, 7, 0, [0, 0], [['Crushing grip', 1.5, 92], ['Backhand', 1.25, 96], ['Something whispers', 0, 100, 'fear', 0.3]], { boss: true, sprite: 'masked_boss', aura: true, res: { slash: 0.15, blunt: 0.15, pierce: 0.15 } }),
-    possessed2: E('The Big One', 80, 8, 2, 5, 30, [25, 35], [['Crushing grip', 1.2, 80], ['Backhand', 0.9, 90], ['Something whispers', 0, 100, 'fear', 0.4]], { boss: true, sprite: 'masked_boss', aura: true }),
+    possessed2: E('The Big One', 115, 12, 2, 5, 30, [25, 35], [['Crushing grip', 1.2, 80], ['Backhand', 0.9, 90], ['Something whispers', 0, 100, 'fear', 0.4]], { boss: true, sprite: 'masked_boss', aura: true }),
     masked_boss: E('The Kingpin', 230, 15, 6, 9, 400, [300, 400], [['Crushing blow', 1.6, 80, 'stun'], ['Gold-chain lash', 0.8, 95, 'blind'], ['Rally', 0, 100, 'summon:assassin', 0.4], ['Slow stare', 0, 100, 'fear', 0.4]], { boss: true, res: { blunt: 0.7, slash: 0.85, pierce: 1.3 } }),
   };
 

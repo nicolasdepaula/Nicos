@@ -36,6 +36,14 @@
         src.connect(f).connect(g).connect(actx.destination); src.start(t); return;
       }
       actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (kind === 'knock') { // knuckles on an old wooden door
+        const t = actx.currentTime;
+        [0, 0.13].forEach((d) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'triangle';
+          o.frequency.setValueAtTime(190, t + d); o.frequency.exponentialRampToValueAtTime(70, t + d + 0.09);
+          g.gain.setValueAtTime(0.5, t + d); g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.11);
+          o.connect(g).connect(actx.destination); o.start(t + d); o.stop(t + d + 0.12); });
+        return;
+      }
       const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
       const set = { blip: ['square', 660, 0.04, 0.05], hit: ['sawtooth', 140, 0.12, 0.12], miss: ['triangle', 320, 0.1, 0.06], crit: ['square', 90, 0.2, 0.16], hurt: ['sawtooth', 90, 0.18, 0.14], up: ['square', 520, 0.3, 0.07] }[kind];
       o.type = set[0]; o.frequency.setValueAtTime(set[1], t);
@@ -198,7 +206,7 @@
     } else if (im.width / im.height > W / H + 0.05) { // wider than the stage: a slow pan across it
       const sw = (im.height * W) / H, e = clamp(dt / 48000, 0, 1), ease = e * e * (3 - 2 * e);
       x.drawImage(im, (im.width - sw) * ease, 0, sw, im.height, 0, 0, W, H);
-    } else if (im.width / im.height < 1.6) { // much narrower than 16:9: shown whole, on black
+    } else if (im.width / im.height < 1.3) { // much narrower than 16:9: shown whole, on black
       const w = (im.width * H) / im.height;
       x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.drawImage(im, (W - w) / 2, 0, w, H);
     } else { // fills the stage: on a wider screen, cropped a little top and bottom
@@ -351,8 +359,13 @@
     }
     // rain
     x.setTransform(DPU, 0, 0, DPU, 0, 0);
-    const outdoors = artKey !== 'home' && artKey !== 'splash' && view.scene !== 'room';
-    if (outdoors) {
+    const drizzle = DRIZZLE.has(artKey);
+    const outdoors = artKey !== 'home' && artKey !== 'splash' && (view.scene !== 'room' || drizzle);
+    if (drizzle) { // daytime: a thin, light drizzle, no storm
+      x.strokeStyle = '#e6eeff40'; x.lineWidth = 0.6; x.beginPath();
+      rain.forEach((r, i) => { r[1] += r[2] * 0.7; r[0] -= r[2] * 0.12; if (r[1] > H) { r[1] = -5; r[0] = Math.random() * (W + 40); } if (i % 3 === 0) { x.moveTo(r[0], r[1]); x.lineTo(r[0] + 0.6, r[1] - 4); } });
+      x.stroke();
+    } else if (outdoors) {
       // a cold wet film over everything, the rain, and lightning from time to time
       x.fillStyle = 'rgba(30,40,80,0.10)'; x.fillRect(0, 0, W, H);
       if (!view.nextBolt) view.nextBolt = t + 5000 + Math.random() * 9000;
@@ -380,6 +393,7 @@
     x.drawImage(sc, 0, (A.H - sh) / 2, A.W, sh, 0, 0, W, H);
   }
   // places with a painting: one to talk (or just linger) in front of, and one to fight in
+  const DRIZZLE = new Set(['cityday', 'lantern', 'door']); // daytime pictures: drizzle, not storm
   const PLACE_ART = { alley: 'street' }, FIGHT_ART = { alley: 'fight' };
   requestAnimationFrame(frame);
 
@@ -458,7 +472,7 @@
     if (!S) { hud.hidden = true; return; }
     hud.hidden = false; hud.className = 'box';
     hud.innerHTML = `<canvas width="1" height="1"></canvas>
-      <div class="who"><h2>${esc(S.name)}</h2><span>Lv ${S.lvl} · ${esc(rank())} · ${S.tut ? 'Prologue' : 'Night ' + S.night}</span></div>
+      <div class="who"><h2>${esc(S.name)}</h2><span>Lv ${S.lvl} · ${esc(rank())} · ${S.tut ? 'Prologue' : 'Chapter 1'}</span></div>
       <div class="bars"><span>HP</span>${bar(S.hp, stat('maxHp'), 'var(--hp)')}<span>${S.hp}/${stat('maxHp')}</span>
       <span>SP</span>${bar(S.sp, stat('maxSp'), 'var(--sp)')}<span>${S.sp}/${stat('maxSp')}</span>
       <span>XP</span>${bar(S.xp, xpNext(), 'var(--gold)')}<span>${S.xp}/${xpNext()}</span></div>
@@ -510,6 +524,16 @@
     const c = document.createElement('canvas'); c.width = im.width; c.height = h; c.res = im.res;
     c.getContext('2d').drawImage(im, 0, 0);
     busts.set(id, c); return c;
+  }
+  // the man at 9 Lantern Row: his face, cut from the picture of him at the door
+  let doorFace_ = null;
+  function doorFace() {
+    const im = A.img.art_door;
+    if (doorFace_ || !im || !im.width) return doorFace_ || A.face('stern', 'hero');
+    const side = Math.round(im.height * 0.21), cx = im.width * 0.615, cy = im.height * 0.385;
+    const c = document.createElement('canvas'); c.width = c.height = side; c.res = 2;
+    c.getContext('2d').drawImage(im, Math.round(cx - side / 2), Math.round(cy - side / 2), side, side, 0, 0, side, side);
+    return (doorFace_ = c);
   }
   const isChar = (who) => who === 'hero' || who === 'sayu' || who.startsWith('e:');
   function vnPic(who, mood) {
@@ -566,7 +590,8 @@
         box.className = 'talk ' + parts[0] + (vn && isChar(who) ? ' staged' : '');
         // whoever speaks shows up in the profile window beside their words
         const PF = 112;
-        if (who === 'sayu' || who === 'phone' || who === 'memory') { pixelCanvas(cv, A.face(mood || 'smile', 'aoife'), PF); h.textContent = who === 'phone' ? 'Sayu · phone' : who === 'memory' ? 'Sayu · memory' : 'Sayu'; }
+        if (who === 'door') { pixelCanvas(cv, doorFace(), PF); h.textContent = '???'; }
+        else if (who === 'sayu' || who === 'phone' || who === 'memory') { pixelCanvas(cv, A.face(mood || 'smile', 'aoife'), PF); h.textContent = who === 'phone' ? 'Sayu · phone' : who === 'memory' ? 'Sayu · memory' : 'Sayu'; }
         else if (who === 'hero') { pixelCanvas(cv, A.face(mood || 'stern', 'hero'), PF); h.textContent = S.name; }
         else if (parts[0] === 'e') { pixelCanvas(cv, enemyHead(parts[1]), PF); h.textContent = parts[2] || D.ENEMIES[parts[1]].name; }
         else h.textContent = who === 'tip' ? 'Tip' : '';
@@ -666,6 +691,7 @@
   async function intro() {
     gameLayout();
     if (S.tut === 1) return prologue();
+    if (!S.ch || S.ch === 1) return chapter1();
     if (WIP) return wip();
     Object.assign(view, { art: null, scene: 'room', hero: 'front', heroX: 196, enemies: [], sayu: false });
     log(`Night 1. Your room smells like instant noodles and bad decisions.`, true);
@@ -677,6 +703,7 @@
   function hub(msg) {
     vnHide();
     if (S.tut === 1) return intro(); // quit during the prologue: it starts over
+    if (!S.ch || S.ch === 1) return chapter1(); // and chapter 1 the same
     if (WIP) return wip(msg);
     if (!$('.log')) gameLayout(); else drawHud();
     Object.assign(view, { art: null, scene: 'room', hero: 'front', heroX: allyIn() ? 170 : 196, enemies: [], sayu: false, spirits: [], echo: null });
@@ -1147,7 +1174,83 @@
       ['memory', 'happy', `And if Kaz is there too, say hi to Kaz for me!`],
       ['hero', 'stern', `Kaz. Grenkov. A girl with glowing hands who thinks she's medium.`],
       ['hero', 'grin', `"Sayu Hirano sent you." ...Yeah. Okay.`],
-      ['narr', '', `You drag yourself off the couch. Somewhere in Old Town there's a big green door, and you have a lot of questions to ask whoever is behind it.`],
+      ['narr', '', `You drag yourself off the couch, find a jacket that mostly smells clean, and grab your keys. Somewhere in the Old Town there's a big green door, and you have a lot of questions for whoever is behind it.`],
+    ],
+    // ---- Chapter 1
+    day: () => [
+      ['narr', '', `Outside, Raincourt has put on its best weather: a thin silver drizzle, a few torn clouds, and behind them something that is very nearly sunshine.`],
+      ['narr', '', `By local standards, this is a heatwave. A man on the corner is wearing sunglasses. A woman at the bus stop has taken off her scarf, which is practically a carnival.`],
+      ['hero', 'stern', `Old Town. Lantern Row. That's the other side of the Vell...`],
+      ['hero', 'grin', `...So, the 14. If it shows up. It never shows up.`],
+      ['narr', '', `It shows up. Twenty minutes late, steamed up inside, smelling of wet coats and somebody's egg sandwich. You get the last seat, the one over the wheel.`],
+    ],
+    dayAsk: () => [
+      ['(Look out of the window.)', '', [['narr', '', `Glass towers and cranes slide past, then the long grey back of the river, then brick and chimneys and iron lamp posts. It's like the bus is driving backwards in time.`]]],
+      ['(Look up Lantern Row on your phone.)', '', [['narr', '', `A narrow street in the Old Town. Two stars on one review: "Lovely old houses. Strange noises at night. Would not live there." The phone dies right after. Classic.`]]],
+      ['(Rehearse what to say.)', '', [['hero', 'stern', `"Hi, a girl with glowing hands sent me, I saw red smoke, please explain." ...Nailed it.`]]],
+    ],
+    day2: () => [
+      ['narr', '', `The driver takes the bridge like he has a personal grudge against it. Three stops later, the Old Town closes around the bus like a hand.`],
+    ],
+    row: () => [
+      ['narr', '', `Lantern Row. Tall stone houses, wet cobbles, a bicycle chained to a lamp post that probably remembers horses. The drizzle softens everything to watercolour.`],
+      ['narr', '', `Number 9 is right where she said it would be. Big green door. A brass plate with the number. Flowers in the window box, somehow thriving.`],
+      ['hero', 'stern', `Big green door. Ring twice. "He's a bit deaf."`],
+      ['narr', '', `You press the bell. Twice. Somewhere deep in the house, absolutely nothing happens.`],
+      ['hero', 'stern', `...Okay.`],
+      ['narr', '', `You press it again. And again. And once more for luck. It just clicks, like a cheap pen.`],
+      ['hero', 'grin', `A deaf man with a broken doorbell. Fantastic. Great system, Sayu.`],
+    ],
+    rowAsk: () => [
+      ['(Knock.)', '', [['hero', 'stern', `Fine. The old-fashioned way.`]]],
+      ['(Peer through the window.)', '', [['narr', '', `Dark wood, stacks of books, a lamp left on in the daytime. Nothing moves. You decide to knock before someone calls the police on you.`]]],
+      ['(Consider going home.)', '', [['hero', 'stern', `...No. I took the 14 for this. I'm not taking the 14 twice in one day for nothing.`]]],
+    ],
+    knock: () => [
+      ['narr', '', `You knock. Once.`, () => sfx('knock')],
+      ['narr', '', `Nothing. You knock again. Twice.`, () => sfx('knock')],
+      ['narr', '', `Still nothing. You raise your fist for a third time, and—`],
+    ],
+    door: () => [
+      ['narr', '', `The door swings open before your knuckles land. A man fills the gap: tired eyes, messy fair hair, a coat that has seen a few fights of its own. He keeps the door between you, like a shield.`],
+      ['door', '', `...Yes?`],
+      ['hero', 'stern', `Hi. Uh. Sorry. I'm looking for Mr. Grenkov?`],
+      ['door', '', `Never heard of him.`],
+      ['hero', 'shock', `This is 9 Lantern Row, right? Big green door?`],
+      ['door', '', `Lots of doors are green. It's a popular colour.`],
+    ],
+    doorAsk: () => [
+      ['Someone told me he lives here.', 'stern', [['door', '', `Someone tells a lot of people a lot of things. Have a nice day.`]]],
+      ['(Look past him, into the house.)', '', [['narr', '', `He shifts half a step, and the gap shrinks with him. Behind him: a dark hallway, the smell of old books and very strong tea.`], ['door', '', `Lost something?`]]],
+      [`Is there a Kaz here, maybe?`, 'grin', [['narr', '', `His eyes narrow. Just a fraction.`], ['door', '', `Don't know any Kaz. Don't know any anybody.`]]],
+    ],
+    door2: () => [
+      ['narr', '', `He starts to close the door.`],
+      ['hero', 'shock', `Wait! Sayu Hirano sent me.`],
+      ['narr', '', `The door stops. For the first time, he really looks at you: your face, your hands, the places where last night's bruises should be.`],
+      ['door', '', `...Say that again. Quieter.`],
+      ['hero', 'stern', `(Sayu Hirano sent me.)`],
+      ['narr', '', `He glances up the street, then down it. When he speaks again, it's barely above the drizzle.`],
+      ['door', '', `And what would Miss Hirano want with a boy like you?`],
+      ['hero', 'stern', `(Last night. Three guys jumped me on Fifth Street. One of them was... wrong. Red smoke all around him, moving. Like it was alive.)`],
+      ['door', '', `(You saw the smoke.)`],
+      ['hero', 'stern', `(I saw it. It looked at me. Then she showed up, did something with blue light, and it came out of him. Screaming. And then I was... fixed.)`],
+      ['narr', '', `He says nothing for a long moment. Rain ticks on the brass number plate.`],
+      ['door', '', `(Was she hurt?)`],
+      ['hero', 'grin', `(Not a scratch. She said to tell you she's sorry she didn't practise this week.)`],
+      ['narr', '', `Something cracks across his face, almost a smile, and it's gone again just as fast.`],
+      ['door', '', `...Of course she is.`],
+    ],
+    doorAsk2: () => [
+      ['Are you Mr. Grenkov?', 'stern', [['door', '', `Not on the doorstep. Nothing on the doorstep.`]]],
+      [`Is Kaz in? She said to say hi.`, 'grin', [['door', '', `...Kaz will be thrilled. Kaz is always thrilled. Inside.`]]],
+      ['(Say nothing.)', '', [['door', '', `Good. You can keep your mouth shut. That's rarer than seeing smoke.`]]],
+    ],
+    door3: () => [
+      ['door', '', `Come in. Wipe your feet. Don't touch anything that hums.`],
+      ['door', '', `And you'll have tea. Everyone has tea.`],
+      ['hero', 'stern', `(She did warn me about the tea.)`],
+      ['narr', '', `He steps aside and opens the door wide enough for you, and not one inch more. It closes behind you with a heavy, final click.`],
     ],
     homeAsk: () => [
       ['(Try to get some sleep.)', '', [['narr', '', 'You close your eyes. Red smoke is waiting behind them. You open them again. It is going to be a long night.']]],
@@ -1261,20 +1364,56 @@
     await ask('Night falls.', P.homeAsk());
     menu('', []);
     const card = await titleCard('Prologue · The Messenger', 'End', { fadeIn: 2600, hold: 3000, keep: true });
-    S.tut = 0; S.night = 2; S.time = 5; S.hp = stat('maxHp'); S.sp = stat('maxSp'); save();
-    // the morning after: he wakes on the couch and it all comes back
+    S.tut = 0; S.night = 2; S.time = 5; S.hp = stat('maxHp'); S.sp = stat('maxSp'); S.ch = 1; save();
     await sleep(1400);
-    Object.assign(view, { scene: 'room', hero: 'front', heroX: 196, enemies: [], sayu: false });
+    chapter1(card);
+  }
+
+  // ------------------------------------------------------------------ Chapter 1: Bound by an Oath
+  // The morning after; the bus across the river; 9 Lantern Row and the man behind the green door.
+  // S.ch: 1 = chapter 1 to play, 2 = played (the story stops there for now)
+  async function chapter1(under) {
+    gameLayout(); vnHide(); menu('', []);
+    Object.assign(view, { art: null, scene: 'room', hero: 'front', heroX: 196, enemies: [], sayu: false, spirits: [], echo: null });
+    if (!under) under = await blackIn(1800);
+    const card = await titleCard('Chapter 1', 'Bound by an Oath', { hold: 2600, keep: true });
+    if (under) under.remove();
+    await sleep(900);
+    // he wakes on the couch, and it all comes back
     setArt('morning', 1);
-    log('The morning after.', true);
+    log('<b>Chapter 1: Bound by an Oath.</b> The morning after.', true);
     await blackOut(card, 4200);
     await talk(P.morning());
     await ask('...', P.morningAsk());
     await talk(P.morning2());
-    const dark = await blackIn(2600);
+    // out into the city: the day panorama, a light drizzle; the bus over the river
+    let dark = await blackIn(2200);
+    await sleep(700);
+    setArt('cityday', 1); log('Raincourt, mid-morning. A light drizzle.', true);
+    blackOut(dark, 3200, false); await sleep(1400);
+    await talk(P.day());
+    await ask('On the bus...', P.dayAsk());
+    await talk(P.day2());
+    // Lantern Row
+    dark = await blackIn(2000);
+    await sleep(600);
+    setArt('lantern', 1); log('9 Lantern Row, Old Town.', true);
+    blackOut(dark, 3000, false); await sleep(1200);
+    await talk(P.row());
+    await ask('The bell is dead.', P.rowAsk());
+    await talk(P.knock());
+    // the third knock never lands: the door opens
+    setArt('door', 500);
     await sleep(900);
-    setArt(null, 1);
-    wip();
+    await talk(P.door());
+    await ask('...', P.doorAsk());
+    await talk(P.door2());
+    await ask('He lets you in.', P.doorAsk2());
+    await talk(P.door3());
+    dark = await blackIn(2600);
+    await sleep(900);
+    S.ch = 2; save(); setArt(null, 1);
+    wip(`<b>Work in progress.</b> Chapter 1 continues inside 9 Lantern Row soon. Until then, you can keep your fists sharp in the back streets.`);
     blackOut(dark, 3200, false);
   }
 

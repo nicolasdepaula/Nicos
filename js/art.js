@@ -9,6 +9,7 @@ PV.art = (() => {
   const img = {};
   const names = [];
   Object.keys(D.ENEMIES).forEach((k) => ['', '_hit', '_down'].forEach((st) => names.push(['enemy_' + k + st, `assets/enemies/${k}${st}.png`])));
+  Object.keys(D.WEAPONS).forEach((k) => ['', '_swing'].forEach((st) => names.push(['w_' + k + st, `assets/weapons/${k}${st}.png`])));
   Object.entries(SHEETS).forEach(([who, [dir, list]]) => Object.keys(list).forEach((k) => names.push([who + '_' + k, `assets/${dir}/${k}.png`])));
 
   function load(onProgress) {
@@ -177,5 +178,7 @@ PV.art = (() => {
     return c;
   }
 
-  return { load, hero, face, flip, enemy, white, scene, img, W, H };
+  // weapon icon (menus) and its swing frame (drawn over the target when it lands)
+  const weapon = (id, swing) => img['w_' + id + (swing ? '_swing' : '')];
+  return { load, hero, face, flip, enemy, white, scene, weapon, img, W, H };
 })();

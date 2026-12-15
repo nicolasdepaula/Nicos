@@ -215,3 +215,12 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .title{margin-bottom:190px}
   .title .menu{top:calc(100% + 14px);bottom:auto;width:100%}
 }
+
+/* menu: weapon icons, section headers (skill tree) */
+.menu button .ic{width:28px;height:28px;object-fit:contain;flex:none;image-rendering:auto;margin:-4px 0}
+.menu button.head{min-height:0;padding:6px 8px 0;color:var(--gold)!important;justify-content:flex-start;font-size:16px}
+.menu button.head span::before{content:none!important}
+.tag .wk{color:#7fe07f}
+/* faces keep their shape whenever a max-height shrinks them (phone layouts) */
+.talk canvas,#hud canvas{width:auto!important;height:auto!important}
+.talk canvas{max-height:64px}

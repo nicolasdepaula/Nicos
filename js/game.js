@@ -41,7 +41,10 @@
     const s = {
       v: 1, name, motive, tut: skipTutorial ? 0 : 1, seen: {}, lvl: 1, xp: 0, cash: 15, night: 1, time: 5, justice: 0, kos: 0,
       base: { maxHp: 40, maxSp: 12, str: 6, def: 3, agi: 5 },
-      items: { bandage: 2, energy: 1 }, weapon: 'fists', owned: ['fists'],
+      items: { bandage: 2, energy: 1 },
+      // gear: what each of you wears (ids from WEAPONS / GEAR), and the spare pieces you carry
+      eq: { hero: { ...noGear(), torso: 'hoodie', legs: 'jeans', feet: 'sneakers' }, ally: { ...noGear(), torso: 'leather_jacket', feet: 'combat_boots' } },
+      inv: {}, skills: {}, pts: 0, known: {},
       districts: D.DISTRICTS.map(() => ({ prog: 0, cleared: false })), finalDone: false,
     };
     const b = C.motives[motive].bonus;
@@ -49,15 +52,25 @@
     s.hp = s.base.maxHp; s.sp = s.base.maxSp;
     return s;
   }
-  const stat = (k) => S.base[k] + (k === 'def' ? D.WEAPONS[S.weapon].def || 0 : 0);
+  const noGear = () => Object.fromEntries(D.SLOTS.map(([k]) => [k, null]));
+  const itemOf = (id) => D.WEAPONS[id] || D.GEAR[id];
+  const slotOf = (id) => (D.WEAPONS[id] ? 'weapon' : D.GEAR[id].slot);
+  const worn = (who) => Object.values(S.eq[who]).filter(Boolean).map(itemOf);
+  // learned passive skills (the hero's only)
+  const passive = (k) => Object.keys(S.skills).reduce((t, id) => t + ((D.SKILLS[id].passive || {})[k] || 0), 0);
+  const bonus = (who, k) => worn(who).reduce((t, g) => t + (g[k] || 0), 0) + (who === 'hero' ? passive(k) : 0);
+  // share of a damage type that someone's gear blocks (capped)
+  const resOf = (who, type) => Math.min(0.6, worn(who).reduce((t, g) => t + ((g.res || {})[type] || 0), 0));
+  const stat = (k) => S.base[k] + bonus('hero', k);
   // Aoife grows with the hero's level; S.ally holds her current HP / SP once she has joined
-  const aStat = (k) => D.ALLY.base[k] + D.ALLY.grow[k] * (S.lvl - 1);
+  const aStat = (k) => D.ALLY.base[k] + D.ALLY.grow[k] * (S.lvl - 1) + bonus('ally', k);
+  const statOf = (who, k) => (who === 'ally' ? aStat(k) : stat(k));
+  const weaponOf = (who) => S.eq[who].weapon;
   const allyIn = () => !!(S && S.ally);
   const allyUp = () => allyIn() && S.ally.hp > 0;
   function joinAlly() { S.ally = { hp: aStat('maxHp'), sp: aStat('maxSp') }; }
   const xpNext = () => Math.round(25 * S.lvl ** 1.6);
   const rank = () => D.RANKS.filter(([n]) => S.justice >= n).pop()[1];
-  const moves = () => Object.entries(D.MOVES).filter(([, m]) => m.lvl <= S.lvl);
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage may be blocked */ } }
   function loadSave() {
     try {
@@ -65,6 +78,12 @@
       if (!s || s.v !== 1) return null;
       delete s.look; // saves from the character-creator days
       s.seen = s.seen || {};
+      if (!s.eq) { // saves from before equipment and the skill tree
+        s.eq = { hero: noGear(), ally: noGear() }; s.inv = {}; s.skills = {}; s.known = {}; s.pts = Math.max(0, s.lvl - 1);
+        const old = { knuckles: 'knuckles', bat: 'club', tonfa: 'club', pipe: 'club' };
+        (s.owned || []).forEach((k) => { if (old[k]) s.inv[old[k]] = (s.inv[old[k]] || 0) + 1; });
+        delete s.weapon; delete s.owned;
+      }
       return s;
     } catch (e) { return null; }
   }
@@ -165,6 +184,17 @@
       x.fillStyle = '#0008'; x.beginPath(); x.ellipse(view.heroX, 200, 26, 5, 0, 0, 7); x.fill();
       blit(x, im, view.heroX - (im.width * sc) / 2, 200 - im.height * sc + Math.round(Math.sin(t / 500)), sc);
     }
+    // weapon swings over whoever got hit: pop in, drift, fade
+    if (view.swings && view.swings.length) {
+      view.swings = view.swings.filter((sw) => t - sw.t0 < sw.dur);
+      x.imageSmoothingEnabled = true;
+      view.swings.forEach((sw) => {
+        const k = (t - sw.t0) / sw.dur, w = 74 * (0.85 + 0.25 * Math.min(1, k * 3)), h = (w * sw.im.height) / sw.im.width;
+        x.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
+        x.drawImage(sw.im, sw.x - w / 2 + k * 10, sw.y - h / 2 - k * 6, w, h);
+      });
+      x.globalAlpha = 1; x.imageSmoothingEnabled = false;
+    }
     // rain
     if (view.scene !== 'room') {
       x.strokeStyle = '#9fb4d855'; x.lineWidth = 1; x.beginPath();
@@ -211,7 +241,7 @@
   function menu(title, items) {
     const el = $('.menu');
     el.innerHTML = (title ? `<h3>${esc(title)}</h3>` : '') + items.map((it, i) =>
-      `<button data-i="${i}" ${it.disabled ? 'disabled' : ''} ${it.back ? 'data-back' : ''}><span>${esc(it.label)}</span>${it.sub !== undefined ? `<small>${esc(it.sub)}</small>` : ''}</button>`).join('') + '<div class="help"></div>';
+      `<button data-i="${i}" ${it.disabled ? 'disabled' : ''} ${it.back ? 'data-back' : ''}${it.head ? ' class="head"' : ''}>${it.icon ? `<img class="ic" src="${it.icon}" alt="">` : ''}<span>${esc(it.label)}</span>${it.sub !== undefined ? `<small>${esc(it.sub)}</small>` : ''}</button>`).join('') + '<div class="help"></div>';
     const help = el.querySelector('.help');
     el.querySelectorAll('button').forEach((b) => {
       const it = items[+b.dataset.i];
@@ -385,7 +415,7 @@
     if (S.tut === 1) {
       log('Your phone buzzes. Unknown number.');
       await talk(TUT.intro());
-    } else log(`<u>Tip:</u> in a fight, pick a move, then <b>where</b> to hit. Head hurts most but misses often. Wreck their arms to weaken them, their legs to slow them.`);
+    } else log(`<u>Tip:</u> every hit is slash, blunt or pierce. Enemies take some badly: watch for <b>WEAK</b>. Gear up under Equipment, learn skills under Skills.`);
     menu('', [{ label: 'Pull up the hood', on: hub }]);
   }
 
@@ -400,35 +430,138 @@
       { label: 'Patrol', sub: S.time ? `${S.time} actions left` : 'too late', disabled: !S.time, help: 'Head out into the city.', on: cityMap },
       { label: 'Sleep', sub: early ? 'later' : 'next night', disabled: early, help: 'Full HP and SP. The night counter goes up.', on: () => { S.night++; S.time = 5; S.hp = stat('maxHp'); S.sp = stat('maxSp'); if (S.ally) { S.ally.hp = aStat('maxHp'); S.ally.sp = aStat('maxSp'); } hub(`You sleep like a stone. <b>Night ${S.night}</b> begins.`); } },
       { label: 'Corner store', sub: early ? 'later' : '', disabled: early, help: 'Bandages, drinks, and a pawn shop in the back.', on: shop },
-      { label: 'Backpack', help: 'Use items, change weapon.', on: () => bag(hub) },
-      { label: 'Status & moves', on: status },
+      { label: 'Equipment', help: 'Weapons and gear, for you and Aoife.', on: () => equipment(() => hub()) },
+      { label: 'Skills', sub: S.pts ? `${S.pts} point${S.pts > 1 ? 's' : ''}` : '', help: 'Spend skill points: new moves, or tricks that sharpen what you do.', on: () => skillTree(() => hub()) },
+      { label: 'Backpack', help: 'Use items.', on: () => bag(hub) },
+      { label: 'Status', on: status },
       { label: 'Save & quit', on: () => { save(); title(); } },
     ]);
   }
 
-  function status() {
-    log(`<b>${esc(S.name)}</b>, Lv ${S.lvl} ${esc(rank())}. STR ${stat('str')} · DEF ${stat('def')} · AGI ${stat('agi')} · Weapon: ${esc(D.WEAPONS[S.weapon].name)}. Justice ${S.justice}, ${S.kos} taken down.`, true);
-    const ms = Object.entries(D.MOVES);
-    menu('Moves', ms.map(([, m]) => ({
-      label: m.name, sub: m.lvl > S.lvl ? `Lv ${m.lvl}` : m.sp > 0 ? `${m.sp} SP` : m.sp < 0 ? `+${-m.sp} SP` : 'free',
-      disabled: false, help: m.txt + (m.acc ? ` Accuracy ${m.acc}%.` : ''), on: () => {},
-    })).concat([{ label: 'Back', back: true, on: () => hub() }]));
+  // ------------------------------------------------------------------ gear, skills, status
+  const sign = (v) => (v > 0 ? '+' : '−') + Math.abs(v);
+  const typeTag = (t) => ({ slash: 'slash', blunt: 'blunt', pierce: 'pierce' })[t];
+  const iconOf = (id) => (D.WEAPONS[id] && A.weapon(id) ? A.weapon(id).src : null);
+  // one-line summary of what a piece does
+  function statLine(id) {
+    const it = itemOf(id), out = [];
+    if (D.WEAPONS[id]) out.push(`ATK +${it.atk}`, [...new Set(it.hits.map((h) => typeTag(h[0])))].join('/'));
+    [['def', 'DEF'], ['str', 'STR'], ['agi', 'AGI'], ['maxHp', 'HP'], ['maxSp', 'SP'], ['crit', 'crit'], ['acc', 'acc']].forEach(([k, n]) => { if (it[k]) out.push(`${n} ${sign(it[k])}${k === 'crit' || k === 'acc' ? '%' : ''}`); });
+    if (it.kick) out.push(`kicks +${Math.round(it.kick * 100)}%`);
+    Object.entries(it.res || {}).forEach(([t, v]) => out.push(`${t} −${Math.round(v * 100)}%`));
+    return out.join(' · ');
+  }
+  const whoName = (who) => (who === 'ally' ? 'Aoife' : S.name);
+  function sheet_(who) {
+    const st = (k) => statOf(who, k), w = weaponOf(who);
+    const res = ['slash', 'blunt', 'pierce'].map((t) => [t, resOf(who, t)]).filter(([, v]) => v > 0).map(([t, v]) => `${t} ${Math.round(v * 100)}%`).join(', ');
+    return `<b>${esc(whoName(who))}</b>: HP ${st('maxHp')} · SP ${st('maxSp')} · STR ${st('str')} · DEF ${st('def')} · AGI ${st('agi')}` +
+      ` · Weapon: ${w ? esc(itemOf(w).name) : 'bare hands'}${res ? ` · Resists ${res}` : ''}`;
+  }
+  function equip(who, slot, id) {
+    const cur = S.eq[who][slot];
+    if (cur) S.inv[cur] = (S.inv[cur] || 0) + 1;
+    S.eq[who][slot] = id || null;
+    if (id) S.inv[id]--;
+    S.hp = Math.min(S.hp, stat('maxHp')); S.sp = Math.min(S.sp, stat('maxSp'));
+    if (S.ally) { S.ally.hp = Math.min(S.ally.hp, aStat('maxHp')); S.ally.sp = Math.min(S.ally.sp, aStat('maxSp')); }
+    drawHud(); save();
+  }
+  function equipment(back, who = 'hero') {
+    if (who === 'ally' && !allyIn()) who = 'hero';
+    log(sheet_(who), true);
+    const items = D.SLOTS.map(([slot, label]) => {
+      const id = S.eq[who][slot], spare = Object.keys(S.inv).filter((k) => S.inv[k] > 0 && slotOf(k) === slot).length;
+      return { label: `${label}: ${id ? itemOf(id).name : '—'}`, sub: spare ? `${spare} spare` : '', icon: id ? iconOf(id) : null,
+        help: id ? `${statLine(id)}. ${itemOf(id).txt}` : (slot === 'weapon' ? 'Bare hands: Punch and Kick.' : 'Nothing.'), on: () => pickGear(who, slot, back) };
+    });
+    if (allyIn()) items.unshift({ label: `Gear for: ${whoName(who)}`, sub: `switch to ${who === 'hero' ? 'Aoife' : S.name}`, on: () => equipment(back, who === 'hero' ? 'ally' : 'hero') });
+    menu('Equipment', items.concat([{ label: 'Back', back: true, on: back }]));
+  }
+  function pickGear(who, slot, back) {
+    const cur = S.eq[who][slot];
+    const ids = Object.keys(S.inv).filter((k) => S.inv[k] > 0 && slotOf(k) === slot);
+    const list = ids.map((id) => ({ label: itemOf(id).name, sub: S.inv[id] > 1 ? `x${S.inv[id]}` : '', icon: iconOf(id),
+      help: `${statLine(id)}. ${itemOf(id).txt}${cur ? ` (Now: ${statLine(cur) || itemOf(cur).name})` : ''}`,
+      on: () => { equip(who, slot, id); sfx('up'); log(`${esc(whoName(who))} equips the <b>${esc(itemOf(id).name)}</b>.`); equipment(back, who); } }));
+    if (cur) list.unshift({ label: `Take off ${itemOf(cur).name}`, on: () => { equip(who, slot, null); equipment(back, who); } });
+    if (!list.length) log('Nothing to put there yet. Shops, fights and the streets have more.');
+    menu(`${whoName(who)} · ${D.SLOTS.find(([k]) => k === slot)[1]}`, list.concat([{ label: 'Back', back: true, on: () => equipment(back, who) }]));
   }
 
-  function shop() {
-    log('The night clerk doesn\'t look up from their phone. "Pawn stuff is in the back."', true);
-    const list = Object.entries(D.ITEMS).map(([k, it]) => ({ label: it.name, sub: `$${it.price} · have ${S.items[k] || 0}`, disabled: S.cash < it.price, help: it.txt,
-      on: () => { S.cash -= it.price; S.items[k] = (S.items[k] || 0) + 1; drawHud(); shop(); log(`Bought ${esc(it.name)}.`); } }));
-    const wep = Object.entries(D.WEAPONS).filter(([k]) => k !== 'fists').map(([k, w]) => ({ label: w.name, sub: S.owned.includes(k) ? 'owned' : `$${w.price}`, disabled: S.owned.includes(k) || S.cash < w.price,
-      help: `+${w.atk} attack${w.acc ? `, ${w.acc > 0 ? '+' : ''}${w.acc}% accuracy` : ''}${w.def ? `, +${w.def} DEF` : ''}.`,
-      on: () => { S.cash -= w.price; S.owned.push(k); S.weapon = k; drawHud(); shop(); log(`You buy the ${esc(w.name)} and keep it within reach.`); } }));
-    menu('Corner store', list.concat(wep, [{ label: 'Back', back: true, on: () => hub() }]));
+  // skill tree: branches, each a line of skills; 1 point per level
+  function canLearn(id) {
+    const k = D.SKILLS[id];
+    return !S.skills[id] && S.lvl >= k.lvl && (!k.req || S.skills[k.req]) && (!k.any || k.any.some((x) => S.skills[x]));
+  }
+  function skillTree(back) {
+    log(`<b>Skill points: ${S.pts}.</b> You get one each level. Active skills show up under Skills in a fight; passive ones are always on.`, true);
+    const items = [];
+    let branch = null;
+    Object.entries(D.SKILLS).forEach(([id, k]) => {
+      if (k.branch !== branch) { branch = k.branch; items.push({ label: `— ${branch} —`, head: true, disabled: true }); }
+      const have = S.skills[id], open = canLearn(id);
+      const need = have ? 'learned' : open ? (S.pts ? '1 point' : 'no points') : S.lvl < k.lvl ? `Lv ${k.lvl}` : `needs ${k.req ? D.SKILLS[k.req].name : 'a Weapons skill'}`;
+      items.push({ label: (have ? '✓ ' : '') + k.name, sub: need, disabled: !have && !(open && S.pts),
+        help: `${k.passive ? 'Passive. ' : `${k.sp} SP. `}${k.txt}`,
+        on: () => {
+          if (have) return;
+          S.skills[id] = 1; S.pts--; sfx('up');
+          if (k.passive && k.passive.maxHp) S.hp += k.passive.maxHp;
+          log(`<b>Learned ${esc(k.name)}.</b> ${esc(k.txt)}`); drawHud(); save(); skillTree(back);
+        } });
+    });
+    menu('Skills', items.concat([{ label: 'Back', back: true, on: back }]));
+    const first = $('.menu button:not([disabled])'); first && first.focus({ preventScroll: true });
+  }
+
+  function status() {
+    log(sheet_('hero'), true);
+    if (allyIn()) log(sheet_('ally'));
+    log(`Lv ${S.lvl} ${esc(rank())}. Justice ${S.justice}, ${S.kos} taken down.`);
+    const list = attacks('hero').concat([D.BASIC.block], mySkills()).map((m) => ({
+      label: m.name, sub: m.sp > 0 ? `${m.sp} SP` : m.sp < 0 ? `+${-m.sp} SP` : m.type ? typeTag(m.type) : 'free',
+      help: m.txt || `${D.TYPES[m.type].name} damage, ${D.TYPES[m.type].txt}.`, on: () => {} }));
+    menu('Your moves', list.concat([{ label: 'Back', back: true, on: () => hub() }]));
+  }
+
+  // the corner store: supplies, and a pawn shop in the back that gets better stock as the
+  // city opens up (prices up to $80 per cleared district + 80)
+  function shop(tab) {
+    const cleared = S.districts.filter((d) => d.cleared).length, cap = 80 * (cleared + 1);
+    const buy = (id, price, give) => { S.cash -= price; give(); drawHud(); save(); log(`Bought the ${esc((D.ITEMS[id] || itemOf(id)).name)}.`); shop(tab); };
+    if (!tab) {
+      log('The night clerk doesn\'t look up from their phone. "Pawn stuff is in the back."', true);
+      return menu('Corner store', [
+        { label: 'Supplies', help: 'Bandages, drinks and things that go bang.', on: () => shop('items') },
+        { label: 'Weapons', help: 'The pawn shop in the back.', on: () => shop('weapon') },
+        { label: 'Clothes & gear', help: 'Protection, of a sort.', on: () => shop('gear') },
+        { label: 'Sell', help: 'The clerk pays half. No questions.', on: () => shop('sell') },
+        { label: 'Back', back: true, on: () => hub() },
+      ]);
+    }
+    let list;
+    if (tab === 'items') list = Object.entries(D.ITEMS).map(([k, it]) => ({ label: it.name, sub: `$${it.price} · have ${S.items[k] || 0}`, disabled: S.cash < it.price, help: it.txt,
+      on: () => buy(k, it.price, () => (S.items[k] = (S.items[k] || 0) + 1)) }));
+    else if (tab === 'sell') list = Object.keys(S.inv).filter((k) => S.inv[k] > 0).map((k) => {
+      const v = Math.max(3, Math.floor((itemOf(k).price || 140) / 2));
+      return { label: itemOf(k).name, sub: `$${v}${S.inv[k] > 1 ? ` · x${S.inv[k]}` : ''}`, icon: iconOf(k), help: statLine(k), on: () => { S.inv[k]--; S.cash += v; drawHud(); save(); log(`Sold the ${esc(itemOf(k).name)} for $${v}.`); shop('sell'); } };
+    });
+    else {
+      const src = tab === 'weapon' ? D.WEAPONS : D.GEAR;
+      list = Object.entries(src).filter(([, it]) => it.price > 0 && it.price <= cap).sort((a, b) => a[1].price - b[1].price).map(([k, it]) => ({
+        label: it.name, sub: `$${it.price}${S.inv[k] ? ' · have' : ''}`, icon: iconOf(k), disabled: S.cash < it.price,
+        help: `${tab === 'gear' ? D.SLOTS.find(([s]) => s === it.slot)[1] + '. ' : ''}${statLine(k)}. ${it.txt}`,
+        on: () => buy(k, it.price, () => (S.inv[k] = (S.inv[k] || 0) + 1)) }));
+      if (cap < 400) log(`<em>"Better stuff comes in when the streets calm down."</em>`);
+    }
+    if (!list.length) log(tab === 'sell' ? 'You have nothing spare to sell.' : 'Nothing here right now.');
+    menu({ items: 'Supplies', weapon: 'Weapons', gear: 'Clothes & gear', sell: 'Sell' }[tab] + ` · $${S.cash}`, list.concat([{ label: 'Back', back: true, on: () => shop() }]));
   }
 
   function bag(back, inBattle) {
     const its = Object.entries(S.items).filter(([, n]) => n > 0);
     const list = its.map(([k, n]) => { const it = D.ITEMS[k]; return { label: it.name, sub: `x${n}`, help: it.txt, disabled: it.battle && !inBattle, on: () => inBattle ? inBattle(k) : useItem(k, back) }; });
-    if (!inBattle) S.owned.forEach((k) => list.push({ label: `Wield: ${D.WEAPONS[k].name}`, sub: S.weapon === k ? 'equipped' : '', disabled: S.weapon === k, on: () => { S.weapon = k; drawHud(); bag(back); } }));
     if (!list.length) log('Your backpack is empty.');
     menu('Backpack', list.concat([{ label: 'Back', back: true, on: back }]));
   }
@@ -463,6 +596,7 @@
     ];
     if (st.prog >= 4 && !st.cleared) items.push({ label: `Confront ${D.ENEMIES[d.boss].name}`, sub: 'boss', disabled: !S.time, help: d.lead, on: () => bossFight(i, d.boss) });
     if (st.cleared && d.final && !S.finalDone) items.push({ label: 'The 40th floor', sub: 'final', disabled: !S.time, help: 'Someone on the top floor pulls every string in this city.', on: () => bossFight(i, d.final, true) });
+    items.push({ label: 'Equipment', on: () => equipment(() => district(i)) });
     items.push({ label: 'Backpack', on: () => bag(() => district(i)) });
     items.push({ label: 'Back to the map', on: cityMap });
     items.push({ label: 'Go home', back: true, on: () => hub() });
@@ -511,43 +645,48 @@
       1: {
         1: () => [
           ['grin', `One guy, half drunk. Perfect first date.`, 'phone'],
-          ['smile', `Choose Fight, then a move. Jab is free and rarely misses. Then pick WHERE to hit him: the torso's the safe bet.`, 'phone'],
+          ['smile', `Punch is free and almost never misses. Kick hits harder but misses more. Tap one, and it lands.`, 'phone'],
         ],
-        2: () => [['stern', `Now the head. It hits much harder and can daze him, but it misses more. The % next to each spot is your chance to land it.`, 'phone']],
-        3: () => [['smile', `Running low on SP? Guard halves the damage you take and gives you 3 SP back. Breathing is a move too.`, 'phone']],
+        2: () => [['stern', `Getting hit? Block halves what you take this round and gives you 3 SP back. SP pays for skills. You'll earn those as you level up.`, 'phone']],
       },
       2: {
         1: () => [
           ['stern', `Two of them. When there's more than one, you pick who eats the hit first.`, 'phone'],
-          ['smile', `Kick costs 2 SP, but it wrecks limbs. Break their legs and they slow down, can't chase you, can't dodge. Break their arms and they hit like kittens.`, 'phone'],
+          ['smile', `Watch the numbers. Some people take certain hits badly. When you see WEAK, keep doing exactly that.`, 'phone'],
         ],
         2: () => [['stern', `If it goes bad, Items has your bandage. And Flee is always there. No shame in living to fight tomorrow.`, 'phone']],
       },
       3: {
-        1: () => [['shock', `Wait, three? They're boxing you in from both ends! ...Ugh. Fine. Hold on. Throw one punch and I'm there.`, 'phone']],
+        1: () => [['shock', `Wait, three? They're boxing you in from both ends! ...Ugh. Fine. Hold on. Throw one hit and I'm there.`, 'phone']],
       },
     },
     join: () => [
       ['grin', `Did you miss me? Don't answer that.`],
       ['stern', `And eat this, you look awful.`],
       ['stern', `Turns go you, then me, then them. You call my moves too. I trust you. Mostly.`],
-      ['smile', `Snap Kick is free. Taunt pulls them onto me so you can breathe. Patch Up keeps whoever's worse off standing. Blue Streak hits everyone, when I've got the SP.`],
+      ['smile', `I punch, kick and block like you. Under my Skills: Taunt pulls them onto me, Patch Up keeps whoever's worse off standing, and Blue Streak hits everyone when I've got the SP.`],
       ['grin', `Your move, partner.`],
     ],
     after: {
       1: () => [
         ['happy', `Not bad, ${S.name}! You didn't even cry.`, 'phone'],
-        ['smile', `Fights give XP. Fill the bar and you level up: tougher, stronger, new moves. Cash buys gear at the corner store, it's open to you now.`, 'phone'],
+        ['smile', `Fights give XP. Fill the bar and you level up: tougher, stronger, and a skill point to spend. Cash buys stuff at the corner store, it's open to you now.`, 'phone'],
         ['grin', `He dropped a bandage and an energy drink. Grab them. Backpack is where they live, and in a fight they're under Items.`, 'phone'],
         ['stern', `Search again. Around here they travel in pairs.`, 'phone'],
       ],
       2: () => [
         ['grin', `Okay. I'm impressed. A little. Don't let it go to your head.`, 'phone'],
-        ['smile', `One more sweep and we call it a night.`, 'phone'],
+        ['shock', `Wait. Did one of them just drop a knife? Pick it up. By the handle, genius.`, 'phone'],
+        ['smile', `Weapons change how you hit. Every hit is slash, blunt or pierce. Fists and clubs are blunt: they can daze. Blades slash: people bleed. Points pierce: they go through armour and crit more.`, 'phone'],
+        ['grin', `A switchblade does two of those. With it in your hand, Punch turns into Slash and Stab. You keep your Kick and Block.`, 'phone'],
+        ['stern', `Everyone takes some hits badly and shrugs off others. Leather turns a blade, a big guy laughs off a punch. Hit them, watch for WEAK, and switch.`, 'phone'],
+        ['smile', `It works for you too. Equipment, at home or out here: weapon, head, torso, legs, hands, feet. Better gear in shops, on the street, and on whoever you knock down.`, 'phone'],
+        ['grin', `I already put it in your hand. You're welcome. One more sweep and we call it a night.`, 'phone'],
       ],
       3: () => [
         ['happy', `THAT is how it's done.`],
         ['stern', `These goons all answer to one guy. He holds court behind the laundromat. When you're ready, we go get him. Together.`],
+        ['smile', `Every level gives you a skill point. Skills, at the hideout: new moves, or tricks that make you better at what you already do.`],
         ['smile', `But go home and sleep first. I'm serious. I'm not carrying you.`],
       ],
     },
@@ -564,6 +703,7 @@
       district: i, tut: T, hpMul: T === 1 ? 0.65 : 0.8,
       onWin: async () => {
         st.prog = Math.min(4, st.prog + 1);
+        if (T === 2) { S.inv.switchblade = (S.inv.switchblade || 0) + 1; equip('hero', 'weapon', 'switchblade'); log('One of them drops something as he runs. <b>+ Switchblade</b> <u>(slash and pierce)</u>.'); }
         await talk(TUT.after[T]());
         if (T === 1) {
           S.items.bandage = (S.items.bandage || 0) + 1; S.items.energy = (S.items.energy || 0) + 1;
@@ -609,19 +749,13 @@
   const footY = (e) => view.base + (e.boss ? 22 : 0);
   // where each hero's floating numbers appear: over whoever is in front, or the one behind
   const posX = (who) => (!(view.ally && allyUp()) ? 60 : view.front === who ? 110 : 40);
+  const newFoe = (id, x, hpMul = 1) => { const e = D.ENEMIES[id], hp = Math.round(e.hp * hpMul); return { id, ...e, hp, maxHp: hp, x, st: {}, fx: {} }; };
   function battle(ids, opt) {
     const xs = slots()[ids.length];
-    B = {
-      opt, round: 0, guard: false, ps: {},
-      foes: ids.map((id, k) => {
-        const e = D.ENEMIES[id];
-        const hp = Math.round(e.hp * (opt.hpMul || 1));
-        return { id, ...e, hp, x: xs[k], maxHp: hp, limbs: { head: Math.ceil(e.hp * 0.35), arms: Math.ceil(e.hp * 0.4), legs: Math.ceil(e.hp * 0.4) }, st: {}, fx: {}, n: k };
-      }),
-    };
+    B = { opt, round: 0, guard: {}, ps: {}, foes: ids.map((id, k) => newFoe(id, xs[k], opt.hpMul)) };
     nameFoes();
     B.as = {}; // Aoife's status effects
-    Object.assign(view, { scene: D.DISTRICTS[opt.district].scene, hero: 'back', ally: allyUp() ? 'back' : null, front: 'hero', fk: 0, enemies: B.foes, base: 166, heroFx: {}, allyFx: {} });
+    Object.assign(view, { scene: D.DISTRICTS[opt.district].scene, hero: 'back', ally: allyUp() ? 'back' : null, front: 'hero', fk: 0, enemies: B.foes, base: 166, heroFx: {}, allyFx: {}, swings: [] });
     stage.ov.innerHTML = '';
     B.foes.forEach((f) => { f.tag = document.createElement('div'); f.tag.className = 'tag'; stage.ov.append(f.tag); });
     log(`<em>${B.foes.map((f) => esc(f.label)).join(', ')} ${B.foes.length > 1 ? 'block' : 'blocks'} your way.</em>`);
@@ -637,14 +771,16 @@
   }
   function addFoe(id) {
     if (B.foes.filter((f) => f.hp > 0).length >= 3) return false;
-    const e = D.ENEMIES[id], used = B.foes.filter((f) => f.hp > 0).map((f) => f.x);
+    const used = B.foes.filter((f) => f.hp > 0).map((f) => f.x);
     const x = slots()[3].find((p) => !used.some((u) => Math.abs(u - p) < 50)) ?? slots()[3][2];
-    const f = { id, ...e, x, maxHp: e.hp, limbs: { head: Math.ceil(e.hp * 0.35), arms: Math.ceil(e.hp * 0.4), legs: Math.ceil(e.hp * 0.4) }, st: {}, fx: {} };
+    const f = newFoe(id, x);
     B.foes = B.foes.filter((g) => g.hp > 0 || g.fadeAt > performance.now()); B.foes.push(f); view.enemies = B.foes;
     f.tag = document.createElement('div'); f.tag.className = 'tag'; stage.ov.append(f.tag);
     nameFoes();
     return true;
   }
+  // what you've learned about an enemy's weak spots: shown on their tag once found
+  const known = (f) => S.known[f.id] || {};
   function updateTags() {
     if (!B || view.hero !== 'back') return;
     B.foes.forEach((f) => {
@@ -652,8 +788,9 @@
       const im = A.enemy(f.id), sc = scaleOf(im, f.boss ? BOSS_SC : 2), top = Math.max(24, footY(f) - im.height * sc - 4);
       f.tag.style.left = (f.x / A.W) * 100 + '%'; f.tag.style.top = (top / A.H) * 100 + '%';
       const sts = Object.keys(f.st).filter((k) => f.st[k] > 0).join(' ');
+      const kn = known(f), weak = Object.keys(kn).filter((t) => kn[t] > 1.05);
       f.tag.className = 'tag' + (f.hp <= 0 ? ' dead' : '') + (B.aim === f ? ' pick' : '');
-      const html = `${esc(f.label)}${bar(Math.max(0, f.hp), f.maxHp, 'var(--hp)')}<div class="st">${esc(sts)}</div>`;
+      const html = `${esc(f.label)}${bar(Math.max(0, f.hp), f.maxHp, 'var(--hp)')}<div class="st">${esc(sts)}${weak.length ? ` <span class="wk">weak: ${weak.join('/')}</span>` : ''}</div>`;
       if (f.tag._h !== html) { f.tag.innerHTML = html; f.tag._h = html; }
       if (f.hp <= 0 && f.fadeAt < performance.now()) f.tag.remove();
     });
@@ -667,64 +804,87 @@
   const alive = () => B.foes.filter((f) => f.hp > 0);
   const pStatus = () => Object.keys(B.ps).filter((k) => B.ps[k] > 0);
 
+  // ---- moves
+  // the attacks someone has right now: their weapon's (one per damage type), else Punch; Kick always
+  function attacks(who) {
+    const wid = weaponOf(who), w = wid && D.WEAPONS[wid];
+    const list = w ? w.hits.map(([type, name, pow, acc]) => ({
+      name, type, pow, acc, sp: 0, pose: 'punch', armed: true, wid,
+      all: !!(w.sweep && D.SWEEP[name]), sweepMul: D.SWEEP[name] || 1,
+      txt: `${D.TYPES[type].name} damage, ${D.TYPES[type].txt}.${w.sweep && D.SWEEP[name] ? ' Hits every enemy.' : ''}`,
+    })) : [D.BASIC.punch];
+    return list.concat([D.BASIC.kick]);
+  }
+  // the hero's learned active skills; strikes use the weapon's main damage type
+  function mySkills(who = 'hero') {
+    if (who === 'ally') return Object.values(D.ALLY_SKILLS);
+    const w = weaponOf('hero'), main = w ? D.WEAPONS[w].hits[0][0] : 'blunt';
+    return Object.keys(S.skills).map((id) => D.SKILLS[id]).filter((k) => !k.passive)
+      .map((k) => ({ ...k, type: k.type || main, armed: !k.type && !k.kind, wid: !k.type && !k.kind ? w : null }));
+  }
+  const spOf = (who) => (who === 'ally' ? S.ally.sp : S.sp);
+
   async function playerTurn() {
-    B.round++; B.guard = false; B.taunt = false; B.aim = null; view.front = 'hero';
+    B.round++; B.guard = {}; B.taunt = false; B.aim = null; view.front = 'hero';
     drawHud();
     const tip = B.opt.tut && TUT.tips[B.opt.tut] && TUT.tips[B.opt.tut][B.round];
     if (tip && !(B.opt.tut === 3 && S.ally)) await talk(tip());
     if (B.ps.stun > 0) { B.ps.stun--; log('<em>You are stunned and can\'t move!</em>'); return heroDone(); }
-    const sts = pStatus();
-    menu(`Round ${B.round}${sts.length ? ' · ' + sts.join(', ') : ''}`, [
-      { label: 'Fight', help: 'Choose a move.', on: chooseMove },
-      { label: 'Items', help: 'Use something from your backpack.', on: () => bag(playerTurn, (k) => battleItem(k)) },
-      { label: 'Flee', disabled: !!B.opt.boss, sub: B.opt.boss ? 'no' : fleeChance() + '%', help: 'Run for it. Crippled enemies can\'t chase.', on: flee },
+    turnMenu('hero');
+  }
+  // the battle menu: attacks first (one tap, then a target), Block, Skills, Items, Flee
+  function turnMenu(who) {
+    const ally = who === 'ally', back = () => turnMenu(who);
+    const sts = ally ? Object.keys(B.as).filter((k) => B.as[k] > 0) : pStatus();
+    const title = ally ? `Aoife · ${S.ally.hp} HP · ${S.ally.sp} SP` : `Round ${B.round}`;
+    const atk = attacks(who).map((m) => ({ label: m.name, sub: typeTag(m.type), icon: m.wid ? iconOf(m.wid) : null, help: m.txt,
+      on: () => (m.all ? act(m, null, who) : chooseTarget((f) => act(m, f, who), back, m)) }));
+    const sk = mySkills(who);
+    const items = atk.concat([
+      { label: 'Block', sub: '+3 SP', help: D.BASIC.block.txt, on: () => act(D.BASIC.block, null, who) },
     ]);
+    if (sk.length) items.push({ label: 'Skills', sub: `${spOf(who)} SP`, help: 'Moves that cost SP.', on: () => skillMenu(who) });
+    if (!ally) {
+      items.push({ label: 'Items', help: 'Use something from your backpack.', on: () => bag(back, (k) => battleItem(k)) });
+      items.push({ label: 'Flee', disabled: !!B.opt.boss, sub: B.opt.boss ? 'no' : fleeChance() + '%', help: 'Run for it. Dazed or downed enemies can\'t chase.', on: flee });
+    }
+    menu(title + (sts.length ? ' · ' + sts.join(', ') : ''), items);
   }
-  function chooseMove() {
-    menu('Moves', moves().map(([k, m]) => ({
-      label: m.name, sub: m.sp > 0 ? `${m.sp} SP` : m.sp < 0 ? `+${-m.sp} SP` : '', disabled: m.sp > S.sp, help: m.txt,
-      on: () => {
-        if (m.self || m.all) return act(k, null, null);
-        chooseTarget((f) => (m.aim ? choosePart(k, f) : act(k, f, 'torso')), chooseMove);
-      },
-    })).concat([{ label: 'Back', back: true, on: playerTurn }]));
+  function skillMenu(who) {
+    menu(`Skills · ${spOf(who)} SP`, mySkills(who).map((m) => ({
+      label: m.name, sub: m.sp ? `${m.sp} SP` : 'free', disabled: m.sp > spOf(who), help: m.txt,
+      on: () => (m.self || m.all || m.kind === 'heal' ? act(m, null, who) : chooseTarget((f) => act(m, f, who), () => skillMenu(who), m)),
+    })).concat([{ label: 'Back', back: true, on: () => turnMenu(who) }]));
   }
-  function chooseTarget(then, back) {
+  // target list: HP, and how well this kind of hit works on them once you've found out
+  function chooseTarget(then, back, m) {
     const fs = alive();
     if (fs.length === 1) return then(fs[0]);
-    menu('Target', fs.map((f) => ({ label: f.label, sub: `${f.hp}/${f.maxHp}`, hover: () => (B.aim = f), on: () => then(f) })).concat([{ label: 'Back', back: true, on: () => { B.aim = null; back(); } }]));
+    const eff = (f) => { const v = m && m.type && known(f)[m.type]; return v > 1.05 ? ' · weak!' : v && v < 0.95 ? ' · resists' : ''; };
+    menu('Target', fs.map((f) => ({ label: f.label, sub: `${f.hp}/${f.maxHp}${eff(f)}`, hover: () => (B.aim = f), on: () => then(f) })).concat([{ label: 'Back', back: true, on: () => { B.aim = null; back(); } }]));
     B.aim = fs[0];
   }
-  // who: 'hero' or 'ally' (Aoife fights bare-handed and has her own statuses)
-  const fighter = (who) => (who === 'ally' ? { agi: aStat('agi'), str: aStat('str'), w: { atk: 0, acc: 0 }, ps: B.as } : { agi: stat('agi'), str: stat('str'), w: D.WEAPONS[S.weapon], ps: B.ps });
-  function hitChance(m, f, part, who = 'hero') {
-    const F = fighter(who);
-    let c = m.acc + D.PARTS[part].acc + F.w.acc + (F.agi - f.agi * (f.st.crippled ? 0.5 : 1)) * 2;
-    if (F.ps.blind > 0) c -= 30; if (F.ps.fear > 0) c -= 15; if (f.st.crippled) c += 15; if (f.st.stunned > 0 || f.st.down > 0) c += 25;
+  const fighter = (who) => ({ who, agi: statOf(who, 'agi'), str: statOf(who, 'str'), acc: bonus(who, 'acc'), crit: bonus(who, 'crit'), kick: bonus(who, 'kick'),
+    w: weaponOf(who) ? D.WEAPONS[weaponOf(who)] : null, ps: who === 'ally' ? B.as : B.ps });
+  function hitChance(m, f, F) {
+    let c = m.acc + F.acc + (F.agi - f.agi) * 2;
+    if (F.ps.blind > 0) c -= 30; if (F.ps.fear > 0) c -= 15; if (f.st.stunned > 0 || f.st.down > 0) c += 25;
     return clamp(Math.round(c), 5, 98);
-  }
-  function choosePart(k, f, who = 'hero') {
-    const m = (who === 'ally' ? D.ALLY_MOVES : D.MOVES)[k]; B.aim = f;
-    const lim = (p) => { const L = D.PARTS[p].limb; if (!L) return ''; const st = { head: 'concussed', arms: 'disarmed', legs: 'crippled' }[p]; return f.st[st] ? st : `${Math.max(0, f.limbs[L])} left`; };
-    menu(`${m.name} → ${f.label}`, Object.entries(D.PARTS).map(([p, P]) => ({
-      label: P.name, sub: `${hitChance(m, f, p, who)}%`, help: { head: `Hits ×1.5 and can daze. Break it to knock them senseless. (${lim(p)})`, torso: 'The safest hit.', arms: `Break their arms and they hit much weaker. (${lim(p)})`, legs: `Break their legs: slower, easier to hit, can't flee. (${lim(p)})` }[p],
-      on: () => act(k, f, p, who),
-    })).concat([{ label: 'Back', back: true, on: who === 'ally' ? allyTurn : chooseMove }]));
   }
   function battleItem(k) {
     const it = D.ITEMS[k], u = it.use;
     const done = (txt) => { view.heroPose = { name: 'item', until: performance.now() + 900 }; S.items[k]--; log(txt); drawHud(); heroDone(); };
-    if (u.blind) return chooseTarget((f) => { f.st.blind = u.blind; done(`You spray <b>${esc(f.label)}</b> in the face. They're blinded!`); }, () => bag(playerTurn, battleItem));
-    if (u.aoe) { alive().forEach((f) => damage(f, u.aoe, 'torso', false)); return done('The firecracker goes off in their faces!'); }
+    if (u.blind) return chooseTarget((f) => { f.st.blind = u.blind; done(`You spray <b>${esc(f.label)}</b> in the face. They're blinded!`); }, () => bag(() => turnMenu('hero'), battleItem));
+    if (u.aoe) { alive().forEach((f) => damage(f, u.aoe, false)); return done('The firecracker goes off in their faces!'); }
     if (u.hp) { S.hp = Math.min(stat('maxHp'), S.hp + u.hp); floatAt(posX('hero'), 120, '+' + u.hp, 'heal'); }
     if (u.sp) S.sp = Math.min(stat('maxSp'), S.sp + u.sp);
     if (u.cure) B.ps[u.cure] = 0;
     done(`You use the ${esc(it.name)}.`);
   }
   function fleeChance() {
-    const fs = alive(); if (!fs.length) return 100;
-    const fast = Math.max(...fs.map((f) => (f.st.crippled ? f.agi / 2 : f.agi)));
-    return clamp(45 + (stat('agi') - fast) * 6 + (fs.every((f) => f.st.crippled) ? 60 : 0), 10, 95);
+    const fs = alive().filter((f) => !(f.st.stunned > 0 || f.st.down > 0)); if (!fs.length) return 95;
+    const fast = Math.max(...fs.map((f) => f.agi));
+    return clamp(45 + (stat('agi') - fast) * 6, 10, 95);
   }
   async function flee() {
     menu('', []);
@@ -732,84 +892,109 @@
     else { log('<em>You try to run, but they cut you off!</em>'); await sleep(500); heroDone(); }
   }
 
-  function damage(f, amt, part, crit) {
+  function damage(f, amt, crit) {
     amt = Math.max(1, Math.round(amt));
     f.hp -= amt;
     const now = performance.now();
     f.fx.flash = now + 160; f.fx.shake = now + 260; f.fx.hit = now + 480;
     floatAt(f.x, 70, (crit ? amt + '!' : amt), crit ? 'crit' : 'hurt');
-    const L = D.PARTS[part].limb;
-    let broke = null;
-    if (L && f.hp > 0) {
-      f.limbs[L] -= amt * (B.limbX || 1);
-      const st = { head: 'concussed', arms: 'disarmed', legs: 'crippled' }[L];
-      if (f.limbs[L] <= 0 && !f.st[st]) { f.st[st] = L === 'head' ? 2 : 1; broke = st; if (L === 'head') f.st.stunned = 2; }
-    }
     if (f.hp <= 0) { f.fadeAt = now + 1800; } // lies there a moment, then fades
-    return broke;
+  }
+  // the weapon's swing frame flashes over the target as the hit lands
+  function swingAt(wid, f) {
+    const im = wid && A.weapon(wid, true); if (!im) return;
+    view.swings.push({ im, x: f.x, y: footY(f) - 70 - (f.boss ? 20 : 0), t0: performance.now(), dur: 380 });
+  }
+  const setPose = (who, name, ms) => { const po = { name, until: performance.now() + ms }; if (who === 'ally') view.allyPose = po; else view.heroPose = po; };
+
+  // one hit of move m from fighter F on t
+  async function strike(m, t, F, prefix) {
+    if (Math.random() * 100 >= hitChance(m, t, F)) { floatAt(t.x, 80, 'miss', 'miss'); sfx('miss'); log(`${prefix}${m.name} on ${esc(t.label)} — miss.`); return; }
+    const type = m.type || 'blunt', hero = F.who === 'hero';
+    const crit = Math.random() * 100 < 5 + F.agi / 2 + F.crit + (F.w && m.armed ? F.w.crit || 0 : 0) + (type === 'pierce' ? 5 : 0);
+    const mul = t.res[type] ?? 1;
+    let dmg = (F.str + (m.armed && F.w ? F.w.atk : 0)) * m.pow * (m.sweepMul || 1) * (m.kick ? 1 + F.kick : 1) * (0.85 + Math.random() * 0.3) * (crit ? 1.5 : 1);
+    dmg *= mul * (hero ? 1 + passive(type) : 1);
+    dmg -= t.def * (type === 'pierce' ? 0.3 : 0.6);
+    if (hero && S.hp < stat('maxHp') * 0.35) dmg *= 1 + passive('last');
+    if (F.ps.weaken > 0) dmg *= 0.75;
+    sfx(crit ? 'crit' : 'hit');
+    if (m.armed && m.wid) swingAt(m.wid, t);
+    damage(t, dmg, crit);
+    // you learn how they take this kind of hit
+    const kn = (S.known[t.id] = S.known[t.id] || {}), fresh = kn[type] === undefined;
+    kn[type] = mul;
+    let line = `${prefix}${m.name} → ${esc(t.label)}: ${Math.max(1, Math.round(dmg))}${crit ? ' <b>critical!</b>' : '.'}`;
+    if (mul > 1.05) { line += ` <b>Weak to ${type}!</b>`; if (fresh) floatAt(t.x, 52, 'WEAK!', 'crit'); }
+    else if (mul < 0.95) { line += ` <em>Resists ${type}.</em>`; if (fresh) floatAt(t.x, 52, 'resists', 'miss'); }
+    if (t.hp > 0) {
+      if (type === 'slash' && Math.random() * 100 < 30 + (hero ? passive('bleed') : 0)) { t.st.bleed = 3; line += ' Bleeding!'; }
+      const daze = (type === 'blunt' ? 12 + (hero ? passive('daze') : 0) + (m.armed && F.w ? F.w.stun || 0 : 0) : 0) + (m.stun || 0);
+      if (daze && Math.random() * 100 < daze) { t.st.stunned = Math.max(t.st.stunned || 0, 1); line += ' Dazed!'; }
+      if (m.knock && Math.random() * 100 < m.knock) { t.st.down = 1; line += ' Knocked down!'; }
+    } else line += ` <b>${esc(t.label)} goes down.</b>`;
+    log(line);
   }
 
-  async function act(k, f, part, who = 'hero') {
-    const ally = who === 'ally', m = (ally ? D.ALLY_MOVES : D.MOVES)[k], F = fighter(who);
+  async function act(m, f, who = 'hero') {
+    const ally = who === 'ally', F = fighter(who), prefix = ally ? 'Aoife: ' : '';
     menu('', []);
-    if (ally) S.ally.sp = clamp(S.ally.sp - m.sp, 0, aStat('maxSp')); else S.sp = clamp(S.sp - m.sp, 0, stat('maxSp'));
+    if (m.sp) { if (ally) S.ally.sp = clamp(S.ally.sp - m.sp, 0, aStat('maxSp')); else S.sp = clamp(S.sp - m.sp, 0, stat('maxSp')); }
     drawHud();
-    const done = ally ? afterAlly : afterPlayer;
-    if (ally && k === 'taunt') {
-      B.taunt = true; view.allyPose = { name: m.pose, until: performance.now() + 900 };
+    const done = ally ? afterAlly : heroDone;
+    if (m.kind === 'block') {
+      B.guard[who] = true; setPose(who, 'back', 300);
+      log(ally ? 'Aoife raises her guard.' : 'You raise your guard and breathe.');
+      await sleep(300); return done();
+    }
+    if (m.kind === 'taunt') {
+      B.taunt = true; setPose(who, m.pose, 900);
       log('Aoife whistles at them: "Hey! Over here, handsome." They turn on <b>her</b> this round.');
       await sleep(450); return done();
     }
-    if (ally && k === 'patch') {
-      view.allyPose = { name: m.pose, until: performance.now() + 900 };
+    if (m.kind === 'patch') {
+      setPose(who, m.pose, 900);
       const heroLow = S.hp / stat('maxHp') <= S.ally.hp / aStat('maxHp');
       const amt = Math.round((heroLow ? stat('maxHp') : aStat('maxHp')) * m.heal);
       if (heroLow) { S.hp = Math.min(stat('maxHp'), S.hp + amt); B.ps.bleed = 0; floatAt(posX('hero'), 120, '+' + amt, 'heal'); log(`Aoife patches you up. <b>+${amt} HP.</b>`); }
       else { S.ally.hp = Math.min(aStat('maxHp'), S.ally.hp + amt); B.as.bleed = 0; floatAt(posX('ally'), 120, '+' + amt, 'heal'); log(`Aoife patches herself up. <b>+${amt} HP.</b>`); }
       drawHud(); await sleep(450); return done();
     }
-    if (k === 'guard') { B.guard = true; log('You raise your guard and breathe.'); return heroDone(); }
-    if (k === 'intimidate') {
-      const t = f || alive()[0];
-      if (t.boss) { log(`<b>${esc(t.label)}</b> laughs at you.`); return heroDone(); }
-      const c = 10 + (1 - t.hp / t.maxHp) * 60 + (t.st.disarmed ? 15 : 0) + (t.coward ? 20 : 0) + S.lvl * 2;
-      if (Math.random() * 100 < c && !t.st.crippled) {
-        setMood('grin', 1500); log(`You stare <b>${esc(t.label)}</b> down. They run!`); t.hp = 0; t.fled = true; t.fadeAt = performance.now() + 500;
-        B.loot = (B.loot || 0) + Math.round(t.xp / 2);
-      } else log(`<b>${esc(t.label)}</b> isn't scared${t.st.crippled ? ' — they can barely walk anyway' : ''}.`);
-      await sleep(500); return afterPlayer();
+    if (m.kind === 'heal') {
+      setPose(who, m.pose, 900);
+      const amt = Math.round(stat('maxHp') * m.heal);
+      S.hp = Math.min(stat('maxHp'), S.hp + amt); B.ps.bleed = 0; floatAt(posX('hero'), 120, '+' + amt, 'heal');
+      log(`You get your second wind. <b>+${amt} HP.</b>`); drawHud(); await sleep(450); return done();
     }
-    if (m.pose === 'special') await cutIn(ally ? 'ally' : 'hero', { who: who, name: m.name, sub: ally ? 'Aoife' : S.name });
-    const pose = { name: m.pose || 'punch', until: performance.now() + (m.hits || m.all ? 950 : 650) };
+    if (m.kind === 'intimidate') {
+      const t = f || alive()[0];
+      if (t.boss) { log(`<b>${esc(t.label)}</b> laughs at you.`); await sleep(400); return done(); }
+      const c = 10 + (1 - t.hp / t.maxHp) * 60 + (t.coward ? 20 : 0) + S.lvl * 2;
+      if (Math.random() * 100 < c) {
+        setMood('grin', 1500); log(`You stare <b>${esc(t.label)}</b> down. They run!`); t.hp = 0; t.fled = true; t.fadeAt = performance.now() + 500;
+      } else log(`<b>${esc(t.label)}</b> isn't scared.`);
+      await sleep(500); return done();
+    }
+    if (m.pose === 'special') await cutIn(ally ? 'ally' : 'hero', { who, name: m.name, sub: ally ? 'Aoife' : S.name });
+    // Twin Strike: one hit of every damage type the weapon has (twice with one type)
+    let seq = [m];
+    if (m.kind === 'twin') {
+      const at = attacks(who).filter((a) => !a.kick);
+      seq = (at.length > 1 ? at : [at[0], at[0]]).map((a) => ({ ...a, all: false, sweepMul: 1, name: `Twin Strike (${a.name})` }));
+    }
+    const pose = { name: m.pose || 'punch', until: performance.now() + (m.hits || m.all || seq.length > 1 ? 950 : 650) };
     if (ally) { view.allyFx.lunge = performance.now() + 320; view.allyPose = pose; } else { view.heroFx.lunge = performance.now() + 320; view.heroPose = pose; }
     await sleep(200);
-    const w = F.w, who_ = ally ? 'Aoife: ' : '';
     const targets = m.all ? alive() : [f];
-    B.limbX = m.limbX || 1;
     for (const t of targets) {
-      const p = m.part || part || 'torso';
-      for (let h = 0; h < (m.hits || 1); h++) {
+      for (const mv of seq) for (let h = 0; h < (mv.hits || 1); h++) {
         if (t.hp <= 0) break;
-        if (Math.random() * 100 >= hitChance(m, t, p, who)) { floatAt(t.x, 80, 'miss', 'miss'); sfx('miss'); log(`${who_}${m.name} on ${esc(t.label)} — miss.`); await sleep(260); continue; }
-        const crit = Math.random() * 100 < 5 + F.agi / 2;
-        let dmg = (F.str + w.atk) * m.pow * D.PARTS[p].mult * (0.85 + Math.random() * 0.3) * (crit ? 1.5 : 1);
-        if (!m.pierce) dmg -= t.def * 0.6;
-        if (F.ps.weaken > 0) dmg *= 0.75;
-        sfx(crit ? 'crit' : 'hit');
-        const broke = damage(t, dmg, p, crit);
-        let line = `${who_}${m.name} → ${esc(t.label)}'s ${D.PARTS[p].name.toLowerCase()}: ${Math.max(1, Math.round(dmg))}${crit ? ' <b>critical!</b>' : '.'}`;
-        if (broke) line += ` <b>${{ concussed: 'Concussed!', disarmed: 'Their arms give out!', crippled: 'Their legs buckle!' }[broke]}</b>`;
-        if (t.hp > 0 && ((p === 'head' && Math.random() < 0.2) || (m.stun && Math.random() * 100 < m.stun))) { t.st.stunned = Math.max(t.st.stunned || 0, 1); line += ' Dazed!'; }
-        if (t.hp > 0 && m.knock && Math.random() * 100 < m.knock) { t.st.down = 1; line += ' Knocked down!'; }
-        if (t.hp <= 0) line += ` <b>${esc(t.label)} goes down.</b>`;
-        log(line);
-        await sleep(m.hits ? 220 : 350);
+        await strike(mv, t, F, prefix);
+        await sleep(mv.hits || seq.length > 1 ? 240 : 350);
       }
     }
-    B.limbX = 1;
     done();
   }
-  async function afterPlayer() { return heroDone(); }
   // after the hero's action: Aoife's turn if she's standing, then the enemies
   async function heroDone() {
     if (!alive().length) { await sleep(900); return endBattle('win'); }
@@ -825,10 +1010,7 @@
     view.front = 'ally';
     drawHud();
     if (B.as.stun > 0) { B.as.stun--; log('<em>Aoife is stunned!</em>'); return enemyPhase(); }
-    menu(`Aoife · ${S.ally.hp} HP · ${S.ally.sp} SP`, Object.entries(D.ALLY_MOVES).map(([k, m]) => ({
-      label: m.name, sub: m.sp ? `${m.sp} SP` : 'free', disabled: m.sp > S.ally.sp, help: m.txt,
-      on: () => (m.self || m.all ? act(k, null, null, 'ally') : chooseTarget((f) => choosePart(k, f, 'ally'), allyTurn)),
-    })));
+    turnMenu('ally');
   }
   async function aoifeJoins() {
     joinAlly();
@@ -851,19 +1033,25 @@
       if (S.hp <= 0) break;
       if (f.st.down > 0) { f.st.down--; log(`${esc(f.label)} scrambles back up.`); await sleep(350); continue; }
       if (f.st.stunned > 0) { f.st.stunned--; log(`${esc(f.label)} is reeling.`); await sleep(350); continue; }
-      if (f.coward && !f.boss && f.hp < f.maxHp * 0.3 && !f.st.crippled && Math.random() < 0.35) {
+      if (f.coward && !f.boss && f.hp < f.maxHp * 0.3 && Math.random() < 0.35) {
         log(`${esc(f.label)} panics and runs off!`); f.hp = 0; f.fled = true; f.fadeAt = performance.now() + 500; await sleep(400); continue;
       }
       await foeAttack(f);
       await sleep(250);
     }
-    // end of round
-    for (const f of B.foes) Object.keys(f.st).forEach((k) => { if (k === 'blind' || k === 'rage') f.st[k] = Math.max(0, f.st[k] - (k === 'blind' ? 1 : 0)); });
-    if (B.ps.bleed > 0 && S.hp > 0) { const b = Math.max(2, Math.round(stat('maxHp') * 0.05)); S.hp -= b; B.ps.bleed--; log(`<em>You bleed for ${b}.</em>`); floatAt(posX('hero'), 120, b, 'hurt'); }
+    // end of round: bleeding enemies lose a little; statuses wear off
+    for (const f of B.foes) {
+      if (f.hp > 0 && f.st.bleed > 0) {
+        const b = Math.max(2, Math.round(f.maxHp * 0.06)); damage(f, b, false); f.st.bleed--;
+        log(`${esc(f.label)} bleeds for ${b}.${f.hp <= 0 ? ` <b>${esc(f.label)} goes down.</b>` : ''}`);
+      }
+      if (f.st.blind > 0) f.st.blind--;
+    }
+    if (B.ps.bleed > 0 && S.hp > 0) { const b = Math.max(2, Math.round(stat('maxHp') * 0.05)); S.hp = Math.max(B.opt.tut === 1 ? 1 : 0, S.hp - b); B.ps.bleed--; log(`<em>You bleed for ${b}.</em>`); floatAt(posX('hero'), 120, b, 'hurt'); }
     ['blind', 'weaken', 'fear'].forEach((k) => { if (B.ps[k] > 0) B.ps[k]--; });
     drawHud();
     if (S.hp <= 0) { await sleep(500); return endBattle('lose'); }
-    if (!alive().length) return endBattle('win');
+    if (!alive().length) { await sleep(700); return endBattle('win'); }
     playerTurn();
   }
 
@@ -871,15 +1059,14 @@
     const tot = f.a.reduce((s, a) => s + (a[4] ?? 1), 0);
     let r = Math.random() * tot, atk = f.a[0];
     for (const a of f.a) { r -= a[4] ?? 1; if (r <= 0) { atk = a; break; } }
-    const [name, pow, acc, fx = ''] = atk;
+    const [name, pow, acc, fx = ''] = atk, type = D.ATK_TYPE[name] || 'blunt';
     // support moves
     if (fx === 'heal') { const h = Math.round(f.maxHp * 0.15); f.hp = Math.min(f.maxHp, f.hp + h); floatAt(f.x, 70, '+' + h, 'heal'); log(`${esc(f.label)}: <i>${esc(name)}</i>. Recovers ${h}.`); return sleep(400); }
     if (fx.startsWith('summon')) { const id = fx.split(':')[1]; if (addFoe(id)) log(`${esc(f.label)}: <i>${esc(name)}</i>! A ${esc(D.ENEMIES[id].name)} joins in.`); else log(`${esc(f.label)} shouts, but nobody else comes.`); return sleep(500); }
     if (fx === 'rage') { f.st.rage = (f.st.rage || 0) + 3; log(`${esc(f.label)}: <i>${esc(name)}</i>. Their eyes go wild.`); return sleep(400); }
     f.fx.lunge = performance.now() + 300;
     await sleep(180);
-    let chance = acc + (f.agi * (f.st.crippled ? 0.5 : 1) - stat('agi')) * 2 - (f.st.blind > 0 ? 40 : 0);
-    chance = clamp(chance, 5, 97);
+    let chance = clamp(acc + (f.agi - stat('agi')) * 2 - (f.st.blind > 0 ? 40 : 0), 5, 97);
     if (pow === 0) {
       if (Math.random() * 100 >= chance) { log(`${esc(f.label)}: <i>${esc(name)}</i> — you shrug it off.`); return; }
       if (fx === 'blind') { B.ps.blind = 2; log(`${esc(f.label)}: <i>${esc(name)}</i>! <em>You can't see!</em>`); }
@@ -890,47 +1077,47 @@
     }
     const hits = fx === 'double' ? 2 : 1;
     // Aoife: always the target while she taunts, otherwise 40% of the time
-    if (allyUp() && (B.taunt || Math.random() < 0.4)) {
-      for (let h = 0; h < hits; h++) {
-        if (Math.random() * 100 >= chance - (aStat('agi') - stat('agi')) * 2) { floatAt(posX('ally'), 110, 'miss', 'miss'); sfx('miss'); log(`${esc(f.label)}: <i>${esc(name)}</i> — Aoife slips it.`); continue; }
-        let dmg = (f.atk + (f.st.rage || 0)) * pow * (0.85 + Math.random() * 0.3) - aStat('def') * 0.6;
-        if (f.st.disarmed) dmg *= 0.6;
-        dmg = Math.max(1, Math.round(dmg));
+    const onAlly = allyUp() && (B.taunt || Math.random() < 0.4), who = onAlly ? 'ally' : 'hero';
+    if (onAlly) chance -= (aStat('agi') - stat('agi')) * 2;
+    for (let h = 0; h < hits; h++) {
+      if (Math.random() * 100 >= chance) { floatAt(posX(who), 110, 'miss', 'miss'); sfx('miss'); log(`${esc(f.label)}: <i>${esc(name)}</i> — ${onAlly ? 'Aoife slips it' : 'you dodge'}.`); continue; }
+      let dmg = ((f.atk + (f.st.rage || 0)) * pow * (0.85 + Math.random() * 0.3) - statOf(who, 'def') * 0.6) * (1 - resOf(who, type));
+      if (B.guard[who]) dmg *= 0.5;
+      dmg = Math.max(1, Math.round(dmg));
+      const now = performance.now();
+      let line;
+      if (onAlly) {
         S.ally.hp = Math.max(0, S.ally.hp - dmg);
-        const now = performance.now();
         view.allyFx.flash = now + 150; view.allyFx.shake = now + 260;
-        sfx('hurt'); floatAt(posX('ally'), 110, dmg, 'hurt');
-        let line = `${esc(f.label)}: <i>${esc(name)}</i> — <em>Aoife takes ${dmg}</em>.`;
+        line = `${esc(f.label)}: <i>${esc(name)}</i> — <em>Aoife takes ${dmg}</em>${B.guard.ally ? ' (blocked)' : ''}.`;
+        if (fx === 'bleed' && Math.random() < 0.45) { B.as.bleed = 3; line += ' <em>She\'s bleeding.</em>'; }
         if (fx === 'stun' && Math.random() < 0.3) { B.as.stun = 1; line += ' <em>She\'s stunned!</em>'; }
         if (S.ally.hp <= 0) line += ' <b>Aoife goes down!</b>';
-        log(line); drawHud();
-        if (S.ally.hp <= 0) break;
-        await sleep(200);
+      } else {
+        S.hp = Math.max(B.opt.tut === 1 ? 1 : 0, S.hp - dmg); // the first tutorial fight can't be lost
+        view.heroFx.flash = now + 150; view.heroFx.shake = now + 260; view.flash = now + 120;
+        if (S.hp > 0) setMood('shock', 600);
+        line = `${esc(f.label)}: <i>${esc(name)}</i> — <em>${dmg} damage</em>${B.guard.hero ? ' (blocked)' : ''}.`;
+        if (fx === 'bleed' && Math.random() < 0.45) { B.ps.bleed = 3; line += ' <em>You\'re bleeding.</em>'; }
+        if (fx === 'stun' && Math.random() < 0.3) { B.ps.stun = 1; line += ' <em>Stunned!</em>'; }
       }
-      return;
-    }
-    for (let h = 0; h < hits; h++) {
-      if (Math.random() * 100 >= chance) { floatAt(posX('hero'), 110, 'miss', 'miss'); sfx('miss'); log(`${esc(f.label)}: <i>${esc(name)}</i> — you dodge.`); continue; }
-      let dmg = (f.atk + (f.st.rage || 0)) * pow * (0.85 + Math.random() * 0.3) - stat('def') * 0.6;
-      if (f.st.disarmed) dmg *= 0.6;
-      if (B.guard) dmg *= 0.5;
-      dmg = Math.max(1, Math.round(dmg));
-      S.hp = Math.max(B.opt.tut === 1 ? 1 : 0, S.hp - dmg); // the first tutorial fight can't be lost
-      const now = performance.now();
-      view.heroFx.flash = now + 150; view.heroFx.shake = now + 260; view.flash = now + 120;
-      sfx('hurt'); floatAt(posX('hero'), 110, dmg, 'hurt'); if (S.hp > 0) setMood('shock', 600);
-      let line = `${esc(f.label)}: <i>${esc(name)}</i> — <em>${dmg} damage</em>${B.guard ? ' (guarded)' : ''}.`;
-      if (fx === 'bleed' && Math.random() < 0.45) { B.ps.bleed = 3; line += ' <em>You\'re bleeding.</em>'; }
-      if (fx === 'stun' && Math.random() < 0.3) { B.ps.stun = 1; line += ' <em>Stunned!</em>'; }
+      sfx('hurt'); floatAt(posX(who), 110, dmg, 'hurt');
       log(line); drawHud();
-      if (S.hp <= 0) break;
+      if ((onAlly ? S.ally.hp : S.hp) <= 0) break;
       await sleep(200);
     }
   }
 
+  // loot: tutorial drops, a boss's own thing, and sometimes something from the district
+  function loot(opt, beaten) {
+    const drops = [];
+    beaten.forEach((f) => { if (D.BOSS_LOOT[f.id]) drops.push(D.BOSS_LOOT[f.id]); });
+    if (!opt.tut && Math.random() < 0.15 + 0.08 * beaten.length) drops.push(pick(D.LOOT[opt.district]));
+    drops.forEach((id) => { S.inv[id] = (S.inv[id] || 0) + 1; log(`<b>Found: ${esc(itemOf(id).name)}</b> <u>(${esc(statLine(id))})</u> — check Equipment.`); });
+  }
   async function endBattle(res) {
     const opt = B.opt, fs = B.foes;
-    view.enemies = []; stage.ov.innerHTML = ''; B = null;
+    view.enemies = []; view.swings = []; stage.ov.innerHTML = ''; B = null;
     if (res === 'win') {
       const beaten = fs.filter((f) => !f.fled);
       const xp = beaten.reduce((s, f) => s + f.xp, 0) + fs.filter((f) => f.fled).reduce((s, f) => s + Math.round(f.xp / 2), 0);
@@ -938,6 +1125,7 @@
       S.cash += cash; S.kos += beaten.length; S.justice += beaten.length + (opt.boss ? 5 : 0);
       log(`<b>Victory.</b> +${xp} XP, +$${cash}.`); mood = { name: 'happy', until: performance.now() + 2500 };
       gainXp(xp);
+      loot(opt, beaten);
       drawHud(); save();
       opt.onWin();
     } else if (res === 'fled') {
@@ -955,14 +1143,13 @@
   function gainXp(n) {
     S.xp += n;
     while (S.xp >= xpNext()) {
-      S.xp -= xpNext(); S.lvl++;
+      S.xp -= xpNext(); S.lvl++; S.pts++;
       const b = S.base; b.maxHp += 8; b.maxSp += 2; b.str += 1; b.def += 1; b.agi += 1;
       const extra = pick(['str', 'def', 'agi']); b[extra]++;
-      S.hp = Math.min(b.maxHp, S.hp + 12); S.sp = b.maxSp;
+      S.hp = Math.min(stat('maxHp'), S.hp + 12); S.sp = stat('maxSp');
       if (S.ally) { S.ally.hp = Math.min(aStat('maxHp'), S.ally.hp + (S.ally.hp > 0 ? 10 : 0)); S.ally.sp = aStat('maxSp'); }
       sfx('up');
-      log(`<b>Level ${S.lvl}!</b> Stronger, tougher, faster (+1 more ${extra.toUpperCase()}).`);
-      Object.values(D.MOVES).filter((m) => m.lvl === S.lvl).forEach((m) => log(`<u>New move:</u> <b>${esc(m.name)}</b> — ${esc(m.txt)}`));
+      log(`<b>Level ${S.lvl}!</b> Stronger, tougher, faster (+1 more ${extra.toUpperCase()}). <u>+1 skill point</u> — spend it under Skills at the hideout.`);
     }
   }
 

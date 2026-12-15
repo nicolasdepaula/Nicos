@@ -10,39 +10,123 @@ PV.data = (() => {
     ],
   };
 
-  // body parts you can aim at (Fear & Hunger style)
-  const PARTS = {
-    head: { name: 'Head', acc: -25, mult: 1.5, limb: 'head' },
-    torso: { name: 'Torso', acc: 10, mult: 1, limb: null },
-    arms: { name: 'Arms', acc: -10, mult: 0.85, limb: 'arms' },
-    legs: { name: 'Legs', acc: -5, mult: 0.85, limb: 'legs' },
+  // ---------------------------------------------------------------- damage types
+  // slash: can make them bleed. blunt: can daze them. pierce: goes through half their DEF
+  // and crits more. Enemies take more or less from each (ENEMIES[..].res).
+  const TYPES = {
+    slash: { name: 'Slash', txt: 'can cause bleeding' },
+    blunt: { name: 'Blunt', txt: 'can daze' },
+    pierce: { name: 'Pierce', txt: 'goes through armour, crits more' },
   };
 
-  // pose: the hero's sprite while the move plays (assets/protagonist)
-  const MOVES = {
-    jab: { pose: 'punch', name: 'Jab', sp: 0, acc: 95, pow: 0.8, lvl: 1, aim: true, txt: 'Quick and reliable.' },
-    kick: { pose: 'kick', name: 'Kick', sp: 2, acc: 85, pow: 1.15, limbX: 1.6, lvl: 1, aim: true, txt: 'More reach. Wrecks limbs.' },
-    haymaker: { pose: 'punch', name: 'Haymaker', sp: 4, acc: 68, pow: 1.85, stun: 15, lvl: 1, aim: true, txt: 'Everything you have, in one swing.' },
-    shove: { pose: 'punch', name: 'Shove', sp: 1, acc: 90, pow: 0.4, knock: 45, lvl: 1, txt: 'Knock them off balance. They may lose their turn.' },
-    guard: { name: 'Guard', sp: -3, lvl: 1, self: true, txt: 'Halve damage this round. Catch your breath (+3 SP).' },
-    intimidate: { name: 'Intimidate', sp: 2, lvl: 1, txt: 'Make a beaten enemy run. Bosses do not scare.' },
-    elbow: { pose: 'punch', name: 'Elbow Strike', sp: 3, acc: 88, pow: 1.3, pierce: true, lvl: 2, aim: true, txt: 'Ignores their defence.' },
-    sweep: { pose: 'kick', name: 'Leg Sweep', sp: 4, acc: 80, pow: 0.7, all: true, part: 'legs', limbX: 2, lvl: 3, txt: 'Hits the legs of every enemy.' },
-    flurry: { pose: 'punch', name: 'Flurry', sp: 5, acc: 80, pow: 0.6, hits: 3, lvl: 4, aim: true, txt: 'Three fast strikes.' },
-    rush: { pose: 'special', name: 'Justice Rush', sp: 9, acc: 92, pow: 2.7, stun: 30, lvl: 6, aim: true, txt: 'Your signature. Rarely misses.' },
+  // every fighter, armed or not: Kick and Block. Bare hands also Punch; a weapon replaces
+  // Punch with its own attacks (one per damage type it deals).
+  // pose: the sprite while the move plays (combat sheet)
+  const BASIC = {
+    punch: { name: 'Punch', type: 'blunt', pow: 0.9, acc: 95, pose: 'punch', txt: 'Fast, free and reliable.' },
+    kick: { name: 'Kick', type: 'blunt', pow: 1.25, acc: 82, pose: 'kick', kick: true, txt: 'Hits harder, misses more. Boots make it hurt.' },
+    block: { name: 'Block', kind: 'block', self: true, sp: -3, txt: 'Halve the damage you take this round and catch your breath (+3 SP).' },
   };
 
-  // Aoife, the companion: her own moves, chosen by the player on her turn
+  // weapons (sprites: assets/weapons, cut by tools/build_weapons.py).
+  // atk: added to STR. hits: [type, attack name, power, accuracy]. ranged weapons are thrown
+  // or shot (no swing). price 0 = can't be bought: found or dropped only.
+  const W = (name, atk, hits, extra = {}) => ({ name, atk, hits, price: 0, ...extra });
+  const WEAPONS = {
+    knuckles: W('Brass knuckles', 3, [['blunt', 'Knuckle punch', 1, 95]], { price: 35, txt: 'Your punch, with metal in it.' }),
+    switchblade: W('Switchblade', 3, [['slash', 'Slash', 1, 92], ['pierce', 'Stab', 0.95, 88]], { price: 45, crit: 5, txt: 'Small, quick, nasty. Slash or stab.' }),
+    hunting_knife: W('Hunting knife', 5, [['slash', 'Saw cut', 1.05, 90], ['pierce', 'Stab', 1, 88]], { price: 85, txt: 'Serrated edge, solid point.' }),
+    dagger: W('Dagger', 5, [['pierce', 'Thrust', 1.05, 92], ['slash', 'Cut', 0.9, 92]], { crit: 8, txt: 'Made for finding the gaps.' }),
+    club: W('Wooden club', 5, [['blunt', 'Smash', 1, 88]], { price: 40, txt: 'Heavy wood. Honest work.' }),
+    nail_bat: W('Nail bat', 7, [['blunt', 'Smash', 1, 86], ['pierce', 'Nail rake', 0.8, 90]], { price: 110, txt: 'A bat someone put a lot of thought into.' }),
+    sling: W('Sling', 4, [['blunt', 'Sling stone', 1, 84]], { price: 50, agi: 1, txt: 'A stone at speed. Never runs out of ammo.' }),
+    throwing_knife: W('Throwing knives', 5, [['pierce', 'Throw', 1, 90]], { price: 95, agi: 1, crit: 6, txt: 'Balanced to fly straight.' }),
+    whip: W('Bullwhip', 6, [['slash', 'Lash', 1, 88]], { price: 120, agi: 1, sweep: true, txt: 'Reaches everyone. Lashes hit all enemies.' }),
+    kunai: W('Kunai', 6, [['pierce', 'Stab', 1, 92], ['pierce', 'Throw', 0.9, 95]], { crit: 8, txt: 'Stab up close or throw it.' }),
+    mace: W('Spiked mace', 9, [['blunt', 'Crush', 1, 82], ['pierce', 'Spike', 0.85, 86]], { price: 210, agi: -1, txt: 'Spikes on a heavy head.' }),
+    sabre: W('Sabre', 9, [['slash', 'Slash', 1, 90]], { price: 230, txt: 'A curved blade for long, clean cuts.' }),
+    chain: W('Chain flail', 9, [['blunt', 'Swing', 1, 84]], { agi: -1, sweep: true, txt: 'A steel ball on a chain. Swings can hit everyone.' }),
+    spear: W('Spear', 10, [['pierce', 'Thrust', 1, 90], ['slash', 'Sweep', 0.75, 86]], { price: 260, sweep: true, txt: 'Reach. Thrust one, or sweep them all.' }),
+    bow: W('Hunting bow', 10, [['pierce', 'Shoot', 1.05, 88]], { price: 280, crit: 6, txt: 'Silent and deadly at range.' }),
+    axe: W('Battle axe', 13, [['slash', 'Cleave', 1, 80], ['blunt', 'Haft smash', 0.75, 88]], { agi: -2, txt: 'Cleave, or ram them with the haft.' }),
+    crossbow: W('Crossbow', 13, [['pierce', 'Bolt', 1.1, 90]], { agi: -1, crit: 6, txt: 'Slow to load, brutal on impact.' }),
+    sledgehammer: W('Sledgehammer', 15, [['blunt', 'Pulverise', 1.1, 76]], { agi: -2, stun: 15, txt: 'Slow. Then very fast. Then silence.' }),
+    broadsword: W('Broadsword', 14, [['slash', 'Slash', 1, 88], ['pierce', 'Thrust', 0.95, 88]], { txt: 'An old blade from a collector\'s wall.' }),
+    katana: W('Katana', 16, [['slash', 'Iai cut', 1.05, 92], ['pierce', 'Thrust', 0.9, 92]], { crit: 8, txt: 'The Lieutenant\'s blade. Perfectly balanced.' }),
+  };
+  // weapon attacks that hit everyone (whip, chain, the spear's sweep)
+  const SWEEP = { 'Lash': 0.7, 'Swing': 0.7, 'Sweep': 1 };
+
+  // equipment, no sprites. def / str / agi / maxHp / maxSp / crit / acc bonuses, res: share of
+  // that damage type blocked, kick: bonus to kicks
+  const G = (slot, name, price, stats, txt) => ({ slot, name, price, ...stats, txt });
+  const GEAR = {
+    // head
+    beanie: G('head', 'Beanie', 12, { def: 1 }, 'Warm. Hides your face a little.'),
+    balaclava: G('head', 'Balaclava', 30, { agi: 1, crit: 4 }, 'Nobody knows who you are.'),
+    bike_helmet: G('head', 'Bike helmet', 45, { def: 3, agi: -1, res: { blunt: 0.15 } }, 'Ugly, but your skull stays inside it.'),
+    hockey_mask: G('head', 'Hockey mask', 70, { def: 2, maxSp: 3, res: { blunt: 0.1 } }, 'Scary. Some of them hesitate.'),
+    gas_mask: G('head', 'Gas mask', 0, { def: 2, maxHp: 10, res: { pierce: 0.1 } }, 'Off the Chemist. Smells like his lab.'),
+    riot_helmet: G('head', 'Riot helmet', 160, { def: 5, agi: -2, res: { blunt: 0.2, pierce: 0.1 } }, 'Police issue. Don\'t ask.'),
+    // torso
+    hoodie: G('torso', 'Thick hoodie', 15, { def: 1, maxHp: 4 }, 'Your old reliable.'),
+    track_jacket: G('torso', 'Track jacket', 40, { def: 1, agi: 2 }, 'Light. Easy to move in.'),
+    leather_jacket: G('torso', 'Leather jacket', 75, { def: 3, res: { slash: 0.15 } }, 'Thick hide turns a blade.'),
+    padded_vest: G('torso', 'Padded vest', 90, { def: 3, maxHp: 10, agi: -1, res: { blunt: 0.15 } }, 'Soaks up punches.'),
+    stab_vest: G('torso', 'Stab vest', 170, { def: 4, agi: -1, res: { slash: 0.3, pierce: 0.15 } }, 'Made for exactly this city.'),
+    kevlar: G('torso', 'Kevlar vest', 0, { def: 6, agi: -2, res: { pierce: 0.35, slash: 0.1 } }, 'Off the Fixer\'s security. Stops almost anything sharp.'),
+    // legs
+    jeans: G('legs', 'Heavy jeans', 15, { def: 1 }, 'Rough denim.'),
+    cargo: G('legs', 'Cargo pants', 35, { def: 1, maxSp: 2 }, 'Pockets full of snacks.'),
+    track_pants: G('legs', 'Track pants', 40, { agi: 2 }, 'Built for running.'),
+    knee_pads: G('legs', 'Knee pads', 60, { def: 2, res: { blunt: 0.1 } }, 'Skater armour.'),
+    armoured_trousers: G('legs', 'Armoured trousers', 150, { def: 4, agi: -1, res: { slash: 0.15 } }, 'Motorcycle gear, inserts and all.'),
+    // hands
+    fingerless: G('hands', 'Fingerless gloves', 18, { str: 1 }, 'Grip and style.'),
+    hand_wraps: G('hands', 'Hand wraps', 30, { str: 1, crit: 4 }, 'Boxer tape. Your knuckles thank you.'),
+    leather_gloves: G('hands', 'Leather gloves', 55, { str: 1, def: 1, res: { slash: 0.05 } }, 'Tough, quiet.'),
+    tactical_gloves: G('hands', 'Tactical gloves', 120, { str: 2, def: 1, acc: 5 }, 'Reinforced knuckles, good grip.'),
+    weighted_gloves: G('hands', 'Weighted gloves', 140, { str: 3, agi: -1 }, 'Sand in the knuckles. Illegal in most rings.'),
+    // feet
+    sneakers: G('feet', 'Sneakers', 15, { agi: 1 }, 'Quiet on wet concrete.'),
+    skate_shoes: G('feet', 'Skate shoes', 45, { agi: 2, crit: 3 }, 'Flat soles, quick feet.'),
+    running_shoes: G('feet', 'Running shoes', 70, { agi: 3 }, 'For when the fight goes wrong.'),
+    combat_boots: G('feet', 'Combat boots', 80, { def: 2, kick: 0.25 }, 'Kicks hurt a lot more.'),
+    steel_toes: G('feet', 'Steel-toe boots', 150, { def: 3, agi: -1, kick: 0.5 }, 'Kicks hurt so much more.'),
+  };
+  const SLOTS = [['weapon', 'Weapon'], ['head', 'Head'], ['torso', 'Torso'], ['legs', 'Legs'], ['hands', 'Hands'], ['feet', 'Feet']];
+
+  // skills: active ones are moves in battle (under Skills), passive ones change your numbers.
+  // Learned with skill points (1 per level). tier n needs the one before it in its branch and
+  // a level; a branch with "any" needs any one of those.
+  // Strikes use your weapon's main damage type (blunt bare-handed).
+  const SKILLS = {
+    heavy: { branch: 'Brawler', name: 'Heavy Blow', lvl: 1, sp: 4, pow: 1.9, acc: 72, stun: 20, pose: 'punch', txt: 'Everything you have, in one hit. Can daze.' },
+    flurry: { branch: 'Brawler', name: 'Flurry', lvl: 3, req: 'heavy', sp: 5, pow: 0.55, acc: 84, hits: 3, pose: 'punch', txt: 'Three fast strikes.' },
+    rush: { branch: 'Brawler', name: 'Justice Rush', lvl: 6, req: 'flurry', sp: 9, pow: 2.7, acc: 92, stun: 30, pose: 'special', txt: 'Your signature. Rarely misses.' },
+    shove: { branch: 'Street Smarts', name: 'Shove', lvl: 1, sp: 1, pow: 0.4, acc: 92, knock: 50, type: 'blunt', pose: 'punch', txt: 'Knock them off balance. They may lose their turn.' },
+    intimidate: { branch: 'Street Smarts', name: 'Intimidate', lvl: 3, req: 'shove', sp: 2, kind: 'intimidate', txt: 'Make a beaten enemy run. Bosses don\'t scare.' },
+    sweep: { branch: 'Street Smarts', name: 'Leg Sweep', lvl: 5, req: 'intimidate', sp: 4, pow: 0.7, acc: 82, all: true, knock: 35, type: 'blunt', pose: 'kick', kick: true, txt: 'Kick every enemy\'s legs out. Can knock them down.' },
+    blades: { branch: 'Weapons', name: 'Blade Training', lvl: 1, passive: { slash: 0.2, bleed: 15 }, txt: 'Slash damage +20%, bleeds more often.' },
+    heavyhand: { branch: 'Weapons', name: 'Heavy Hands', lvl: 1, passive: { blunt: 0.2, daze: 10 }, txt: 'Blunt damage +20% (fists too), dazes more often.' },
+    sharp: { branch: 'Weapons', name: 'Sharp Eye', lvl: 1, passive: { pierce: 0.2, crit: 5 }, txt: 'Pierce damage +20%, +5% crit.' },
+    master: { branch: 'Weapons', name: 'Weapon Master', lvl: 4, any: ['blades', 'heavyhand', 'sharp'], passive: { acc: 10 }, txt: 'Every attack +10% accuracy.' },
+    twin: { branch: 'Weapons', name: 'Twin Strike', lvl: 6, req: 'master', sp: 5, kind: 'twin', pose: 'punch', txt: 'Hit with every damage type your weapon has, back to back (twice with one type).' },
+    wind: { branch: 'Survival', name: 'Second Wind', lvl: 1, sp: 5, kind: 'heal', heal: 0.3, pose: 'item', txt: 'Get your breath back: heal 30% HP, stop bleeding.' },
+    skin: { branch: 'Survival', name: 'Thick Skin', lvl: 3, req: 'wind', passive: { def: 2, maxHp: 12 }, txt: '+2 DEF, +12 max HP.' },
+    last: { branch: 'Survival', name: 'Last Stand', lvl: 5, req: 'skin', passive: { last: 0.35 }, txt: 'Below 35% HP you hit 35% harder.' },
+  };
+
+  // Aoife, the companion: punches, kicks and blocks like you, plus her own skills
   const ALLY = {
     name: 'Aoife',
     base: { maxHp: 34, maxSp: 14, str: 5, def: 2, agi: 8 },
     grow: { maxHp: 6, maxSp: 2, str: 1, def: 1, agi: 1 }, // per level of the hero
   };
-  const ALLY_MOVES = {
-    snapkick: { pose: 'kick', name: 'Snap Kick', sp: 0, acc: 96, pow: 0.8, limbX: 1.4, aim: true, txt: 'Fast, accurate, hard on the legs.' },
-    taunt: { pose: 'item', name: 'Taunt', sp: 1, self: true, txt: 'Enemies go after her instead of you this round.' },
-    patch: { pose: 'item', name: 'Patch Up', sp: 3, self: true, heal: 0.3, txt: 'Heals whichever of you is worse off, and stops bleeding.' },
-    streak: { pose: 'special', name: 'Blue Streak', sp: 6, acc: 88, pow: 0.75, all: true, txt: 'Her signature. Hits every enemy.' },
+  const ALLY_SKILLS = {
+    taunt: { name: 'Taunt', sp: 1, kind: 'taunt', self: true, pose: 'item', txt: 'Enemies go after her instead of you this round.' },
+    patch: { name: 'Patch Up', sp: 3, kind: 'patch', self: true, heal: 0.3, pose: 'item', txt: 'Heals whichever of you is worse off, and stops bleeding.' },
+    streak: { name: 'Blue Streak', sp: 6, pow: 0.75, acc: 88, all: true, type: 'blunt', pose: 'special', txt: 'Her signature. Hits every enemy.' },
   };
 
   const ITEMS = {
@@ -52,38 +136,49 @@ PV.data = (() => {
     spray: { name: 'Pepper spray', price: 12, txt: 'Blind one enemy for 3 turns.', battle: true, use: { blind: 3 } },
     firecracker: { name: 'Firecracker', price: 14, txt: '12 damage to every enemy.', battle: true, use: { aoe: 12 } },
   };
-  const WEAPONS = {
-    fists: { name: 'Bare fists', atk: 0, acc: 0, price: 0 },
-    knuckles: { name: 'Brass knuckles', atk: 3, acc: 0, price: 40 },
-    bat: { name: 'Baseball bat', atk: 6, acc: -5, price: 90 },
-    tonfa: { name: 'Tonfa', atk: 7, acc: 5, def: 2, price: 150 },
-    pipe: { name: 'Steel pipe', atk: 10, acc: -8, price: 190 },
-  };
 
   // a: attacks [name, power, accuracy, effect, weight]. Sprites: tools/build_enemies.py
-  const E = (name, hp, atk, def, agi, xp, cash, a, extra = {}) => ({ name, hp, atk, def, agi, xp, cash, a, ...extra });
+  // res: how much of each damage type they take (1 = normal, below 1 = resists, above = weak)
+  const E = (name, hp, atk, def, agi, xp, cash, a, extra = {}) => ({ name, hp, atk, def, agi, xp, cash, a, res: {}, ...extra });
   const ENEMIES = {
     street_thug: E('Street Thug', 22, 5, 1, 4, 8, [3, 10], [['Wild swing', 1, 80], ['Headbutt', 1.3, 65, 'stun', 1]]),
-    gang_member: E('Hoodlum', 26, 6, 1, 5, 10, [5, 12], [['Staff smash', 1.2, 75], ['Jab', 0.8, 92]]),
-    rioter: E('Rioter', 24, 6, 0, 6, 9, [2, 9], [['Broken bottle', 1.25, 70, 'bleed'], ['Brick toss', 1, 78]]),
-    madman: E('Punk', 30, 7, 0, 3, 12, [0, 6], [['Spiked fist', 1.15, 72, 'bleed'], ['Frenzied flailing', 0.6, 85, 'double'], ['Unhinged scream', 0, 100, 'fear', 0.5]]),
-    gang_leader: E('The Biker', 75, 8, 3, 6, 50, [40, 60], [['Chain swing', 1.35, 85], ['Call the boys', 0, 100, 'summon:gang_member', 0.6], ['Boot stomp', 1.1, 80, 'stun', 0.6]], { boss: true }),
-    club_brawler: E('Club Bouncer', 34, 8, 2, 5, 14, [6, 14], [['Haymaker', 1.4, 70], ['Grapple', 0.8, 85, 'stun']]),
-    debt_collector: E('Dealer', 30, 8, 2, 6, 14, [8, 18], [['Knife slash', 1.1, 85, 'bleed'], ['"Pay up."', 0, 90, 'steal', 0.6]]),
-    informant: E('Pickpocket', 22, 6, 1, 9, 13, [10, 20], [['Cheap shot', 1, 90], ['Sand in your eyes', 0, 80, 'blind', 0.6]], { coward: true }),
-    hacker: E('Hacker', 22, 5, 1, 8, 13, [8, 16], [['Taser', 0.9, 85, 'stun'], ['Doxxed you', 0, 90, 'weaken', 0.6]], { coward: true }),
-    yakuza_enforcer: E('Yakuza Lieutenant', 100, 10, 4, 8, 85, [70, 90], [['Tanto slash', 1.2, 90, 'bleed'], ['Iai strike', 2, 60], ['Composure', 0, 100, 'heal', 0.4]], { boss: true }),
-    private_security: E('Mercenary', 38, 9, 4, 5, 18, [8, 16], [['Rifle butt', 1.1, 85], ['Flashbang', 0, 80, 'blind', 0.6]]),
-    fanatic_cultist: E('Cult Follower', 34, 9, 1, 6, 17, [2, 10], [['Ritual dagger', 1, 85, 'bleed'], ['Chant', 0, 100, 'rage', 0.5]]),
-    hitman: E('Triad Enforcer', 36, 11, 3, 7, 22, [15, 30], [['Iron palm', 1, 88], ['Meat cleaver', 1.8, 60, 'bleed']]),
-    chemist: E('The Chemist', 115, 10, 3, 6, 110, [90, 120], [['Acid flask', 1.3, 80, 'bleed'], ['Toxic fumes', 0.7, 95, 'weaken'], ['Huffs something', 0, 100, 'heal', 0.4]], { boss: true }),
-    corrupt_cop: E('Corrupt Cop', 44, 10, 5, 5, 24, [12, 25], [['Nightstick', 1.2, 85], ['Cuffs', 0.4, 75, 'stun']]),
-    assassin: E('Gang Girl', 36, 12, 2, 11, 26, [15, 30], [['Butterfly knife', 0.7, 90, 'double'], ['Box cutter', 1.3, 70, 'bleed']]),
-    sniper: E('Sniper Operative', 30, 14, 2, 7, 25, [15, 30], [['Aimed shot', 2, 55, 'bleed'], ['Quick shot', 1, 75]]),
-    serial_killer: E('The Slasher', 145, 13, 4, 8, 150, [100, 140], [['Cleaver', 1.5, 80, 'bleed'], ['Giggles', 0, 100, 'fear', 0.5], ['Hack and hack', 0.75, 85, 'double']], { boss: true }),
-    executive: E('Executive Fixer', 125, 9, 6, 5, 160, [200, 260], [['Golf club', 1.4, 82], ['Call security', 0, 100, 'summon:private_security', 0.6], ['Lawyer up', 0, 100, 'heal', 0.4]], { boss: true }),
-    masked_boss: E('The Kingpin', 230, 15, 6, 9, 400, [300, 400], [['Crushing blow', 1.6, 80, 'stun'], ['Gold-chain lash', 0.8, 95, 'blind'], ['Rally', 0, 100, 'summon:assassin', 0.4], ['Slow stare', 0, 100, 'fear', 0.4]], { boss: true }),
+    gang_member: E('Hoodlum', 26, 6, 1, 5, 10, [5, 12], [['Staff smash', 1.2, 75], ['Jab', 0.8, 92]], { res: { slash: 1.25 } }),
+    rioter: E('Rioter', 24, 6, 0, 6, 9, [2, 9], [['Broken bottle', 1.25, 70, 'bleed'], ['Brick toss', 1, 78]], { res: { blunt: 1.25, pierce: 0.85 } }),
+    madman: E('Punk', 30, 7, 0, 3, 12, [0, 6], [['Spiked fist', 1.15, 72, 'bleed'], ['Frenzied flailing', 0.6, 85, 'double'], ['Unhinged scream', 0, 100, 'fear', 0.5]], { res: { slash: 0.75, blunt: 1.2 } }),
+    gang_leader: E('The Biker', 75, 8, 3, 6, 50, [40, 60], [['Chain swing', 1.35, 85], ['Call the boys', 0, 100, 'summon:gang_member', 0.6], ['Boot stomp', 1.1, 80, 'stun', 0.6]], { boss: true, res: { slash: 0.7, blunt: 1.25 } }),
+    club_brawler: E('Club Bouncer', 34, 8, 2, 5, 14, [6, 14], [['Haymaker', 1.4, 70], ['Grapple', 0.8, 85, 'stun']], { res: { blunt: 0.7, slash: 1.25 } }),
+    debt_collector: E('Dealer', 30, 8, 2, 6, 14, [8, 18], [['Knife slash', 1.1, 85, 'bleed'], ['"Pay up."', 0, 90, 'steal', 0.6]], { res: { pierce: 1.2 } }),
+    informant: E('Pickpocket', 22, 6, 1, 9, 13, [10, 20], [['Cheap shot', 1, 90], ['Sand in your eyes', 0, 80, 'blind', 0.6]], { coward: true }, { res: { pierce: 1.3, blunt: 0.85 } }),
+    hacker: E('Hacker', 22, 5, 1, 8, 13, [8, 16], [['Taser', 0.9, 85, 'stun'], ['Doxxed you', 0, 90, 'weaken', 0.6]], { coward: true }, { res: { blunt: 1.3 } }),
+    yakuza_enforcer: E('Yakuza Lieutenant', 100, 10, 4, 8, 85, [70, 90], [['Tanto slash', 1.2, 90, 'bleed'], ['Iai strike', 2, 60], ['Composure', 0, 100, 'heal', 0.4]], { boss: true, res: { slash: 0.7, pierce: 1.3 } }),
+    private_security: E('Mercenary', 38, 9, 4, 5, 18, [8, 16], [['Rifle butt', 1.1, 85], ['Flashbang', 0, 80, 'blind', 0.6]], { res: { slash: 0.6, pierce: 0.8, blunt: 1.3 } }),
+    fanatic_cultist: E('Cult Follower', 34, 9, 1, 6, 17, [2, 10], [['Ritual dagger', 1, 85, 'bleed'], ['Chant', 0, 100, 'rage', 0.5]], { res: { blunt: 1.3, pierce: 0.85 } }),
+    hitman: E('Triad Enforcer', 36, 11, 3, 7, 22, [15, 30], [['Iron palm', 1, 88], ['Meat cleaver', 1.8, 60, 'bleed']], { res: { blunt: 0.8, slash: 1.2 } }),
+    chemist: E('The Chemist', 115, 10, 3, 6, 110, [90, 120], [['Acid flask', 1.3, 80, 'bleed'], ['Toxic fumes', 0.7, 95, 'weaken'], ['Huffs something', 0, 100, 'heal', 0.4]], { boss: true, res: { slash: 1.3, blunt: 0.8 } }),
+    corrupt_cop: E('Corrupt Cop', 44, 10, 5, 5, 24, [12, 25], [['Nightstick', 1.2, 85], ['Cuffs', 0.4, 75, 'stun']], { res: { pierce: 0.6, blunt: 1.25 } }),
+    assassin: E('Gang Girl', 36, 12, 2, 11, 26, [15, 30], [['Butterfly knife', 0.7, 90, 'double'], ['Box cutter', 1.3, 70, 'bleed']], { res: { blunt: 1.25, slash: 0.85 } }),
+    sniper: E('Sniper Operative', 30, 14, 2, 7, 25, [15, 30], [['Aimed shot', 2, 55, 'bleed'], ['Quick shot', 1, 75]], { res: { slash: 1.3, pierce: 0.8 } }),
+    serial_killer: E('The Slasher', 145, 13, 4, 8, 150, [100, 140], [['Cleaver', 1.5, 80, 'bleed'], ['Giggles', 0, 100, 'fear', 0.5], ['Hack and hack', 0.75, 85, 'double']], { boss: true, res: { slash: 0.75, pierce: 1.3 } }),
+    executive: E('Executive Fixer', 125, 9, 6, 5, 160, [200, 260], [['Golf club', 1.4, 82], ['Call security', 0, 100, 'summon:private_security', 0.6], ['Lawyer up', 0, 100, 'heal', 0.4]], { boss: true, res: { slash: 1.3, blunt: 0.85 } }),
+    masked_boss: E('The Kingpin', 230, 15, 6, 9, 400, [300, 400], [['Crushing blow', 1.6, 80, 'stun'], ['Gold-chain lash', 0.8, 95, 'blind'], ['Rally', 0, 100, 'summon:assassin', 0.4], ['Slow stare', 0, 100, 'fear', 0.4]], { boss: true, res: { blunt: 0.7, slash: 0.85, pierce: 1.3 } }),
   };
+
+  // the damage type of each enemy attack the player takes (everything else is blunt)
+  const ATK_TYPE = {
+    'Knife slash': 'slash', 'Tanto slash': 'slash', 'Iai strike': 'slash', 'Ritual dagger': 'pierce', 'Meat cleaver': 'slash',
+    'Butterfly knife': 'slash', 'Box cutter': 'slash', 'Aimed shot': 'pierce', 'Quick shot': 'pierce', 'Cleaver': 'slash',
+    'Hack and hack': 'slash', 'Broken bottle': 'slash', 'Spiked fist': 'pierce', 'Acid flask': 'slash', 'Taser': 'pierce',
+  };
+
+  // what can drop after a fight, by district (bosses drop their own thing)
+  const LOOT = [
+    ['club', 'knuckles', 'beanie', 'hoodie', 'jeans', 'sneakers', 'fingerless', 'sling'],
+    ['hunting_knife', 'nail_bat', 'balaclava', 'track_jacket', 'track_pants', 'hand_wraps', 'skate_shoes', 'throwing_knife'],
+    ['dagger', 'whip', 'bike_helmet', 'leather_jacket', 'cargo', 'leather_gloves', 'combat_boots', 'spear', 'mace'],
+    ['kunai', 'sabre', 'hockey_mask', 'padded_vest', 'knee_pads', 'running_shoes', 'bow', 'broadsword'],
+    ['crossbow', 'axe', 'riot_helmet', 'stab_vest', 'armoured_trousers', 'tactical_gloves', 'steel_toes', 'sledgehammer'],
+  ];
+  const BOSS_LOOT = { gang_leader: 'chain', yakuza_enforcer: 'katana', chemist: 'gas_mask', serial_killer: 'axe', executive: 'kevlar' };
 
   const DISTRICTS = [
     { id: 'alley', name: 'Back Alleys', scene: 'alley', pool: ['street_thug', 'gang_member', 'rioter', 'madman'], boss: 'gang_leader', lead: 'The thugs all answer to the same guy. He holds court behind the laundromat.' },
@@ -106,5 +201,5 @@ PV.data = (() => {
 
   const RANKS = [[0, 'Nobody'], [8, 'Rumour'], [25, 'Street Myth'], [60, 'Urban Legend'], [120, 'The Vigilante']];
 
-  return { CHAR, PARTS, MOVES, ALLY, ALLY_MOVES, ITEMS, WEAPONS, ENEMIES, DISTRICTS, EVENTS, RANKS };
+  return { CHAR, TYPES, BASIC, WEAPONS, SWEEP, GEAR, SLOTS, SKILLS, ALLY, ALLY_SKILLS, ITEMS, ENEMIES, ATK_TYPE, LOOT, BOSS_LOOT, DISTRICTS, EVENTS, RANKS };
 })();

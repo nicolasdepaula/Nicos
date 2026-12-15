@@ -867,12 +867,6 @@
     after2: () => [
       ['sayu', 'stern', `Mr. Markovic will answer your questions. All of them. Probably more than you want.`],
     ],
-    knife: () => [
-      ['sayu', 'grin', `Oh! And Mr. Big dropped this. Finders keepers.`],
-      ['narr', '', 'She tosses you a switchblade. You fumble it, twice. She politely pretends not to see.'],
-      ['sayu', 'smile', `A switchblade cuts two ways. With it in your hand, Punch becomes Slash and Stab. Blades make people bleed. Points go through armour.`],
-      ['sayu', 'grin', `You can change what you carry and wear under Equipment. Weapon, head, torso, legs, hands, feet. Maybe find a jacket that isn't mostly holes.`],
-    ],
     leave: () => [
       ['sayu', 'stern', `Go and see Markovic. Tell him "Sayu Hirano sent you."`],
     ],
@@ -980,9 +974,6 @@
     await ask('...', P.afterAsk());
     await talk(P.after2());
     if (view.echo) view.echo.out = performance.now();
-    S.inv.switchblade = (S.inv.switchblade || 0) + 1; equip('hero', 'weapon', 'switchblade');
-    log('<b>+ Switchblade</b> <u>(slash and pierce)</u> — in your hand.');
-    await talk(P.knife());
     await talk(P.leave());
     await ask('Before she goes...', P.leaveAsk());
     await talk(P.leave2());

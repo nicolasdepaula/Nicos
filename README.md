@@ -3,6 +3,7 @@
 A menu-driven pixel-art street-justice RPG. You're a disgruntled teen who takes justice into their own hands.
 
 - **Protagonist**: one fixed hero drawn from his reference sheet (`art/hero/protagonist_sheet.png`): street pose in the hideout, back view in fights with punch / kick / special / item poses for the moves, and a HUD face that reacts (stern in fights, startled when hit, hurt when low, grinning on a win). New game asks only for a name and a reason.
+- **Tutorial with Aoife**: from the first night, Aoife coaches you by phone: HUD, patrolling, then three scripted fights in the Back Alleys (moves and aiming, then targets, limbs, items and fleeing). In the third fight she drops in and joins as your companion. You choose her moves too: Snap Kick, Taunt (draws attacks), Patch Up (heals whoever's worse off), Blue Streak (hits everyone). She grows with your level and sits out once knocked down until you sleep. New game has a "Skip the tutorial" option (she joins straight away).
 - **Combat**: Fear & Hunger-style, over-the-shoulder. Your hero's back faces the camera, enemies stand in front. Pick a move, then aim at **head / torso / arms / legs**. Breaking limbs concusses, disarms or cripples.
 - **Adventure**: hideout → city map → 5 districts (Back Alleys, Neon Strip, The Docks, Old Town, Spire Tower), each with a boss, plus the Masked Boss.
 
@@ -19,8 +20,8 @@ Keys: arrows to move, Enter/Z to choose, Esc/X to go back. Mouse and touch work 
 ```
 python3 tools/build_protagonist.py
 ```
-cuts every pose and face out of the reference sheet, removes the white grid background, and writes
-`assets/protagonist/`. The sheet isn't on an exact pixel grid, so sprites stay at sheet resolution
+cuts every pose and face out of the reference sheets (the hero's and Aoife's), removes the white grid background, and writes
+`assets/protagonist/` and `assets/aoife/`. The sheet isn't on an exact pixel grid, so sprites stay at sheet resolution
 and are drawn smoothly.
 
 ## Rebuilding the old character-creator sprites (not used for now)

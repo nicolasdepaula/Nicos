@@ -32,6 +32,19 @@ PV.data = (() => {
     rush: { pose: 'special', name: 'Justice Rush', sp: 9, acc: 92, pow: 2.7, stun: 30, lvl: 6, aim: true, txt: 'Your signature. Rarely misses.' },
   };
 
+  // Aoife, the companion: her own moves, chosen by the player on her turn
+  const ALLY = {
+    name: 'Aoife',
+    base: { maxHp: 34, maxSp: 14, str: 5, def: 2, agi: 8 },
+    grow: { maxHp: 6, maxSp: 2, str: 1, def: 1, agi: 1 }, // per level of the hero
+  };
+  const ALLY_MOVES = {
+    snapkick: { pose: 'kick', name: 'Snap Kick', sp: 0, acc: 96, pow: 0.8, limbX: 1.4, aim: true, txt: 'Fast, accurate, hard on the legs.' },
+    taunt: { pose: 'item', name: 'Taunt', sp: 1, self: true, txt: 'Enemies go after her instead of you this round.' },
+    patch: { pose: 'item', name: 'Patch Up', sp: 3, self: true, heal: 0.3, txt: 'Heals whichever of you is worse off, and stops bleeding.' },
+    streak: { pose: 'special', name: 'Blue Streak', sp: 6, acc: 88, pow: 0.75, all: true, txt: 'Her signature. Hits every enemy.' },
+  };
+
   const ITEMS = {
     bandage: { name: 'Bandage', price: 6, txt: 'Heal 20 HP and stop bleeding.', use: { hp: 20, cure: 'bleed' } },
     painkillers: { name: 'Painkillers', price: 15, txt: 'Heal 45 HP.', use: { hp: 45 } },
@@ -93,5 +106,5 @@ PV.data = (() => {
 
   const RANKS = [[0, 'Nobody'], [8, 'Rumour'], [25, 'Street Myth'], [60, 'Urban Legend'], [120, 'The Vigilante']];
 
-  return { CHAR, PARTS, MOVES, ITEMS, WEAPONS, ENEMIES, DISTRICTS, EVENTS, RANKS };
+  return { CHAR, PARTS, MOVES, ALLY, ALLY_MOVES, ITEMS, WEAPONS, ENEMIES, DISTRICTS, EVENTS, RANKS };
 })();

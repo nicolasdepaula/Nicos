@@ -4,12 +4,12 @@
 // (tools/build_protagonist.py). They are finer than the enemies' pixel art, so each carries
 // .res, the sheet pixels per art pixel, and the screen draws them smoothly at that density.
 PV.art = (() => {
-  const D = PV.data, HERO = window.PV_HERO.sprites;
+  const D = PV.data, SHEETS = { hero: ['protagonist', window.PV_HERO.sprites], aoife: ['aoife', window.PV_AOIFE.sprites] };
   const RES = 2.6; // sheet pixels per pixel of the drawing's own grid
   const img = {};
   const names = [];
   Object.keys(D.ENEMIES).forEach((k) => names.push(['enemy_' + k, 'assets/enemies/' + k + '.png']));
-  Object.keys(HERO).forEach((k) => names.push(['hero_' + k, 'assets/protagonist/' + k + '.png']));
+  Object.entries(SHEETS).forEach(([who, [dir, list]]) => Object.keys(list).forEach((k) => names.push([who + '_' + k, `assets/${dir}/${k}.png`])));
 
   function load(onProgress) {
     let done = 0;
@@ -25,21 +25,22 @@ PV.art = (() => {
   const cache = new Map();
   const memo = (key, fn) => { if (!cache.has(key)) cache.set(key, fn()); return cache.get(key); };
 
-  // ---------------------------------------------------------------- protagonist
+  // ---------------------------------------------------------------- protagonist and Aoife
   // poses: standard, front, side, back, punch, kick, special, item, portrait;
   // faces: stern, smile, grin, hurt, shock, happy
-  const heroes = {};
-  function hero(pose) {
-    if (!heroes[pose]) {
-      const im = img['hero_' + pose];
+  const sprites = {};
+  function hero(pose, who = 'hero') {
+    const k = who + '_' + pose;
+    if (!sprites[k]) {
+      const im = img[k];
       const [c, x] = canvas(im.width, im.height);
       x.drawImage(im, 0, 0);
       c.res = RES;
-      heroes[pose] = c;
+      sprites[k] = c;
     }
-    return heroes[pose];
+    return sprites[k];
   }
-  const face = (mood) => hero('face_' + mood);
+  const face = (mood, who = 'hero') => hero('face_' + mood, who);
 
   function enemy(id) { return img['enemy_' + id]; }
   const whites = new WeakMap();

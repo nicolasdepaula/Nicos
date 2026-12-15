@@ -1,22 +1,8 @@
 // Game data: character options, moves, items, enemies, districts.
 window.PV = window.PV || {};
 PV.data = (() => {
-  const pal = window.PV_ART.palette;
+  // the protagonist is fixed (assets/protagonist); the player picks a name and a reason
   const CHAR = {
-    bodies: [
-      { id: 'M1', name: 'Lean', g: 'M', sx: 0.92 }, { id: 'M2', name: 'Average', g: 'M', sx: 1 }, { id: 'M3', name: 'Stocky', g: 'M', sx: 1.12 },
-      { id: 'F1', name: 'Slim', g: 'F', sx: 0.94 }, { id: 'F2', name: 'Average', g: 'F', sx: 1 }, { id: 'F3', name: 'Curvy', g: 'F', sx: 1.08 },
-    ],
-    skins: ['Pale', 'Light', 'Tan', 'Brown', 'Dark'].map((name, i) => ({ id: 'S' + (i + 1), name, c: pal.skin[i] })),
-    hairs: ['Messy', 'Spiky', 'Undercut', 'Long', 'Buzz', 'Ponytail', 'Bun', 'Bob', 'Layered', 'Braid']
-      .map((name, i) => ({ id: (i < 5 ? 'M' : 'F') + ((i % 5) + 1), name })),
-    hairColors: ['Black', 'Brown', 'Auburn', 'Blonde', 'Grey'].map((name, i) => ({ id: 'H' + (i + 1), name, c: pal.hair[i] })),
-    eyes: ['Normal', 'Sharp', 'Tired / soft', 'Round'].map((name, i) => ({ id: 'E' + (i + 1), name })),
-    eyeColors: ['Brown', 'Hazel', 'Green', 'Blue', 'Grey'].map((name, i) => ({ id: 'C' + (i + 1), name, c: pal.eye[i] })),
-    mouths: ['Neutral', 'Frown', 'Open', 'Smile'].map((name, i) => ({ id: 'M' + (i + 1), name })),
-    masks: [['', 'None'], ['hockey', 'Hockey mask'], ['bandana', 'Bandana'], ['ski', 'Ski mask'], ['respirator', 'Half respirator'], ['plague', 'Plague mask'], ['wrap', 'Face wrap (hood)']]
-      .map(([id, name]) => ({ id, name })),
-    outfits: ['Hoodie (street)', 'Leather jacket', 'School delinquent', 'Bomber', 'Tactical (civilian)', 'Casual layered', 'Sport / track', 'Workwear', 'Vigilante'],
     motives: [
       { name: 'Bullied for years', txt: 'You learned how to take a hit.', bonus: { def: 2, maxHp: 10 } },
       { name: 'Family shop robbed', txt: 'Every punch is for your parents.', bonus: { str: 2 } },
@@ -32,17 +18,18 @@ PV.data = (() => {
     legs: { name: 'Legs', acc: -5, mult: 0.85, limb: 'legs' },
   };
 
+  // pose: the hero's sprite while the move plays (assets/protagonist)
   const MOVES = {
-    jab: { name: 'Jab', sp: 0, acc: 95, pow: 0.8, lvl: 1, aim: true, txt: 'Quick and reliable.' },
-    kick: { name: 'Kick', sp: 2, acc: 85, pow: 1.15, limbX: 1.6, lvl: 1, aim: true, txt: 'More reach. Wrecks limbs.' },
-    haymaker: { name: 'Haymaker', sp: 4, acc: 68, pow: 1.85, stun: 15, lvl: 1, aim: true, txt: 'Everything you have, in one swing.' },
-    shove: { name: 'Shove', sp: 1, acc: 90, pow: 0.4, knock: 45, lvl: 1, txt: 'Knock them off balance. They may lose their turn.' },
+    jab: { pose: 'punch', name: 'Jab', sp: 0, acc: 95, pow: 0.8, lvl: 1, aim: true, txt: 'Quick and reliable.' },
+    kick: { pose: 'kick', name: 'Kick', sp: 2, acc: 85, pow: 1.15, limbX: 1.6, lvl: 1, aim: true, txt: 'More reach. Wrecks limbs.' },
+    haymaker: { pose: 'punch', name: 'Haymaker', sp: 4, acc: 68, pow: 1.85, stun: 15, lvl: 1, aim: true, txt: 'Everything you have, in one swing.' },
+    shove: { pose: 'punch', name: 'Shove', sp: 1, acc: 90, pow: 0.4, knock: 45, lvl: 1, txt: 'Knock them off balance. They may lose their turn.' },
     guard: { name: 'Guard', sp: -3, lvl: 1, self: true, txt: 'Halve damage this round. Catch your breath (+3 SP).' },
     intimidate: { name: 'Intimidate', sp: 2, lvl: 1, txt: 'Make a beaten enemy run. Bosses do not scare.' },
-    elbow: { name: 'Elbow Strike', sp: 3, acc: 88, pow: 1.3, pierce: true, lvl: 2, aim: true, txt: 'Ignores their defence.' },
-    sweep: { name: 'Leg Sweep', sp: 4, acc: 80, pow: 0.7, all: true, part: 'legs', limbX: 2, lvl: 3, txt: 'Hits the legs of every enemy.' },
-    flurry: { name: 'Flurry', sp: 5, acc: 80, pow: 0.6, hits: 3, lvl: 4, aim: true, txt: 'Three fast strikes.' },
-    rush: { name: 'Justice Rush', sp: 9, acc: 92, pow: 2.7, stun: 30, lvl: 6, aim: true, txt: 'Your signature. Rarely misses.' },
+    elbow: { pose: 'punch', name: 'Elbow Strike', sp: 3, acc: 88, pow: 1.3, pierce: true, lvl: 2, aim: true, txt: 'Ignores their defence.' },
+    sweep: { pose: 'kick', name: 'Leg Sweep', sp: 4, acc: 80, pow: 0.7, all: true, part: 'legs', limbX: 2, lvl: 3, txt: 'Hits the legs of every enemy.' },
+    flurry: { pose: 'punch', name: 'Flurry', sp: 5, acc: 80, pow: 0.6, hits: 3, lvl: 4, aim: true, txt: 'Three fast strikes.' },
+    rush: { pose: 'special', name: 'Justice Rush', sp: 9, acc: 92, pow: 2.7, stun: 30, lvl: 6, aim: true, txt: 'Your signature. Rarely misses.' },
   };
 
   const ITEMS = {

@@ -1,23 +1,15 @@
-// Sprite loading, colour swaps and composition of the hero from the reference-atlas
-// layers; procedural pixel backdrops for locations.
+// Sprite loading for the protagonist and enemies; procedural pixel backdrops for locations.
 //
-// Composites are built on a shared fine grid ("HD") so layers drawn at different pixel
-// densities line up: portrait = face kit x1; street = outfit figure x3 + face-kit head x1;
-// combat = outfit x4 + hair x3 + mask x2. Each composite carries .res, the grid cells per
-// pixel of its base art, so the screen can size it like the base art.
+// The protagonist's sprites come from his reference sheet at the sheet's own resolution
+// (tools/build_protagonist.py). They are finer than the enemies' pixel art, so each carries
+// .res, the sheet pixels per art pixel, and the screen draws them smoothly at that density.
 PV.art = (() => {
-  const D = PV.data, C = D.CHAR, M = window.PV_ART;
+  const D = PV.data, HERO = window.PV_HERO.sprites;
+  const RES = 2.6; // sheet pixels per pixel of the drawing's own grid
   const img = {};
   const names = [];
-  const HP = (n) => [n, `assets/hero/${n}.png`];
   Object.keys(D.ENEMIES).forEach((k) => names.push(['enemy_' + k, 'assets/enemies/' + k + '.png']));
-  names.push(HP('face_base'));
-  'MF'.split('').forEach((g) => { for (let i = 1; i <= 4; i++) names.push(HP(`face_eye${i}_${g}`), HP(`face_mouth${i}_${g}`)); });
-  C.hairs.forEach((h) => names.push(HP('hair_' + h.id), HP('chead_' + h.id)));
-  C.bodies.forEach((b) => names.push(HP('body_' + b.id)));
-  'MF'.split('').forEach((g) => { for (let o = 1; o <= 9; o++) names.push(HP(`street_${g}${o}`), HP(`outfit_${g}${o}`)); });
-  for (let o = 1; o <= 9; o++) names.push(HP('combat_' + o));
-  C.masks.forEach((m) => { if (m.id) names.push(HP('maskp_' + m.id), HP('maskc_' + m.id), HP('maskicon_' + m.id)); });
+  Object.keys(HERO).forEach((k) => names.push(['hero_' + k, 'assets/protagonist/' + k + '.png']));
 
   function load(onProgress) {
     let done = 0;
@@ -27,141 +19,27 @@ PV.art = (() => {
       im.src = src;
     })));
   }
-
-  // ---------------------------------------------------------------- colour helpers
-  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  const css = (a) => `rgb(${a.map((v) => Math.max(0, Math.min(255, Math.round(v)))).join(',')})`;
-  const lum = (r, g, b) => r * 0.3 + g * 0.5 + b * 0.2;
-  const REF = { skin: hex(M.ref.skin), hair: hex(M.ref.hair), eye: hex(M.ref.eye) };
-  const isSkin = (r, g, b) => r > 170 && g > 110 && r - b > 60 && g - b > 25 && g < 225;
-
   function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return [c, x]; }
 
-  // a tone (luminance ratio f against the reference) of colour t; above 1 it fades to white
-  const tone = (t, f) => (f <= 1 ? t.map((v) => v * f) : t.map((v) => v + (255 - v) * Math.min(1, (f - 1) * 0.7)));
-  // kind: 'skin' recolours skin only; 'hair' recolours every hair tone (skin bits: skin);
-  // 'eye' recolours the iris only
-  function tint(src, kind, K) {
-    const [c, x] = canvas(src.width, src.height);
-    x.drawImage(src, 0, 0);
-    const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
-    const sk = hex(K.skin), hr = hex(K.hair), ey = hex(K.eye);
-    const hrL = lum(...REF.hair), eyL = lum(...REF.eye);
-    for (let i = 0; i < p.length; i += 4) {
-      if (!p[i + 3]) continue;
-      const flag = p[i + 3];
-      const r = p[i], g = p[i + 1], b = p[i + 2], L = lum(r, g, b);
-      let out = null;
-      // hair layers flag their skin pixels with alpha 254; elsewhere skin is told by colour
-      if (kind === 'hair' ? flag === 254 : isSkin(r, g, b)) { if (kind !== 'eye') out = [r * sk[0] / REF.skin[0], g * sk[1] / REF.skin[1], b * sk[2] / REF.skin[2]]; }
-      else if (kind === 'hair' && L >= 40) out = tone(hr, L / hrL);
-      else if (kind === 'eye' && L >= 40 && L < 200 && r < 200) out = tone(ey, L / eyL);
-      if (out) { p[i] = Math.min(255, out[0]); p[i + 1] = Math.min(255, out[1]); p[i + 2] = Math.min(255, out[2]); }
-    }
-    x.putImageData(d, 0, 0);
-    return c;
-  }
-
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const cache = new Map();
-  const memo = (key, fn) => { if (!cache.has(key)) { if (cache.size > 300) cache.clear(); cache.set(key, fn()); } return cache.get(key); };
-  const look = (L) => {
-    const body = C.bodies[L.body] || C.bodies[0], mask = (C.masks[L.mask || 0] || C.masks[0]).id;
-    return {
-      body, g: body.g, skin: C.skins[L.skin].c, hair: C.hairColors[L.hairColor].c, hairId: C.hairs[L.hair].id, mask,
-      hides: M.hidesHair.includes(mask), eye: C.eyeColors[(L.eyeColor || 0) % C.eyeColors.length].c,
-      eyes: ((L.eyes || 0) % 4) + 1, mouth: ((L.mouth || 0) % 4) + 1, outfit: (L.outfit % 9) + 1,
-    };
-  };
+  const memo = (key, fn) => { if (!cache.has(key)) cache.set(key, fn()); return cache.get(key); };
 
-  // ---------------------------------------------------------------- portrait (face kit)
-  const PP = { l: 18, r: 6, t: 10, b: 4 };
-  function head(L) {
-    const K = look(L);
-    return memo('H' + JSON.stringify(L), () => {
-      const F = M.face, [c, x] = canvas(F.w + PP.l + PP.r, F.h + PP.t + PP.b);
-      const at = (im, ox, oy) => x.drawImage(im, PP.l + ox, PP.t + oy);
-      let skull = tint(img.face_base, 'skin', K);
-      if (!K.hides) {
-        // above the brows the head is the hairstyle's own outline: the face kit's skull top
-        // shows only where the hair covers it
-        const o = M.hair[K.hairId], hair = img['hair_' + K.hairId];
-        // (only above the hair's top edge, column by column: forehead under a fringe stays)
-        const [hk, hx] = canvas(F.w, F.h);
-        hx.drawImage(hair, o[0], o[1]);
-        const hd = hx.getImageData(0, 0, F.w, F.h).data;
-        const [mk, mx] = canvas(F.w, F.h);
-        for (let col = 0; col < F.w; col++) {
-          let r = 0;
-          while (r < F.clipRow && !hd[(r * F.w + col) * 4 + 3]) r++;
-          mx.fillRect(col, r === F.clipRow ? 0 : r, 1, F.h);
-        }
-        const [sk, sx] = canvas(F.w, F.h);
-        sx.drawImage(skull, 0, 0);
-        sx.globalCompositeOperation = 'destination-in';
-        sx.drawImage(mk, 0, 0);
-        skull = sk;
-      }
-      at(skull, 0, 0);
-      at(tint(img[`face_eye${K.eyes}_${K.g}`], 'eye', K), 0, 0);
-      at(img[`face_mouth${K.mouth}_${K.g}`], 0, 0);
-      if (!K.hides) { const o = M.hair[K.hairId]; at(tint(img['hair_' + K.hairId], 'hair', K), o[0], o[1]); }
-      if (K.mask) { const o = M.maskp[K.mask]; at(img['maskp_' + K.mask], o[0], o[1]); }
-      c.res = 1; c.chin = [PP.l + F.chin[0], PP.t + F.chin[1]];
-      return c;
-    });
+  // ---------------------------------------------------------------- protagonist
+  // poses: standard, front, side, back, punch, kick, special, item, portrait;
+  // faces: stern, smile, grin, hurt, shock, happy
+  const heroes = {};
+  function hero(pose) {
+    if (!heroes[pose]) {
+      const im = img['hero_' + pose];
+      const [c, x] = canvas(im.width, im.height);
+      x.drawImage(im, 0, 0);
+      c.res = RES;
+      heroes[pose] = c;
+    }
+    return heroes[pose];
   }
-  const portrait = (L) => head(L);
-
-  // ---------------------------------------------------------------- street (front) figure
-  function front(L) {
-    const K = look(L);
-    return memo('F' + JSON.stringify(L), () => {
-      const key = K.g + K.outfit, a = M.street[key], R = 3, sx = K.body.sx;
-      const body = tint(img['street_' + key], 'skin', K), hd = head(L);
-      const bw = Math.round(body.width * R * sx), bh = body.height * R;
-      const ax = Math.round(a[0] * R * sx + R / 2), ay = (a[1] + 1) * R;
-      const hx = ax - hd.chin[0], hy = ay - hd.chin[1] + 2;
-      const left = Math.min(0, hx), top = Math.min(0, hy);
-      const W = Math.max(bw, hx + hd.width) - left, H = Math.max(bh, hy + hd.height) - top;
-      const [c, x] = canvas(W, H);
-      x.drawImage(body, -left, -top, bw, bh);
-      x.drawImage(hd, hx - left, hy - top);
-      c.res = R;
-      return c;
-    });
-  }
-
-  // ---------------------------------------------------------------- combat (rear) figure
-  function back(L) {
-    const K = look(L);
-    return memo('B' + JSON.stringify(L), () => {
-      const o = K.outfit, a = M.combat[o], R = 4, sx = K.body.sx;
-      const body = tint(img['combat_' + o], 'skin', K);
-      const bw = Math.round(body.width * R * sx), bh = body.height * R;
-      const gx = a[0] * R * sx, gy = a[1] * R; // reference head grid, in HD
-      const hid = K.hides ? 'M5' : K.hairId, ho = M.chead[hid], hi = tint(img['chead_' + hid], 'hair', K);
-      const layers = [[body, 0, 0, bw, bh], [hi, gx + ho[0], gy + ho[1], hi.width * 3, hi.height * 3]];
-      if (K.mask) { const mo = M.maskc[K.mask], mi = img['maskc_' + K.mask]; layers.push([mi, gx + mo[0] * sx, gy + mo[1], mi.width * mo[2] * sx, mi.height * mo[2]]); }
-      const left = Math.min(0, ...layers.map((l) => l[1])), top = Math.min(0, ...layers.map((l) => l[2]));
-      const W = Math.max(...layers.map((l) => l[1] + l[3])) - left, H = Math.max(...layers.map((l) => l[2] + l[4])) - top;
-      const [c, x] = canvas(Math.round(W), Math.round(H));
-      layers.forEach(([im, lx, ly, w, h]) => x.drawImage(im, Math.round(lx - left), Math.round(ly - top), w, h));
-      c.res = R; c.footY = (bh - top) / R; c.bodyX = -left / R; c.bodyW = bw / R;
-      return c;
-    });
-  }
-
-  // creator thumbnails for one eye or mouth layer: the face kit around it, cropped
-  function feature(L, kind, i) {
-    const K = look({ ...L, mask: 0, [kind]: i });
-    return memo(`T${kind}${i}${K.g}${K.skin}${K.eye}`, () => {
-      const box = kind === 'eyes' ? [17, 18, 40, 20] : [24, 40, 28, 14];
-      const [c, x] = canvas(box[2], box[3]);
-      x.drawImage(tint(img.face_base, 'skin', K), -box[0], -box[1]);
-      x.drawImage(kind === 'eyes' ? tint(img[`face_eye${K.eyes}_${K.g}`], 'eye', K) : img[`face_mouth${K.mouth}_${K.g}`], -box[0], -box[1]);
-      return c.toDataURL();
-    });
-  }
+  const face = (mood) => hero('face_' + mood);
 
   function enemy(id) { return img['enemy_' + id]; }
   const whites = new WeakMap();
@@ -274,5 +152,5 @@ PV.art = (() => {
     return c;
   }
 
-  return { load, portrait, feature, front, back, enemy, white, scene, img, W, H };
+  return { load, hero, face, enemy, white, scene, img, W, H };
 })();

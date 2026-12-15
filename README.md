@@ -2,12 +2,12 @@
 
 A menu-driven pixel-art street-justice RPG. You're a disgruntled teen who takes justice into their own hands.
 
-- **Character creator**: built from the sprites in the *Super Random Reference* atlas (bodies M1–M3 / F1–F3, 5 skin tones, 10 hairstyles, 5 hair colours, 4 eyes, 5 eye colours, 4 mouths, 9 outfits), masks included (hockey mask, bandana, ski mask, half respirator, plague mask, face wrap). Skin, hair and eye colours are palette swaps of the original art. Any hairstyle works with any outfit (the head is swapped in on the full-body and fight views), and the ski mask and hood tuck the hair away.
+- **Protagonist**: one fixed hero drawn from his reference sheet (`art/hero/protagonist_sheet.png`): street pose in the hideout, back view in fights with punch / kick / special / item poses for the moves, and a HUD face that reacts (stern in fights, startled when hit, hurt when low, grinning on a win). New game asks only for a name and a reason.
 - **Combat**: Fear & Hunger-style, over-the-shoulder. Your hero's back faces the camera, enemies stand in front. Pick a move, then aim at **head / torso / arms / legs**. Breaking limbs concusses, disarms or cripples.
 - **Adventure**: hideout → city map → 5 districts (Back Alleys, Neon Strip, The Docks, Old Town, Spire Tower), each with a boss, plus the Masked Boss.
 
 ## Play
-Serve the folder over HTTP (sprites are recoloured on a canvas, which `file://` blocks):
+Serve the folder over HTTP (sprites are read into canvases, which `file://` blocks):
 
 ```
 python3 -m http.server 8000   # then open http://localhost:8000
@@ -15,7 +15,15 @@ python3 -m http.server 8000   # then open http://localhost:8000
 
 Keys: arrows to move, Enter/Z to choose, Esc/X to go back. Mouse and touch work too.
 
-## Rebuilding the sprites
+## Rebuilding the protagonist
+```
+python3 tools/build_protagonist.py
+```
+cuts every pose and face out of the reference sheet, removes the white grid background, and writes
+`assets/protagonist/`. The sheet isn't on an exact pixel grid, so sprites stay at sheet resolution
+and are drawn smoothly.
+
+## Rebuilding the old character-creator sprites (not used for now)
 All art comes from the *Super Random Reference* atlas PNGs. `art/src` holds them reduced back
 to native pixel size (each atlas PNG is an exact 4x enlargement, so this is lossless), one file
 per atlas cell. `tools/build_art.py` cuts the layers apart and lines them up without repainting

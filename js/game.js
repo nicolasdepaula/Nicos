@@ -28,9 +28,9 @@
   }
 
   // ------------------------------------------------------------------ save / stats
-  function newState(name, look, motive) {
+  function newState(name, motive) {
     const s = {
-      v: 1, name, look, motive, lvl: 1, xp: 0, cash: 15, night: 1, time: 5, justice: 0, kos: 0,
+      v: 1, name, motive, lvl: 1, xp: 0, cash: 15, night: 1, time: 5, justice: 0, kos: 0,
       base: { maxHp: 40, maxSp: 12, str: 6, def: 3, agi: 5 },
       items: { bandage: 2, energy: 1 }, weapon: 'fists', owned: ['fists'],
       districts: D.DISTRICTS.map(() => ({ prog: 0, cleared: false })), finalDone: false,
@@ -49,8 +49,7 @@
     try {
       const s = JSON.parse(localStorage.getItem(KEY));
       if (!s || s.v !== 1) return null;
-      // looks saved before the atlas art: 8 eye / mouth styles and 6 eye colours became 4 / 4 / 5
-      const L = s.look; L.eyes = (L.eyes || 0) % 4; L.mouth = (L.mouth || 0) % 4; L.eyeColor = Math.min(L.eyeColor || 0, 4); L.mask = L.mask || 0;
+      delete s.look; // saves from the character-creator days
       return s;
     } catch (e) { return null; }
   }
@@ -116,14 +115,16 @@
     });
     // hero
     if (view.hero === 'back') {
-      const im = A.back(S.look), sc = scaleOf(im, 1.95), fx = view.heroFx, u = sc * im.res;
-      let hx = 6 - im.bodyX * u * 0.3, hy = H - im.footY * u + 40 + Math.round(Math.sin(t / 420) * 1.5);
+      // poses share the feet line and the left edge of the body; action poses reach right
+      const pose = view.heroPose && view.heroPose.until > t ? view.heroPose.name : 'back';
+      const im = A.hero(pose), sc = scaleOf(im, 1.95), fx = view.heroFx;
+      let hx = 4, hy = H - im.height * sc + 34 + Math.round(Math.sin(t / 420) * 1.5);
       if (fx.lunge > t) { const k = Math.sin(((fx.lunge - t) / 320) * Math.PI); hx += k * 26; hy -= k * 18; }
       if (fx.shake > t) hx += Math.sin(t / 18) * 5;
       blit(x, im, hx, hy, sc);
       if (fx.flash > t) { x.globalAlpha = 0.7; blit(x, A.white(im), hx, hy, sc); x.globalAlpha = 1; }
     } else if (view.hero === 'front') {
-      const im = A.front(S.look), sc = scaleOf(im, 1.45);
+      const im = A.hero('standard'), sc = scaleOf(im, 1.45);
       x.fillStyle = '#0008'; x.beginPath(); x.ellipse(view.heroX, 200, 26, 5, 0, 0, 7); x.fill();
       blit(x, im, view.heroX - (im.width * sc) / 2, 200 - im.height * sc + Math.round(Math.sin(t / 500)), sc);
     }
@@ -207,7 +208,19 @@
       <span>SP</span>${bar(S.sp, stat('maxSp'), 'var(--sp)')}<span>${S.sp}/${stat('maxSp')}</span>
       <span>XP</span>${bar(S.xp, xpNext(), 'var(--gold)')}<span>${S.xp}/${xpNext()}</span></div>
       <div class="money"><b>$${S.cash}</b><br>${'◆'.repeat(S.time)}${'◇'.repeat(Math.max(0, 5 - S.time))}</div>`;
-    pixelCanvas(hud.querySelector('canvas'), A.portrait(S.look), 54);
+    pixelCanvas(hud.querySelector('canvas'), A.face(heroMood()), 54);
+  }
+  // the HUD face: a passing expression (hit, win) or his state
+  let mood = null;
+  function heroMood() {
+    if (mood && mood.until > performance.now()) return mood.name;
+    if (S.hp < stat('maxHp') * 0.35) return 'hurt';
+    return B ? 'stern' : 'smile';
+  }
+  function setMood(name, ms) {
+    mood = { name, until: performance.now() + ms };
+    drawHud();
+    setTimeout(() => { if (S) drawHud(); }, ms + 20);
   }
 
   // ------------------------------------------------------------------ title
@@ -221,88 +234,35 @@
     const saved = loadSave();
     menu('', [
       { label: 'Continue', sub: saved ? `${saved.name} · Lv ${saved.lvl}` : '', disabled: !saved, on: () => { S = saved; hub(); } },
-      { label: 'New game', on: () => creator() },
+      { label: 'New game', on: newHero },
       { label: muted ? 'Sound: off' : 'Sound: on', on: () => { muted = !muted; title(); } },
     ]);
   }
 
-  // ------------------------------------------------------------------ character creator
-  function creator(edit) {
-    let L = edit ? { ...S.look } : { body: 1, skin: 1, hair: 0, hairColor: 1, eyes: 0, eyeColor: 0, mouth: 0, outfit: 0, mask: 0 };
-    let name = edit ? S.name : 'Kai', motive = edit ? S.motive : 0;
+  // ------------------------------------------------------------------ new game: name and reason
+  function newHero() {
+    let name = 'Kai', motive = 0;
     scr.innerHTML = `<div class="cc">
-      <section class="preview box"><h2>${edit ? 'Mirror' : 'Who are you?'}</h2>
-        <div class="figs"><figure><canvas class="portrait"></canvas>Face</figure><figure><canvas class="fr"></canvas>Street</figure><figure><canvas class="bk"></canvas>Fight</figure></div>
-        <p style="margin:0;color:var(--dim);font-size:18px" class="sum"></p>
+      <section class="preview box"><h2>Who are you?</h2>
+        <div class="figs"><figure><canvas class="portrait"></canvas></figure><figure><canvas class="fr"></canvas></figure></div>
       </section>
       <section class="opts box"></section></div>`;
     const opts = $('.opts');
-    const g = () => C.bodies[L.body].g;
-    const rows = [
-      ['Body', 'body', () => C.bodies.map((b) => [`<img class="tall" src="assets/hero/body_${b.id}.png" alt="">`, `${b.id} ${b.name}`])],
-      ['Skin', 'skin', () => C.skins.map((s) => [`<span class="sw" style="background:${s.c}"></span>`, `${s.id} ${s.name}`])],
-      ['Hair', 'hair', () => C.hairs.map((h, i) => [`<img class="hair" src="${hairThumb(i)}" alt="">`, `${h.id} ${h.name}`])],
-      ['Hair colour', 'hairColor', () => C.hairColors.map((s) => [`<span class="sw" style="background:${s.c}"></span>`, `${s.id} ${s.name}`])],
-      ['Eyes', 'eyes', () => C.eyes.map((e, i) => [`<img class="px eye" src="${A.feature(L, 'eyes', i)}" alt="">`, e.name])],
-      ['Eye colour', 'eyeColor', () => C.eyeColors.map((s) => [`<span class="sw" style="background:${s.c}"></span>`, `${s.id} ${s.name}`])],
-      ['Mouth', 'mouth', () => C.mouths.map((m, i) => [`<img class="px mouth" src="${A.feature(L, 'mouth', i)}" alt="">`, m.name])],
-      ['Outfit', 'outfit', () => C.outfits.map((o, i) => [`<img class="tall" src="assets/hero/outfit_${g()}${i + 1}.png" alt="">`, `${i + 1}. ${o}`])],
-      ['Mask', 'mask', () => C.masks.map((m) => [m.id ? `<img src="assets/hero/maskicon_${m.id}.png" alt="">` : '<span class="none">—</span>', m.name])],
-    ];
-    const hairThumb = (i) => A.portrait({ ...L, hair: i, mask: 0 }).toDataURL();
     function render() {
-      opts.innerHTML = (edit ? '' : `<div class="row"><label for="nm">Name</label><input id="nm" maxlength="14" value="${esc(name)}"></div>`) +
-        rows.map(([lab, key, list]) => `<div class="row"><label>${lab}</label><div class="strip" data-k="${key}">${list().map(([h, t], i) =>
-          `<button class="${L[key] === i ? 'on' : ''}" data-v="${i}" title="${esc(t)}" aria-label="${esc(lab + ': ' + t)}">${h}</button>`).join('')}</div></div>`).join('') +
-        (edit ? '' : `<div class="row"><label>Why</label><div class="motives">${C.motives.map((m, i) => `<button class="${motive === i ? 'on' : ''}" data-m="${i}"><b>${esc(m.name)}</b>${esc(m.txt)}</button>`).join('')}</div></div>`) +
-        `<div class="actions"><button class="btn" id="rnd">Super random</button>${edit ? '<button class="btn" id="cancel">Cancel</button>' : '<button class="btn" id="back">Back</button>'}<button class="btn go" id="go">${edit ? 'Looks right' : 'Hit the streets'}</button></div>`;
-      opts.querySelectorAll('.strip').forEach((s) => {
-        s.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { L[s.dataset.k] = +b.dataset.v; sfx('blip'); refresh(s.dataset.k, b.dataset.v); }));
-        const on = s.querySelector('.on'); on && on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-        s.addEventListener('keydown', (e) => {
-          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-          e.preventDefault();
-          const n = s.children.length, k = s.dataset.k;
-          L[k] = (L[k] + (e.key === 'ArrowRight' ? 1 : -1) + n) % n; refresh(k, L[k], true);
-        });
-      });
+      opts.innerHTML = `<div class="row"><label for="nm">Name</label><input id="nm" maxlength="14" value="${esc(name)}"></div>` +
+        `<div class="row"><label>Why</label><div class="motives">${C.motives.map((m, i) => `<button class="${motive === i ? 'on' : ''}" data-m="${i}"><b>${esc(m.name)}</b>${esc(m.txt)}</button>`).join('')}</div></div>` +
+        `<div class="actions"><button class="btn" id="back">Back</button><button class="btn go" id="go">Hit the streets</button></div>`;
       opts.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => { motive = +b.dataset.m; sfx('blip'); render(); }));
-      const nm = $('#nm'); nm && nm.addEventListener('input', () => (name = nm.value));
-      $('#rnd').onclick = () => {
-        const f = Math.random() < 0.5, r = (n) => Math.floor(Math.random() * n);
-        L = { body: (f ? 3 : 0) + r(3), skin: r(5), hair: Math.random() < 0.8 ? (f ? 5 : 0) + r(5) : r(10), hairColor: r(5), eyes: r(4), eyeColor: r(5), mouth: r(4), outfit: r(9), mask: Math.random() < 0.35 ? 1 + r(6) : 0 };
-        sfx('up'); render();
-      };
-      $('#go').onclick = () => {
-        if (edit) { S.look = L; save(); hub(); return; }
-        name = (name || '').trim() || 'Kai';
-        S = newState(name.slice(0, 14), L, motive); save(); intro();
-      };
-      const bk = $('#back') || $('#cancel'); bk.onclick = () => (edit ? hub() : title());
-      draw();
-    }
-    function refresh(k, v, focus) {
-      if (k === 'body') return render(); // outfit thumbnails change with body
-      if (k === 'skin' || k === 'eyeColor' || k === 'hairColor') // eye/mouth thumbnails use these colours
-        ['eyes', 'mouth'].forEach((f) => opts.querySelectorAll(`.strip[data-k="${f}"] img`).forEach((im, i) => (im.src = A.feature(L, f, i))));
-      if (k !== 'outfit' && k !== 'mask' && k !== 'hair') // hair thumbnails show the current face
-        opts.querySelectorAll('.strip[data-k="hair"] img').forEach((im, i) => (im.src = hairThumb(i)));
-      const s = opts.querySelector(`.strip[data-k="${k}"]`);
-      s.querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.v === +v));
-      const on = s.querySelector('.on'); on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); focus && on.focus();
-      draw();
-    }
-    function draw() {
-      // previews at set heights in CSS px (face, street figure, fight pose), shrunk together
-      // to fit side by side
-      const figs = $('.figs'), room = (figs.clientWidth || 400) - 34; // minus padding, borders, gaps
-      const items = [['.portrait', A.portrait(L), 120], ['.fr', A.front(L), 250], ['.bk', A.back(L), 215]];
-      const wide = items.reduce((t, [, src, h]) => t + src.width / src.height * h, 0), f = Math.min(1, room / wide);
-      items.forEach(([sel, src, h]) => pixelCanvas($(sel), src, Math.floor(h * f)));
-      const K = (a, i) => a[i].name;
-      $('.sum').textContent = `${C.bodies[L.body].id} ${K(C.bodies, L.body)} · ${K(C.skins, L.skin)} skin · ${K(C.hairColors, L.hairColor)} ${K(C.hairs, L.hair).toLowerCase()} · ${C.outfits[L.outfit]}${L.mask ? ' · ' + C.masks[L.mask].name.toLowerCase() : ''}`;
+      const nm = $('#nm'); nm.addEventListener('input', () => (name = nm.value));
+      $('#go').onclick = () => { name = (name || '').trim() || 'Kai'; S = newState(name.slice(0, 14), motive); save(); intro(); };
+      $('#back').onclick = title;
     }
     render();
+    // portrait and street figure side by side, shrunk together to fit
+    const figs = $('.figs'), room = (figs.clientWidth || 400) - 30;
+    const items = [['.portrait', A.hero('portrait'), 240], ['.fr', A.hero('standard'), 260]];
+    const wide = items.reduce((t, [, src, h]) => t + src.width / src.height * h, 0), f = Math.min(1, room / wide);
+    items.forEach(([sel, src, h]) => pixelCanvas($(sel), src, Math.floor(h * f)));
   }
 
   // ------------------------------------------------------------------ hub (your room)
@@ -327,7 +287,6 @@
       { label: 'Corner store', help: 'Bandages, drinks, and a pawn shop in the back.', on: shop },
       { label: 'Backpack', help: 'Use items, change weapon.', on: () => bag(hub) },
       { label: 'Status & moves', on: status },
-      { label: 'Mirror', help: 'Change your look.', on: () => creator(true) },
       { label: 'Save & quit', on: () => { save(); title(); } },
     ]);
   }
@@ -536,7 +495,7 @@
   }
   function battleItem(k) {
     const it = D.ITEMS[k], u = it.use;
-    const done = (txt) => { S.items[k]--; log(txt); drawHud(); enemyPhase(); };
+    const done = (txt) => { view.heroPose = { name: 'item', until: performance.now() + 900 }; S.items[k]--; log(txt); drawHud(); enemyPhase(); };
     if (u.blind) return chooseTarget((f) => { f.st.blind = u.blind; done(`You spray <b>${esc(f.label)}</b> in the face. They're blinded!`); }, () => bag(playerTurn, battleItem));
     if (u.aoe) { alive().forEach((f) => damage(f, u.aoe, 'torso', false)); return done('The firecracker goes off in their faces!'); }
     if (u.hp) { S.hp = Math.min(stat('maxHp'), S.hp + u.hp); floatAt(60, 120, '+' + u.hp, 'heal'); }
@@ -582,12 +541,13 @@
       if (t.boss) { log(`<b>${esc(t.label)}</b> laughs at you.`); return enemyPhase(); }
       const c = 10 + (1 - t.hp / t.maxHp) * 60 + (t.st.disarmed ? 15 : 0) + (t.coward ? 20 : 0) + S.lvl * 2;
       if (Math.random() * 100 < c && !t.st.crippled) {
-        log(`You stare <b>${esc(t.label)}</b> down. They run!`); t.hp = 0; t.fled = true; t.fadeAt = performance.now() + 500;
+        setMood('grin', 1500); log(`You stare <b>${esc(t.label)}</b> down. They run!`); t.hp = 0; t.fled = true; t.fadeAt = performance.now() + 500;
         B.loot = (B.loot || 0) + Math.round(t.xp / 2);
       } else log(`<b>${esc(t.label)}</b> isn't scared${t.st.crippled ? ' — they can barely walk anyway' : ''}.`);
       await sleep(500); return afterPlayer();
     }
     view.heroFx.lunge = performance.now() + 320;
+    view.heroPose = { name: m.pose || 'punch', until: performance.now() + (m.hits ? 950 : 650) };
     await sleep(200);
     const w = D.WEAPONS[S.weapon];
     const targets = m.all ? alive() : [f];
@@ -675,7 +635,7 @@
       S.hp = Math.max(0, S.hp - dmg);
       const now = performance.now();
       view.heroFx.flash = now + 150; view.heroFx.shake = now + 260; view.flash = now + 120;
-      sfx('hurt'); floatAt(60, 110, dmg, 'hurt');
+      sfx('hurt'); floatAt(60, 110, dmg, 'hurt'); if (S.hp > 0) setMood('shock', 600);
       let line = `${esc(f.label)}: <i>${esc(name)}</i> — <em>${dmg} damage</em>${B.guard ? ' (guarded)' : ''}.`;
       if (fx === 'bleed' && Math.random() < 0.45) { B.ps.bleed = 3; line += ' <em>You\'re bleeding.</em>'; }
       if (fx === 'stun' && Math.random() < 0.3) { B.ps.stun = 1; line += ' <em>Stunned!</em>'; }
@@ -693,7 +653,7 @@
       const xp = beaten.reduce((s, f) => s + f.xp, 0) + fs.filter((f) => f.fled).reduce((s, f) => s + Math.round(f.xp / 2), 0);
       const cash = beaten.reduce((s, f) => s + rnd(...f.cash), 0);
       S.cash += cash; S.kos += beaten.length; S.justice += beaten.length + (opt.boss ? 5 : 0);
-      log(`<b>Victory.</b> +${xp} XP, +$${cash}.`);
+      log(`<b>Victory.</b> +${xp} XP, +$${cash}.`); mood = { name: 'happy', until: performance.now() + 2500 };
       gainXp(xp);
       drawHud(); save();
       opt.onWin();

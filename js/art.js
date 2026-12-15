@@ -27,15 +27,18 @@ PV.art = (() => {
 
   // ---------------------------------------------------------------- protagonist and Aoife
   // poses: standard, front, side, back, punch, kick, special, item, portrait;
+  // combat poses from the battle sheet (drawn a touch denser so they match in height):
+  // c_back, c_punch, c_kick, c_special, c_item
   // faces: stern, smile, grin, hurt, shock, happy
   const sprites = {};
+  const CRES = 2.3; // the combat sheet draws the figures ~12% smaller than the reference sheets
   function hero(pose, who = 'hero') {
     const k = who + '_' + pose;
     if (!sprites[k]) {
       const im = img[k];
       const [c, x] = canvas(im.width, im.height);
       x.drawImage(im, 0, 0);
-      c.res = RES;
+      c.res = pose.startsWith('c_') ? CRES : RES;
       sprites[k] = c;
     }
     return sprites[k];

@@ -135,7 +135,7 @@
       const drawOne = (who, k) => { // k: 1 = front slot, 0 = back slot
         const po = who === 'ally' ? view.allyPose : view.heroPose, fx = who === 'ally' ? view.allyFx : view.heroFx;
         const pose = po && po.until > t ? po.name : 'back';
-        const im = A.hero(pose, who === 'ally' ? 'aoife' : 'hero'), L = lerp(slot(false), slot(true), k), sc = scaleOf(im, L.sc);
+        const im = A.hero('c_' + pose, who === 'ally' ? 'aoife' : 'hero'), L = lerp(slot(false), slot(true), k), sc = scaleOf(im, L.sc);
         let px = L.x, py = H - im.height * sc + L.y + Math.round(Math.sin(t / (who === 'ally' ? 390 : 420) + (who === 'ally' ? 1 : 0)) * 1.5);
         if (fx.lunge > t) { const q = Math.sin(((fx.lunge - t) / 320) * Math.PI); px += q * 26; py -= q * 18; }
         if (fx.shake > t) px += Math.sin(t / 18) * 5;

@@ -108,30 +108,36 @@
     stage = { wrap, cv, ctx, ov: wrap.querySelector('.ov') };
     return wrap;
   }
-  const rain = Array.from({ length: 110 }, () => [Math.random() * A.W, Math.random() * A.H, 3 + Math.random() * 3]);
+  const rain = Array.from({ length: 140 }, () => [Math.random() * A.W * 1.5, Math.random() * A.H, 3 + Math.random() * 3]);
   // The canvas is rendered at the screen's real (device) resolution. Plain sprites are drawn
   // at a whole number of device pixels per art pixel and at integer positions. Hero composites
   // are finer grids (.res cells per art pixel) and are scaled smoothly to the same size.
   let DPU = 1; // device pixels per logical stage unit
+  // On a landscape screen wider than 16:9 the stage widens to fill it: SW logical units wide
+  // (always 216 tall). Backdrops and artwork cover the whole width; the fight and the people
+  // keep to the 384-wide middle, OX units in from the left edge.
+  let SW = A.W, OX = 0;
   const q = (sc) => Math.max(1, Math.round(sc * DPU)) / DPU; // snap a sprite scale to whole device pixels
   const scaleOf = (im, sc) => (im.res > 1 ? sc / im.res : q(sc)); // logical units per image pixel
   function blit(x, im, lx, ly, sc) {
     x.setTransform(1, 0, 0, 1, 0, 0);
     if (im.res > 1) {
       x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
-      x.drawImage(im, Math.round(lx * DPU), Math.round(ly * DPU), Math.round(im.width * sc * DPU), Math.round(im.height * sc * DPU));
+      x.drawImage(im, Math.round((lx + OX) * DPU), Math.round(ly * DPU), Math.round(im.width * sc * DPU), Math.round(im.height * sc * DPU));
       x.imageSmoothingEnabled = false;
     } else {
       const P = Math.round(sc * DPU);
-      x.drawImage(im, Math.round(lx * DPU), Math.round(ly * DPU), im.width * P, im.height * P);
+      x.drawImage(im, Math.round((lx + OX) * DPU), Math.round(ly * DPU), im.width * P, im.height * P);
     }
-    x.setTransform(DPU, 0, 0, DPU, 0, 0);
+    x.setTransform(DPU, 0, 0, DPU, OX * DPU, 0);
   }
   function fitCanvas() {
     const cv = stage.cv, r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-    const w = Math.max(A.W, Math.round(r.width * dpr)), h = Math.round((w * A.H) / A.W);
+    SW = r.height ? Math.max(A.W, Math.min(A.W * 1.45, Math.round((A.H * r.width) / r.height))) : A.W;
+    OX = (SW - A.W) / 2;
+    const w = Math.max(SW, Math.round(r.width * dpr)), h = Math.round((w * A.H) / SW);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; stage.ctx.imageSmoothingEnabled = false; }
-    DPU = w / A.W;
+    DPU = w / SW;
   }
   // the possession aura: the ring slowly turning and breathing behind someone
   function drawAura(x, cx, cy, size, t, alpha = 1, grow = 0) {
@@ -171,40 +177,51 @@
       x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
       for (let k = 0; k < 4; k++) {
         const a = clamp((dt - k * 1500) / 700, 0, 1); if (a <= 0) break;
-        x.globalAlpha = a0 * a; x.drawImage(im, (k * im.width) / 4, 0, im.width / 4, im.height, (k * W) / 4, 0, W / 4, H);
+        // each panel covers its quarter, cropped top and bottom if the stage is wide
+        const pw = im.width / 4, ph = Math.min(im.height, (pw * H * 4) / W);
+        x.globalAlpha = a0 * a; x.drawImage(im, k * pw, (im.height - ph) / 2, pw, ph, (k * W) / 4, 0, W / 4, H);
       }
       x.globalAlpha = a0;
     } else if (im.width / im.height > W / H + 0.05) { // wider than the stage: a slow pan across it
       const sw = (im.height * W) / H, e = clamp(dt / 26000, 0, 1), ease = e * e * (3 - 2 * e);
       x.drawImage(im, (im.width - sw) * ease, 0, sw, im.height, 0, 0, W, H);
-    } else if (im.width / im.height < W / H - 0.05) { // narrower: shown whole, on black
+    } else if (im.width / im.height < 1.6) { // much narrower than 16:9: shown whole, on black
       const w = (im.width * H) / im.height;
       x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.drawImage(im, (W - w) / 2, 0, w, H);
-    } else x.drawImage(im, 0, 0, W, H);
+    } else { // fills the stage: on a wider screen, cropped a little top and bottom
+      const sh = Math.min(im.height, (im.width * H) / W);
+      x.drawImage(im, 0, (im.height - sh) / 2, im.width, sh, 0, 0, W, H);
+    }
     return true;
   }
   function frame(t) {
     requestAnimationFrame(frame);
     if (!stage || !document.body.contains(stage.cv)) return;
     fitCanvas();
-    const x = stage.ctx, W = A.W, H = A.H;
+    const x = stage.ctx, W = SW, H = A.H;
     x.setTransform(DPU, 0, 0, DPU, 0, 0); x.imageSmoothingEnabled = false;
     x.globalAlpha = 1;
     // story artwork fills the picture in place of the scene and the sprites: whatever view.art
     // names (setArt), or at home, the painting of him on the couch. A new picture fades in
     // from the one before it (or from black)
-    const artKey = view.art || (view.scene === 'room' ? 'home' : null), artIm = artKey && A.img['art_' + artKey];
+    // while people talk visual-novel style with no picture of their own, the place they're in
+    // fills the screen behind them (fading up as the talk starts)
+    const vnBg = !view.art && vnEl && PLACE_ART[view.scene];
+    if (vnBg !== view.vnBg) { view.vnBg = vnBg; view.vnBgT0 = t; }
+    const artKey = view.art || (view.scene === 'room' ? 'home' : vnBg || null), artIm = artKey && A.img['art_' + artKey];
     const art = artIm && artIm.width ? artIm : null;
     if (art) {
       x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
-      const k = view.art && view.artT0 ? clamp((t - view.artT0) / (view.artMs || 450), 0, 1) : 1;
-      if (k < 1) {
+      const k = view.art && view.artT0 ? clamp((t - view.artT0) / (view.artMs || 450), 0, 1) : vnBg ? clamp((t - view.vnBgT0) / 600, 0, 1) : 1;
+      if (k < 1 && vnBg) { drawScene(x, W, H); x.globalAlpha = k; }
+      else if (k < 1) {
         if (!(view.artPrev && drawArt(x, view.artPrev, t - view.artPrevT0, W, H))) { x.fillStyle = '#000'; x.fillRect(0, 0, W, H); }
         x.globalAlpha = k;
       }
       drawArt(x, artKey, t - (view.artT0 || t), W, H);
       x.globalAlpha = 1; x.imageSmoothingEnabled = false;
-    } else x.drawImage(A.scene(view.scene), 0, 0);
+    } else drawScene(x, W, H);
+    x.setTransform(DPU, 0, 0, DPU, OX * DPU, 0); // the people and the fight: in the middle
     // enemies
     // bosses stand a step closer (bigger, lower) and are drawn over their guards
     [...(art ? [] : view.enemies)].sort((a, b) => !!a.boss - !!b.boss).forEach((e, i) => {
@@ -286,7 +303,7 @@
         const dim = Math.min(1, k * 5, (1 - k) * 4);
         const g = x.createRadialGradient(sp.x, sp.base - h * 0.6, 20, sp.x, sp.base - h * 0.6, 260);
         g.addColorStop(0, 'rgba(20,8,30,0)'); g.addColorStop(1, `rgba(10,4,18,${0.55 * dim})`);
-        x.fillStyle = g; x.fillRect(0, 0, W, H);
+        x.fillStyle = g; x.fillRect(-OX, 0, W, H);
         drawAura(x, sp.x, sp.base - h * 0.5 - ease * 40, h * (1.05 + k * 0.6), t, Math.max(0, 1 - k * 2.2), k);
         drawGhost(x, sp.x, sp.base - h * 0.42 - ease * 70, 150 * Math.min(1, 0.55 + k * 4), t,
           Math.min(1, k * 6) * Math.min(1, (1 - k) * 3.5));
@@ -296,7 +313,10 @@
     if (view.echo) {
       const e = view.echo, a = Math.min(1, (t - e.t0) / 1500) * (e.out ? Math.max(0, 1 - (t - e.out) / 1200) : 1);
       if (a <= 0 && e.out) view.echo = null;
-      else if (art) drawGhost(x, 172, 64 - (t - e.t0) / 700, 72, t, a * 0.55); // up in the archway, between the two of them
+      else if (art) { // up in the archway, between the two of them (where it sits in the picture)
+        const s = W / A.W, cy = (A.H * s - H) / 2;
+        drawGhost(x, 172 * s - OX, (64 - (t - e.t0) / 700) * s - cy, 72 * s, t, a * 0.55);
+      }
       else drawGhost(x, 300, 92 - (t - e.t0) / 400, 140, t, a * 0.5);
     }
     // weapon swings over whoever got hit: pop in, drift, fade
@@ -311,6 +331,7 @@
       x.globalAlpha = 1; x.imageSmoothingEnabled = false;
     }
     // rain
+    x.setTransform(DPU, 0, 0, DPU, 0, 0);
     const outdoors = artKey !== 'home' && artKey !== 'splash' && view.scene !== 'room';
     if (outdoors) {
       // a cold wet film over everything, the rain, and lightning from time to time
@@ -329,6 +350,12 @@
     if (view.flash > t) { x.fillStyle = '#c8423c55'; x.fillRect(0, 0, W, H); }
     updateTags();
   }
+  // the place itself, drawn to cover the stage however wide it is
+  function drawScene(x, W, H) {
+    const sc = A.scene(view.scene), sh = (A.W * H) / W;
+    x.drawImage(sc, 0, (A.H - sh) / 2, A.W, sh, 0, 0, W, H);
+  }
+  const PLACE_ART = { alley: 'alley' }; // places with a painting to talk in front of
   requestAnimationFrame(frame);
 
   // copy a sprite into a canvas `cssH` CSS px tall, sized in CSS to match exactly. Plain art
@@ -1280,7 +1307,7 @@
     B.foes.forEach((f) => {
       if (!f.tag) return;
       const im = A.enemy(f.id), sc = scaleOf(im, f.boss ? BOSS_SC : 2), top = Math.max(24, footY(f) - im.height * sc - 4);
-      f.tag.style.left = (f.x / A.W) * 100 + '%'; f.tag.style.top = (top / A.H) * 100 + '%';
+      f.tag.style.left = ((f.x + OX) / SW) * 100 + '%'; f.tag.style.top = (top / A.H) * 100 + '%';
       const sts = Object.keys(f.st).filter((k) => f.st[k] > 0).join(' ');
       const kn = known(f), weak = Object.keys(kn).filter((t) => kn[t] > 1.05);
       f.tag.className = 'tag' + (f.hp <= 0 ? ' dead' : '') + (B.aim === f ? ' pick' : '');
@@ -1292,7 +1319,7 @@
   function floatAt(xPx, yPx, text, cls) {
     const el = document.createElement('div');
     el.className = 'float ' + cls; el.textContent = text;
-    el.style.left = (xPx / A.W) * 100 + '%'; el.style.top = (yPx / A.H) * 100 + '%';
+    el.style.left = ((xPx + OX) / SW) * 100 + '%'; el.style.top = (yPx / A.H) * 100 + '%';
     stage.ov.append(el); setTimeout(() => el.remove(), 1000);
   }
   const alive = () => B.foes.filter((f) => f.hp > 0);

@@ -266,7 +266,7 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .cc .splash{display:block;width:100%;max-height:62vh;object-fit:contain;background:#000;border:2px solid #000}
 
 /* ------------------------------------------------------------------ full screen (landscape)
-   The picture takes the whole screen (16:9, letterboxed on black). The HUD floats top left,
+   The picture takes the whole screen, edge to edge on anything 16:9 or wider. The HUD floats top left,
    the story log top right (tap it to read back), and the menu over the bottom: a bar of
    buttons, a column for story choices, or a panel down the right side for long lists. While
    someone is talking the menu steps aside: tap the picture to go on. */
@@ -274,7 +274,8 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   body.play,body.full{overflow:hidden;background:#000}
   body.play #app,body.full #app{position:fixed;inset:0;max-width:none;margin:0;padding:0;display:block;height:auto}
   body.play #screen,body.full #screen{position:absolute;inset:0;display:grid;place-items:center}
-  body.play .stage,body.full .stage.title{width:min(100vw,calc(100dvh * 16 / 9));border:0;box-shadow:none;border-radius:0;margin:0}
+  /* the picture fills the screen edge to edge: wider than 16:9, the stage simply gets wider */
+  body.play .stage,body.full .stage.title{width:min(100vw,calc(100dvh * 16 / 9 * 1.45));height:min(100dvh,calc(100vw * 9 / 16));aspect-ratio:auto;border:0;box-shadow:none;border-radius:0;margin:0}
   body.play .panel{display:contents}
   body.play .stage{grid-area:auto;align-self:center}
   body.play #hud .bars{order:0;flex-basis:auto}

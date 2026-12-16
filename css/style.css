@@ -559,3 +559,4 @@ button.row2[disabled]{opacity:.55;cursor:default}
 /* the glow says which one is picked: no arrow pushing the words about */
 .menu button:focus span::before{content:none!important;display:none}
 .menu button .ic{margin:-6px 0}
+.menu:not(.list):not(.choice) button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

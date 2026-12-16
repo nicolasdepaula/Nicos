@@ -1391,9 +1391,11 @@
       1: [['isabella', 'calm', `Lesson one. That's an eidolon. Fists go straight through them, and ordinary steel barely scratches them.`],
         ['isabella', 'stern', `So you use the right tools. Holy water first. It burns them.`],
         ['tip', '', `Isabella fights this one alone. Open Items and use the Holy water.`]],
-      2: [['isabella', 'calm', `Lesson two. Every trained exorcist has a special: a technique that is theirs and nobody else's.`],
-        ['isabella', 'stern', `You'll get one too, once you're a real exorcist. Not today.`],
-        ['tip', '', `Open Special and use Returning Blade. She throws her sabre, and it never misses.`]],
+      2: [['isabella', 'calm', `Lesson two. Every trained exorcist has oath skills: techniques that are theirs and nobody else's.`],
+        ['isabella', 'stern', `And no, you can't have any. Not one of them, not without striking an oath first.`],
+        ['hero', 'stern', `An oath? To who? What kind of oath?`],
+        ['isabella', 'stern', `I don't have time for that now. Watch.`],
+        ['tip', '', `Open Oath Skills and use Returning Blade. She throws her sabre, and it never misses.`]],
       3: [['tip', '', `The lesson's over. Fight however you like.`]],
     },
     afterA: () => [
@@ -1411,7 +1413,7 @@
     ],
     tipsB: {
       1: [['isabella', 'stern', `Stay beside me. Watch their hands. They grab.`],
-        ['tip', '', `Now you both fight: you first, then Isabella. Your Special window stays locked until you've had some training.`]],
+        ['tip', '', `Now you both fight: you first, then Isabella. Your Oath Skills stay locked: you haven't sworn an oath.`]],
     },
     // and then the one that was holding them here
     foreman: () => [
@@ -1717,7 +1719,7 @@
   function lessonFight() {
     setAlly('isabella', { weapon: 'oath_sabre' }); joinAlly();
     S.items.holy_water = Math.max(3, S.items.holy_water || 0); drawHud();
-    battle(['restless_worker'], { district: 0, scene: 'site', story: true, solo: true, tips: P.tipsA, script: { 1: 'Items', 2: 'Special' },
+    battle(['restless_worker'], { district: 0, scene: 'site', story: true, solo: true, tips: P.tipsA, script: { 1: 'Items', 2: 'Oath Skills' },
       onWin: workers, onLose: () => { gameLayout(); lessonFight(); } });
   }
   async function workers() {
@@ -1771,7 +1773,7 @@
     // she's with you now: her picture, then the site
     setArt('isabella', 900); await sleep(1100);
     await popup({ kicker: 'Party', title: 'Isabella joined the party',
-      body: 'She fights beside you, on her own turn, with her own gear. Her specials: Returning Blade (she throws her sabre: it never misses) and Cover (she takes the hits meant for you).',
+      body: 'She fights beside you, on her own turn, with her own gear. Her oath skills: Returning Blade (she throws her sabre: it never misses) and Cover (she takes the hits meant for you).',
       buttons: [{ label: 'OK', primary: true, value: true }], stamp: 'Joined' });
     setArt('site', 1200); await sleep(600);
     S.chStep = 'mission'; S.mission = 0; save();
@@ -1995,10 +1997,10 @@
     const items = atk.concat([
       { label: 'Block', sub: '+3 SP', help: D.BASIC.block.txt, on: () => act(D.BASIC.block, null, who) },
     ]);
-    // the hero's Special window is locked for now (the story will open it up); a trained
+    // the hero's Oath Skills are locked for now (the story will open it up); a trained
     // exorcist's is open
     const locked = SKILLS_LOCKED && !ally;
-    if (sk.length || !ally) items.push({ label: 'Special', sub: locked ? 'locked' : `${spOf(who)} SP`, disabled: locked, help: locked ? 'Not yet. Specials come with training.' : 'Moves that cost SP.', on: () => { if (!locked) skillMenu(who); } });
+    if (sk.length || !ally) items.push({ label: 'Oath Skills', sub: locked ? 'locked' : `${spOf(who)} SP`, disabled: locked, help: locked ? 'Locked. No oath, no oath skills.' : 'Moves that cost SP.', on: () => { if (!locked) skillMenu(who); } });
     items.push({ label: 'Items', help: 'Use something from the backpack.', on: () => bag(back, (k) => battleItem(k, who)) });
     if (!ally) items.push({ label: 'Flee', disabled: !!B.opt.boss, sub: B.opt.boss ? 'no' : fleeChance() + '%', help: 'Run for it. Dazed or downed enemies can\'t chase.', on: flee });
     // a lesson: this round only one thing can be picked (opt.script[round] = its label)
@@ -2007,7 +2009,7 @@
     menu(title + (sts.length ? ' · ' + sts.join(', ') : ''), items);
   }
   function skillMenu(who) {
-    menu(`Skills · ${spOf(who)} SP`, mySkills(who).map((m) => ({
+    menu(`Oath Skills · ${spOf(who)} SP`, mySkills(who).map((m) => ({
       label: m.name, sub: m.sp ? `${m.sp} SP` : 'free', disabled: m.sp > spOf(who), help: m.txt,
       on: () => (m.self || m.all || m.kind === 'heal' ? act(m, null, who) : chooseTarget((f) => act(m, f, who), () => skillMenu(who), m)),
     })).concat([{ label: 'Back', back: true, on: () => turnMenu(who) }]));
@@ -2517,12 +2519,12 @@
     const tile = (id, sig) => {
       const k = defs[id], have = sig || L[id], open = !have && canLearn(id, who);
       const state = have ? 'have' : open ? (pts && !B ? 'can' : 'open') : 'locked';
-      const need = sig ? 'Signature' : have ? 'Learned' : open ? (pts ? 'Learn' : 'No points') : S.lvl < k.lvl ? `Lv ${k.lvl}` : `Needs ${k.req ? defs[k.req].name : 'a Weapons skill'}`;
+      const need = sig ? 'Sworn' : have ? 'Learned' : open ? (pts ? 'Learn' : 'No points') : S.lvl < k.lvl ? `Lv ${k.lvl}` : `Needs ${k.req ? defs[k.req].name : 'a Weapons skill'}`;
       return `<button class="sk ${state}" data-id="${id}" data-k="k-${id}"><b>${esc(k.name)}</b><small>${k.passive ? 'Passive' : `${k.sp} SP`}</small><i>${need}</i></button>`;
     };
     let html = `<div class="pts${can ? ' on' : ''}"><b>${pts}</b><span>skill point${pts === 1 ? '' : 's'}<small>${can ? (B ? 'Spend them after the fight.' : 'Tap a glowing skill to learn it.') : pts ? 'Nothing new to learn at this level.' : 'One more every level.'}</small></span></div>`;
-    if (who === 'hero' && SKILLS_LOCKED) html += '<p class="note">Your Specials open up later in the story. Passive skills work right away.</p>';
-    if (who === 'ally') html += `<h4>Signature</h4><div class="sks">${AL().skills.map((id) => tile(id, true)).join('')}</div>`;
+    if (who === 'hero' && SKILLS_LOCKED) html += '<p class="note">Your oath skills stay locked until you swear an oath. Passive skills work right away.</p>';
+    if (who === 'ally') html += `<h4>Oath skills</h4><div class="sks">${AL().skills.map((id) => tile(id, true)).join('')}</div>`;
     let branch = null;
     treeOf(who).forEach((id) => {
       const b = defs[id].branch;
@@ -2538,7 +2540,7 @@
     const open = !have && canLearn(id, who), can = open && pts > 0 && !B, defs = skillDefs(who);
     const need = S.lvl < k.lvl ? `reach level ${k.lvl}` : `learn ${k.req ? defs[k.req].name : 'a Weapons skill'} first`;
     const r = await popup({
-      kicker: `${whoName(who)} · ${sig ? 'Signature' : k.branch} · ${k.passive ? 'Passive' : 'Active · ' + k.sp + ' SP'}`, title: k.name, body: k.txt,
+      kicker: `${whoName(who)} · ${sig ? 'Oath skill' : k.branch} · ${k.passive ? 'Passive' : 'Active · ' + k.sp + ' SP'}`, title: k.name, body: k.txt,
       foot: have ? `${who === 'ally' ? AL().name + ' knows' : 'You know'} this one.` : can ? `Costs 1 skill point. ${pts === 1 ? 'It\'s the only one you have.' : `You have ${pts}.`}` : open && B ? 'Not in the middle of a fight.' : open ? 'No skill points right now. You earn one every level.' : `Locked: ${need}.`,
       buttons: [can ? { label: 'Learn', primary: true, value: 'learn' } : null, { label: can ? 'Not now' : 'Close', value: null }].filter(Boolean),
       stamp: can ? 'Learned!' : null,

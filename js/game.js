@@ -599,12 +599,11 @@
     if (who === 'sayu') return A.flip(A.face(mood || 'smile', 'aoife')); // on the right, facing him
     if (who === 'grenkov') return A.flip(A.face(mood || 'stern', 'grenkov'));
     if (who === 'isabella') return A.flip(A.face(mood || 'calm', 'isabella'));
-    if (who === 'blanche') return bFace(mood);
+    if (who === 'blanche') return A.flip(A.face(mood || 'smile', 'blanche'));
     return enemyBust(who.split(':')[1]);
   }
   // Blanche's faces are cut from her painted art, so they scale smoothly
   // (her laughing face comes from the hug, Isabella's cheek and all: only while that picture is up)
-  function bFace(mood) { const im = A.img['blanche_' + (mood === 'laugh' && view.art === 'hug' ? 'laugh' : 'smile')]; im.res = 3; return im; }
   let vnEl = null;
   function vnHide() { if (vnEl) { const el = vnEl; vnEl = null; el.classList.add('out'); setTimeout(() => el.remove(), 300); } }
   function vnSay(who, mood) {
@@ -656,7 +655,7 @@
         const PF = 112;
         if (who === 'door') { pixelCanvas(cv, doorFace(), PF); h.textContent = '???'; }
         else if (who === 'grenkov') { pixelCanvas(cv, A.face(mood || 'stern', 'grenkov'), PF); h.textContent = S.metG ? 'Grenkov' : '???'; }
-        else if (who === 'blanche' || who === 'bintercom') { pixelCanvas(cv, bFace(mood), PF); h.textContent = who === 'bintercom' ? 'Blanche · intercom' : 'Blanche'; }
+        else if (who === 'blanche' || who === 'bintercom') { pixelCanvas(cv, A.face(mood || 'smile', 'blanche'), PF); h.textContent = who === 'bintercom' ? 'Blanche · intercom' : 'Blanche'; }
         else if (who === 'isaphone') { pixelCanvas(cv, A.face(mood || 'calm', 'isabella'), PF); h.textContent = 'Isabella · phone'; }
         else if (who === 'sayu' || who === 'phone' || who === 'memory') { pixelCanvas(cv, A.face(mood || 'smile', 'aoife'), PF); h.textContent = who === 'phone' ? 'Sayu · phone' : who === 'memory' ? 'Sayu · memory' : 'Sayu'; }
         else if (who === 'hero') { pixelCanvas(cv, A.face(mood || 'stern', 'hero'), PF); h.textContent = S.name; }
@@ -1577,41 +1576,41 @@
     ],
     intercom: () => [
       ['narr', '', `A narrow door between two shopfronts. A brass plate, polished to a shine: B. ABELARD, M.D. Isabella presses the intercom.`, () => buzz('blip')],
-      ['bintercom', 'smile', `Hello?`],
+      ['bintercom', 'calm', `Hello?`],
       ['isabella', 'calm', `It's me.`],
-      ['bintercom', 'laugh', `ISABELLA?! Oh my goodness! Come up, come up, come up! Second floor, my office! And don't you dare take the stairs slowly!`],
+      ['bintercom', 'shock', `ISABELLA?! Oh my goodness! Come up, come up, come up! Second floor, my office! And don't you dare take the stairs slowly!`],
       ['narr', '', `The door buzzes open. Isabella sighs like someone about to walk into bad weather.`],
     ],
     hug: () => [
       ['narr', '', `The office door is barely open before a woman in a white coat crosses the room and wraps Isabella in a hug that lifts her onto her toes.`],
-      ['blanche', 'laugh', `Look at you! Are you all right? Are you eating? You're eating, aren't you? You look thin. Is that a bruise? Is that a BRUISE?`],
+      ['blanche', 'gasp', `Look at you! Are you all right? Are you eating? You're eating, aren't you? You look thin. Is that a bruise? Is that a BRUISE?`],
       ['isabella', 'stern', `Blanche.`],
-      ['blanche', 'laugh', `Your hair's grown! Oh, I could just squish you.`],
+      ['blanche', 'happy', `Your hair's grown! Oh, I could just squish you.`],
       ['isabella', 'stern', `You are squishing me.`],
-      ['blanche', 'smile', `Oh! And who's this? Name?`],
+      ['blanche', 'calm', `Oh! And who's this? Name?`],
       ['hero', 'stern', () => `Uh... ${S.name}. Mr. Grenkov's new apprentice.`],
       ['blanche', 'smile', () => `${S.name}! Lovely, lovely. Anyway!`],
-      ['blanche', 'laugh', `Has she told you that her big sister and I are best friends? Since school! I practically lived at their house.`],
-      ['blanche', 'laugh', `I changed this one's diapers, you know. She used to scream the whole house down whenever anyone tried to put her in a bonnet, and once she—`],
+      ['blanche', 'happy', `Has she told you that her big sister and I are best friends? Since school! I practically lived at their house.`],
+      ['blanche', 'smile', `I changed this one's diapers, you know. She used to scream the whole house down whenever anyone tried to put her in a bonnet, and once she—`],
       ['isabella', 'angry', `Blanche. We're here for supplies.`],
-      ['blanche', 'smile', `...Supplies. Right. Business. Of course.`],
+      ['blanche', 'stern', `...Supplies. Right. Business. Of course.`],
       ['isabella', 'calm', `We have a mission tonight. An abandoned house: eidolons, by the sound of it. It's a simple one. Bandages and holy water should be enough.`],
     ],
     store: () => [
       ['blanche', 'smile', () => `Then let me show you how things work around here, ${S.name}.`],
-      ['blanche', 'smile', `Out front, I'm a doctor. Back here, I keep whatever an exorcist might need: bandages, holy water, the good painkillers. Supplies you pay for, like anywhere else.`],
+      ['blanche', 'calm', `Out front, I'm a doctor. Back here, I keep whatever an exorcist might need: bandages, holy water, the good painkillers. Supplies you pay for, like anywhere else.`],
       ['blanche', 'smile', `The healing, though, is on the house. Before a mission and after one, you come in here and I'll put you right. Full health, no charge.`],
       ['hero', 'shock', `Free? Seriously?`],
-      ['blanche', 'laugh', `Exorcists who don't come back are terrible for repeat business.`],
+      ['blanche', 'happy', `Exorcists who don't come back are terrible for repeat business.`],
       ['tip', '', `Blanche's: buy supplies, and get patched up for free before and after missions.`],
     ],
     bye: () => [
-      ['blanche', 'smile', `All set? Good. Be careful tonight, both of you.`],
+      ['blanche', 'stern', `All set? Good. Be careful tonight, both of you.`],
       ['blanche', 'smile', () => `And ${S.name}, you're welcome here any time. Day or night. Bring her back in one piece, please.`],
       ['hero', 'grin', `I'll do my best.`],
-      ['blanche', 'laugh', `Isabella, darling, next time you see your sister, give her a kiss from me. A big one. And tell her she owes me a call.`],
+      ['blanche', 'happy', `Isabella, darling, next time you see your sister, give her a kiss from me. A big one. And tell her she owes me a call.`],
       ['isabella', 'stern', `...I'll tell her.`],
-      ['blanche', 'laugh', `A KISS, Isabella.`],
+      ['blanche', 'stern', `A KISS, Isabella.`],
       ['isabella', 'squint', `Goodbye, Blanche.`],
     ],
     homeAsk: () => [

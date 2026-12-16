@@ -5,7 +5,7 @@ the sheet's resolution and drawn smoothly by the game ("faux pixel"). Each cut r
 white grid background by flooding it in from the edges of the box, then peels off the pale
 anti-aliased halo the background leaves around the dark outline.
 
-    python3 tools/build_protagonist.py      -> assets/protagonist/, assets/aoife/, assets/grenkov/, assets/isabella/ + manifest.js
+    python3 tools/build_protagonist.py      -> assets/protagonist/, assets/aoife/, assets/grenkov/, assets/isabella/, assets/blanche/ + manifest.js
 """
 import json
 import os
@@ -86,11 +86,24 @@ ISABELLA_BOXES = {
 }
 ISABELLA_FACES = ["calm", "stern", "squint", "angry", "shock", "smile"]
 ISABELLA_FACE_X = [(20, 164), (174, 311), (317, 456), (462, 603), (608, 758), (763, 907)]
+# Blanche's sheet (art/hero/blanche_sheet.png): Sayu's layout. Faces, left to right: calm,
+# stern, smile (teeth), gasp (open mouth), shocked (with a burst mark, removed), eyes closed happy
+BLANCHE_BOXES = {
+    "standard": (322, 158, 432, 438, False),
+    "front": (452, 158, 560, 438, False),
+    "side": (590, 158, 672, 438, False),
+    "back": (704, 158, 812, 438, False),
+    # (her back-view combat poses are on the sheet too, but she does not fight: not cut)
+    "portrait": (12, 66, 282, 436, True),
+}
+BLANCHE_FACES = ["calm", "stern", "smile", "gasp", "shock", "happy"]
+BLANCHE_FACE_X = [(20, 163), (169, 311), (317, 460), (465, 606), (611, 758), (763, 908)]
 CHARS = [
     ("protagonist_sheet.png", "protagonist", "PV_HERO", HERO_BOXES, HERO_FACE_X, (860, 1000)),
     ("sayu_sheet.png", "aoife", "PV_AOIFE", SAYU_BOXES, SAYU_FACE_X, (860, 1004)),
     ("grenkov_sheet.png", "grenkov", "PV_GRENKOV", GRENKOV_BOXES, GRENKOV_FACE_X, (852, 1006), GRENKOV_FACES),
     ("isabella_sheet.png", "isabella", "PV_ISABELLA", ISABELLA_BOXES, ISABELLA_FACE_X, (860, 1004), ISABELLA_FACES),
+    ("blanche_sheet.png", "blanche", "PV_BLANCHE", BLANCHE_BOXES, BLANCHE_FACE_X, (860, 1004), BLANCHE_FACES),
 ]
 
 
@@ -113,13 +126,14 @@ def drop_marks(img):
     return out[ys.min(): ys.max() + 1, xs.min(): xs.max() + 1]
 
 
-def cut(a, x0, y0, x1, y1, open_bottom, close_up=False, keep_face=None):
+def cut(a, x0, y0, x1, y1, open_bottom, close_up=False, keep_face=None, side_seeds=1.0):
     c = a[y0:y1, x0:x1].astype(int)
     lum = c.mean(2)
     sat = c.max(2) - c.min(2)
     paper = (lum > 150) & (sat < 30)
     lab, _ = nd.label(paper)
-    edges = [lab[0], lab[:, 0], lab[:, -1]] + ([] if open_bottom else [lab[-1]])
+    sy = int(lab.shape[0] * side_seeds)  # a bust whose pale coat runs into the frame: flood its sides from the top part only
+    edges = [lab[0], lab[:sy, 0], lab[:sy, -1]] + ([] if open_bottom else [lab[-1]])
     seeds = set(np.concatenate(edges).tolist()) - {0}
     bg = np.isin(lab, list(seeds))
     # halo: pale greys left between the paper and the outline
@@ -157,12 +171,14 @@ def main():
         for name, (x0, y0, x1, y1, ob) in boxes.items():
             # Isabella's portrait: keep its whites (eye shine, shirt collar)
             keep = (0.3, 0.88, 0.3, 1.0) if (folder, name) == ("isabella", "portrait") else None
-            img, _ = cut(a, x0, y0, x1, y1, ob, keep_face=keep)
+            if folder == "blanche":  # her white lab coat: keep its flat whites, everywhere
+                keep = (0, 1, 0, 1)
+            img, _ = cut(a, x0, y0, x1, y1, ob, keep_face=keep, side_seeds=0.6 if (folder, name) == ("blanche", "portrait") else 1.0)
             Image.fromarray(img).save(os.path.join(out, name + ".png"))
             man["sprites"][name] = [img.shape[1], img.shape[0]]
         for name, (x0, x1) in zip(faces, face_x):
-            img, _ = cut(a, x0, face_y[0], x1, face_y[1], True, folder in ("aoife", "isabella"), (0.35, 0.95, 0.3, 0.85) if folder == "grenkov" else None)
-            if folder == "isabella" and name == "shock":
+            img, _ = cut(a, x0, face_y[0], x1, face_y[1], True, folder in ("aoife", "isabella", "blanche"), (0.35, 0.95, 0.3, 0.85) if folder == "grenkov" else None)
+            if folder in ("isabella", "blanche") and name == "shock":
                 img = drop_marks(img)
             Image.fromarray(img).save(os.path.join(out, "face_" + name + ".png"))
             man["sprites"]["face_" + name] = [img.shape[1], img.shape[0]]

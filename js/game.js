@@ -244,7 +244,7 @@
       x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.drawImage(im, (W - w) / 2, 0, w, H);
     } else { // fills the stage: on a wider screen, cropped a little top and bottom
       const sh = Math.min(im.height, (im.width * H) / W);
-      x.drawImage(im, 0, (im.height - sh) / 2, im.width, sh, 0, 0, W, H);
+      x.drawImage(im, 0, (im.height - sh) * (ART_Y[key] ?? 0.5), im.width, sh, 0, 0, W, H);
     }
     return true;
   }
@@ -411,9 +411,9 @@
     x.setTransform(DPU, 0, 0, DPU, 0, 0);
     const drizzle = DRIZZLE.has(artKey);
     const outdoors = artKey !== 'home' && !SPLASH.has(artKey) && !INDOOR.has(artKey) && !INDOOR.has(view.scene) && !DRY.has(artKey) && !DRY.has(view.scene) && (view.scene !== 'room' || drizzle);
-    if (drizzle) { // daytime: a thin, light drizzle, no storm
-      x.strokeStyle = '#e6eeff40'; x.lineWidth = 0.6; x.beginPath();
-      rain.forEach((r, i) => { r[1] += r[2] * 0.7; r[0] -= r[2] * 0.12; if (r[1] > H) { r[1] = -5; r[0] = Math.random() * (W + 40); } if (i % 3 === 0) { x.moveTo(r[0], r[1]); x.lineTo(r[0] + 0.6, r[1] - 4); } });
+    if (drizzle) { // daytime: a thin, light drizzle, no storm (view.pour: proper daytime rain)
+      x.strokeStyle = view.pour ? '#e6eeff5c' : '#e6eeff40'; x.lineWidth = 0.6; x.beginPath();
+      rain.forEach((r, i) => { r[1] += r[2] * (view.pour ? 1 : 0.7); r[0] -= r[2] * 0.12; if (r[1] > H) { r[1] = -5; r[0] = Math.random() * (W + 40); } if (view.pour || i % 3 === 0) { x.moveTo(r[0], r[1]); x.lineTo(r[0] + 0.6, r[1] - 4); } });
       x.stroke();
     } else if (outdoors) {
       // a cold wet film over everything, the rain, and lightning from time to time
@@ -443,11 +443,12 @@
     x.drawImage(sc, 0, (A.H - sh) / 2, A.W, sh, 0, 0, W, H);
   }
   // places with a painting: one to talk (or just linger) in front of, and one to fight in
-  const DRIZZLE = new Set(['cityday', 'lantern', 'door', 'farewell']); // daytime pictures: drizzle, not storm
-  const INDOOR = new Set(['parlour', 'lesson']);
+  const DRIZZLE = new Set(['cityday', 'lantern', 'door', 'farewell', 'busstop', 'avenue']); // daytime pictures: drizzle, not storm
+  const INDOOR = new Set(['parlour', 'lesson', 'hug', 'blanche', 'clinic']);
   const DRY = new Set(['site', 'scaffold', 'meet']); // the rain has stopped (puddles, sun)
   const SPLASH = new Set(['splash', 'isabella']); // splash art behind the gear and skill menus
-  const PLACE_ART = { alley: 'street', parlour: 'parlour', site: 'site' }, FIGHT_ART = { alley: 'fight', site: 'site' };
+  const ART_Y = { hug: 0.05, busstop: 0.1 }; // where a cropped picture keeps its view (0 = top, default the middle)
+  const PLACE_ART = { alley: 'street', parlour: 'parlour', site: 'site', avenue: 'avenue', clinic: 'clinic' }, FIGHT_ART = { alley: 'fight', site: 'site' };
   requestAnimationFrame(frame);
 
   // copy a sprite into a canvas `cssH` CSS px tall, sized in CSS to match exactly. Plain art
@@ -490,6 +491,7 @@
     const el = $('.menu');
     el.classList.toggle('list', !kind && (items.length > 7 || items.some((it) => it.head)));
     el.classList.toggle('choice', kind === 'choice');
+    el.classList.remove('left');
     el.classList.toggle('empty', !items.length);
     const key = (kind || '') + '|' + title + '|' + el.classList.contains('list');
     if (items.length && (key !== el.dataset.key || el.dataset.was === '0')) { el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); }
@@ -591,14 +593,18 @@
     c.getContext('2d').drawImage(im, Math.round(cx - side / 2), Math.round(cy - side / 2), side, side, 0, 0, side, side);
     return (doorFace_ = c);
   }
-  const isChar = (who) => who === 'hero' || who === 'sayu' || who === 'grenkov' || who === 'isabella' || who.startsWith('e:');
+  const isChar = (who) => who === 'hero' || who === 'sayu' || who === 'grenkov' || who === 'isabella' || who === 'blanche' || who.startsWith('e:');
   function vnPic(who, mood) {
     if (who === 'hero') return A.face(mood || 'stern', 'hero');
     if (who === 'sayu') return A.flip(A.face(mood || 'smile', 'aoife')); // on the right, facing him
     if (who === 'grenkov') return A.flip(A.face(mood || 'stern', 'grenkov'));
     if (who === 'isabella') return A.flip(A.face(mood || 'calm', 'isabella'));
+    if (who === 'blanche') return bFace(mood);
     return enemyBust(who.split(':')[1]);
   }
+  // Blanche's faces are cut from her painted art, so they scale smoothly
+  // (her laughing face comes from the hug, Isabella's cheek and all: only while that picture is up)
+  function bFace(mood) { const im = A.img['blanche_' + (mood === 'laugh' && view.art === 'hug' ? 'laugh' : 'smile')]; im.res = 3; return im; }
   let vnEl = null;
   function vnHide() { if (vnEl) { const el = vnEl; vnEl = null; el.classList.add('out'); setTimeout(() => el.remove(), 300); } }
   function vnSay(who, mood) {
@@ -650,6 +656,7 @@
         const PF = 112;
         if (who === 'door') { pixelCanvas(cv, doorFace(), PF); h.textContent = '???'; }
         else if (who === 'grenkov') { pixelCanvas(cv, A.face(mood || 'stern', 'grenkov'), PF); h.textContent = S.metG ? 'Grenkov' : '???'; }
+        else if (who === 'blanche' || who === 'bintercom') { pixelCanvas(cv, bFace(mood), PF); h.textContent = who === 'bintercom' ? 'Blanche · intercom' : 'Blanche'; }
         else if (who === 'isaphone') { pixelCanvas(cv, A.face(mood || 'calm', 'isabella'), PF); h.textContent = 'Isabella · phone'; }
         else if (who === 'sayu' || who === 'phone' || who === 'memory') { pixelCanvas(cv, A.face(mood || 'smile', 'aoife'), PF); h.textContent = who === 'phone' ? 'Sayu · phone' : who === 'memory' ? 'Sayu · memory' : 'Sayu'; }
         else if (who === 'hero') { pixelCanvas(cv, A.face(mood || 'stern', 'hero'), PF); h.textContent = S.name; }
@@ -766,7 +773,7 @@
     vnHide();
     if (S.tut === 1) return intro(); // quit during the prologue: it starts over
     if (!S.ch || S.ch === 1) return chapter1(); // and chapter 1 the same
-    if (S.ch === 2 && S.chStep !== 'blanche') return chapter2();
+    if (S.ch === 2 && S.chStep !== 'night') return chapter2();
     if (WIP) return wip(msg);
     if (!$('.log')) gameLayout(); else drawHud();
     Object.assign(view, { art: null, scene: 'room', hero: 'front', heroX: allyIn() ? 170 : 196, enemies: [], sayu: false, spirits: [], echo: null });
@@ -1539,6 +1546,74 @@
       ['isaphone', 'calm', `I'm sending you the address. Meet me there.`],
       ['narr', '', `The line goes dead. A second later the phone buzzes again: an address, and nothing else. Not even a full stop.`, () => buzz('ring')],
     ],
+    // out of the house: rain, the bus to the commercial district
+    bus: () => [
+      ['narr', '', `By the time you're out of the door, the sunshine has changed its mind. Rain, steady and grey, the whole city shining with it.`],
+      ['narr', '', `You catch the bus across the Vell. The old town slides away behind you: stone, chimneys, domes. Ahead, glass towers, the newer city.`],
+      ['hero', 'stern', `Commercial district. Never been to a doctor's office there. Never been able to afford one.`],
+    ],
+    busstop: () => [
+      ['narr', '', `The bus hisses to a stop between glass shopfronts and banners. You jump off into the rain, and there she is, leaning against the shelter, hands in her pockets.`],
+      ['isabella', 'calm', `Apprentice.`],
+      ['hero', 'shock', `Isabella? I thought we were meeting at Blanche's.`],
+      ['isabella', 'calm', `This is the closest stop to it. I knew you'd get off here, so I decided to wait here instead.`],
+      ['isabella', 'stern', `Besides, you'd have got lost. Everyone does, the first time.`],
+      ['hero', 'stern', `I have a phone. With maps.`],
+      ['isabella', 'squint', `Mm-hm.`],
+      ['hero', 'grin', `...Okay. I would probably have got lost.`],
+      ['isabella', 'calm', `Come on. It's a short walk.`],
+    ],
+    avenue: () => [
+      ['narr', '', `You walk down the avenue together. Shop windows glow gold through the rain; a bus slides past, full of tired faces.`],
+      ['hero', 'stern', `So. Blanche. What's she like?`],
+      ['isabella', 'calm', `She's a healing exorcist. And a doctor. A real one, degree and everything.`],
+      ['isabella', 'calm', `So technically, you should call her Dr. Abelard.`],
+      ['hero', 'stern', `Technically?`],
+      ['isabella', 'stern', `She hates it. Call her Blanche, or she'll spend ten minutes telling you why you shouldn't.`],
+      ['hero', 'stern', `A healing exorcist... Sayu healed me, a few days ago. In the alley. There was this blue light, and then nothing hurt anymore.`],
+      ['isabella', 'calm', `Then Sayu is, in a way, a healing exorcist as well.`],
+      ['hero', 'stern', `"In a way"?`],
+      ['isabella', 'stern', `We're here.`],
+    ],
+    intercom: () => [
+      ['narr', '', `A narrow door between two shopfronts. A brass plate, polished to a shine: B. ABELARD, M.D. Isabella presses the intercom.`, () => buzz('blip')],
+      ['bintercom', 'smile', `Hello?`],
+      ['isabella', 'calm', `It's me.`],
+      ['bintercom', 'laugh', `ISABELLA?! Oh my goodness! Come up, come up, come up! Second floor, my office! And don't you dare take the stairs slowly!`],
+      ['narr', '', `The door buzzes open. Isabella sighs like someone about to walk into bad weather.`],
+    ],
+    hug: () => [
+      ['narr', '', `The office door is barely open before a woman in a white coat crosses the room and wraps Isabella in a hug that lifts her onto her toes.`],
+      ['blanche', 'laugh', `Look at you! Are you all right? Are you eating? You're eating, aren't you? You look thin. Is that a bruise? Is that a BRUISE?`],
+      ['isabella', 'stern', `Blanche.`],
+      ['blanche', 'laugh', `Your hair's grown! Oh, I could just squish you.`],
+      ['isabella', 'stern', `You are squishing me.`],
+      ['blanche', 'smile', `Oh! And who's this? Name?`],
+      ['hero', 'stern', () => `Uh... ${S.name}. Mr. Grenkov's new apprentice.`],
+      ['blanche', 'smile', () => `${S.name}! Lovely, lovely. Anyway!`],
+      ['blanche', 'laugh', `Has she told you that her big sister and I are best friends? Since school! I practically lived at their house.`],
+      ['blanche', 'laugh', `I changed this one's diapers, you know. She used to scream the whole house down whenever anyone tried to put her in a bonnet, and once she—`],
+      ['isabella', 'angry', `Blanche. We're here for supplies.`],
+      ['blanche', 'smile', `...Supplies. Right. Business. Of course.`],
+      ['isabella', 'calm', `We have a mission tonight. An abandoned house: eidolons, by the sound of it. It's a simple one. Bandages and holy water should be enough.`],
+    ],
+    store: () => [
+      ['blanche', 'smile', () => `Then let me show you how things work around here, ${S.name}.`],
+      ['blanche', 'smile', `Out front, I'm a doctor. Back here, I keep whatever an exorcist might need: bandages, holy water, the good painkillers. Supplies you pay for, like anywhere else.`],
+      ['blanche', 'smile', `The healing, though, is on the house. Before a mission and after one, you come in here and I'll put you right. Full health, no charge.`],
+      ['hero', 'shock', `Free? Seriously?`],
+      ['blanche', 'laugh', `Exorcists who don't come back are terrible for repeat business.`],
+      ['tip', '', `Blanche's: buy supplies, and get patched up for free before and after missions.`],
+    ],
+    bye: () => [
+      ['blanche', 'smile', `All set? Good. Be careful tonight, both of you.`],
+      ['blanche', 'smile', () => `And ${S.name}, you're welcome here any time. Day or night. Bring her back in one piece, please.`],
+      ['hero', 'grin', `I'll do my best.`],
+      ['blanche', 'laugh', `Isabella, darling, next time you see your sister, give her a kiss from me. A big one. And tell her she owes me a call.`],
+      ['isabella', 'stern', `...I'll tell her.`],
+      ['blanche', 'laugh', `A KISS, Isabella.`],
+      ['isabella', 'squint', `Goodbye, Blanche.`],
+    ],
     homeAsk: () => [
       ['(Try to get some sleep.)', '', [['narr', '', 'You close your eyes. Red smoke is waiting behind them. You open them again. It is going to be a long night.']]],
       ['(Keep scrolling.)', '', [['narr', '', 'You scroll until the screen blurs. Somewhere around four in the morning, the phone slips out of your hand.']]],
@@ -1929,13 +2004,14 @@
   // ------------------------------------------------------------------ Chapter 2: Principles
   // A few days on: Isabella calls with a mission (a "haunted" house, tonight), but first, Blanche.
   // S.chStep: null = from the top, 'blanche' = the call is done (the story stops there for now)
-  const BLANCHE = '22 Candlewick Lane, Old Town';
+  const BLANCHE = '14 Stillwater Lane, in the commercial district';
   function ring() { sfx('ring'); setTimeout(() => sfx('ring'), 260); setTimeout(() => sfx('ring'), 1100); setTimeout(() => sfx('ring'), 1360); }
   async function chapter2(under) {
     gameLayout(); vnHide(); menu('', []);
-    if (S.chStep === 'blanche') { if (under) blackOut(under, 1500, false); return wip(chapter2Wip()); }
+    if (S.chStep === 'night') { if (under) blackOut(under, 1500, false); return wip(chapter2Wip()); }
+    if (S.chStep === 'blanche') return toBlanche(under || await blackIn(1500));
     S.hp = stat('maxHp'); S.sp = stat('maxSp'); if (S.ally) { S.ally.hp = aStat('maxHp'); S.ally.sp = aStat('maxSp'); }
-    Object.assign(view, { art: null, focus: null, scene: 'room', hero: 'front', heroX: 196, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false });
+    Object.assign(view, { art: null, focus: null, scene: 'room', hero: 'front', heroX: 196, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false });
     if (!under) under = await blackIn(1800);
     const card = await titleCard('Chapter 2', 'Principles', { hold: 2600, keep: true });
     if (under) under.remove();
@@ -1948,24 +2024,70 @@
     await popup({ kicker: 'New lead', title: "Blanche's",
       body: `Meet Isabella at ${BLANCHE}. Blanche is a healing exorcist who arranges and sells exorcism items.`,
       foot: 'Tonight: the haunted house on the other side of the city.' });
-    const dark = await blackIn(2000);
+    toBlanche(await blackIn(2000));
+  }
+  // across the river by bus; Isabella at the stop; the walk; Blanche's office and shop
+  async function toBlanche(dark) {
+    gameLayout(); vnHide(); menu('', []);
+    Object.assign(view, { art: null, focus: null, scene: 'avenue', hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: true });
+    setArt('cityday', 1); log('Raincourt, midday. Rain over the Vell.', true);
+    await sleep(600); blackOut(dark, 3000, false); await sleep(1600);
+    await talk(P.bus());
+    let d = await blackIn(1600);
+    setArt('busstop', 1); log('The commercial district.', true);
+    await sleep(500); blackOut(d, 2000, false); await sleep(1400);
+    await talk(P.busstop());
+    setArt(null, 900); await sleep(1000); // the two of them, visual-novel style, down the avenue
+    await talk(P.avenue());
+    await talk(P.intercom());
+    vnHide();
+    d = await blackIn(1400);
+    Object.assign(view, { scene: 'clinic', pour: false }); setArt('hug', 1); log(`Blanche's office, second floor.`, true);
+    await sleep(400); blackOut(d, 1800, false); await sleep(1200);
+    await talk(P.hug());
+    setArt('blanche', 900); await sleep(1100);
+    await talk(P.store());
+    await new Promise((res) => blancheShop(res));
+    setArt(null, 900); await sleep(1000);
+    await talk(P.bye());
+    vnHide(); menu('', []);
+    S.chStep = 'night'; S.blanche = 1; save();
+    const end = await blackIn(2200);
     await sleep(600);
     wip(chapter2Wip());
-    blackOut(dark, 2600, false);
+    blackOut(end, 2600, false);
   }
-  const chapter2Wip = () => `<b>Work in progress.</b> Chapter 2 continues soon, at Blanche's (${BLANCHE}). Until then, you and Isabella can keep your edge sharp in the back streets.`;
+  // Blanche's shop: supplies for cash, healing for free. The list sits on the left, clear of her
+  const SHOP = ['bandage', 'holy_water', 'painkillers', 'energy'];
+  function blancheShop(done) {
+    if (view.art !== 'blanche') setArt('blanche', 700);
+    const hurt = S.hp < stat('maxHp') || S.sp < stat('maxSp') || (allyIn() && (S.ally.hp < aStat('maxHp') || S.ally.sp < aStat('maxSp')));
+    const list = SHOP.map((k) => { const it = D.ITEMS[k]; return { label: it.name, sub: `$${it.price} · have ${S.items[k] || 0}`, disabled: S.cash < it.price, help: it.txt,
+      on: () => { S.cash -= it.price; S.items[k] = (S.items[k] || 0) + 1; sfx('up'); save(); log(`Bought: <b>${esc(it.name)}</b>. $${S.cash} left.`); blancheShop(done); } }; });
+    list.unshift({ label: 'Get patched up', sub: hurt ? 'free' : 'all good', disabled: !hurt, help: `Blanche puts you right: full HP and SP${allyIn() ? ' for both of you' : ''}. On the house.`,
+      on: () => { S.hp = stat('maxHp'); S.sp = stat('maxSp'); if (allyIn()) { S.ally.hp = aStat('maxHp'); S.ally.sp = aStat('maxSp'); } glow(1400); sfx('up'); drawHud(); save();
+        log(pick([`Blanche's hands glow, warm and white. Every ache you had is simply gone.`, `"Hold still." A soft light, a smell like clean linen, and you feel brand new.`, `Blanche hums while she works. It takes ten seconds. You feel better than you have in years.`])); blancheShop(done); } });
+    list.push({ label: 'Done', back: true, help: 'Leave the shop.', on: done });
+    menu(`Blanche's · $${S.cash}`, list);
+    const el = $('.menu'); el.classList.add('list', 'left');
+  }
+    const chapter2Wip = () => S.chStep === 'night' ? `<b>Work in progress.</b> Chapter 2 continues soon: tonight, the haunted house. Until then, you can drop in at Blanche's, or keep your edge sharp in the back streets.` : `<b>Work in progress.</b> Chapter 2 continues soon, at Blanche's (${BLANCHE}). Until then, you and Isabella can keep your edge sharp in the back streets.`;
 
   // ------------------------------------------------------------------ after the prologue: work in progress
   // the story stops here for now; random fights are just for fun (no XP, no cash, no drops)
   function wip(msg) {
     vnHide();
     if (!$('.log')) gameLayout(); else drawHud();
-    Object.assign(view, { art: null, scene: 'room', hero: 'front', heroX: 196, enemies: [], sayu: false, spirits: [], echo: null });
+    Object.assign(view, { art: null, scene: 'room', hero: 'front', heroX: 196, enemies: [], sayu: false, spirits: [], echo: null, pour: false });
     S.hp = stat('maxHp'); S.sp = stat('maxSp'); if (S.ally) { S.ally.hp = aStat('maxHp'); S.ally.sp = aStat('maxSp'); } drawHud(); save();
     log(msg || (S.ch === 2 ? chapter2Wip() : null) || `<b>Work in progress.</b> The story picks up at 9 Lantern Row soon. Until then, you can keep your fists sharp in the back streets.`, true);
     menu('Work in progress', [
       { label: 'Random battle', help: 'A random street fight. No XP, no cash, no items: just practice. You heal up after.', on: practice },
-    ]);
+      S.blanche ? { label: "Blanche's", help: 'Supplies, and free healing. 14 Stillwater Lane.', on: () => {
+        Object.assign(view, { scene: 'clinic', hero: null }); setArt('blanche', 700);
+        log(pick([`Blanche looks up from a stack of files. "${S.name}! Come in, come in."`, `The office smells of coffee and antiseptic. Blanche waves you over without looking up.`]), true);
+        blancheShop(() => wip()); } } : null,
+    ].filter(Boolean));
     quitOk = true;
   }
   function practice() {

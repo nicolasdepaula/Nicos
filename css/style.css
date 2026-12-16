@@ -564,3 +564,11 @@ button.row2[disabled]{opacity:.55;cursor:default}
 .talk.isaphone,.talk.isaphone .pf{border-color:rgba(127,208,255,.7)}
 .talk.isaphone h4::before{content:'☎ ';color:#7fd0ff}
 .talk.isaphone .pf canvas{background:radial-gradient(circle at 50% 40%,#5a2a36,#1c1016 75%)}
+/* Blanche: her shop's list sits on the left so she stays in view; her calls and portrait colours */
+@media(orientation:landscape){
+  body.play .menu.list.left{right:auto;left:max(8px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 62px);bottom:auto;max-height:calc(100dvh - 80px)}
+  body.play .menu.list.left.enter{animation-name:menuIn}
+}
+.talk.bintercom,.talk.bintercom .pf{border-color:rgba(127,208,255,.7)}
+.talk.bintercom h4::before{content:'☏ ';color:#7fd0ff}
+.talk.blanche .pf canvas,.talk.bintercom .pf canvas{background:#6d93c9}

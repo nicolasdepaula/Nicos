@@ -571,4 +571,3 @@ button.row2[disabled]{opacity:.55;cursor:default}
 }
 .talk.bintercom,.talk.bintercom .pf{border-color:rgba(127,208,255,.7)}
 .talk.bintercom h4::before{content:'☏ ';color:#7fd0ff}
-.talk.blanche .pf canvas,.talk.bintercom .pf canvas{background:#6d93c9}

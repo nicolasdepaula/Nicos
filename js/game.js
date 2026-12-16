@@ -20,7 +20,7 @@
   // ------------------------------------------------------------------ sound (tiny synth blips)
   let actx = null;
   // a short buzz on phones: a tap, a hit landing on you, a big moment
-  const BUZZ = { blip: 6, hit: 18, crit: [30, 40, 50], hurt: [40, 30, 40], up: 20 };
+  const BUZZ = { ring: [180, 90, 180], blip: 6, hit: 18, crit: [30, 40, 50], hurt: [40, 30, 40], up: 20 };
   function buzz(kind) { if (OPT.haptics && navigator.vibrate) try { navigator.vibrate(BUZZ[kind] || 0); } catch (e) { /* not allowed yet */ } }
   function sfx(kind) {
     buzz(kind);
@@ -45,7 +45,7 @@
         return;
       }
       const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
-      const set = { blip: ['square', 660, 0.04, 0.05], hit: ['sawtooth', 140, 0.12, 0.12], miss: ['triangle', 320, 0.1, 0.06], crit: ['square', 90, 0.2, 0.16], hurt: ['sawtooth', 90, 0.18, 0.14], up: ['square', 520, 0.3, 0.07] }[kind];
+      const set = { ring: ['square', 1320, 0.35, 0.04], blip: ['square', 660, 0.04, 0.05], hit: ['sawtooth', 140, 0.12, 0.12], miss: ['triangle', 320, 0.1, 0.06], crit: ['square', 90, 0.2, 0.16], hurt: ['sawtooth', 90, 0.18, 0.14], up: ['square', 520, 0.3, 0.07] }[kind];
       o.type = set[0]; o.frequency.setValueAtTime(set[1], t);
       o.frequency.exponentialRampToValueAtTime(kind === 'up' ? set[1] * 2 : set[1] * 0.5, t + set[2]);
       g.gain.setValueAtTime(set[3], t); g.gain.exponentialRampToValueAtTime(0.001, t + set[2]);
@@ -650,6 +650,7 @@
         const PF = 112;
         if (who === 'door') { pixelCanvas(cv, doorFace(), PF); h.textContent = '???'; }
         else if (who === 'grenkov') { pixelCanvas(cv, A.face(mood || 'stern', 'grenkov'), PF); h.textContent = S.metG ? 'Grenkov' : '???'; }
+        else if (who === 'isaphone') { pixelCanvas(cv, A.face(mood || 'calm', 'isabella'), PF); h.textContent = 'Isabella · phone'; }
         else if (who === 'sayu' || who === 'phone' || who === 'memory') { pixelCanvas(cv, A.face(mood || 'smile', 'aoife'), PF); h.textContent = who === 'phone' ? 'Sayu · phone' : who === 'memory' ? 'Sayu · memory' : 'Sayu'; }
         else if (who === 'hero') { pixelCanvas(cv, A.face(mood || 'stern', 'hero'), PF); h.textContent = S.name; }
         else if (who === 'isabella') { pixelCanvas(cv, A.face(mood || 'calm', 'isabella'), PF); h.textContent = 'Isabella'; }
@@ -752,6 +753,7 @@
     gameLayout();
     if (S.tut === 1) return prologue();
     if (!S.ch || S.ch === 1) return chapter1();
+    if (S.ch === 2) return chapter2();
     if (WIP) return wip();
     Object.assign(view, { art: null, scene: 'room', hero: 'front', heroX: 196, enemies: [], sayu: false });
     log(`Night 1. Your room smells like instant noodles and bad decisions.`, true);
@@ -764,6 +766,7 @@
     vnHide();
     if (S.tut === 1) return intro(); // quit during the prologue: it starts over
     if (!S.ch || S.ch === 1) return chapter1(); // and chapter 1 the same
+    if (S.ch === 2 && S.chStep !== 'blanche') return chapter2();
     if (WIP) return wip(msg);
     if (!$('.log')) gameLayout(); else drawHud();
     Object.assign(view, { art: null, scene: 'room', hero: 'front', heroX: allyIn() ? 170 : 196, enemies: [], sayu: false, spirits: [], echo: null });
@@ -1512,6 +1515,30 @@
       ['isabella', 'smile', `It'll be nice not to be the newbie around these parts anymore.`],
       ['narr', '', `Then she's off down Lantern Row, sabre and all, before you can think of anything clever to say.`],
     ],
+    // Chapter 2: the phone rings
+    call: () => [
+      ['narr', '', `Three days later. Sunlight through the window again. You've slept on this couch so often it has a dent shaped like you.`],
+      ['narr', '', `Your phone rattles across the coffee table. Unknown number.`, () => ring()],
+      ['hero', 'hurt', `Nngh... Hello?`],
+      ['isaphone', 'calm', `Apprentice. It's Isabella.`],
+      ['hero', 'shock', `Isabella? How did you even get my number?`],
+      ['isaphone', 'stern', `Mr. Grenkov gave it to me. We have a mission.`],
+      ['hero', 'stern', `Wait. Why are you calling me? Why isn't Mr. Grenkov?`],
+      ['isaphone', 'stern', `Mr. Grenkov doesn't own a phone.`],
+      ['hero', 'shock', `He doesn't own a PHONE?`],
+      ['isaphone', 'calm', `He barely owns anything. A kettle, a lot of books, and that coat. That's about it.`],
+      ['hero', 'stern', `...That explains a lot about the house.`],
+      ['isaphone', 'calm', `Listen. There's an abandoned house on the other side of the city. People say it's haunted.`],
+      ['isaphone', 'stern', `When people say a place is haunted, it usually means eidolons are taking control of it. We're going there, and we're getting rid of them before anything serious happens.`],
+      ['hero', 'stern', `Got it. When?`],
+      ['isaphone', 'calm', `Tonight. It's easier to break in after dark. No police, no neighbours asking questions.`],
+      ['hero', 'grin', `Breaking and entering. Again. I love this job.`],
+      ['isaphone', 'stern', `One more thing. Missions tend to take a long time, and you don't want to run out of supplies halfway through one. So first, I'm taking you to see Blanche.`],
+      ['hero', 'stern', `Blanche?`],
+      ['isaphone', 'calm', `A professional. She's a healing exorcist, and she arranges and sells exorcism items too. If you need it on a mission, Blanche has it.`],
+      ['isaphone', 'calm', `I'm sending you the address. Meet me there.`],
+      ['narr', '', `The line goes dead. A second later the phone buzzes again: an address, and nothing else. Not even a full stop.`, () => buzz('ring')],
+    ],
     homeAsk: () => [
       ['(Try to get some sleep.)', '', [['narr', '', 'You close your eyes. Red smoke is waiting behind them. You open them again. It is going to be a long night.']]],
       ['(Keep scrolling.)', '', [['narr', '', 'You scroll until the screen blurs. Somewhere around four in the morning, the phone slips out of your hand.']]],
@@ -1896,9 +1923,37 @@
     const card = await titleCard('Chapter 1 · Bound by an Oath', 'End', { fadeIn: 2600, hold: 3000, keep: true });
     S.ch = 2; S.chStep = null; save();
     await sleep(1400);
-    wip(`<b>End of Chapter 1.</b> Chapter 2 is on its way. Until then, you and Isabella can keep your edge sharp in the back streets.`);
-    blackOut(card, 3200, false);
+    chapter2(card);
   }
+
+  // ------------------------------------------------------------------ Chapter 2: Principles
+  // A few days on: Isabella calls with a mission (a "haunted" house, tonight), but first, Blanche.
+  // S.chStep: null = from the top, 'blanche' = the call is done (the story stops there for now)
+  const BLANCHE = '22 Candlewick Lane, Old Town';
+  function ring() { sfx('ring'); setTimeout(() => sfx('ring'), 260); setTimeout(() => sfx('ring'), 1100); setTimeout(() => sfx('ring'), 1360); }
+  async function chapter2(under) {
+    gameLayout(); vnHide(); menu('', []);
+    if (S.chStep === 'blanche') { if (under) blackOut(under, 1500, false); return wip(chapter2Wip()); }
+    S.hp = stat('maxHp'); S.sp = stat('maxSp'); if (S.ally) { S.ally.hp = aStat('maxHp'); S.ally.sp = aStat('maxSp'); }
+    Object.assign(view, { art: null, focus: null, scene: 'room', hero: 'front', heroX: 196, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false });
+    if (!under) under = await blackIn(1800);
+    const card = await titleCard('Chapter 2', 'Principles', { hold: 2600, keep: true });
+    if (under) under.remove();
+    await sleep(900);
+    setArt('morning', 1);
+    log('<b>Chapter 2: Principles.</b> A few days later.', true);
+    await blackOut(card, 4200);
+    await talk(P.call());
+    S.chStep = 'blanche'; save();
+    await popup({ kicker: 'New lead', title: "Blanche's",
+      body: `Meet Isabella at ${BLANCHE}. Blanche is a healing exorcist who arranges and sells exorcism items.`,
+      foot: 'Tonight: the haunted house on the other side of the city.' });
+    const dark = await blackIn(2000);
+    await sleep(600);
+    wip(chapter2Wip());
+    blackOut(dark, 2600, false);
+  }
+  const chapter2Wip = () => `<b>Work in progress.</b> Chapter 2 continues soon, at Blanche's (${BLANCHE}). Until then, you and Isabella can keep your edge sharp in the back streets.`;
 
   // ------------------------------------------------------------------ after the prologue: work in progress
   // the story stops here for now; random fights are just for fun (no XP, no cash, no drops)
@@ -1907,7 +1962,7 @@
     if (!$('.log')) gameLayout(); else drawHud();
     Object.assign(view, { art: null, scene: 'room', hero: 'front', heroX: 196, enemies: [], sayu: false, spirits: [], echo: null });
     S.hp = stat('maxHp'); S.sp = stat('maxSp'); if (S.ally) { S.ally.hp = aStat('maxHp'); S.ally.sp = aStat('maxSp'); } drawHud(); save();
-    log(msg || `<b>Work in progress.</b> The story picks up at 9 Lantern Row soon. Until then, you can keep your fists sharp in the back streets.`, true);
+    log(msg || (S.ch === 2 ? chapter2Wip() : null) || `<b>Work in progress.</b> The story picks up at 9 Lantern Row soon. Until then, you can keep your fists sharp in the back streets.`, true);
     menu('Work in progress', [
       { label: 'Random battle', help: 'A random street fight. No XP, no cash, no items: just practice. You heal up after.', on: practice },
     ]);

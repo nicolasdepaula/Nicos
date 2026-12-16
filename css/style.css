@@ -560,3 +560,7 @@ button.row2[disabled]{opacity:.55;cursor:default}
 .menu button:focus span::before{content:none!important;display:none}
 .menu button .ic{margin:-6px 0}
 .menu:not(.list):not(.choice) button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Isabella on the phone: the same blue line as Sayu's calls, her own colours */
+.talk.isaphone,.talk.isaphone .pf{border-color:rgba(127,208,255,.7)}
+.talk.isaphone h4::before{content:'☎ ';color:#7fd0ff}
+.talk.isaphone .pf canvas{background:radial-gradient(circle at 50% 40%,#5a2a36,#1c1016 75%)}

@@ -1844,7 +1844,9 @@
     if (Math.random() < 0.28) { // nothing to fight: something useful, or just the cold
       const finds = [
         [`Behind a stack of blocks: a small glass bottle with a cross scratched into the cap. Isabella nods. "One of mine. Keep it."`, () => (S.items.holy_water = (S.items.holy_water || 0) + 1), 'Holy water'],
-        [`A first-aid box in the site office, untouched. Bandages, still sealed.`, () => (S.items.bandage = (S.items.bandage || 0) + 1), 'Bandage'],
+        [`A first-aid box in the site office, untouched. Bandages, still sealed.`, () => (S.items.bandage = (S.items.bandage || 0) + 2), '2 Bandages'],
+        [`A hi-vis jacket hangs on a nail. In its pocket: a roll of bandages, barely used.`, () => (S.items.bandage = (S.items.bandage || 0) + 1), 'Bandage'],
+        [`The site's medic kit, still bolted to the cabin wall. Isabella pries it open with the tip of her sabre.`, () => (S.items.bandage = (S.items.bandage || 0) + 1), 'Bandage'],
         [`Under a pallet, somebody's forgotten wages in a soggy envelope.`, () => { S.cash += rnd(6, 14); }, ''],
         [`A cold draught from a stairwell. Nothing there. Isabella stares into the dark for a long moment anyway.`, () => {}, ''],
       ];
@@ -1856,9 +1858,14 @@
     await sleep(700);
     battle(Array(n).fill('restless_worker'), { district: 0, scene: 'site',
       onWin: () => {
-        S.mission = Math.min(MISSION, (S.mission || 0) + n); save();
+        S.mission = Math.min(MISSION, (S.mission || 0) + n);
+        // no resting on the job, so the site is generous with bandages (this part of the game only)
+        const aid = Math.random() < 0.4;
+        if (aid) S.items.bandage = (S.items.bandage || 0) + 1;
+        save();
         if (S.mission >= MISSION) return missionDone();
-        siteHub(`${n > 1 ? 'They fade' : 'It fades'} into cold smoke. <b>${S.mission}/${MISSION}</b> laid to rest.`);
+        siteHub(`${n > 1 ? 'They fade' : 'It fades'} into cold smoke. <b>${S.mission}/${MISSION}</b> laid to rest.` +
+          (aid ? ` Where ${n > 1 ? 'they' : 'it'} stood, someone's old first-aid pouch lies in the mud. <b>Found: Bandage.</b>` : ''));
       },
       onLose: () => { S.hp = Math.ceil(stat('maxHp') / 2); S.ally.hp = Math.max(S.ally.hp, Math.ceil(aStat('maxHp') / 2)); siteHub(`<em>You come to behind a pallet. Isabella dragged you there, and she does not look happy about it.</em>`); },
       onFlee: () => siteHub(`You back off down the ladder. Isabella follows you, unimpressed.`),

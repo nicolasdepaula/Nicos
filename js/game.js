@@ -61,7 +61,7 @@
       items: { bandage: 2, energy: 1 },
       // gear: what each of you wears (ids from WEAPONS / GEAR), and the spare pieces you carry
       eq: { hero: { ...noGear(), torso: 'hoodie', legs: 'jeans', feet: 'sneakers' }, ally: { ...noGear(), torso: 'leather_jacket', feet: 'combat_boots' } },
-      inv: {}, skills: {}, pts: 0, known: {},
+      inv: {}, skills: {}, pts: 0, known: {}, dex: {}, cdx: {}, play: 0, wins: 0,
       districts: D.DISTRICTS.map(() => ({ prog: 0, cleared: false })), finalDone: false,
     };
     s.hp = s.base.maxHp; s.sp = s.base.maxSp;
@@ -106,13 +106,14 @@
   }
   const xpNext = () => Math.round(25 * S.lvl ** 1.6);
   const rank = () => D.RANKS.filter(([n]) => S.justice >= n).pop()[1];
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage may be blocked */ } }
+  function save() { codexCheck(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage may be blocked */ } }
   function loadSave() {
     try {
       const s = JSON.parse(localStorage.getItem(KEY));
       if (!s || s.v !== 1) return null;
       delete s.look; // saves from the character-creator days
       s.seen = s.seen || {};
+      s.dex = s.dex || {}; s.cdx = s.cdx || {}; s.play = s.play || 0; s.wins = s.wins || 0; // saves from before the codex
       if (s.tut > 1) s.tut = 0; // saves from the old phone tutorial
       if (!s.eq) { // saves from before equipment and the skill tree
         s.eq = { hero: noGear(), ally: noGear() }; s.inv = {}; s.skills = {}; s.known = {}; s.pts = Math.max(0, s.lvl - 1);
@@ -2136,7 +2137,7 @@
   function battle(ids, opt) {
     const xs = slots()[ids.length];
     B = { opt, round: 0, guard: {}, ps: {}, foes: ids.map((id, k) => newFoe(id, xs[k], opt.hpMul)) };
-    nameFoes();
+    nameFoes(); B.foes.forEach((f) => metFoe(f.id));
     B.as = {}; // the companion's status effects
     if (opt.blessed) B.ps.blessed = 1; // Sayu's blue light: hits harder, takes less, for the whole fight
     // solo: the companion fights alone while the hero watches (opt.solo)
@@ -2158,7 +2159,7 @@
     if (B.foes.filter((f) => f.hp > 0).length >= 3) return false;
     const used = B.foes.filter((f) => f.hp > 0).map((f) => f.x);
     const x = slots()[3].find((p) => !used.some((u) => Math.abs(u - p) < 50)) ?? slots()[3][2];
-    const f = newFoe(id, x);
+    const f = newFoe(id, x); metFoe(id);
     B.foes = B.foes.filter((g) => g.hp > 0 || g.fadeAt > performance.now()); B.foes.push(f); view.enemies = B.foes;
     f.tag = document.createElement('div'); f.tag.className = 'tag'; stage.ov.append(f.tag);
     nameFoes();
@@ -2570,13 +2571,13 @@
     if (view.hold) fs.forEach((f) => (f.fadeAt = Infinity)); else view.enemies = [];
     view.swings = []; stage.ov.innerHTML = ''; B = null;
     if (res === 'win' && opt.practice) {
-      S.kos += fs.filter((f) => !f.fled).length; log(`<b>Victory.</b> Practice: no XP, no cash, no drops.`);
+      S.kos += fs.filter((f) => !f.fled).length; S.wins++; fs.filter((f) => !f.fled).forEach((f) => (metFoe(f.id).won += 1)); log(`<b>Victory.</b> Practice: no XP, no cash, no drops.`);
       mood = { name: 'happy', until: performance.now() + 2500 }; drawHud(); save(); opt.onWin();
     } else if (res === 'win') {
       const beaten = fs.filter((f) => !f.fled);
       const xp = beaten.reduce((s, f) => s + f.xp, 0) + fs.filter((f) => f.fled).reduce((s, f) => s + Math.round(f.xp / 2), 0);
       const cash = beaten.reduce((s, f) => s + rnd(...f.cash), 0);
-      S.cash += cash; S.kos += beaten.length; S.justice += beaten.length + (opt.boss ? 5 : 0);
+      S.cash += cash; S.kos += beaten.length; S.wins++; beaten.forEach((f) => (metFoe(f.id).won += 1)); S.justice += beaten.length + (opt.boss ? 5 : 0);
       log(`<b>Victory.</b> +${xp} XP, +$${cash}.`); mood = { name: 'happy', until: performance.now() + 2500 };
       gainXp(xp);
       loot(opt, beaten);
@@ -2642,7 +2643,7 @@
   function openMenu(tab = 'party', who = null, sub = 'status') {
     if (!S) tab = 'options';
     if (who === 'ally' && !allyIn()) who = 'hero';
-    Object.assign(DK, { tab, who, sub, slot: null });
+    Object.assign(DK, { tab, who, sub, slot: null, sel: tab === DK.tab && tab === 'codex' && sub === DK.sub ? DK.sel : null });
     if (!deck) {
       deck = document.createElement('div'); deck.className = 'deck';
       deck.prev = document.activeElement;
@@ -2653,7 +2654,7 @@
   }
   function closeMenu() {
     if (!deck) return;
-    const d = deck; deck = null; d.classList.add('out'); setTimeout(() => d.remove(), 200);
+    clearInterval(spin); if (S && !B) save(); const d = deck; deck = null; d.classList.add('out'); setTimeout(() => d.remove(), 200);
     drawHud(); sfx('blip');
     const p = d.prev && document.contains(d.prev) ? d.prev : $('.menu button:not([disabled])');
     p && p.focus && p.focus({ preventScroll: true });
@@ -2670,14 +2671,17 @@
     if (!deck) return;
     const keep = DK.focus || (document.activeElement && document.activeElement.dataset && document.activeElement.dataset.k);
     DK.focus = null;
-    const tabs = S ? [['party', 'Party'], ['items', 'Items'], ['options', 'Options']] : [['options', 'Options']];
-    deck.innerHTML = `<div class="dk"><header><nav class="tabs">${tabs.map(([k, l]) => `<button data-tab="${k}" data-k="t-${k}" class="${DK.tab === k ? 'on' : ''}">${l}${k === 'party' && pendingAll() ? '<i class="dot"></i>' : ''}</button>`).join('')}</nav>
+    const tabs = S ? [['party', 'Party'], ['items', 'Items'], ['journal', 'Journal'], ['codex', 'Codex'], ['options', 'Options']] : [['options', 'Options']];
+    clearInterval(spin);
+    deck.innerHTML = `<div class="dk"><header><nav class="tabs">${tabs.map(([k, l]) => `<button data-tab="${k}" data-k="t-${k}" class="${DK.tab === k ? 'on' : ''}">${l}${(k === 'party' && pendingAll()) || (k === 'codex' && unread().length) ? '<i class="dot"></i>' : ''}</button>`).join('')}</nav>
       ${S ? `<span class="cash">$${S.cash}</span>` : ''}<button class="x" data-k="close" aria-label="Close">✕</button></header><section class="body"></section></div>`;
     deck.querySelector('.x').onclick = closeMenu;
     deck.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { sfx('blip'); openMenu(b.dataset.tab); }));
     const body = deck.querySelector('.body');
     if (DK.tab === 'party') (DK.who ? memberView : partyView)(body);
     else if (DK.tab === 'items') itemsView(body);
+    else if (DK.tab === 'journal') journalView(body);
+    else if (DK.tab === 'codex') codexView(body);
     else optionsView(body);
     const f = (keep && deck.querySelector(`[data-k="${keep}"]:not([disabled])`)) || deck.querySelector('.body button:not([disabled])') || deck.querySelector('.x');
     f && f.focus({ preventScroll: true });
@@ -2736,11 +2740,20 @@
     }).join('')}</div>${lock ? '<p class="note">No changing gear in the middle of a fight.</p>' : ''}`;
     on(pane, '[data-slot]', (b) => { sfx('blip'); DK.slot = b.dataset.slot; renderDeck(); });
   }
+  // what swapping one piece for another would change: +2 DEF, -1 AGI...
+  const DIFF = [['atk', 'ATK'], ['str', 'STR'], ['def', 'DEF'], ['agi', 'AGI'], ['maxHp', 'HP'], ['maxSp', 'SP'], ['crit', 'crit %'], ['acc', 'acc %']];
+  function diffLine(id, cur) {
+    const a = itemOf(id), b = cur ? itemOf(cur) : {};
+    const ch = DIFF.map(([k, l]) => [l, (a[k] || 0) - (b[k] || 0)]).filter(([, v]) => v);
+    ['slash', 'blunt', 'pierce'].forEach((t) => { const v = Math.round((((a.res || {})[t] || 0) - ((b.res || {})[t] || 0)) * 100); if (v) ch.push([`${t} res %`, v]); });
+    if ((a.kick || 0) !== (b.kick || 0)) ch.push(['kick %', Math.round(((a.kick || 0) - (b.kick || 0)) * 100)]);
+    return `<span class="diff">${ch.length ? ch.map(([l, v]) => `<i class="${v > 0 ? 'up' : 'dn'}">${v > 0 ? '▲' : '▼'}${Math.abs(v)} ${l}</i>`).join('') : '<i>no change in stats</i>'}</span>`;
+  }
   function gearPick(pane, who) {
     const slot = DK.slot, cur = S.eq[who][slot], label = D.SLOTS.find(([k]) => k === slot)[1];
     const ids = Object.keys(S.inv).filter((k) => S.inv[k] > 0 && slotOf(k) === slot);
     const row = (id, act) => { const ic = iconOf(id); return `<button class="row2" data-k="${act}-${id}" data-act="${act}" data-id="${id}"><span class="ic">${ic ? `<img src="${ic}" alt="">` : ''}</span>
-      <span class="tx"><small>${act === 'off' ? 'Take off' : 'Equip'}</small><b>${esc(itemOf(id).name)}</b><em>${esc(statLine(id))}</em>${act === 'on' ? `<p>${esc(itemOf(id).txt)}</p>` : ''}</span>${S.inv[id] > 1 && act === 'on' ? `<i class="pill">x${S.inv[id]}</i>` : ''}</button>`; };
+      <span class="tx"><small>${act === 'off' ? 'Take off' : 'Equip'}</small><b>${esc(itemOf(id).name)}</b><em>${esc(statLine(id))}</em>${act === 'on' ? `${diffLine(id, cur)}<p>${esc(itemOf(id).txt)}</p>` : ''}</span>${S.inv[id] > 1 && act === 'on' ? `<i class="pill">x${S.inv[id]}</i>` : ''}</button>`; };
     pane.innerHTML = `<h4><button class="mini" data-k="gb" data-act="back">‹ ${esc(label)}</button></h4><div class="rows">${cur ? row(cur, 'off') : ''}${ids.map((id) => row(id, 'on')).join('')}</div>
       ${ids.length ? '' : '<p class="note">Nothing spare for this slot yet. Shops, fights and the streets have more.</p>'}`;
     on(pane, '[data-act]', (b) => {
@@ -2804,6 +2817,158 @@
     if (u.sp) me.sp = Math.min(statOf(who, 'maxSp'), me.sp + u.sp);
     sfx('up'); drawHud(); save(); renderDeck();
   }
+  // ------------------------------------------------------------------ journal and codex
+  // what to do next, the chapters so far, and the numbers; then the codex: terms, enemy
+  // notes and people, each unlocked when the story gets there (js/codex.js)
+  const CX = PV.codex, prog = () => CX.prog(S);
+  function metFoe(id) { const d = (S.dex[id] = S.dex[id] || { won: 0 }); return d; }
+  const termsOn = () => CX.TERMS.filter((t) => CX.reached(S, t[3]));
+  const peopleOn = () => CX.PEOPLE.filter((p) => CX.reached(S, p.at));
+  const foesOn = () => Object.keys(CX.ENEMIES).filter((id) => S.dex[id]);
+  const cxKeys = () => termsOn().map((t) => 't:' + t[0]).concat(peopleOn().map((p) => 'p:' + p.id), foesOn().map((id) => 'e:' + id));
+  const unread = () => cxKeys().filter((k) => !S.cdx[k]);
+  // a note when something new is in the codex (not for saves from before it: those start quietly)
+  function codexCheck() {
+    if (!S || !S.dex) return;
+    const keys = cxKeys();
+    if (!S.cdxAnn) { S.cdxAnn = {}; keys.forEach((k) => (S.cdxAnn[k] = 1)); return; }
+    const fresh = keys.filter((k) => !S.cdxAnn[k] && !k.startsWith('e:'));
+    if (!fresh.length) return;
+    fresh.forEach((k) => (S.cdxAnn[k] = 1));
+    const names = fresh.map((k) => (k.startsWith('t:') ? CX.TERMS.find((t) => 't:' + t[0] === k)[2] : personName(CX.PEOPLE.find((p) => 'p:' + p.id === k))));
+    const people = fresh.some((k) => k.startsWith('p:'));
+    setTimeout(() => toast(`<b>📖 Codex updated</b><span>${esc(names.slice(0, 4).join(', '))}${names.length > 4 ? ` and ${names.length - 4} more` : ''}</span>`, 4600,
+      () => openMenu('codex', null, people && fresh.every((k) => k.startsWith('p:')) ? 'people' : 'terms')), 400);
+  }
+  const personName = (p) => (p.id === 'hero' ? S.name : p.id === 'sayu' ? 'Sayu' : p.id === 'grenkov' ? 'Mr. Grenkov' : p.id === 'isabella' ? 'Isabella' : 'Blanche');
+  const val = (v) => (typeof v === 'function' ? v(S) : v);
+  // play time: counted while the game is on screen
+  setInterval(() => { if (S && document.visibilityState === 'visible') S.play = (S.play || 0) + 1; }, 1000);
+  const hms = (t) => `${Math.floor(t / 3600)}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+
+  function objective() {
+    const p = prog();
+    if (S.ch === 2) {
+      if (S.chStep === 'night') return ['Tonight: the haunted house', 'Meet Isabella after dark and clear the abandoned house of eidolons. (The story continues soon. Until then: Blanche\'s, or the back streets.)'];
+      if (S.chStep === 'blanche') return ['Meet Isabella at Blanche\'s', '14 Stillwater Lane, in the commercial district. Take the bus.'];
+      return ['Answer the phone', 'Someone is calling.'];
+    }
+    if (S.ch === 1) return [
+      ['Find Mr. Grenkov', '9 Lantern Row, in Old Town. Big green door; ring twice. Tell him "Sayu Hirano sent you."'],
+      ['Hear Mr. Grenkov out', 'He has a lot to say about what you saw last night.'],
+      ['Hear Mr. Grenkov out', 'He has a lot to say about what you saw last night.'],
+      ['Chainer Street', 'Find the exorcist working the haunted site and introduce yourself as Mr. Grenkov\'s apprentice.'],
+      ['Help Isabella', 'Something is holding the eidolons at the site. Take it down together.'],
+      [`Clear the site (${S.mission || 0}/6)`, 'Six eidolons are still drifting around Chainer Street. Explore and put them to rest.'],
+      ['Report back', 'Go back to 9 Lantern Row with Isabella.'],
+    ][Math.max(0, p - 1 + (S.chStep ? 1 : 0))] || ['Find Mr. Grenkov', '9 Lantern Row, in Old Town.'];
+    return ['Get home', 'It\'s a little after midnight, and it\'s raining. Just get home.'];
+  }
+  const CHAPTERS = [['Prologue', 'The Messenger'], ['Chapter 1', 'Bound by an Oath'], ['Chapter 2', 'Principles']];
+  function journalView(body) {
+    const [goal, more] = objective(), ch = S.ch || 0;
+    const rec = [['Play time', hms(S.play || 0)], ['Level', S.lvl], ['Fights won', S.wins || 0], ['Taken down', S.kos], ['Rank', rank()], ['Codex', `${termsOn().length}/${CX.TERMS.length} terms · ${foesOn().length} enemies`]];
+    body.innerHTML = `<div class="jr">
+      <div class="goal"><small>Current objective</small><h3>${esc(goal)}</h3><p>${esc(more)}</p></div>
+      <h4>Story</h4><div class="chs">${CHAPTERS.map(([n, t], i) => i > ch ? '' : `<div class="chp${i === ch ? ' now' : ''}"><small>${n}</small><b>${t}</b><i>${i < ch ? 'Complete' : 'In progress'}</i></div>`).join('')}</div>
+      <h4>Records</h4><div class="stats recs">${rec.map(([l, v]) => `<div><small>${l}</small><b>${esc(v)}</b></div>`).join('')}</div></div>`;
+  }
+
+  let spin = null; // the turning figure in a profile
+  function codexView(body) {
+    const sub = DK.sub in { terms: 1, enemies: 1, people: 1 } ? DK.sub : 'terms';
+    const un = unread();
+    const subs = [['terms', 'Terms', 't:'], ['enemies', 'Enemies', 'e:'], ['people', 'People', 'p:']];
+    body.innerHTML = `<div class="cx"><nav class="subs">${subs.map(([k, l, pre]) => `<button data-cx="${k}" data-k="c-${k}" class="${sub === k ? 'on' : ''}">${l}${un.some((u) => u.startsWith(pre)) ? '<i class="dot"></i>' : ''}</button>`).join('')}</nav>
+      <div class="cxb"><div class="list"></div><div class="detail"></div></div></div>`;
+    on(body, '[data-cx]', (b) => { sfx('blip'); DK.sub = b.dataset.cx; DK.sel = null; renderDeck(); });
+    const list = body.querySelector('.list'), det = body.querySelector('.detail');
+    let items = [];
+    if (sub === 'terms') {
+      let g = null, html = '';
+      termsOn().forEach(([id, group, name]) => {
+        if (group !== g) { html += `<h4>${esc(group)}</h4>`; g = group; }
+        html += `<button class="row2 ce" data-sel="${id}" data-k="ce-${id}"><span class="tx"><b>${esc(name)}</b></span>${S.cdx['t:' + id] ? '' : '<i class="pill new">new</i>'}</button>`;
+      });
+      list.innerHTML = html; items = termsOn().map((t) => t[0]);
+    } else if (sub === 'enemies') {
+      const ids = foesOn();
+      list.innerHTML = `<p class="note">${ids.length} recorded</p>` + ids.map((id) => `<button class="row2 ce" data-sel="${id}" data-k="ce-${id}"><span class="ic"><canvas width="1" height="1"></canvas></span><span class="tx"><b>${esc(foeName(id))}</b><small>${esc(CX.ENEMIES[id][0])}</small></span>${S.cdx['e:' + id] ? '' : '<i class="pill new">new</i>'}</button>`).join('');
+      list.querySelectorAll('[data-sel]').forEach((b) => pixelCanvas(b.querySelector('canvas'), enemyHead(b.dataset.sel), 34));
+      items = ids;
+    } else {
+      list.innerHTML = peopleOn().map((p) => `<button class="row2 ce" data-sel="${p.id}" data-k="ce-${p.id}"><span class="ic face"><canvas width="1" height="1"></canvas></span><span class="tx"><b>${esc(personName(p))}</b><small>${esc(val(p.role))}</small></span>${S.cdx['p:' + p.id] ? '' : '<i class="pill new">new</i>'}</button>`).join('');
+      list.querySelectorAll('[data-sel]').forEach((b) => pixelCanvas(b.querySelector('canvas'), A.face(faceOf(b.dataset.sel), sheetFor(b.dataset.sel)), 34));
+      items = peopleOn().map((p) => p.id);
+    }
+    if (!items.includes(DK.sel)) DK.sel = items[0] || null;
+    list.querySelectorAll('[data-sel]').forEach((b) => b.classList.toggle('on', b.dataset.sel === DK.sel));
+    if (DK.lscroll != null) { list.scrollTop = DK.lscroll; DK.lscroll = null; }
+    on(list, '[data-sel]', (b) => { sfx('blip'); DK.sel = b.dataset.sel; DK.lscroll = list.scrollTop; renderDeck(); });
+    if (!DK.sel) { det.innerHTML = '<p class="note">Nothing here yet.</p>'; return; }
+    const pre = { terms: 't:', enemies: 'e:', people: 'p:' }[sub];
+    S.cdx[pre + DK.sel] = 1;
+    ({ terms: termCard, enemies: foeCard, people: personCard })[sub](det, DK.sel);
+  }
+  function termCard(det, id) {
+    const [, group, name, , txt] = CX.TERMS.find((t) => t[0] === id);
+    det.innerHTML = `<small class="kick">${esc(group)}</small><h2>${esc(name)}</h2><p class="lore">${esc(txt)}</p>`;
+  }
+  const foeName = (id) => CX.NAMES[id] || D.ENEMIES[id].name;
+  function foeCard(det, id) {
+    const e = D.ENEMIES[id], d = S.dex[id], won = d.won > 0, kn = S.known[id] || {};
+    const takes = ['slash', 'blunt', 'pierce'].map((t) => {
+      const m = kn[t], v = m === undefined ? '?' : m > 1.05 ? 'Weak' : m < 0.95 ? 'Resists' : 'Normal';
+      return `<div class="${v === 'Weak' ? 'wk' : v === 'Resists' ? 'rs' : ''}"><small>${D.TYPES[t].name}</small><b>${v}</b></div>`;
+    }).join('');
+    const drop = D.BOSS_LOOT[id] && itemOf(D.BOSS_LOOT[id]);
+    det.innerHTML = `<div class="foe"><div class="fig${e.aura ? ' aura' : ''}"><canvas width="1" height="1"></canvas></div><div class="fx">
+      <small class="kick">${esc(CX.ENEMIES[id][0])}</small><h2>${esc(foeName(id))}</h2><p class="lore">${esc(CX.ENEMIES[id][1])}</p>
+      <p class="note">${won ? `Beaten ${d.won} time${d.won > 1 ? 's' : ''}.` : id === 'possessed' ? 'Not beaten. Not that night.' : 'Not beaten yet: win a fight against one to learn more.'}</p></div></div>
+      ${won ? `<h4>Stats</h4><div class="stats">${[['HP', e.hp], ['ATK', e.atk], ['DEF', e.def], ['AGI', e.agi], ['XP', e.xp], ['Cash', e.cash[1] ? `$${e.cash[0]}–${e.cash[1]}` : '—']].map(([l, v]) => `<div><small>${l}</small><b>${v}</b></div>`).join('')}</div>` : ''}
+      <h4>Takes</h4><div class="stats takes">${takes}</div>
+      ${e.spirit ? `<p class="note">A spirit: fists and ordinary weapons do ${Math.round(e.spirit * 100)}% damage. Consecrated steel and holy water do full.</p>` : ''}
+      ${won ? `<h4>Moves</h4><div class="moves">${e.a.map(([n]) => `<div class="mv"><b>${esc(n)}</b></div>`).concat(e.big ? [`<div class="mv"><b>${esc(e.big[0])}</b><small>after a wind-up</small></div>`] : []).join('')}</div>
+      ${drop ? `<p class="note">Drops: <b>${esc(drop.name)}</b></p>` : ''}` : ''}`;
+    pixelCanvas(det.querySelector('.fig canvas'), A.enemy(id), 230);
+  }
+  const PSHEET = { hero: 'hero', sayu: 'aoife', grenkov: 'grenkov', isabella: 'isabella', blanche: 'blanche' };
+  const sheetFor = (id) => PSHEET[id];
+  const faceOf = (id) => ({ hero: 'smile', sayu: 'smile', grenkov: 'grin', isabella: 'calm', blanche: 'smile' })[id];
+  const facesOf = (sheet) => Object.keys(A.img).filter((k) => k.startsWith(sheet + '_face_')).map((k) => k.slice(sheet.length + 6));
+  // the figure turning in place: front, three-quarter, side, back, and the mirror of each on the way round
+  function turnFrames(sheet) {
+    const g = (p) => A.hero(p, sheet);
+    return [g('front'), g('standard'), g('side'), g('back'), A.flip(g('side')), A.flip(g('standard'))];
+  }
+  function personCard(det, id) {
+    const p = CX.PEOPLE.find((q) => q.id === id), sh = sheetFor(id), pr = prog();
+    const facts = [['Role', val(p.role)], ...p.facts.map(([l, v]) => [l, val(v)]), ['Oath', val(p.oath)]];
+    det.innerHTML = `<div class="who"><div class="por"><canvas width="1" height="1"></canvas></div>
+        <div class="turn"><canvas width="1" height="1"></canvas><div class="spin"><button data-k="sp-l" data-d="-1" aria-label="Turn left">‹</button><button data-k="sp-r" data-d="1" aria-label="Turn right">›</button></div></div></div>
+      <h2>${esc(personName(p))}</h2><div class="facts">${facts.map(([l, v]) => `<div><small>${esc(l)}</small><b>${esc(v)}</b></div>`).join('')}</div>
+      ${p.bio.filter(([at]) => pr >= at).map(([, t]) => `<p class="lore">${esc(t)}</p>`).join('')}
+      <h4>Expressions</h4><div class="faces">${facesOf(sh).map(() => '<canvas width="1" height="1"></canvas>').join('')}</div>`;
+    const H = window.innerHeight < 520 ? 150 : 210; // short phone screens get a smaller figure
+    pixelCanvas(det.querySelector('.por canvas'), A.hero('portrait', sh), H);
+    det.querySelector('.turn').style.height = H + 16 + 'px';
+    det.querySelectorAll('.faces canvas').forEach((c, i) => pixelCanvas(c, A.face(facesOf(sh)[i], sh), 64));
+    const fr = turnFrames(sh), cv = det.querySelector('.turn canvas');
+    const dpr = window.devicePixelRatio || 1, mh = Math.max(...fr.map((f) => f.height)), mw = Math.max(...fr.map((f) => f.width));
+    const k = (H * dpr) / mh;
+    cv.width = Math.round(mw * k); cv.height = Math.round(H * dpr); cv.style.width = cv.width / dpr + 'px'; cv.style.height = H + 'px';
+    let i = 0, auto = true;
+    const draw = () => {
+      const f = fr[((i % 6) + 6) % 6], x = cv.getContext('2d');
+      x.clearRect(0, 0, cv.width, cv.height); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+      x.drawImage(f, (cv.width - f.width * k) / 2, cv.height - f.height * k, f.width * k, f.height * k);
+    };
+    draw();
+    spin = setInterval(() => { if (auto && document.contains(cv)) { i++; draw(); } }, 600);
+    det.querySelectorAll('.spin button').forEach((b) => b.addEventListener('click', () => { auto = false; i += +b.dataset.d; sfx('blip'); draw(); }));
+    cv.addEventListener('click', () => { auto = !auto; });
+  }
+
   // options: sound, speed, fullscreen; and the way out
   const SPEEDS = [[1, 'Normal'], [1.5, 'Fast'], [2.5, 'Fastest']], TEXTS = [[1, 'Normal'], [2, 'Fast'], [3, 'Instant']];
   const cyc = (list, v) => list[(list.findIndex(([x]) => x === v) + 1) % list.length][0];
@@ -2823,13 +2988,13 @@
     on(body, '.quit', () => { closeMenu(); save(); title(); });
   }
   // a short note sliding down from the top: tap it to open the menu
-  function toast(html, ms = 4200) {
+  function toast(html, ms = 4200, go2 = null) {
     let box = $('.toasts');
     if (!box) { box = document.createElement('div'); box.className = 'toasts'; document.body.append(box); }
     const t = document.createElement('button'); t.className = 'toast'; t.innerHTML = html;
     box.append(t); requestAnimationFrame(() => t.classList.add('on'));
     const go = () => { t.classList.remove('on'); setTimeout(() => t.remove(), 350); };
-    t.onclick = () => { go(); if (S) openMenu('party', null); };
+    t.onclick = () => { go(); if (go2) go2(); else if (S) openMenu('party', null); };
     setTimeout(go, ms);
   }
   const skillToast = () => {

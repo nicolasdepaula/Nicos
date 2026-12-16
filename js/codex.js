@@ -1,0 +1,118 @@
+// The codex: terms, enemy notes and character profiles, unlocked as the story reaches them.
+// at: how far the story has to be (see prog() in game.js: 0 prologue, 1-6 chapter 1,
+// 10-12 chapter 2), or a function of the save. Text: plain, short, spoiler-free up to that point.
+window.PV = window.PV || {};
+PV.codex = (() => {
+  // ---------------------------------------------------------------- terms
+  // [id, group, name, at, text]
+  const TERMS = [
+    // the world
+    ['raincourt', 'The city', 'Raincourt', 0, `Three million people, eleven bridges, and rain that never quite stops. A hundred years ago the mills and shipyards along the river Vell made it the workshop of the whole country. The mills are gone; the money moved downtown, into glass towers and cranes that never seem to finish anything.`],
+    ['oldtown', 'The city', 'Old Town', 1, `Across the Vell, where the century hasn't quite turned: gas lamps on iron brackets, brick terraces, cobbled lanes and the great dome of St. Aldric's over the rooftops. Victorian, and stubborn about it.`],
+    ['lantern', 'The city', '9 Lantern Row', (S) => !!S.metG, `Mr. Grenkov's house in Old Town. Big green door; ring twice. Whoever answers will tell you he's never heard of Mr. Grenkov. Inside: books, drawings, and tea you will regret.`],
+    ['chainer', 'The city', 'Chainer Street site', 3, `A construction site ten minutes' walk from Lantern Row. Work stopped months ago, after the crew swore the place was haunted. For once, the crew was right.`],
+    ['commercial', 'The city', 'The commercial district', 11, `The newer side of Raincourt: shop fronts, offices, plane trees along wide avenues, and buses that actually stop there. Blanche keeps her office at 14 Stillwater Lane, second floor.`],
+    // the unseen
+    ['exorcists', 'The unseen', 'Exorcists', 2, `People who see what moves between the streetlights, and deal with it. "Fewer robes. More bruises," according to Mr. Grenkov. The road to becoming a true one is long, hard and dangerous.`],
+    ['sight', 'The unseen', 'The sight', 2, `Most people never see a spirit: they feel a chill, a bad mood, a sudden urge to cross the street. A few see colour, shape and smoke, and the spirit sees them back. Only those with the sight can become exorcists. One in a great many.`],
+    ['spirits', 'The unseen', 'Spirits', 3, `Eidolons, terans and daemons: things that crawled out of hell, or somewhere next door to it. They don't tire, they don't scare, and they don't stop. Fists go straight through them, and ordinary steel barely scratches them.`],
+    ['eidolons', 'The unseen', 'Eidolons', 3, `The weakest kind of spirit: scraps, lost things. Most aren't even malicious; they drift, whisper and cling. But they can slip inside a person and turn up everything bad in them: anger, hunger, spite. When people say a place is haunted, it usually means eidolons are taking it over.`],
+    ['possession', 'The unseen', 'Possession', 3, `A spirit wearing someone "like a coat". The possessed get stronger, angrier, and a red aura burns around them that only the sight can see. Beat them down and the spirit tears loose. The person underneath usually wakes up with a headache and no memory of it.`],
+    ['terans', 'The unseen', 'Terans', 3, `Beasts. Violent, mindless and always hungry. They feed on human flesh, and some on stranger things: fear, grief, memories, joy. A teran can eat your happiness and leave you breathing. You don't reason with a teran. You put it down.`],
+    ['daemons', 'The unseen', 'Daemons', 3, `The worst of them. Clever, patient; they lie beautifully and plan even better. Riots, wars, families tearing themselves apart: to a daemon it's a banquet, and they're very good at cooking it up themselves. Don't let the pitchfork fool you.`],
+    ['angels', 'The unseen', 'Angels', 10, `Real, apparently. Wings optional. An angel lends a sliver of what it is to the exorcist sworn to it. You don't go looking for one: they come to you, and only to someone they already see as an exorcist.`],
+    ['oaths', 'The unseen', 'Oaths', 10, `A pact sworn with an angel. You bind yourself to it, and in return it lends you its power: that's where oath skills come from. Not from practice. Every exorcist worth the name is sworn to one.`],
+    ['yelahiah', 'The unseen', 'Yelahiah', 10, `The angel Isabella is sworn to, as the De Torquemada have been for generations. "It's tradition," she says, like it's a family recipe.`],
+    ['torquemada', 'The unseen', 'The De Torquemada', 10, `One of the most prestigious families in the exorcist world. Half the old books on Mr. Grenkov's shelves have one of them scribbled in the margins. Isabella would rather you didn't bring it up.`],
+    ['consecrated', 'The unseen', 'Consecrated steel', 4, `Blessed blades, like Isabella's sabre and the knife she lent you. They cut what shouldn't be there: spirits take full damage from them, and the possessed too. Not sold anywhere.`],
+    ['holywater', 'The unseen', 'Holy water', 4, `Does nothing at all to the living, except make them wet. To a spirit, or to whatever is wearing a body, it burns: 22 damage, from the fight menu. Blanche sells it.`],
+    // fighting
+    ['hpsp', 'Fighting', 'HP and SP', 0, `HP is how much punishment you can take; at 0 you go down. SP is your energy: skills cost it, and Block gets 3 of it back. Bandages and painkillers heal HP, energy drinks restore SP. Blanche heals you both for free.`],
+    ['turns', 'Fighting', 'Turns', 0, `You act first, then your companion, then the enemies. Pick an attack, a skill, an item, Block (take half damage and get 3 SP back) or Flee. Bosses don't let you flee, and dazed or downed enemies can't chase you.`],
+    ['types', 'Fighting', 'Damage types', 0, `Every attack is Slash, Blunt or Pierce. Slash can make them bleed; Blunt can daze them; Pierce goes through armour and crits more. Each enemy takes more or less from each type. Find out by hitting them: weak spots show up on their tag and in the enemy notes.`],
+    ['status', 'Fighting', 'Status effects', 0, `Bleeding: damage every turn (bandages stop it). Dazed or knocked down: loses a turn, and is easier to hit. Blind: misses a lot. Shaking hands: your aim gets worse. Weakened: you hit softer. Enraged: an enemy hits harder. Some bosses wind up a huge blow first: Block when you see it coming.`],
+    ['levels', 'Fighting', 'Levels and skill points', 0, `Fights give XP. Each level makes you stronger and gives a skill point, for you and for your companion: spend them in ☰ → Party → Skills. A glowing ! on the menu means someone has one to spend.`],
+    ['gear', 'Fighting', 'Gear', 0, `Six slots each: weapon, head, torso, legs, hands, feet. Gear drops from fights and the streets, and shops sell it. Equip it from ☰ → Party → Gear; the list shows what each piece would change.`],
+    ['oathskills', 'Fighting', 'Oath skills', 3, `Moves lent by an angel. Your companions have theirs. Yours stay locked until you swear an oath: no oath, no oath skills. Passive skills from the tree work right away.`],
+    ['justice', 'Fighting', 'Justice and rank', 0, `Every thug you take down, every street you clean up adds to your justice. The streets give you a name for it: Nobody, Rumour, Street Myth, Urban Legend.`],
+  ];
+
+  // ---------------------------------------------------------------- enemies
+  // kind and a note for each; met / beaten come from the save (S.dex)
+  const ENEMIES = {
+    street_thug: ['Human', `Fifth Street's finest. Swings wild, headbutts when he's losing. Not evil, mostly. Just bored and broke.`],
+    gang_member: ['Human', `A hoodlum with a staff and too much confidence. Doesn't like blades.`],
+    rioter: ['Human', `Bottle in one hand, brick in the other. Goes down to a good blunt hit; harder to stab.`],
+    madman: ['Human', `Spiked gloves and a scream that rattles your teeth. Flails twice when cornered. Blunt hits rattle him; blades slide off the leather.`],
+    gang_leader: ['Human · boss', `Holds court behind the laundromat and calls the boys when it goes badly. Heavy leathers turn blades; a club does the talking.`],
+    club_brawler: ['Human', `Built like a door and about as easy to move. Shrugs off punches. A blade works better.`],
+    debt_collector: ['Human', `Knife in one pocket, your wallet in the other, given half a chance. Stab first.`],
+    informant: ['Human', `Fast hands, faster feet, and sand for your eyes. Runs when it goes badly.`],
+    hacker: ['Human', `A taser and your home address. Folds to a solid hit. Runs when it goes badly.`],
+    yakuza_enforcer: ['Human · boss', `A quiet man with a short sword who collects from the clubs. Patient, deadly with the tanto. A point finds the gaps in his guard.`],
+    private_security: ['Human', `Armour and a rifle stock. Blades skid off; a heavy blunt hit doesn't.`],
+    fanatic_cultist: ['Human', `Chants himself into a frenzy, then comes at you with a ritual dagger. Blunt hits break the trance.`],
+    hitman: ['Human', `Iron palms and a meat cleaver. Fists bounce off; blades don't.`],
+    chemist: ['Human · boss', `Cooks the stuff poisoning the city in a shipping container. Acid, fumes, and whatever he's huffing. Blades go right through the lab coat.`],
+    corrupt_cop: ['Human', `Badge, nightstick, cuffs. Vest stops a point; doesn't stop a club.`],
+    assassin: ['Human', `Butterfly knife, box cutter, no hesitation. Quick. Hit her hard and blunt.`],
+    sniper: ['Human', `Deadly at range, clumsy up close. Slash him before he lines up the shot.`],
+    serial_killer: ['Human · boss', `People keep vanishing near the old butcher shop. He giggles. A point finds him; the cleaver finds you.`],
+    executive: ['Human · boss', `Forty floors up, with a golf club and a team of lawyers. Calls security. Blades cut through the suit.`],
+    masked_boss: ['Human · boss', `Gold chains, a slow stare, and every gang in Raincourt on the payroll.`],
+    possessed: ['Possessed', `The big man from the alley, with something inside him. Red aura, crushing grip. Nothing you did that night even scratched him.`],
+    possessed2: ['Possessed', `The same big man, still wearing his passenger. With Sayu's blue light on you, he could finally be hurt. Afterwards, he had no idea where he was.`],
+    restless_worker: ['Eidolon', `A lost thing that drifts around the Chainer Street site in a builder's shape. Cold hands and a wail. Fists go straight through it: use consecrated steel or holy water.`],
+    possessed_worker: ['Possessed · boss', `A site foreman an eidolon got into, and the one holding the others at Chainer Street. Raises his shovel before his big swing: Block when he does.`],
+  };
+  // names in the notes where the fight's own name gives nothing away
+  const NAMES = { possessed: 'The Big One (possessed)' };
+
+  // ---------------------------------------------------------------- people
+  // sheet: their sprite folder in the art. bio: [[at, text], ...], the parts the story has reached
+  const PEOPLE = [
+    { id: 'hero', sheet: 'hero', at: 0, role: (S) => (S.ch ? 'Apprentice exorcist' : 'Nobody in particular'), oath: 'None, yet',
+      facts: [['From', 'Raincourt']],
+      bio: [
+        [0, `Walked home down the wrong street one night, a little after midnight, with 3% battery. Got thrown around an alley by a thug with something inside him, and saw that something look back.`],
+        [2, `That's the sight: rare, and not something you can give back. Mr. Grenkov offered to teach him. He said yes.`],
+        [6, `Survived his first job at the Chainer Street site with a borrowed knife and a lot of bruises. No angel has come calling yet.`],
+      ] },
+    { id: 'sayu', sheet: 'aoife', at: 1, role: () => 'Exorcist · healer', oath: '???',
+      facts: [['Full name', 'Sayu Hirano']],
+      bio: [
+        [1, `Pulled you off the pavement on the worst night of your life, healed you with a blue light she won't explain, then fought the big man beside you and grinned about it. Sent you to Mr. Grenkov.`],
+        [2, `Grenkov's student: "the finest healer I've ever trained. And the most annoying. The two facts are related." Owes him a week of practice. Her story is hers to tell; bring snacks.`],
+      ] },
+    { id: 'grenkov', sheet: 'grenkov', at: (S) => !!S.metG, role: () => 'Exorcist · your teacher', oath: '???',
+      facts: [['Lives at', '9 Lantern Row, Old Town']],
+      bio: [
+        [0, `Lives behind a big green door in Old Town and tells strangers he's never heard of himself. A little deaf; ring twice. Owns no phone, and barely anything else apart from books, a teapot and a great deal of patience.`],
+        [2, `Has trained exorcists for longer than he'll admit, Sayu among them. Draws terribly, with enormous pride. Honest to a fault: "It gets messy. Bloody. Confusing."`],
+      ] },
+    { id: 'isabella', sheet: 'isabella', at: (S) => prog(S) >= 4 || S.allyId === 'isabella', role: () => 'Exorcist', oath: (S) => (prog(S) >= 10 ? 'Yelahiah' : '???'),
+      facts: [['Full name', (S) => (prog(S) >= 10 ? 'Isabella De Torquemada' : 'Isabella')], ['Weapon', 'Consecrated sabre']],
+      bio: [
+        [0, `Serious, precise and in no mood for apprentices. Fights with an old gold-hilted sabre that always comes back to her hand. Lent you her spare knife; she expects it back.`],
+        [10, `Sworn to the angel Yelahiah, as her family has been for generations. The De Torquemada are one of the most prestigious names in the exorcist world, which she would rather you didn't mention. Said it would be nice not to be the newbie around here anymore.`],
+        [12, `Blanche changed her diapers, and will tell anyone who stands still long enough.`],
+      ] },
+    { id: 'blanche', sheet: 'blanche', at: (S) => !!S.blanche || prog(S) >= 12, role: () => 'Healing exorcist · doctor', oath: '???',
+      facts: [['Full name', 'Dr. Blanche Abelard'], ['Office', '14 Stillwater Lane']],
+      bio: [
+        [0, `A doctor out front and a healing exorcist in the back room, where she sells whatever an exorcist might need. Hates being called Dr. Abelard. Patches you both up for free, before a mission and after one: "Exorcists who don't come back are terrible for repeat business."`],
+        [0, `Best friends with Isabella's older sister since school. Spoils Isabella rotten, to Isabella's horror.`],
+      ] },
+  ];
+
+  // how far the story is: 0 prologue, 1-6 chapter 1, 10-12 chapter 2
+  const CH1 = ['inside', 'offer', 'site', 'foreman', 'mission', 'return'], CH2 = [null, 'blanche', 'night'];
+  function prog(S) {
+    if (!S.ch) return 0;
+    if (S.ch === 1) return 1 + Math.max(0, CH1.indexOf(S.chStep));
+    return 10 + Math.max(0, CH2.indexOf(S.chStep ?? null)) + (S.ch - 2) * 10;
+  }
+  const reached = (S, at) => (typeof at === 'function' ? at(S) : prog(S) >= at);
+
+  return { TERMS, ENEMIES, NAMES, PEOPLE, prog, reached };
+})();

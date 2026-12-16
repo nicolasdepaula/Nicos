@@ -443,7 +443,7 @@
     x.drawImage(sc, 0, (A.H - sh) / 2, A.W, sh, 0, 0, W, H);
   }
   // places with a painting: one to talk (or just linger) in front of, and one to fight in
-  const DRIZZLE = new Set(['cityday', 'lantern', 'door']); // daytime pictures: drizzle, not storm
+  const DRIZZLE = new Set(['cityday', 'lantern', 'door', 'farewell']); // daytime pictures: drizzle, not storm
   const INDOOR = new Set(['parlour', 'lesson']);
   const DRY = new Set(['site', 'scaffold', 'meet']); // the rain has stopped (puddles, sun)
   const SPLASH = new Set(['splash', 'isabella']); // splash art behind the gear and skill menus
@@ -1472,8 +1472,45 @@
       ['isabella', 'calm', `That's all of them. The site's clean.`],
       ['hero', 'stern', `So that's the job? Every day?`],
       ['isabella', 'stern', `On a good day.`],
-      ['isabella', 'calm', `...You did all right. For someone who's been an apprentice for half a day. I'll tell Grenkov.`],
+      ['isabella', 'calm', `...You did all right. For someone who's been an apprentice for half a day.`],
       ['hero', 'grin', `"All right." I'll take it.`],
+      ['isabella', 'calm', `Things should be fine here now. There's nothing left to climb into the next poor man who falls off a scaffold.`],
+      ['isabella', 'stern', `Come on. We're going back to Mr. Grenkov. He'll want to hear it from both of us.`],
+    ],
+    // back at 9 Lantern Row: what an oath is
+    oaths: () => [
+      ['narr', '', `The green door opens before you can knock. Grenkov looks the two of you up and down, like he's counting fingers.`],
+      ['grenkov', 'squint', `Both still in one piece. Good. Sit. The tea's still hot. Probably.`],
+      ['isabella', 'calm', `Six eidolons, and the one that was holding them there. The Chainer Street site is clean.`],
+      ['grenkov', 'grin', `Of course it is.`],
+      ['grenkov', 'calm', `And you, apprentice? Still want the job?`],
+      ['hero', 'stern', `...Isabella said I can't have any oath skills without striking an oath. Then she said she didn't have time to explain.`],
+      ['isabella', 'stern', `I didn't.`],
+      ['grenkov', 'calm', `An oath is a pact. Sworn with an angel.`],
+      ['hero', 'shock', `An ANGEL? Like... an actual angel? Wings, halo, the whole thing?`],
+      ['grenkov', 'stern', `Wings are optional. The rest isn't. You bind yourself to one of them, and in return it lends you a sliver of what it is. That's where oath skills come from. Not from practice. From them.`],
+      ['grenkov', 'calm', `Every exorcist worth the name is sworn to one. Isabella?`],
+      ['isabella', 'calm', `Mine is Yelahiah.`],
+      ['isabella', 'calm', `My family has been sworn to Yelahiah for generations. It's tradition.`],
+      ['grenkov', 'grin', `"Tradition," she says. Like it's a family recipe.`],
+      ['grenkov', 'stern', `The De Torquemada are one of the most prestigious families in the exorcist world, boy. Half the old books on these shelves have one of them scribbled in the margins.`],
+      ['isabella', 'squint', `Mr. Grenkov.`],
+      ['grenkov', 'laugh', `I'm only saying.`],
+      ['hero', 'stern', `So how do I get one? Do I pray? Fill in a form?`],
+      ['grenkov', 'calm', `You don't get one. They come to you. And an angel only asks for an oath from someone it already sees as an exorcist.`],
+      ['grenkov', 'stern', `Right now you're a boy with a borrowed knife. So we fix that. I'll be sending you on a mission soon. A proper one.`],
+      ['hero', 'stern', `How soon is "soon"?`],
+      ['grenkov', 'grin', `Soon enough. Go home. Sleep. Eat something that didn't come out of a vending machine.`],
+    ],
+    // outside, late afternoon: she says goodbye
+    farewell: () => [
+      ['narr', '', `Outside, the afternoon has gone gold and tired. The drizzle is back, soft enough to ignore. At the door, Isabella stops and looks back over her shoulder.`],
+      ['isabella', 'calm', `Apprentice.`],
+      ['isabella', 'calm', `Thank you. For your help today. You were more use than I expected.`],
+      ['hero', 'grin', `That's... almost a compliment.`],
+      ['narr', '', `There's a faint smile on her face. It might even be real.`],
+      ['isabella', 'smile', `It'll be nice not to be the newbie around these parts anymore.`],
+      ['narr', '', `Then she's off down Lantern Row, sabre and all, before you can think of anything clever to say.`],
     ],
     homeAsk: () => [
       ['(Try to get some sleep.)', '', [['narr', '', 'You close your eyes. Red smoke is waiting behind them. You open them again. It is going to be a long night.']]],
@@ -1602,6 +1639,7 @@
       Object.assign(view, { art: null, focus: null, scene: 'site', hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false });
       blackOut(under || await blackIn(1), 2000, false); await talk(P.foreman().slice(5)); return foremanFight(); }
     if (S.chStep === 'mission') { if (under) blackOut(under, 1500, false); return siteHub(); }
+    if (S.chStep === 'return') return backToGrenkov(under || await blackIn(1500));
     if (S.chStep) return chapterInside(under || await blackIn(1500), S.chStep);
     Object.assign(view, { art: null, scene: 'room', hero: 'front', heroX: 196, enemies: [], sayu: false, spirits: [], echo: null });
     if (!under) under = await blackIn(1800);
@@ -1779,7 +1817,7 @@
     S.chStep = 'mission'; S.mission = 0; save();
     await popup({ kicker: 'New mission', title: 'Clear the Chainer Street site',
       body: `Six eidolons are still drifting around the site. Find them and put them to rest before they find another body to wear.`,
-      foot: 'Explore the site, or rest. Gear, skills and items for both of you are in the ☰ menu, top right.' });
+      foot: 'There is no resting on the job: patch yourselves up with items. Gear, skills and items for both of you are in the ☰ menu, top right.' });
     siteHub();
     skillToast();
   }
@@ -1797,10 +1835,6 @@
     log(`<b>Mission:</b> put the site's eidolons to rest. <u>${n}/${MISSION}</u>`);
     menu(`Chainer Street site`, [
       { label: 'Explore', sub: `${n}/${MISSION}`, help: 'Search the yard, the scaffolds and the old building. Eidolons, mostly. Sometimes something useful.', on: explore },
-      { label: 'Catch your breath', help: 'Sit on a pallet for a few minutes. You both get back to full HP and SP.', on: () => {
-        S.hp = stat('maxHp'); S.sp = stat('maxSp'); S.ally.hp = aStat('maxHp'); S.ally.sp = aStat('maxSp'); sfx('up');
-        siteHub(pick([`You sit on a pallet. Isabella doesn't. "Two minutes," she says. It's exactly two minutes.`, `Isabella hands you a bottle of water without a word. You feel better. She checks her sabre's edge.`, `You catch your breath. Somewhere in the old building, something sighs. Isabella doesn't even look up.`]));
-      } },
     ]);
     quitOk = true;
   }
@@ -1833,11 +1867,30 @@
   async function missionDone() {
     view.hold = false;
     await talk(P.cleared());
-    const end = await blackIn(2600);
+    S.chStep = 'return'; save();
+    backToGrenkov(await blackIn(2600));
+  }
+  // the site is clean: back to 9 Lantern Row, then out into the drizzle, and the chapter ends
+  async function backToGrenkov(dark) {
+    gameLayout(); vnHide(); menu('', []);
+    if (!allyIn()) joinAlly();
+    S.hp = stat('maxHp'); S.sp = stat('maxSp'); S.ally.hp = aStat('maxHp'); S.ally.sp = aStat('maxSp'); drawHud();
+    Object.assign(view, { art: null, focus: null, scene: 'parlour', hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false });
+    log('9 Lantern Row, late afternoon.', true);
+    await sleep(600); blackOut(dark, 2400, false); await sleep(1400);
+    await talk(P.oaths());
+    vnHide();
+    const out = await blackIn(2000);
+    Object.assign(view, { scene: 'lantern' }); setArt('farewell', 1);
+    log('Lantern Row. A light drizzle.', true);
+    await sleep(700); blackOut(out, 2600, false); await sleep(2200);
+    await talk(P.farewell());
+    menu('', []);
+    const card = await titleCard('Chapter 1 · Bound by an Oath', 'End', { fadeIn: 2600, hold: 3000, keep: true });
     S.ch = 2; S.chStep = null; save();
-    await sleep(900);
-    wip(`<b>Work in progress.</b> Chapter 1 continues soon. Until then, you and Isabella can keep your edge sharp in the back streets.`);
-    blackOut(end, 3200, false);
+    await sleep(1400);
+    wip(`<b>End of Chapter 1.</b> Chapter 2 is on its way. Until then, you and Isabella can keep your edge sharp in the back streets.`);
+    blackOut(card, 3200, false);
   }
 
   // ------------------------------------------------------------------ after the prologue: work in progress

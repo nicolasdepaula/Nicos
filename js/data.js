@@ -117,10 +117,12 @@ PV.data = (() => {
   // the companions (one at a time): punch, kick and block like you, plus their own skills.
   // sheet: their sprite folder. faces: the HUD face out of a fight, in one, and when hurt
   const ALLIES = {
-    sayu: { name: 'Sayu', sheet: 'aoife', skills: ['taunt', 'patch', 'streak'], faces: ['smile', 'stern', 'hurt'],
+    sayu: { name: 'Sayu', sheet: 'aoife', skills: ['taunt', 'patch', 'streak'], faces: ['smile', 'stern', 'hurt'], role: 'Streetwise friend',
+      tree: ['snap', 'lucky', 'feet', 'glow'],
       base: { maxHp: 34, maxSp: 14, str: 5, def: 2, agi: 8 },
       grow: { maxHp: 6, maxSp: 2, str: 1, def: 1, agi: 1 } }, // per level of the hero
-    isabella: { name: 'Isabella', sheet: 'isabella', skills: ['blade', 'cover'], faces: ['calm', 'stern', 'angry'], splash: 'isabella',
+    isabella: { name: 'Isabella', sheet: 'isabella', skills: ['blade', 'cover'], faces: ['calm', 'stern', 'angry'], splash: 'isabella', role: 'Exorcist',
+      tree: ['flash', 'edge', 'judgement', 'steel', 'vigil'],
       base: { maxHp: 44, maxSp: 16, str: 8, def: 3, agi: 9 },
       grow: { maxHp: 6, maxSp: 2, str: 1, def: 1, agi: 1 } },
   };
@@ -130,6 +132,16 @@ PV.data = (() => {
     cover: { name: 'Cover', sp: 2, kind: 'cover', self: true, pose: 'back', txt: 'She steps in front of you: enemies go after her this round, and she blocks.' },
     taunt: { name: 'Taunt', sp: 1, kind: 'taunt', self: true, pose: 'item', txt: 'Enemies go after her instead of you this round.' },
     patch: { name: 'Patch Up', sp: 3, kind: 'patch', self: true, heal: 1, pose: 'item', txt: 'Heals whichever of you is worse off back to full, and stops bleeding.' },
+    // learned along the way: one point per level of the hero (a companion's own tree)
+    flash: { branch: 'Sabre', name: 'Flash Cut', lvl: 1, sp: 5, pow: 0.7, acc: 92, hits: 2, type: 'slash', armed: true, pose: 'punch', txt: 'Two cuts too quick to follow.' },
+    edge: { branch: 'Sabre', name: 'Consecrated Edge', lvl: 3, req: 'flash', passive: { slash: 0.2, crit: 5 }, txt: 'Slash damage +20%, +5% crit.' },
+    judgement: { branch: 'Sabre', name: 'Judgement', lvl: 5, req: 'edge', sp: 9, pow: 2.6, acc: 95, type: 'slash', armed: true, pose: 'special', txt: 'One stroke, all of her training in it. Rarely misses.' },
+    steel: { branch: 'Discipline', name: 'Steel Nerves', lvl: 1, passive: { def: 2, maxHp: 10 }, txt: '+2 DEF, +10 max HP.' },
+    vigil: { branch: 'Discipline', name: 'Vigil', lvl: 3, req: 'steel', sp: 4, kind: 'heal', heal: 0.35, pose: 'back', txt: 'A breath and a prayer: she heals 35% HP and stops bleeding.' },
+    snap: { branch: 'Street', name: 'Snap Kick', lvl: 1, sp: 2, pow: 1.15, acc: 88, type: 'blunt', kick: true, stun: 15, pose: 'kick', txt: 'A fast kick to the knee. Can daze.' },
+    lucky: { branch: 'Street', name: 'Lucky Break', lvl: 4, req: 'snap', passive: { crit: 8 }, txt: '+8% crit.' },
+    feet: { branch: 'Grit', name: 'Light Feet', lvl: 1, passive: { agi: 2, acc: 5 }, txt: '+2 AGI, +5% accuracy.' },
+    glow: { branch: 'Grit', name: 'Warm Light', lvl: 3, req: 'feet', passive: { maxHp: 10, def: 1 }, txt: '+10 max HP, +1 DEF.' },
     streak: { name: 'Blue Streak', sp: 6, pow: 0.75, acc: 88, all: true, type: 'blunt', pose: 'special', txt: 'Her signature. Hits every enemy.' },
   };
 

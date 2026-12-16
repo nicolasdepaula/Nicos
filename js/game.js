@@ -71,9 +71,20 @@
   const itemOf = (id) => D.WEAPONS[id] || D.GEAR[id];
   const slotOf = (id) => (D.WEAPONS[id] ? 'weapon' : D.GEAR[id].slot);
   const worn = (who) => Object.values(S.eq[who]).filter(Boolean).map(itemOf);
-  // learned passive skills (the hero's only)
-  const passive = (k) => Object.keys(S.skills).reduce((t, id) => t + ((D.SKILLS[id].passive || {})[k] || 0), 0);
-  const bonus = (who, k) => worn(who).reduce((t, g) => t + (g[k] || 0), 0) + (who === 'hero' ? passive(k) : 0);
+  // skills: the hero's (S.skills, S.pts) and each companion's own (S.askills[id]; one point per level-up, like the hero's)
+  const skillDefs = (who) => (who === 'ally' ? D.ALLY_SKILLS : D.SKILLS);
+  const learned = (who) => (who === 'ally' ? ((S.askills || {})[S.allyId || 'sayu'] || {}) : S.skills);
+  const treeOf = (who) => (who === 'ally' ? AL().tree || [] : Object.keys(D.SKILLS));
+  const ptsOf = (who) => (who === 'ally' ? Math.max(0, S.lvl - 1 - Object.keys(learned('ally')).length) : S.pts);
+  function canLearn(id, who = 'hero') {
+    const k = skillDefs(who)[id], L = learned(who);
+    return !L[id] && S.lvl >= k.lvl && (!k.req || L[k.req]) && (!k.any || k.any.some((x) => L[x]));
+  }
+  const pending = (who) => !!S && (who !== 'ally' || allyIn()) && ptsOf(who) > 0 && treeOf(who).some((id) => canLearn(id, who));
+  const pendingAll = () => !!S && (pending('hero') || pending('ally'));
+  // learned passive skills, whoever's
+  const passive = (k, who = 'hero') => Object.keys(learned(who)).reduce((t, id) => t + ((skillDefs(who)[id].passive || {})[k] || 0), 0);
+  const bonus = (who, k) => worn(who).reduce((t, g) => t + (g[k] || 0), 0) + passive(k, who);
   // share of a damage type that someone's gear blocks (capped)
   const resOf = (who, type) => Math.min(0.6, worn(who).reduce((t, g) => t + ((g.res || {})[type] || 0), 0));
   const stat = (k) => S.base[k] + bonus('hero', k);
@@ -475,6 +486,7 @@
   // menus: a short one is a bar along the bottom of the picture, a long one (gear, skills,
   // shop) a panel down the right side, a story choice a column of full sentences
   function menu(title, items, kind) {
+    quitOk = false; // the hubs say so again right after their menu: Save & quit only from a safe spot
     const el = $('.menu');
     el.classList.toggle('list', !kind && (items.length > 7 || items.some((it) => it.head)));
     el.classList.toggle('choice', kind === 'choice');
@@ -482,6 +494,7 @@
     const key = (kind || '') + '|' + title + '|' + el.classList.contains('list');
     if (items.length && (key !== el.dataset.key || el.dataset.was === '0')) { el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); }
     el.dataset.key = key; el.dataset.was = items.length ? '1' : '0';
+    el.style.setProperty('--n', items.filter((it) => !it.head).length);
     el.innerHTML = (title ? `<h3>${esc(title)}</h3>` : '') + items.map((it, i) =>
       `<button style="--i:${Math.min(i, 12)}" data-i="${i}" ${it.disabled ? 'disabled' : ''} ${it.back ? 'data-back' : ''}${it.head ? ' class="head"' : ''}>${it.icon ? `<img class="ic" src="${it.icon}" alt="">` : ''}<span>${esc(it.label)}</span>${it.sub !== undefined ? `<small>${esc(it.sub)}</small>` : ''}</button>`).join('') + '<div class="help"></div>';
     const help = el.querySelector('.help');
@@ -510,21 +523,21 @@
   });
 
   function bar(v, max, c) { return `<div class="bar" style="--v:${clamp((v / max) * 100, 0, 100)}%;--c:${c}"><i></i></div>`; }
+  // the HUD: just the party's bars (tap one for their page), and the menu button
   function drawHud() {
     if (!S) { hud.hidden = true; return; }
-    hud.hidden = false; hud.className = 'box';
-    hud.innerHTML = `<canvas width="1" height="1"></canvas>
-      <div class="who"><h2>${esc(S.name)}</h2><span>Lv ${S.lvl} · ${esc(rank())} · ${S.tut ? 'Prologue' : 'Chapter 1'}</span></div>
-      <div class="bars"><span>HP</span>${bar(S.hp, stat('maxHp'), 'var(--hp)')}<span>${S.hp}/${stat('maxHp')}</span>
-      <span>SP</span>${bar(S.sp, stat('maxSp'), 'var(--sp)')}<span>${S.sp}/${stat('maxSp')}</span>
-      <span>XP</span>${bar(S.xp, xpNext(), 'var(--gold)')}<span>${S.xp}/${xpNext()}</span></div>
-      ${allyIn() ? `<div class="ally${S.ally.hp > 0 ? '' : ' down'}"><canvas width="1" height="1"></canvas><div class="bars"><span>HP</span>${bar(S.ally.hp, aStat('maxHp'), 'var(--hp)')}<span>${S.ally.hp}</span>
-        <span>SP</span>${bar(S.ally.sp, aStat('maxSp'), 'var(--sp)')}<span>${S.ally.sp}</span></div></div>` : ''}
-      <div class="money"><b>$${S.cash}</b><br>${'◆'.repeat(S.time)}${'◇'.repeat(Math.max(0, 5 - S.time))}</div>
-      <button class="gear" aria-label="Options" title="Options">⚙</button>`;
-    hud.querySelector('.gear').onclick = () => options();
+    hud.hidden = false; hud.className = '';
+    const turn = B && B.turn;
+    hud.innerHTML = `<div class="party">${party().map((who) => {
+      const hp = hpOf(who), mx = statOf(who, 'maxHp');
+      return `<button class="chip${hp <= 0 ? ' down' : hp < mx * 0.35 ? ' low' : ''}${turn === who ? ' turn' : ''}" data-who="${who}" title="${esc(whoName(who))}" aria-label="${esc(whoName(who))}: ${hp} of ${mx} HP">
+        <canvas width="1" height="1"></canvas><span class="bars"><span class="hpb" style="--v:${pct(hp, mx)}%"><i></i><b>${hp}</b></span><span class="spb" style="--v:${pct(spNow(who), statOf(who, 'maxSp'))}%"><i></i></span></span></button>`;
+    }).join('')}</div>
+      <button class="mbtn" aria-label="Menu" title="Menu (M)"><span></span><span></span><span></span>${pendingAll() ? '<i class="badge">!</i>' : ''}</button>`;
+    hud.querySelector('.mbtn').onclick = () => (deck ? closeMenu() : openMenu());
+    hud.querySelectorAll('.chip').forEach((b) => (b.onclick = () => openMenu('party', b.dataset.who, pending(b.dataset.who) ? 'skills' : 'status')));
     const cvs = hud.querySelectorAll('canvas');
-    pixelCanvas(cvs[0], A.face(heroMood()), 54);
+    pixelCanvas(cvs[0], A.face(heroMood()), 40);
     const fc = AL().faces;
     if (allyIn()) pixelCanvas(cvs[1], A.face(S.ally.hp <= 0 || S.ally.hp < aStat('maxHp') * 0.35 ? fc[2] : B ? fc[1] : fc[0], AL().sheet), 40);
   }
@@ -742,7 +755,7 @@
     if (WIP) return wip();
     Object.assign(view, { art: null, scene: 'room', hero: 'front', heroX: 196, enemies: [], sayu: false });
     log(`Night 1. Your room smells like instant noodles and bad decisions.`, true);
-    log(`<u>Tip:</u> every hit is slash, blunt or pierce. Enemies take some badly: watch for <b>WEAK</b>. Gear up under Equipment, learn skills under Skills.`);
+    log(`<u>Tip:</u> every hit is slash, blunt or pierce. Enemies take some badly: watch for <b>WEAK</b>. Gear, skills and items are in the <b>☰ menu</b>, top right.`);
     menu('', [{ label: 'Pull up the hood', on: hub }]);
   }
 
@@ -762,12 +775,8 @@
       { label: 'Patrol', sub: S.time ? `${S.time} actions left` : 'too late', disabled: !S.time, help: 'Head out into the city.', on: cityMap },
       { label: 'Sleep', sub: early ? 'later' : 'next night', disabled: early, help: 'Full HP and SP. The night counter goes up.', on: () => { S.night++; S.time = 5; S.hp = stat('maxHp'); S.sp = stat('maxSp'); if (S.ally) { S.ally.hp = aStat('maxHp'); S.ally.sp = aStat('maxSp'); } hub(`You sleep like a stone. <b>Night ${S.night}</b> begins.`); } },
       { label: 'Corner store', sub: early ? 'later' : '', disabled: early, help: 'Bandages, drinks, and a pawn shop in the back.', on: shop },
-      { label: 'Equipment', help: `Weapons and gear${allyIn() ? `, for you and ${AL().name}` : ''}.`, on: () => equipment(() => hub()) },
-      { label: 'Skills', sub: S.pts ? `${S.pts} point${S.pts > 1 ? 's' : ''}` : '', help: 'Spend skill points: new moves, or tricks that sharpen what you do.', on: () => skillTree(() => hub()) },
-      { label: 'Backpack', help: 'Use items.', on: () => bag(hub) },
-      { label: 'Status', on: status },
-      { label: 'Save & quit', on: () => { save(); title(); } },
     ]);
+    quitOk = true;
   }
 
   // ------------------------------------------------------------------ gear, skills, status
@@ -784,12 +793,6 @@
     return out.join(' · ');
   }
   const whoName = (who) => (who === 'ally' ? AL().name : S.name);
-  function sheet_(who) {
-    const st = (k) => statOf(who, k), w = weaponOf(who);
-    const res = ['slash', 'blunt', 'pierce'].map((t) => [t, resOf(who, t)]).filter(([, v]) => v > 0).map(([t, v]) => `${t} ${Math.round(v * 100)}%`).join(', ');
-    return `<b>${esc(whoName(who))}</b>: HP ${st('maxHp')} · SP ${st('maxSp')} · STR ${st('str')} · DEF ${st('def')} · AGI ${st('agi')}` +
-      ` · Weapon: ${w ? esc(itemOf(w).name) : 'bare hands'}${res ? ` · Resists ${res}` : ''}`;
-  }
   function equip(who, slot, id) {
     const cur = S.eq[who][slot];
     if (cur) S.inv[cur] = (S.inv[cur] || 0) + 1;
@@ -798,62 +801,6 @@
     S.hp = Math.min(S.hp, stat('maxHp')); S.sp = Math.min(S.sp, stat('maxSp'));
     if (S.ally) { S.ally.hp = Math.min(S.ally.hp, aStat('maxHp')); S.ally.sp = Math.min(S.ally.sp, aStat('maxSp')); }
     drawHud(); save();
-  }
-  // splash art over the picture while you look at gear or skills: the hero's, or a companion's.
-  // Whatever picture was up comes back when you leave
-  function showSplash(on, key = 'splash') {
-    if (on && view.art !== key) {
-      if (!SPLASH.has(view.art)) view.underArt = view.art;
-      Object.assign(view, { artPrev: view.art, artPrevT0: view.artT0, art: key, artT0: performance.now(), artMs: 420 });
-    } else if (!on && SPLASH.has(view.art)) {
-      view.fadeOut = { key: view.art, t0: performance.now(), from: view.artT0 };
-      view.art = view.underArt || null; view.artT0 = view.art ? performance.now() - 5000 : 0; view.underArt = null;
-    }
-  }
-  function equipment(back, who = 'hero') {
-    if (who === 'ally' && !allyIn()) who = 'hero';
-    const spl = who === 'hero' ? 'splash' : AL().splash;
-    showSplash(!!spl, spl);
-    log(sheet_(who), true);
-    const items = D.SLOTS.map(([slot, label]) => {
-      const id = S.eq[who][slot], spare = Object.keys(S.inv).filter((k) => S.inv[k] > 0 && slotOf(k) === slot).length;
-      return { label: `${label}: ${id ? itemOf(id).name : '—'}`, sub: spare ? `${spare} spare` : '', icon: id ? iconOf(id) : null,
-        help: id ? `${statLine(id)}. ${itemOf(id).txt}` : (slot === 'weapon' ? 'Bare hands: Punch and Kick.' : 'Nothing.'), on: () => pickGear(who, slot, back) };
-    });
-    if (allyIn()) items.unshift({ label: `Gear for: ${whoName(who)}`, sub: `switch to ${who === 'hero' ? AL().name : S.name}`, on: () => equipment(back, who === 'hero' ? 'ally' : 'hero') });
-    menu('Equipment', items.concat([{ label: 'Back', back: true, on: back }]));
-  }
-  function pickGear(who, slot, back) {
-    const cur = S.eq[who][slot];
-    const ids = Object.keys(S.inv).filter((k) => S.inv[k] > 0 && slotOf(k) === slot);
-    const list = ids.map((id) => ({ label: itemOf(id).name, sub: S.inv[id] > 1 ? `x${S.inv[id]}` : '', icon: iconOf(id),
-      help: `${statLine(id)}. ${itemOf(id).txt}${cur ? ` (Now: ${statLine(cur) || itemOf(cur).name})` : ''}`,
-      on: () => { equip(who, slot, id); sfx('up'); log(`${esc(whoName(who))} equips the <b>${esc(itemOf(id).name)}</b>.`); equipment(back, who); } }));
-    if (cur) list.unshift({ label: `Take off ${itemOf(cur).name}`, on: () => { equip(who, slot, null); equipment(back, who); } });
-    if (!list.length) log('Nothing to put there yet. Shops, fights and the streets have more.');
-    menu(`${whoName(who)} · ${D.SLOTS.find(([k]) => k === slot)[1]}`, list.concat([{ label: 'Back', back: true, on: () => equipment(back, who) }]));
-  }
-
-  // skill tree: branches, each a line of skills; 1 point per level
-  function canLearn(id) {
-    const k = D.SKILLS[id];
-    return !S.skills[id] && S.lvl >= k.lvl && (!k.req || S.skills[k.req]) && (!k.any || k.any.some((x) => S.skills[x]));
-  }
-  // a card about one skill: what it does and what it takes, before anything else happens
-  async function skillCard(id, need, back) {
-    const k = D.SKILLS[id], have = S.skills[id], can = !have && canLearn(id) && S.pts > 0;
-    const pick_ = await popup({
-      kicker: `${k.branch} · ${k.passive ? 'Passive' : 'Active · ' + k.sp + ' SP'}`, title: k.name, body: k.txt,
-      foot: have ? 'You know this one.' : can ? `Costs 1 skill point. You have ${S.pts}.` : canLearn(id) ? 'No skill points right now. You earn one every level.' : `Locked: ${need}.`,
-      buttons: [can ? { label: 'Learn', primary: true, value: 'learn' } : null, { label: have || !can ? 'Close' : 'Not now', value: null }].filter(Boolean),
-      stamp: can ? 'Learned!' : null,
-    });
-    if (pick_ === 'learn') {
-      S.skills[id] = 1; S.pts--; sfx('up');
-      if (k.passive && k.passive.maxHp) S.hp += k.passive.maxHp;
-      log(`<b>Learned ${esc(k.name)}.</b> ${esc(k.txt)}`); drawHud(); save();
-    }
-    skillTree(back);
   }
   // a window over the game: a short card with a few buttons. Resolves with the chosen value
   function popup({ kicker = '', title, body = '', foot = '', buttons = [{ label: 'OK', primary: true, value: true }], stamp = null }) {
@@ -880,33 +827,6 @@
       setTimeout(() => { const b = el.querySelector('button'); b && b.focus({ preventScroll: true }); }, 30);
     });
   }
-  function skillTree(back) {
-    showSplash(true);
-    log(`<b>Skill points: ${S.pts}.</b> You get one each level. Active skills show up under Skills in a fight; passive ones are always on.`, true);
-    const items = [];
-    let branch = null;
-    Object.entries(D.SKILLS).forEach(([id, k]) => {
-      if (k.branch !== branch) { branch = k.branch; items.push({ label: `— ${branch} —`, head: true, disabled: true }); }
-      const have = S.skills[id], open = canLearn(id);
-      const need = have ? 'learned' : open ? (S.pts ? '1 point' : 'no points') : S.lvl < k.lvl ? `Lv ${k.lvl}` : `needs ${k.req ? D.SKILLS[k.req].name : 'a Weapons skill'}`;
-      items.push({ label: (have ? '✓ ' : '') + k.name, sub: need,
-        help: `${k.passive ? 'Passive. ' : `${k.sp} SP. `}${k.txt}`,
-        on: () => skillCard(id, need, back) });
-    });
-    menu('Skills', items.concat([{ label: 'Back', back: true, on: back }]));
-    const first = $('.menu button:not([disabled])'); first && first.focus({ preventScroll: true });
-  }
-
-  function status(back = () => hub()) {
-    log(sheet_('hero'), true);
-    if (allyIn()) log(sheet_('ally'));
-    log(`Lv ${S.lvl} ${esc(rank())}. Justice ${S.justice}, ${S.kos} taken down.`);
-    const list = attacks('hero').concat([D.BASIC.block], mySkills()).map((m) => ({
-      label: m.name, sub: m.sp > 0 ? `${m.sp} SP` : m.sp < 0 ? `+${-m.sp} SP` : m.type ? typeTag(m.type) : 'free',
-      help: m.txt || `${D.TYPES[m.type].name} damage, ${D.TYPES[m.type].txt}.`, on: () => {} }));
-    menu('Your moves', list.concat([{ label: 'Back', back: true, on: back }]));
-  }
-
   // the corner store: supplies, and a pawn shop in the back that gets better stock as the
   // city opens up (prices up to $80 per cleared district + 80)
   function shop(tab) {
@@ -947,13 +867,6 @@
     if (!list.length) log('Your backpack is empty.');
     menu('Backpack', list.concat([{ label: 'Back', back: true, on: back }]));
   }
-  function useItem(k, back) {
-    const u = D.ITEMS[k].use; S.items[k]--;
-    if (u.hp) S.hp = Math.min(stat('maxHp'), S.hp + u.hp);
-    if (u.sp) S.sp = Math.min(stat('maxSp'), S.sp + u.sp);
-    log(`You use the ${esc(D.ITEMS[k].name)}.`); drawHud(); bag(back);
-  }
-
   // ------------------------------------------------------------------ city
   async function cityMap() {
     Object.assign(view, { art: 'city', artT0: 0, scene: 'title', hero: null, enemies: [] });
@@ -976,11 +889,9 @@
     ];
     if (st.prog >= 4 && !st.cleared) items.push({ label: `Confront ${D.ENEMIES[d.boss].name}`, sub: 'boss', disabled: !S.time, help: d.lead, on: () => bossFight(i, d.boss) });
     if (st.cleared && d.final && !S.finalDone) items.push({ label: 'The 40th floor', sub: 'final', disabled: !S.time, help: 'Someone on the top floor pulls every string in this city.', on: () => bossFight(i, d.final, true) });
-    items.push({ label: 'Equipment', on: () => equipment(() => district(i)) });
-    items.push({ label: 'Backpack', on: () => bag(() => district(i)) });
     items.push({ label: 'Back to the map', on: cityMap });
     items.push({ label: 'Go home', back: true, on: () => hub() });
-    menu(d.name, items);
+    menu(d.name, items); quitOk = true;
   }
 
   function spend() { S.time = Math.max(0, S.time - 1); drawHud(); }
@@ -1866,8 +1777,9 @@
     S.chStep = 'mission'; S.mission = 0; save();
     await popup({ kicker: 'New mission', title: 'Clear the Chainer Street site',
       body: `Six eidolons are still drifting around the site. Find them and put them to rest before they find another body to wear.`,
-      foot: 'You can explore the site, rest, save, and check your equipment and skills.' });
+      foot: 'Explore the site, or rest. Gear, skills and items for both of you are in the ☰ menu, top right.' });
     siteHub();
+    skillToast();
   }
   // the site, between fights: explore, rest, gear, skills
   const MISSION = 6;
@@ -1887,12 +1799,8 @@
         S.hp = stat('maxHp'); S.sp = stat('maxSp'); S.ally.hp = aStat('maxHp'); S.ally.sp = aStat('maxSp'); sfx('up');
         siteHub(pick([`You sit on a pallet. Isabella doesn't. "Two minutes," she says. It's exactly two minutes.`, `Isabella hands you a bottle of water without a word. You feel better. She checks her sabre's edge.`, `You catch your breath. Somewhere in the old building, something sighs. Isabella doesn't even look up.`]));
       } },
-      { label: 'Equipment', help: 'Weapons and gear, for you and Isabella.', on: () => equipment(back) },
-      { label: 'Skills', sub: S.pts ? `${S.pts} point${S.pts > 1 ? 's' : ''}` : '', help: 'Spend skill points.', on: () => skillTree(back) },
-      { label: 'Backpack', help: 'Use items.', on: () => bag(back) },
-      { label: 'Status', on: () => status(back) },
-      { label: 'Save & quit', on: () => { save(); title(); } },
     ]);
+    quitOk = true;
   }
   async function explore() {
     menu('', []);
@@ -1940,11 +1848,8 @@
     log(msg || `<b>Work in progress.</b> The story picks up at 9 Lantern Row soon. Until then, you can keep your fists sharp in the back streets.`, true);
     menu('Work in progress', [
       { label: 'Random battle', help: 'A random street fight. No XP, no cash, no items: just practice. You heal up after.', on: practice },
-      { label: 'Equipment', help: 'Weapons and gear.', on: () => equipment(() => wip()) },
-      { label: 'Skills', sub: S.pts ? `${S.pts} point${S.pts > 1 ? 's' : ''}` : '', help: 'Spend skill points.', on: () => skillTree(() => wip()) },
-      { label: 'Status', on: () => status(() => wip()) },
-      { label: 'Save & quit', on: () => { save(); title(); } },
     ]);
+    quitOk = true;
   }
   function practice() {
     const n = pick([1, 1, 2, 2, 3]), pool = D.DISTRICTS[0].pool;
@@ -2059,7 +1964,8 @@
   }
   // the hero's learned active skills; strikes use the weapon's main damage type
   function mySkills(who = 'hero') {
-    if (who === 'ally') return AL().skills.map((id) => D.ALLY_SKILLS[id]).map((k) => (k.throw ? { ...k, armed: true, wid: weaponOf('ally') } : k));
+    if (who === 'ally') return AL().skills.concat(Object.keys(learned('ally')).filter((id) => !D.ALLY_SKILLS[id].passive)).map((id) => D.ALLY_SKILLS[id])
+      .map((k) => (k.throw || k.armed ? { ...k, armed: true, wid: weaponOf('ally') } : k));
     const w = weaponOf('hero'), main = w ? D.WEAPONS[w].hits[0][0] : 'blunt';
     return Object.keys(S.skills).map((id) => D.SKILLS[id]).filter((k) => !k.passive)
       .map((k) => ({ ...k, type: k.type || main, armed: !k.type && !k.kind, wid: !k.type && !k.kind ? w : null }));
@@ -2080,6 +1986,7 @@
   // the battle menu: attacks first (one tap, then a target), Block, Skills, Items, Flee
   function turnMenu(who) {
     const ally = who === 'ally', back = () => turnMenu(who);
+    if (B.turn !== who) { B.turn = who; drawHud(); }
     const sts = ally ? Object.keys(B.as).filter((k) => B.as[k] > 0) : pStatus();
     const title = ally ? `${AL().name} · ${S.ally.hp} HP · ${S.ally.sp} SP` : `Round ${B.round}`;
     const atk = attacks(who).map((m) => ({ label: m.name, sub: typeTag(m.type), icon: m.wid ? iconOf(m.wid) : null, help: m.txt,
@@ -2181,7 +2088,7 @@
     const crit = Math.random() * 100 < 5 + F.agi / 2 + F.crit + (F.w && m.armed ? F.w.crit || 0 : 0) + (type === 'pierce' ? 5 : 0);
     const mul = t.res[type] ?? 1;
     let dmg = (F.str + (m.armed && F.w ? F.w.atk : 0)) * m.pow * (m.sweepMul || 1) * (m.kick ? 1 + F.kick : 1) * (0.85 + Math.random() * 0.3) * (crit ? 1.5 : 1);
-    dmg *= mul * (hero ? 1 + passive(type) : 1);
+    dmg *= mul * (1 + passive(type, F.who));
     dmg -= t.def * (type === 'pierce' ? 0.3 : 0.6);
     if (hero && S.hp < stat('maxHp') * 0.35) dmg *= 1 + passive('last');
     if (F.ps.weaken > 0) dmg *= 0.75;
@@ -2200,8 +2107,8 @@
     else if (mul > 1.05) { line += ` <b>Weak to ${type}!</b>`; if (fresh) floatAt(t.x, 52, 'WEAK!', 'crit'); }
     else if (mul < 0.95) { line += ` <em>Resists ${type}.</em>`; if (fresh) floatAt(t.x, 52, 'resists', 'miss'); }
     if (t.hp > 0) {
-      if (type === 'slash' && Math.random() * 100 < 30 + (hero ? passive('bleed') : 0)) { t.st.bleed = 3; line += ' Bleeding!'; }
-      const daze = (type === 'blunt' ? 12 + (hero ? passive('daze') : 0) + (m.armed && F.w ? F.w.stun || 0 : 0) : 0) + (m.stun || 0);
+      if (type === 'slash' && Math.random() * 100 < 30 + passive('bleed', F.who)) { t.st.bleed = 3; line += ' Bleeding!'; }
+      const daze = (type === 'blunt' ? 12 + passive('daze', F.who) + (m.armed && F.w ? F.w.stun || 0 : 0) : 0) + (m.stun || 0);
       if (daze && Math.random() * 100 < daze) { t.st.stunned = Math.max(t.st.stunned || 0, 1); line += ' Dazed!'; }
       if (m.knock && Math.random() * 100 < m.knock) { t.st.down = 1; line += ' Knocked down!'; }
     } else line += ` <b>${esc(t.label)} goes down.</b>`;
@@ -2210,7 +2117,7 @@
 
   async function act(m, f, who = 'hero') {
     const ally = who === 'ally', F = fighter(who), prefix = ally ? AL().name + ': ' : '';
-    menu('', []);
+    menu('', []); B.turn = null;
     if (m.sp) { if (ally) S.ally.sp = clamp(S.ally.sp - m.sp, 0, aStat('maxSp')); else S.sp = clamp(S.sp - m.sp, 0, stat('maxSp')); }
     drawHud();
     const done = ally ? afterAlly : heroDone;
@@ -2239,9 +2146,9 @@
     }
     if (m.kind === 'heal') {
       setPose(who, m.pose, 900);
-      const amt = Math.round(stat('maxHp') * m.heal);
-      S.hp = Math.min(stat('maxHp'), S.hp + amt); B.ps.bleed = 0; floatAt(posX('hero'), 120, '+' + amt, 'heal');
-      log(`You get your second wind. <b>+${amt} HP.</b>`); drawHud(); await sleep(450); return done();
+      const me = ally ? S.ally : S, mx = statOf(who, 'maxHp'), amt = Math.round(mx * m.heal);
+      me.hp = Math.min(mx, me.hp + amt); (ally ? B.as : B.ps).bleed = 0; floatAt(posX(who), 120, '+' + amt, 'heal');
+      log(ally ? `${AL().name} steadies herself. <b>+${amt} HP.</b>` : `You get your second wind. <b>+${amt} HP.</b>`); drawHud(); await sleep(450); return done();
     }
     if (m.kind === 'intimidate') {
       const t = f || alive()[0];
@@ -2416,7 +2323,7 @@
     const drops = [];
     beaten.forEach((f) => { if (D.BOSS_LOOT[f.id]) drops.push(D.BOSS_LOOT[f.id]); });
     if (!opt.story && Math.random() < 0.15 + 0.08 * beaten.length) drops.push(pick(D.LOOT[opt.district]));
-    drops.forEach((id) => { S.inv[id] = (S.inv[id] || 0) + 1; log(`<b>Found: ${esc(itemOf(id).name)}</b> <u>(${esc(statLine(id))})</u> — check Equipment.`); });
+    drops.forEach((id) => { S.inv[id] = (S.inv[id] || 0) + 1; log(`<b>Found: ${esc(itemOf(id).name)}</b> <u>(${esc(statLine(id))})</u> — equip it from the ☰ menu.`); });
   }
   async function endBattle(res) {
     const opt = B.opt, fs = B.foes;
@@ -2453,6 +2360,7 @@
     }
   }
   function gainXp(n) {
+    const lv0 = S.lvl;
     S.xp += n;
     while (S.xp >= xpNext()) {
       S.xp -= xpNext(); S.lvl++; S.pts++;
@@ -2461,8 +2369,9 @@
       S.hp = Math.min(stat('maxHp'), S.hp + 12); S.sp = stat('maxSp');
       if (S.ally) { S.ally.hp = Math.min(aStat('maxHp'), S.ally.hp + (S.ally.hp > 0 ? 10 : 0)); S.ally.sp = aStat('maxSp'); }
       sfx('up');
-      log(`<b>Level ${S.lvl}!</b> Stronger, tougher, faster (+1 more ${extra.toUpperCase()}). <u>+1 skill point</u> — spend it under Skills at the hideout.`);
+      log(`<b>Level ${S.lvl}!</b> Stronger, tougher, faster (+1 more ${extra.toUpperCase()}). <u>+1 skill point</u>.`);
     }
+    if (lv0 !== S.lvl) setTimeout(skillToast, 600);
   }
 
   // ------------------------------------------------------------------ options sheet
@@ -2479,46 +2388,228 @@
       }
     } catch (e) { /* the browser said no */ }
   }
-  let sheet = null;
-  function options() {
-    if (sheet) return;
-    const prev = document.activeElement;
-    sheet = document.createElement('div');
-    sheet.className = 'sheet';
-    const SPEEDS = [[1, 'Normal'], [1.5, 'Fast'], [2.5, 'Fastest']], TEXTS = [[1, 'Normal'], [2, 'Fast'], [3, 'Instant']];
-    const cyc = (list, v) => list[(list.findIndex(([x]) => x === v) + 1) % list.length][0];
-    const name = (list, v) => (list.find(([x]) => x === v) || list[0])[1];
-    const rows = () => [
-      ['sound', 'Sound', OPT.sound ? 'On' : 'Off', () => (OPT.sound = !OPT.sound)],
-      ['haptics', 'Vibration', OPT.haptics ? 'On' : 'Off', () => { OPT.haptics = !OPT.haptics; buzz('up'); }, !navigator.vibrate],
-      ['text', 'Text speed', name(TEXTS, OPT.text), () => (OPT.text = cyc(TEXTS, OPT.text))],
-      ['speed', 'Battle speed', name(SPEEDS, OPT.speed), () => (OPT.speed = cyc(SPEEDS, OPT.speed))],
-      ['full', 'Fullscreen', isFull() ? 'On' : 'Off', toggleFull, !canFull()],
-    ];
-    function render() {
-      sheet.innerHTML = `<div class="box"><h3>Options</h3>${rows().filter((r) => !r[4]).map(([k, l, v]) => `<button data-k="${k}"><span>${l}</span><b>${v}</b></button>`).join('')}
-        <button data-k="close" class="close"><span>Back to the game</span></button></div>`;
-      sheet.querySelectorAll('button').forEach((b) => b.addEventListener('click', async () => {
-        if (b.dataset.k === 'close') return close();
-        const r = rows().find(([k]) => k === b.dataset.k); await r[3](); saveOpt(); sfx('blip'); render();
-        sheet.querySelector(`[data-k="${b.dataset.k}"]`).focus();
-      }));
+  // ------------------------------------------------------------------ the party menu
+  // One button, top right, opens it over whatever is going on: the party (tap someone for
+  // their status, gear and skills), the backpack, the options. It never touches the game's
+  // own menu, so the story waits underneath. Mid-fight it only looks: no gear or skill changes.
+  const party = () => (allyIn() ? ['hero', 'ally'] : ['hero']);
+  const sheetOf = (who) => (who === 'ally' ? AL().sheet : 'hero');
+  const hpOf = (who) => (who === 'ally' ? S.ally.hp : S.hp);
+  const spNow = (who) => (who === 'ally' ? S.ally.sp : S.sp);
+  const roleOf = (who) => (who === 'ally' ? AL().role || 'Companion' : rank());
+  const pct = (v, max) => clamp((v / max) * 100, 0, 100);
+  const meter = (label, v, max, c) => `<div class="meter"><span>${label}</span><div class="bar" style="--v:${pct(v, max)}%;--c:${c}"><i></i></div><b>${v}<small>/${max}</small></b></div>`;
+  let deck = null, quitOk = false;
+  const DK = { tab: 'party', who: null, sub: 'status', slot: null, focus: null };
+  function openMenu(tab = 'party', who = null, sub = 'status') {
+    if (!S) tab = 'options';
+    if (who === 'ally' && !allyIn()) who = 'hero';
+    Object.assign(DK, { tab, who, sub, slot: null });
+    if (!deck) {
+      deck = document.createElement('div'); deck.className = 'deck';
+      deck.prev = document.activeElement;
+      deck.addEventListener('click', (e) => { if (e.target === deck) closeMenu(); });
+      document.body.append(deck); sfx('blip');
     }
-    function close() { sheet.remove(); sheet = null; prev && prev.focus && prev.focus({ preventScroll: true }); }
-    sheet.addEventListener('click', (e) => { if (e.target === sheet) close(); });
-    sheet.close = close;
-    render();
-    document.body.append(sheet);
-    sheet.querySelector('button').focus();
+    renderDeck();
   }
-  document.addEventListener('fullscreenchange', () => { if (sheet) { sheet.close(); options(); } });
-  // keyboard inside the sheet: arrows move, Escape closes, nothing reaches the game behind it
+  function closeMenu() {
+    if (!deck) return;
+    const d = deck; deck = null; d.classList.add('out'); setTimeout(() => d.remove(), 200);
+    drawHud(); sfx('blip');
+    const p = d.prev && document.contains(d.prev) ? d.prev : $('.menu button:not([disabled])');
+    p && p.focus && p.focus({ preventScroll: true });
+  }
+  const options = () => openMenu('options');
+  // Escape / Back: one step out at a time
+  function deckBack() {
+    if (DK.tab === 'party' && DK.slot) DK.slot = null;
+    else if (DK.tab === 'party' && DK.who) DK.who = null;
+    else return closeMenu();
+    sfx('blip'); renderDeck();
+  }
+  function renderDeck() {
+    if (!deck) return;
+    const keep = DK.focus || (document.activeElement && document.activeElement.dataset && document.activeElement.dataset.k);
+    DK.focus = null;
+    const tabs = S ? [['party', 'Party'], ['items', 'Items'], ['options', 'Options']] : [['options', 'Options']];
+    deck.innerHTML = `<div class="dk"><header><nav class="tabs">${tabs.map(([k, l]) => `<button data-tab="${k}" data-k="t-${k}" class="${DK.tab === k ? 'on' : ''}">${l}${k === 'party' && pendingAll() ? '<i class="dot"></i>' : ''}</button>`).join('')}</nav>
+      ${S ? `<span class="cash">$${S.cash}</span>` : ''}<button class="x" data-k="close" aria-label="Close">✕</button></header><section class="body"></section></div>`;
+    deck.querySelector('.x').onclick = closeMenu;
+    deck.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { sfx('blip'); openMenu(b.dataset.tab); }));
+    const body = deck.querySelector('.body');
+    if (DK.tab === 'party') (DK.who ? memberView : partyView)(body);
+    else if (DK.tab === 'items') itemsView(body);
+    else optionsView(body);
+    const f = (keep && deck.querySelector(`[data-k="${keep}"]:not([disabled])`)) || deck.querySelector('.body button:not([disabled])') || deck.querySelector('.x');
+    f && f.focus({ preventScroll: true });
+  }
+  const on = (root, sel, fn) => root.querySelectorAll(sel).forEach((b) => b.addEventListener('click', () => { if (b.disabled) return; DK.focus = b.dataset.k; fn(b); }));
+
+  // the party: a card each
+  function partyView(body) {
+    body.innerHTML = `<div class="cards">${party().map((who) => `<button class="pcard${hpOf(who) <= 0 ? ' down' : ''}" data-who="${who}" data-k="p-${who}">
+        <div class="pic"><canvas width="1" height="1"></canvas></div>
+        <div class="info"><h3>${esc(whoName(who))}</h3><small>Lv ${S.lvl} · ${esc(roleOf(who))}</small>
+        ${meter('HP', hpOf(who), statOf(who, 'maxHp'), 'var(--hp)')}${meter('SP', spNow(who), statOf(who, 'maxSp'), 'var(--sp)')}
+        ${who === 'hero' ? meter('XP', S.xp, xpNext(), 'var(--gold)') : ''}</div>
+        ${pending(who) ? '<i class="flag">Skill point!</i>' : ''}</button>`).join('')}</div>
+      <p class="hint">Tap someone for their status, gear and skills.</p>`;
+    body.querySelectorAll('.pcard').forEach((b) => pixelCanvas(b.querySelector('canvas'), A.hero('portrait', sheetOf(b.dataset.who)), 150));
+    on(body, '.pcard', (b) => { sfx('blip'); openMenu('party', b.dataset.who, pending(b.dataset.who) ? 'skills' : 'status'); });
+  }
+  // one of you: their picture, and Status / Gear / Skills beside it
+  function memberView(body) {
+    const who = DK.who, other = party().find((w) => w !== who);
+    const spl = who === 'ally' ? AL().splash : 'splash', im = spl && A.img['art_' + spl];
+    const subs = [['status', 'Status'], ['gear', 'Gear'], ['skills', 'Skills']];
+    body.innerHTML = `<div class="mem${im ? '' : ' nosplash'}">
+      <div class="art">${im ? `<img src="${im.src}" alt="">` : '<canvas width="1" height="1"></canvas>'}
+        <div class="plate"><h2>${esc(whoName(who))}</h2><small>Lv ${S.lvl} · ${esc(roleOf(who))}</small></div></div>
+      <div class="side"><nav class="subs"><button class="back" data-k="back" aria-label="Back to the party">‹</button>${subs.map(([k, l]) => `<button data-sub="${k}" data-k="s-${k}" class="${DK.sub === k ? 'on' : ''}">${l}${k === 'skills' && pending(who) ? '<i class="dot"></i>' : ''}</button>`).join('')}
+        ${other ? `<button class="swap" data-k="swap" title="Switch to ${esc(whoName(other))}">⇄ <span>${esc(whoName(other))}</span></button>` : ''}</nav>
+      <div class="pane"></div></div></div>`;
+    if (!im) pixelCanvas(body.querySelector('.art canvas'), A.hero('portrait', sheetOf(who)), 260);
+    on(body, '.back', deckBack);
+    on(body, '[data-sub]', (b) => { sfx('blip'); DK.sub = b.dataset.sub; DK.slot = null; renderDeck(); });
+    on(body, '.swap', () => { sfx('blip'); DK.who = other; DK.slot = null; DK.focus = 'swap'; renderDeck(); });
+    const pane = body.querySelector('.pane');
+    ({ status: statusPane, gear: gearPane, skills: skillsPane })[DK.sub](pane, who);
+  }
+  function statusPane(pane, who) {
+    const st = (k) => statOf(who, k), w = weaponOf(who);
+    const res = ['slash', 'blunt', 'pierce'].map((t) => [t, resOf(who, t)]).filter(([, v]) => v > 0).map(([t, v]) => `${t} ${Math.round(v * 100)}%`).join(', ');
+    const sk = mySkills(who), moves = attacks(who).concat([D.BASIC.block], sk);
+    const locked = who === 'hero' && SKILLS_LOCKED;
+    pane.innerHTML = `${meter('HP', hpOf(who), st('maxHp'), 'var(--hp)')}${meter('SP', spNow(who), st('maxSp'), 'var(--sp)')}${who === 'hero' ? meter('XP', S.xp, xpNext(), 'var(--gold)') : ''}
+      <div class="stats">${[['STR', 'str'], ['DEF', 'def'], ['AGI', 'agi']].map(([l, k]) => `<div><small>${l}</small><b>${st(k)}</b></div>`).join('')}
+        <div class="wide"><small>Weapon</small><b>${w ? esc(itemOf(w).name) : 'Bare hands'}</b></div></div>
+      ${res ? `<p class="note">Resists ${res}.</p>` : ''}${who === 'hero' ? `<p class="note">Justice ${S.justice} · ${S.kos} taken down</p>` : ''}
+      <h4>Moves</h4><div class="moves">${moves.map((m) => `<div class="mv${locked && sk.includes(m) ? ' off' : ''}"><b>${esc(m.name)}</b><small>${m.sp > 0 ? `${m.sp} SP` : m.sp < 0 ? `+${-m.sp} SP` : m.type ? typeTag(m.type) : 'free'}</small>
+        <p>${esc(m.txt || `${D.TYPES[m.type].name} damage, ${D.TYPES[m.type].txt}.`)}</p></div>`).join('')}</div>`;
+  }
+  function gearPane(pane, who) {
+    if (DK.slot) return gearPick(pane, who);
+    const lock = !!B;
+    pane.innerHTML = `<div class="rows">${D.SLOTS.map(([slot, label]) => {
+      const id = S.eq[who][slot], spare = Object.keys(S.inv).filter((k) => S.inv[k] > 0 && slotOf(k) === slot).length, ic = id && iconOf(id);
+      return `<button class="row2" data-slot="${slot}" data-k="g-${slot}" ${lock ? 'disabled' : ''}><span class="ic">${ic ? `<img src="${ic}" alt="">` : ''}</span>
+        <span class="tx"><small>${esc(label)}</small><b>${id ? esc(itemOf(id).name) : '—'}</b>${id ? `<em>${esc(statLine(id))}</em>` : ''}</span>${spare ? `<i class="pill new">${spare} spare</i>` : ''}</button>`;
+    }).join('')}</div>${lock ? '<p class="note">No changing gear in the middle of a fight.</p>' : ''}`;
+    on(pane, '[data-slot]', (b) => { sfx('blip'); DK.slot = b.dataset.slot; renderDeck(); });
+  }
+  function gearPick(pane, who) {
+    const slot = DK.slot, cur = S.eq[who][slot], label = D.SLOTS.find(([k]) => k === slot)[1];
+    const ids = Object.keys(S.inv).filter((k) => S.inv[k] > 0 && slotOf(k) === slot);
+    const row = (id, act) => { const ic = iconOf(id); return `<button class="row2" data-k="${act}-${id}" data-act="${act}" data-id="${id}"><span class="ic">${ic ? `<img src="${ic}" alt="">` : ''}</span>
+      <span class="tx"><small>${act === 'off' ? 'Take off' : 'Equip'}</small><b>${esc(itemOf(id).name)}</b><em>${esc(statLine(id))}</em>${act === 'on' ? `<p>${esc(itemOf(id).txt)}</p>` : ''}</span>${S.inv[id] > 1 && act === 'on' ? `<i class="pill">x${S.inv[id]}</i>` : ''}</button>`; };
+    pane.innerHTML = `<h4><button class="mini" data-k="gb" data-act="back">‹ ${esc(label)}</button></h4><div class="rows">${cur ? row(cur, 'off') : ''}${ids.map((id) => row(id, 'on')).join('')}</div>
+      ${ids.length ? '' : '<p class="note">Nothing spare for this slot yet. Shops, fights and the streets have more.</p>'}`;
+    on(pane, '[data-act]', (b) => {
+      if (b.dataset.act === 'on') { equip(who, slot, b.dataset.id); sfx('up'); toast(`${esc(whoName(who))} equips the <b>${esc(itemOf(b.dataset.id).name)}</b>.`, 2200); }
+      else if (b.dataset.act === 'off') { equip(who, slot, null); sfx('blip'); }
+      else sfx('blip');
+      DK.slot = null; DK.focus = 'g-' + slot; renderDeck();
+    });
+  }
+  function skillsPane(pane, who) {
+    const L = learned(who), defs = skillDefs(who), pts = ptsOf(who), can = pending(who);
+    const tile = (id, sig) => {
+      const k = defs[id], have = sig || L[id], open = !have && canLearn(id, who);
+      const state = have ? 'have' : open ? (pts && !B ? 'can' : 'open') : 'locked';
+      const need = sig ? 'Signature' : have ? 'Learned' : open ? (pts ? 'Learn' : 'No points') : S.lvl < k.lvl ? `Lv ${k.lvl}` : `Needs ${k.req ? defs[k.req].name : 'a Weapons skill'}`;
+      return `<button class="sk ${state}" data-id="${id}" data-k="k-${id}"><b>${esc(k.name)}</b><small>${k.passive ? 'Passive' : `${k.sp} SP`}</small><i>${need}</i></button>`;
+    };
+    let html = `<div class="pts${can ? ' on' : ''}"><b>${pts}</b><span>skill point${pts === 1 ? '' : 's'}<small>${can ? (B ? 'Spend them after the fight.' : 'Tap a glowing skill to learn it.') : pts ? 'Nothing new to learn at this level.' : 'One more every level.'}</small></span></div>`;
+    if (who === 'hero' && SKILLS_LOCKED) html += '<p class="note">Your Specials open up later in the story. Passive skills work right away.</p>';
+    if (who === 'ally') html += `<h4>Signature</h4><div class="sks">${AL().skills.map((id) => tile(id, true)).join('')}</div>`;
+    let branch = null;
+    treeOf(who).forEach((id) => {
+      const b = defs[id].branch;
+      if (b !== branch) { html += `${branch ? '</div>' : ''}<h4>${esc(b)}</h4><div class="sks">`; branch = b; }
+      html += tile(id);
+    });
+    pane.innerHTML = html + (branch ? '</div>' : '');
+    on(pane, '.sk', (b) => skillCard(b.dataset.id, who));
+  }
+  // a card about one skill: what it does and what it takes, before anything else happens
+  async function skillCard(id, who = 'hero') {
+    const k = skillDefs(who)[id], sig = who === 'ally' && AL().skills.includes(id), have = sig || learned(who)[id], pts = ptsOf(who);
+    const open = !have && canLearn(id, who), can = open && pts > 0 && !B, defs = skillDefs(who);
+    const need = S.lvl < k.lvl ? `reach level ${k.lvl}` : `learn ${k.req ? defs[k.req].name : 'a Weapons skill'} first`;
+    const r = await popup({
+      kicker: `${whoName(who)} · ${sig ? 'Signature' : k.branch} · ${k.passive ? 'Passive' : 'Active · ' + k.sp + ' SP'}`, title: k.name, body: k.txt,
+      foot: have ? `${who === 'ally' ? AL().name + ' knows' : 'You know'} this one.` : can ? `Costs 1 skill point. ${pts === 1 ? 'It\'s the only one you have.' : `You have ${pts}.`}` : open && B ? 'Not in the middle of a fight.' : open ? 'No skill points right now. You earn one every level.' : `Locked: ${need}.`,
+      buttons: [can ? { label: 'Learn', primary: true, value: 'learn' } : null, { label: can ? 'Not now' : 'Close', value: null }].filter(Boolean),
+      stamp: can ? 'Learned!' : null,
+    });
+    if (r === 'learn') {
+      if (who === 'ally') { const a = S.allyId || 'sayu'; S.askills = S.askills || {}; (S.askills[a] = S.askills[a] || {})[id] = 1; if (k.passive && k.passive.maxHp) S.ally.hp += k.passive.maxHp; }
+      else { S.skills[id] = 1; S.pts--; if (k.passive && k.passive.maxHp) S.hp += k.passive.maxHp; }
+      sfx('up'); drawHud(); save();
+    }
+    DK.focus = 'k-' + id; renderDeck();
+  }
+  // the backpack: the party's bars on top, so you see what an item did
+  function itemsView(body) {
+    const its = Object.entries(S.items).filter(([, n]) => n > 0);
+    const useless = (u, who) => (!u.hp || hpOf(who) >= statOf(who, 'maxHp')) && (!u.sp || spNow(who) >= statOf(who, 'maxSp'));
+    body.innerHTML = `<div class="mini-party">${party().map((who) => `<div><b>${esc(whoName(who))}</b>${meter('HP', hpOf(who), statOf(who, 'maxHp'), 'var(--hp)')}${meter('SP', spNow(who), statOf(who, 'maxSp'), 'var(--sp)')}</div>`).join('')}</div>
+      <div class="rows">${its.map(([k, n]) => { const it = D.ITEMS[k], ok = !it.battle && !B; return `<div class="row2 item"><span class="tx"><b>${esc(it.name)} <i class="pill">x${n}</i></b><p>${esc(it.txt)}</p></span>
+        <span class="use">${ok ? party().map((w) => `<button data-item="${k}" data-who="${w}" data-k="u-${k}-${w}" ${useless(it.use, w) ? 'disabled' : ''}>${party().length > 1 ? esc(whoName(w)) : 'Use'}</button>`).join('') : `<em>${it.battle ? 'In fights' : 'From the fight menu'}</em>`}</span></div>`; }).join('') || '<p class="note">The backpack is empty.</p>'}</div>`;
+    on(body, '[data-item]', (b) => useItem(b.dataset.item, b.dataset.who));
+  }
+  function useItem(k, who = 'hero') {
+    const u = D.ITEMS[k].use, me = who === 'ally' ? S.ally : S;
+    S.items[k]--;
+    if (u.hp) me.hp = Math.min(statOf(who, 'maxHp'), me.hp + u.hp);
+    if (u.sp) me.sp = Math.min(statOf(who, 'maxSp'), me.sp + u.sp);
+    sfx('up'); drawHud(); save(); renderDeck();
+  }
+  // options: sound, speed, fullscreen; and the way out
+  const SPEEDS = [[1, 'Normal'], [1.5, 'Fast'], [2.5, 'Fastest']], TEXTS = [[1, 'Normal'], [2, 'Fast'], [3, 'Instant']];
+  const cyc = (list, v) => list[(list.findIndex(([x]) => x === v) + 1) % list.length][0];
+  const optName = (list, v) => (list.find(([x]) => x === v) || list[0])[1];
+  const optRows = () => [
+    ['sound', 'Sound', OPT.sound ? 'On' : 'Off', () => (OPT.sound = !OPT.sound)],
+    ['haptics', 'Vibration', OPT.haptics ? 'On' : 'Off', () => { OPT.haptics = !OPT.haptics; buzz('up'); }, !navigator.vibrate],
+    ['text', 'Text speed', optName(TEXTS, OPT.text), () => (OPT.text = cyc(TEXTS, OPT.text))],
+    ['speed', 'Battle speed', optName(SPEEDS, OPT.speed), () => (OPT.speed = cyc(SPEEDS, OPT.speed))],
+    ['full', 'Fullscreen', isFull() ? 'On' : 'Off', toggleFull, !canFull()],
+  ];
+  function optionsView(body) {
+    const qok = quitOk && !B;
+    body.innerHTML = `<div class="rows">${optRows().filter((r) => !r[4]).map(([k, l, v]) => `<button class="row2 opt" data-opt="${k}" data-k="o-${k}"><span class="tx"><b>${l}</b></span><i class="pill">${v}</i></button>`).join('')}
+      ${S ? `<button class="row2 quit" data-k="quit" ${qok ? '' : 'disabled'}><span class="tx"><b>Save & quit</b><p>${qok ? 'Back to the title screen. Your progress is saved.' : 'Only from a safe spot, not in the middle of a scene or a fight.'}</p></span></button>` : ''}</div>`;
+    on(body, '[data-opt]', async (b) => { const r = optRows().find(([k]) => k === b.dataset.opt); await r[3](); saveOpt(); sfx('blip'); renderDeck(); });
+    on(body, '.quit', () => { closeMenu(); save(); title(); });
+  }
+  // a short note sliding down from the top: tap it to open the menu
+  function toast(html, ms = 4200) {
+    let box = $('.toasts');
+    if (!box) { box = document.createElement('div'); box.className = 'toasts'; document.body.append(box); }
+    const t = document.createElement('button'); t.className = 'toast'; t.innerHTML = html;
+    box.append(t); requestAnimationFrame(() => t.classList.add('on'));
+    const go = () => { t.classList.remove('on'); setTimeout(() => t.remove(), 350); };
+    t.onclick = () => { go(); if (S) openMenu('party', null); };
+    setTimeout(go, ms);
+  }
+  const skillToast = () => {
+    const who = party().filter(pending).map(whoName);
+    if (who.length) toast(`<b>★ Skill point${who.length > 1 ? 's' : ''} to spend</b><span>${esc(who.join(' & '))} can learn something new. Tap here, or ☰ → Party.</span>`, 5600);
+  };
+  document.addEventListener('fullscreenchange', () => { if (deck && DK.tab === 'options') renderDeck(); });
+  // keyboard in the menu: arrows move, Escape steps back, nothing reaches the game behind it.
+  // M opens it from anywhere
   document.addEventListener('keydown', (e) => {
-    if (!sheet) return;
+    if (document.querySelector('.popup') || e.target.tagName === 'INPUT') return;
+    if (!deck) { if ((e.key === 'm' || e.key === 'M') && S && $('#hud .mbtn')) { e.preventDefault(); e.stopImmediatePropagation(); openMenu(); } return; }
     e.stopImmediatePropagation();
-    const bs = [...sheet.querySelectorAll('button')], i = bs.indexOf(document.activeElement);
-    if (e.key === 'Escape' || e.key === 'x') { e.preventDefault(); sheet.close(); }
-    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); bs[(i + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length].focus(); }
+    const bs = [...deck.querySelectorAll('button:not([disabled])')], i = bs.indexOf(document.activeElement);
+    if (e.key === 'Escape' || e.key === 'x' || e.key === 'Backspace') { e.preventDefault(); deckBack(); }
+    else if (e.key === 'm' || e.key === 'M') { e.preventDefault(); closeMenu(); }
+    else if (e.key.startsWith('Arrow')) { e.preventDefault(); const d = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1; bs[(i + d + bs.length) % bs.length].focus(); }
+    else if (e.key === 'z' && i >= 0) { e.preventDefault(); bs[i].click(); }
   }, true);
 
   // ------------------------------------------------------------------ phone comforts

@@ -49,6 +49,7 @@ PV.data = (() => {
     crossbow: W('Crossbow', 13, [['pierce', 'Bolt', 1.1, 90]], { agi: -1, crit: 6, txt: 'Slow to load, brutal on impact.' }),
     sledgehammer: W('Sledgehammer', 15, [['blunt', 'Pulverise', 1.1, 76]], { agi: -2, stun: 15, txt: 'Slow. Then very fast. Then silence.' }),
     broadsword: W('Broadsword', 14, [['slash', 'Slash', 1, 88], ['pierce', 'Thrust', 0.95, 88]], { txt: 'An old blade from a collector\'s wall.' }),
+    machete: W('Bloodied machete', 7, [['slash', 'Hack', 1.05, 88]], { sprite: 'hunting_knife', txt: 'From the house on Hollin Road. Old blood, dried black on the blade. Ordinary steel: spirits barely feel it.' }),
     katana: W('Katana', 16, [['slash', 'Iai cut', 1.05, 92], ['pierce', 'Thrust', 0.9, 92]], { crit: 8, txt: 'The Lieutenant\'s blade. Perfectly balanced.' }),
   };
   // weapon attacks that hit everyone (whip, chain, the spear's sweep)
@@ -184,6 +185,10 @@ PV.data = (() => {
     // that isn't consecrated (fists, ordinary weapons). charge: a wind-up, then this blow next turn
     restless_worker: E('Restless Worker', 30, 7, 1, 5, 14, [0, 0], [['Cold grasp', 1, 88], ['Lunge', 1.3, 72], ['Wail', 0, 90, 'fear', 0.5]], { spirit: 0.25 }),
     possessed_worker: E('The Foreman', 175, 13, 3, 5, 70, [20, 30], [['Shovel swing', 1.3, 84, 'stun'], ['Grab and bite', 1, 88, 'bleed'], ['Raises the shovel', 0, 100, 'charge', 0.8], ['Dead man\'s groan', 0, 100, 'fear', 0.4]], { boss: true, aura: true, spirit: 0.5, big: ['Overhead smash', 2.7, 97] }),
+    // Chapter 2, the house on Hollin Road: the children (many), a woman and a man (once each)
+    child_spirit: E('Child Spirit', 34, 10, 2, 7, 14, [0, 0], [['Cold little hands', 1, 90], ['Pulls your sleeve', 0.8, 92, 'stun', 0.6], ['Giggles in the dark', 0, 95, 'fear', 0.4]], { spirit: 0.25 }),
+    wailing_woman: E('Wailing Woman', 110, 13, 3, 6, 50, [0, 0], [['Clawing grief', 1.2, 86, 'bleed'], ['Tears like ice', 0.9, 90, 'weaken', 0.7], ['Wail', 0, 95, 'fear', 0.5]], { spirit: 0.25 }),
+    hanged_man: E('Hanged Man', 120, 14, 4, 5, 60, [0, 0], [['Heavy swing', 1.3, 82], ['Noose', 1, 86, 'stun', 0.8], ['The rope creaks', 0, 100, 'charge', 0.6]], { spirit: 0.25, big: ['Drop', 2.4, 95] }),
     masked_boss: E('The Kingpin', 230, 15, 6, 9, 400, [300, 400], [['Crushing blow', 1.6, 80, 'stun'], ['Gold-chain lash', 0.8, 95, 'blind'], ['Rally', 0, 100, 'summon:assassin', 0.4], ['Slow stare', 0, 100, 'fear', 0.4]], { boss: true, res: { blunt: 0.7, slash: 0.85, pierce: 1.3 } }),
   };
 
@@ -191,7 +196,7 @@ PV.data = (() => {
   const ATK_TYPE = {
     'Knife slash': 'slash', 'Tanto slash': 'slash', 'Iai strike': 'slash', 'Ritual dagger': 'pierce', 'Meat cleaver': 'slash',
     'Butterfly knife': 'slash', 'Box cutter': 'slash', 'Aimed shot': 'pierce', 'Quick shot': 'pierce', 'Cleaver': 'slash',
-    'Hack and hack': 'slash', 'Broken bottle': 'slash', 'Spiked fist': 'pierce', 'Acid flask': 'slash', 'Taser': 'pierce', 'Grab and bite': 'pierce',
+    'Hack and hack': 'slash', 'Clawing grief': 'slash', 'Broken bottle': 'slash', 'Spiked fist': 'pierce', 'Acid flask': 'slash', 'Taser': 'pierce', 'Grab and bite': 'pierce',
   };
 
   // what can drop after a fight, by district (bosses drop their own thing)

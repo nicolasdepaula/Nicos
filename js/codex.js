@@ -1,6 +1,6 @@
 // The codex: terms, enemy notes and character profiles, unlocked as the story reaches them.
-// at: how far the story has to be (see prog() in game.js: 0 prologue, 1-6 chapter 1,
-// 10-12 chapter 2), or a function of the save. Text: plain, short, spoiler-free up to that point.
+// at: how far the story has to be (see prog() below: 0 prologue, 1-6 chapter 1,
+// 10-14 chapter 2), or a function of the save. Text: plain, short, spoiler-free up to that point.
 window.PV = window.PV || {};
 PV.codex = (() => {
   // ---------------------------------------------------------------- terms
@@ -12,6 +12,7 @@ PV.codex = (() => {
     ['lantern', 'The city', '9 Lantern Row', (S) => !!S.metG, `Mr. Grenkov's house in Old Town. Big green door; ring twice. Whoever answers will tell you he's never heard of Mr. Grenkov. Inside: books, drawings, and tea you will regret.`],
     ['chainer', 'The city', 'Chainer Street site', 3, `A construction site ten minutes' walk from Lantern Row. Work stopped months ago, after the crew swore the place was haunted. For once, the crew was right.`],
     ['commercial', 'The city', 'The commercial district', 11, `The newer side of Raincourt: shop fronts, offices, plane trees along wide avenues, and buses that actually stop there. Blanche keeps her office at 14 Stillwater Lane, second floor.`],
+    ['hollin', 'The city', 'The house on Hollin Road', 13, `An abandoned house at the end of a dead-end street on the far side of the city. Police tape on the fence, boarded windows, and a porch light that's still on although the power was cut off years ago. Nobody has lived there for eleven years.`],
     // the unseen
     ['exorcists', 'The unseen', 'Exorcists', 2, `People who see what moves between the streetlights, and deal with it. "Fewer robes. More bruises," according to Mr. Grenkov. The road to becoming a true one is long, hard and dangerous.`],
     ['sight', 'The unseen', 'The sight', 2, `Most people never see a spirit: they feel a chill, a bad mood, a sudden urge to cross the street. A few see colour, shape and smoke, and the spirit sees them back. Only those with the sight can become exorcists. One in a great many.`],
@@ -24,6 +25,8 @@ PV.codex = (() => {
     ['oaths', 'The unseen', 'Oaths', 10, `A pact sworn with an angel. You bind yourself to it, and in return it lends you its power: that's where oath skills come from. Not from practice. Every exorcist worth the name is sworn to one.`],
     ['yelahiah', 'The unseen', 'Yelahiah', 10, `The angel Isabella is sworn to, as the De Torquemada have been for generations. "It's tradition," she says, like it's a family recipe.`],
     ['torquemada', 'The unseen', 'The De Torquemada', 10, `One of the most prestigious families in the exorcist world. Half the old books on Mr. Grenkov's shelves have one of them scribbled in the margins. Isabella would rather you didn't bring it up.`],
+    ['exweapons', 'The unseen', 'Exorcist weapons', 13, `More than consecrated steel, according to Isabella: "You'll understand when you see one properly at work." The De Torquemada keep two. Isabella carries one, her sabre; the other is with her sister, the head of the house.`],
+    ['missions', 'The unseen', 'Missions', 13, `They take time: hours, sometimes all night. Once you're in, you don't leave until the job is done: a half-cleared place is worse than an untouched one. First you investigate: how many eidolons, what kind, and why they're there. Something always holds them.`],
     ['consecrated', 'The unseen', 'Consecrated steel', 4, `Blessed blades, like Isabella's sabre and the knife she lent you. They cut what shouldn't be there: spirits take full damage from them, and the possessed too. Not sold anywhere.`],
     ['holywater', 'The unseen', 'Holy water', 4, `Does nothing at all to the living, except make them wet. To a spirit, or to whatever is wearing a body, it burns: 22 damage, from the fight menu. Blanche sells it.`],
     // fighting
@@ -64,6 +67,9 @@ PV.codex = (() => {
     possessed2: ['Possessed', `The same big man, still wearing his passenger. With Sayu's blue light on you, he could finally be hurt. Afterwards, he had no idea where he was.`],
     restless_worker: ['Eidolon', `A lost thing that drifts around the Chainer Street site in a builder's shape. Cold hands and a wail. Fists go straight through it: use consecrated steel or holy water.`],
     possessed_worker: ['Possessed · boss', `A site foreman an eidolon got into, and the one holding the others at Chainer Street. Raises his shovel before his big swing: Block when he does.`],
+    child_spirit: ['Eidolon', `A little girl in a frayed dress, clutching a teddy bear. Cold hands, and a giggle somewhere in the dark. The house on Hollin Road is full of them.`],
+    wailing_woman: ['Eidolon', `A woman sobbing in the kitchen of the house on Hollin Road, hair floating around her as if she were underwater. Her grief cuts.`],
+    hanged_man: ['Eidolon', `He comes down the stairs without touching them, to the creak of a rope. When the creaking stops, get your guard up: the drop comes next.`],
   };
   // names in the notes where the fight's own name gives nothing away
   const NAMES = { possessed: 'The Big One (possessed)' };
@@ -96,6 +102,7 @@ PV.codex = (() => {
         [0, `Serious, precise and in no mood for apprentices. Fights with an old gold-hilted sabre that always comes back to her hand. Lent you her spare knife; she expects it back.`],
         [10, `Sworn to the angel Yelahiah, as her family has been for generations. The De Torquemada are one of the most prestigious names in the exorcist world, which she would rather you didn't mention. Said it would be nice not to be the newbie around here anymore.`],
         [12, `Blanche changed her diapers, and will tell anyone who stands still long enough.`],
+        [13, `The De Torquemada have been exorcists since the medieval age and keep two exorcist weapons: her sabre, and one with her older sister, the head of the house. Her sister is, in Isabella's words, "formidable. Much more than me."`],
       ] },
     { id: 'blanche', sheet: 'blanche', at: (S) => !!S.blanche || prog(S) >= 12, role: () => 'Healing exorcist · doctor', oath: '???',
       facts: [['Full name', 'Dr. Blanche Abelard'], ['Office', '14 Stillwater Lane']],
@@ -105,8 +112,8 @@ PV.codex = (() => {
       ] },
   ];
 
-  // how far the story is: 0 prologue, 1-6 chapter 1, 10-12 chapter 2
-  const CH1 = ['inside', 'offer', 'site', 'foreman', 'mission', 'return'], CH2 = [null, 'blanche', 'night'];
+  // how far the story is: 0 prologue, 1-6 chapter 1, 10-14 chapter 2
+  const CH1 = ['inside', 'offer', 'site', 'foreman', 'mission', 'return'], CH2 = [null, 'blanche', 'night', 'house', 'spawn'];
   function prog(S) {
     if (!S.ch) return 0;
     if (S.ch === 1) return 1 + Math.max(0, CH1.indexOf(S.chStep));

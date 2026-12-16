@@ -240,7 +240,7 @@
     } else if (im.width / im.height > W / H + 0.05) { // wider than the stage: a slow pan across it
       const sw = (im.height * W) / H, e = clamp(dt / 48000, 0, 1), ease = e * e * (3 - 2 * e);
       x.drawImage(im, (im.width - sw) * ease, 0, sw, im.height, 0, 0, W, H);
-    } else if (im.width / im.height < 1.3) { // much narrower than 16:9: shown whole, on black
+    } else if (im.width / im.height < 1.3 || WHOLE.has(key)) { // much narrower than 16:9: shown whole, on black
       const w = (im.width * H) / im.height;
       x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.drawImage(im, (W - w) / 2, 0, w, H);
     } else { // fills the stage: on a wider screen, cropped a little top and bottom
@@ -445,11 +445,12 @@
   }
   // places with a painting: one to talk (or just linger) in front of, and one to fight in
   const DRIZZLE = new Set(['cityday', 'lantern', 'door', 'farewell', 'busstop', 'avenue']); // daytime pictures: drizzle, not storm
-  const INDOOR = new Set(['parlour', 'lesson', 'hug', 'blanche', 'clinic']);
+  const INDOOR = new Set(['parlour', 'lesson', 'hug', 'blanche', 'clinic', 'house', 'hinside', 'photo']);
+  const WHOLE = new Set(['photo']); // pictures shown whole, on black, however wide the screen
   const DRY = new Set(['site', 'scaffold', 'meet']); // the rain has stopped (puddles, sun)
   const SPLASH = new Set(['splash', 'isabella']); // splash art behind the gear and skill menus
   const ART_Y = { hug: 0.05, busstop: 0.1 }; // where a cropped picture keeps its view (0 = top, default the middle)
-  const PLACE_ART = { alley: 'street', parlour: 'parlour', site: 'site', avenue: 'avenue', clinic: 'clinic' }, FIGHT_ART = { alley: 'fight', site: 'site' };
+  const PLACE_ART = { alley: 'street', parlour: 'parlour', site: 'site', avenue: 'avenue', clinic: 'clinic', house: 'hinside' }, FIGHT_ART = { alley: 'fight', site: 'site', house: 'hinside' };
   requestAnimationFrame(frame);
 
   // copy a sprite into a canvas `cssH` CSS px tall, sized in CSS to match exactly. Plain art
@@ -773,7 +774,7 @@
     vnHide();
     if (S.tut === 1) return intro(); // quit during the prologue: it starts over
     if (!S.ch || S.ch === 1) return chapter1(); // and chapter 1 the same
-    if (S.ch === 2 && S.chStep !== 'night') return chapter2();
+    if (S.ch === 2) return chapter2();
     if (WIP) return wip(msg);
     if (!$('.log')) gameLayout(); else drawHud();
     Object.assign(view, { art: null, scene: 'room', hero: 'front', heroX: allyIn() ? 170 : 196, enemies: [], sayu: false, spirits: [], echo: null });
@@ -1614,6 +1615,75 @@
       ['blanche', 'stern', `A KISS, Isabella.`],
       ['isabella', 'squint', `Goodbye, Blanche.`],
     ],
+    // chapter 2, night: the bus across the city, the house, the rules of a mission
+    nightBus: () => [
+      ['narr', '', `Night. The last bus west is almost empty. Rain hammers the windows, and the city slides past in smears of gold.`],
+      ['narr', '', `Isabella sits by the window with her sabre across her knees, watching the river go by.`],
+      ['hero', 'stern', `Can I ask you something?`],
+      ['isabella', 'calm', `You're going to anyway.`],
+      ['hero', 'stern', `Grenkov said your family's one of the most important in the exorcist world. What makes a family important? A crest? A castle?`],
+      ['isabella', 'squint', `...No castle.`],
+      ['isabella', 'calm', `The De Torquemada have been exorcists since the medieval age. Parent to child, for longer than anyone has kept records.`],
+      ['isabella', 'calm', `Most exorcist families last two or three generations. Then someone dies young, or someone decides they'd rather have a normal life. Ours never stopped.`],
+      ['hero', 'stern', `That's a lot of history to carry around.`],
+      ['isabella', 'stern', `It comes with heavier things than history. My family keeps two exorcist weapons.`],
+      ['hero', 'shock', `Exorcist weapons? Like your sabre?`],
+      ['isabella', 'calm', `My sabre is one of them.`],
+      ['hero', 'stern', `Isn't it just consecrated? Like the knife you lent me?`],
+      ['isabella', 'calm', `Your knife is blessed steel. An exorcist weapon is... more than that. You'll understand when you see one properly at work.`],
+      ['hero', 'stern', `And the other one?`],
+      ['isabella', 'calm', `With my sister. She's the head of the house now.`],
+      ['hero', 'shock', `Your SISTER runs the family? Blanche's best friend?`],
+      ['isabella', 'squint', `The same. Don't tell Blanche I said so, but she's... formidable.`],
+      ['hero', 'grin', `More formidable than you?`],
+      ['isabella', 'calm', `...Much more.`],
+      ['narr', '', `The bus rattles over the bridge. On the far bank the lights thin out, and the streets turn narrow, quiet and old.`],
+    ],
+    houseOut: () => [
+      ['narr', '', `A dead-end street at the edge of the city. Most of the houses are dark. One of them is darker.`],
+      ['narr', '', `Police tape sags across the fence, heavy with rain. Behind it: two storeys, boarded windows, and a porch light that is somehow still on.`],
+      ['hero', 'stern', `Someone left the porch light on.`],
+      ['isabella', 'calm', `Nobody has lived here for eleven years. The power was cut off a long time ago.`],
+      ['hero', 'shock', `...Great. Love that.`],
+      ['isabella', 'stern', `Listen. Before we go in, this is how missions work.`],
+      ['isabella', 'stern', `They take time. Hours, sometimes all night. And once we're in, we don't leave until the job is done. Not to rest, not to restock, not because it's late.`],
+      ['isabella', 'calm', `A half-cleared house is worse than one nobody touched. Whatever is left gets angry, and it gets smarter.`],
+      ['hero', 'stern', `So no running back to Blanche halfway through.`],
+      ['isabella', 'calm', `No. That's why we went this morning.`],
+      ['isabella', 'stern', `And we don't just walk in swinging. First, we investigate. How many are there, what kind, and why they're here. Eidolons don't gather for no reason. Something holds them.`],
+      ['hero', 'grin', `Investigate. Like detectives.`],
+      ['isabella', 'squint', `Like detectives with swords.`],
+      ['narr', '', `She steps over the tape. After a moment, so do you.`],
+    ],
+    houseIn: () => [
+      ['narr', '', `The door gives with a long groan. Inside, the air is cold and perfectly still. It smells of damp paper and old wood. Somewhere upstairs, a floorboard creaks, and stops.`],
+      ['isabella', 'calm', `Normally, this is where partners split up. One takes upstairs, one takes downstairs. Divide and conquer.`],
+      ['hero', 'stern', `Okay. Which one do I...`],
+      ['isabella', 'stern', `Not tonight. I don't want to see you dead. We stay together.`],
+      ['hero', 'grin', `That's almost sweet.`],
+      ['isabella', 'angry', `It's practical. A dead apprentice is a lot of paperwork.`],
+      ['tip', '', `Investigate to search the house: you'll turn up clues, supplies, and eidolons. There's no leaving and no resting until the job is done, so keep an eye on your bandages.`],
+    ],
+    photo: () => [
+      ['narr', '', `Face down under the armchair, curled with damp: a photograph.`, () => setArt('photo', 900)],
+      ['narr', '', `A man and a woman, a little boy in a sailor collar, a girl with a ribbon in her hair. All four of them laughing under a tree.`],
+      ['isabella', 'calm', `The family who lived here.`],
+      ['hero', 'stern', `They look happy.`],
+      ['isabella', 'stern', `People usually do, in photographs.`],
+    ],
+    spawn: () => [
+      ['isabella', 'stern', `...Something isn't adding up.`],
+      ['hero', 'stern', `What do you mean?`],
+      ['isabella', 'stern', () => `Count them. How many children have we put to rest tonight?`],
+      ['hero', 'stern', () => `${(S.hh && S.hh.kids) || 'A lot'}. More than two, anyway.`],
+      ['isabella', 'calm', `The photograph. Two children lived in this house. Two.`],
+      ['isabella', 'stern', `So why is it full of children's eidolons?`],
+      ['hero', 'shock', `The newspaper clippings...`],
+      ['isabella', 'stern', `Eidolons don't come out of nowhere. These keep coming from somewhere, some place in this house they're tied to. We find it.`],
+    ],
+    houseFallen: () => [
+      ['isabella', 'angry', `Get UP. We're not done, and I'm not carrying you out of here.`],
+    ],
     homeAsk: () => [
       ['(Try to get some sleep.)', '', [['narr', '', 'You close your eyes. Red smoke is waiting behind them. You open them again. It is going to be a long night.']]],
       ['(Keep scrolling.)', '', [['narr', '', 'You scroll until the screen blurs. Somewhere around four in the morning, the phone slips out of your hand.']]],
@@ -2008,7 +2078,9 @@
   function ring() { sfx('ring'); setTimeout(() => sfx('ring'), 260); setTimeout(() => sfx('ring'), 1100); setTimeout(() => sfx('ring'), 1360); }
   async function chapter2(under) {
     gameLayout(); vnHide(); menu('', []);
-    if (S.chStep === 'night') { if (under) blackOut(under, 1500, false); return wip(chapter2Wip()); }
+    if (S.chStep === 'night') return nightMission(under || await blackIn(1500));
+    if (S.chStep === 'house') { if (under) blackOut(under, 1500, false); return houseHub(); }
+    if (S.chStep === 'spawn') { if (under) blackOut(under, 1500, false); return houseWip(); }
     if (S.chStep === 'blanche') return toBlanche(under || await blackIn(1500));
     S.hp = stat('maxHp'); S.sp = stat('maxSp'); if (S.ally) { S.ally.hp = aStat('maxHp'); S.ally.sp = aStat('maxSp'); }
     Object.assign(view, { art: null, focus: null, scene: 'room', hero: 'front', heroX: 196, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false });
@@ -2052,10 +2124,9 @@
     await talk(P.bye());
     vnHide(); menu('', []);
     S.chStep = 'night'; S.blanche = 1; save();
-    const end = await blackIn(2200);
-    await sleep(600);
-    wip(chapter2Wip());
-    blackOut(end, 2600, false);
+    const end = await blackIn(2400); // fade to black: that night
+    await sleep(800);
+    nightMission(end);
   }
   // Blanche's shop: supplies for cash, healing for free. The list sits on the left, clear of her
   const SHOP = ['bandage', 'holy_water', 'painkillers', 'energy'];
@@ -2070,6 +2141,158 @@
     list.push({ label: 'Done', back: true, help: 'Leave the shop.', on: done });
     menu(`Blanche's · $${S.cash}`, list);
     const el = $('.menu'); el.classList.add('list', 'left');
+  }
+  // ---- chapter 2, night: across the city by bus, the house on Hollin Road, and the investigation.
+  // S.chStep: 'night' = from the bus, 'house' = inside, investigating, 'spawn' = the story stops there.
+  // S.hh: what you've done in the house (eidolons put to rest, clues found, the two who show up once)
+  const HOUSE_GOAL = 5;
+  async function nightMission(dark) {
+    gameLayout(); vnHide(); menu('', []);
+    if (!allyIn()) joinAlly();
+    S.hp = stat('maxHp'); S.sp = stat('maxSp'); S.ally.hp = aStat('maxHp'); S.ally.sp = aStat('maxSp'); drawHud();
+    Object.assign(view, { art: null, focus: null, scene: 'house', hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false });
+    setArt('nightcity', 1); log('Night. Heavy rain over the Vell.', true);
+    await sleep(700); blackOut(dark, 3200, false); await sleep(2200);
+    await talk(P.nightBus());
+    let d = await blackIn(1800);
+    setArt('hhouse', 1); log('Hollin Road, on the far side of the city.', true);
+    await sleep(600); blackOut(d, 2200, false); await sleep(1600);
+    await talk(P.houseOut());
+    d = await blackIn(1400);
+    setArt('hinside', 1); log('Inside the house.', true);
+    await sleep(500); blackOut(d, 1800, false); await sleep(1400);
+    setArt(null, 900); await sleep(900); // the two of them, visual-novel style, in the hall
+    await talk(P.houseIn());
+    S.chStep = 'house'; S.hh = S.hh || { kills: 0, kids: 0, clues: {} }; save();
+    await popup({ kicker: 'Mission', title: 'The house on Hollin Road',
+      body: `Investigate the house. Find out how many eidolons are here, what kind, and why.`,
+      foot: 'No leaving until the job is done.' });
+    houseHub();
+  }
+  // what turns up when you search: the clues (each once), told in a line or two
+  const CLUES = [
+    ['calendar', `A calendar on the kitchen wall, still on a month eleven years ago. Every Sunday has a small, neat tick beside it. The last Sunday doesn't.`],
+    ['bedroom', `Upstairs, a small bedroom with two beds. A sailor-collared shirt folded on one pillow, a hair ribbon on the other. Two children lived here.`],
+    ['clippings', `In a desk drawer, a bundle of newspaper clippings: children gone missing, in different years, all over Raincourt. Every one of them circled in red ink. Isabella reads them in silence, then puts them back exactly where they were.`],
+    ['notice', `On the hall table, a police notice gone soft with damp. The investigation into the owner of the house is closed, "following the death of the suspect."`],
+    ['shoe', `Under the stairs, a single child's shoe with a buckle. It's much newer than anything else in this house.`],
+    ['cupboard', `Inside the cupboard under the stairs, the wood is covered in small scratches, low down. Isabella closes the door, and doesn't open it again.`],
+    ['photo', null],
+  ];
+  function houseHub(msg) {
+    vnHide();
+    if (!$('.log')) gameLayout(); else drawHud();
+    if (!allyIn()) joinAlly();
+    S.hh = S.hh || { kills: 0, kids: 0, clues: {} };
+    Object.assign(view, { scene: 'house', hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, underArt: null, pour: false });
+    if (view.art !== 'hinside') setArt('hinside', 700);
+    save();
+    const h = S.hh, nc = Object.keys(h.clues).length;
+    log(msg || pick([`The hall of the house on Hollin Road. Rain ticks against the boarded windows. Isabella waits at the foot of the stairs, sabre drawn.`, `The house is quiet again. Too quiet. Isabella nods toward the next room.`]), true);
+    log(`<b>Mission:</b> investigate the house. <u>${h.kills} eidolon${h.kills === 1 ? '' : 's'} laid to rest · ${nc}/${CLUES.length} clues</u>`);
+    menu('The house on Hollin Road', [
+      { label: 'Investigate', sub: `${nc}/${CLUES.length} clues`, help: 'Search the rooms: the kitchen, the stairs, upstairs. Clues, supplies, and eidolons.', on: investigate },
+    ]);
+    quitOk = true;
+  }
+  async function investigate() {
+    menu('', []);
+    const h = S.hh, left = CLUES.filter(([id]) => !h.clues[id]);
+    const r = Math.random();
+    // the two who show up once: the woman, then the man (after a few searches)
+    if (!h.woman && h.kills >= 1 && r < 0.3) return houseFight(['wailing_woman'], 'woman');
+    if (!h.man && h.woman && h.kills >= 3 && r < 0.35) return houseFight(['hanged_man'], 'man');
+    // the photograph turns up for sure once you've been at it a while
+    if (!h.clues.photo && (h.kills >= 3 || Object.keys(h.clues).length >= 4) && r < 0.45) return findPhoto();
+    if (r < 0.5) {
+      const n = h.kills < 2 ? pick([1, 2, 2]) : pick([2, 2, 3]);
+      return houseFight(Array(n).fill('child_spirit'));
+    }
+    if (!h.machete && h.kills >= 2 && r < 0.58) {
+      h.machete = 1; S.inv.machete = (S.inv.machete || 0) + 1; sfx('up');
+      return houseHub(`Behind the cellar door, propped against the wall: a machete. The blade is crusted with something dark and long dried. Isabella looks at it, then at you. You take it anyway. <b>Found: ${esc(itemOf('machete').name)}</b> <u>(${esc(statLine('machete'))})</u>. It's ordinary steel: eidolons will barely feel it.`);
+    }
+    if (r < 0.7) {
+      const [t, give, what] = pick([
+        [`A bathroom cabinet, rusted shut. Isabella forces it: a roll of bandages, still sealed.`, () => (S.items.bandage = (S.items.bandage || 0) + 1), 'Bandage'],
+        [`In a coat on the hall stand, a little tin first-aid kit.`, () => (S.items.bandage = (S.items.bandage || 0) + 1), 'Bandage'],
+        [`Kitchen drawers: string, candles, a spoon. Nothing you can use.`, () => {}, ''],
+        [`The cold gets suddenly worse by the stairs, then passes. Isabella keeps her eyes on the landing for a long moment.`, () => {}, ''],
+      ]);
+      give(); if (what) sfx('up');
+      return houseHub(t + (what ? ` <b>Found: ${what}.</b>` : ''));
+    }
+    const words = left.filter(([id]) => id !== 'photo');
+    if (!words.length) return h.clues.photo ? houseFight(Array(pick([1, 2])).fill('child_spirit')) : findPhoto();
+    const [id, t] = pick(words);
+    h.clues[id] = 1; save();
+    houseHub(`<b>Clue.</b> ${t}`);
+  }
+  async function findPhoto() {
+    S.hh.clues.photo = 1; save();
+    await talk(P.photo());
+    if (!(await houseCheck())) houseHub(`<b>Clue.</b> A photograph of the family who lived here: a mother, a father, a boy and a girl.`);
+  }
+  // enough laid to rest, and the photograph seen: Isabella starts to wonder
+  async function houseCheck() {
+    const h = S.hh;
+    if (h.kills < HOUSE_GOAL || !h.clues.photo) return false;
+    setArt(null, 700); await sleep(800);
+    await talk(P.spawn());
+    S.chStep = 'spawn'; save();
+    houseWip();
+    return true;
+  }
+  const FIGHT_LINE = {
+    child: [`A small shape steps out from behind the dust sheets. Then another.`, `Somewhere upstairs, a child giggles. The temperature drops like a stone.`, `Little footprints of frost cross the floorboards toward you.`],
+    woman: `A woman's voice, sobbing, coming from the kitchen. The lamp swings on its own. She drifts through the wall, hair floating around her like she's underwater.`,
+    man: `A creak overhead, slow and rhythmic, like a rope taking weight. A man steps down the stairs without touching them.`,
+  };
+  async function houseFight(ids, one) {
+    const h = S.hh;
+    log(one ? FIGHT_LINE[one] : pick(FIGHT_LINE.child));
+    await sleep(700);
+    // a checkpoint: losing puts you back here (a little patched up), to try the same fight again
+    const snap = { hp: S.hp, sp: S.sp, ahp: S.ally.hp, asp: S.ally.sp, items: { ...S.items } };
+    const go = () => battle(ids, { district: 0, scene: 'house', story: true,
+      onWin: async () => {
+        h.kills += ids.length; h.kids = (h.kids || 0) + ids.filter((x) => x === 'child_spirit').length;
+        if (one) h[one] = 1;
+        save();
+        if (await houseCheck()) return;
+        houseHub(one === 'woman' ? `The woman's sobbing thins into silence. For a moment she looks at the stairs, then she's gone.` : one === 'man' ? `The man folds into cold smoke and is gone. Upstairs, the creaking stops.`
+          : `${ids.length > 1 ? 'They fade' : 'It fades'} into cold smoke. <b>${h.kills}</b> laid to rest so far.`);
+      },
+      onLose: async () => {
+        menu('', []);
+        await talk(P.houseFallen());
+        menu('You fell', [
+          { label: 'Try again', help: 'Back to just before this fight (a little patched up), for another go.', on: () => {
+            Object.assign(S, { hp: Math.max(snap.hp, Math.ceil(stat('maxHp') * 0.6)), sp: snap.sp, items: { ...snap.items } });
+            S.ally.hp = Math.max(snap.ahp, Math.ceil(aStat('maxHp') * 0.6)); S.ally.sp = snap.asp; drawHud(); gameLayout(); go(); } },
+          { label: 'Title screen', help: 'Your progress is saved from just before this fight.', on: () => { save(); title(); } },
+        ]);
+      },
+      onFlee: () => houseHub(`You back out into the hall, and the cold follows you a little way before it gives up. Isabella says nothing. She doesn't have to.`),
+    });
+    go();
+  }
+  // the story stops here for now: you're still in the house
+  function houseWip() {
+    vnHide();
+    if (!$('.log')) gameLayout(); else drawHud();
+    Object.assign(view, { scene: 'house', hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false });
+    setArt('hinside', 700);
+    save();
+    log(`<b>Work in progress.</b> Chapter 2 continues soon: find where the children's eidolons are coming from.`, true);
+    menu('Work in progress', [
+      { label: 'Keep searching', help: 'More of the children, for practice. No XP, no cash, no items. You heal up after.', on: () => {
+        battle(Array(pick([1, 2, 3])).fill('child_spirit'), { district: 0, scene: 'house', practice: true,
+          onWin: () => { S.hp = stat('maxHp'); S.sp = stat('maxSp'); S.ally.hp = aStat('maxHp'); S.ally.sp = aStat('maxSp'); houseWip(); },
+          onLose: () => { S.hp = stat('maxHp'); S.ally.hp = aStat('maxHp'); houseWip(); }, onFlee: houseWip });
+      } },
+    ]);
+    quitOk = true;
   }
     const chapter2Wip = () => S.chStep === 'night' ? `<b>Work in progress.</b> Chapter 2 continues soon: tonight, the haunted house. Until then, you can drop in at Blanche's, or keep your edge sharp in the back streets.` : `<b>Work in progress.</b> Chapter 2 continues soon, at Blanche's (${BLANCHE}). Until then, you and Isabella can keep your edge sharp in the back streets.`;
 
@@ -2849,7 +3072,9 @@
   function objective() {
     const p = prog();
     if (S.ch === 2) {
-      if (S.chStep === 'night') return ['Tonight: the haunted house', 'Meet Isabella after dark and clear the abandoned house of eidolons. (The story continues soon. Until then: Blanche\'s, or the back streets.)'];
+      if (S.chStep === 'spawn') return ['Where do they come from?', 'Two children lived in this house, but its eidolons keep coming. Find the place they\'re tied to. (The story continues soon.)'];
+      if (S.chStep === 'house') { const h = S.hh || { kills: 0, clues: {} }; return ['Investigate the house', `How many eidolons, what kind, and why they're here. ${h.kills} laid to rest, ${Object.keys(h.clues).length} clues so far. No leaving until the job is done.`]; }
+      if (S.chStep === 'night') return ['Tonight: the haunted house', 'Cross the city with Isabella to the abandoned house on Hollin Road.'];
       if (S.chStep === 'blanche') return ['Meet Isabella at Blanche\'s', '14 Stillwater Lane, in the commercial district. Take the bus.'];
       return ['Answer the phone', 'Someone is calling.'];
     }

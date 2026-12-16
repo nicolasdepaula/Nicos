@@ -1,4 +1,5 @@
-"""Cut the spirit enemies: the restless worker (art/ghost_sheet.png, panel 01) and the possessed
+"""Cut the spirit enemies: the ghosts (art/ghost_sheet.png: restless worker, wailing woman, hanged man,
+child spirit) and the possessed
 construction worker (art/zombie_sheet.png). Three states each: standing, hit, defeated.
 
 The ghost's smoke is part of the look: it is pale and blends into the paper, so instead of a
@@ -21,6 +22,13 @@ STATES = ["", "_hit", "_down"]
 SPIRITS = {
     "restless_worker": ("ghost_sheet.png", (243, 232, 222),
                         [(45, 133, 228, 366), (272, 133, 478, 366), (510, 160, 750, 366)], 0.68, True),
+    # chapter 2, the house on the hill: the children's ghosts, a woman and a man
+    "wailing_woman": ("ghost_sheet.png", (243, 232, 222),
+                      [(810, 128, 1025, 370), (1040, 128, 1265, 370), (1265, 150, 1515, 370)], 0.68, True),
+    "hanged_man": ("ghost_sheet.png", (243, 232, 222),
+                   [(45, 446, 228, 680), (272, 446, 488, 680), (500, 470, 750, 680)], 0.68, True),
+    "child_spirit": ("ghost_sheet.png", (243, 232, 222),
+                     [(45, 754, 240, 995), (272, 754, 488, 995), (500, 790, 750, 995)], 0.48, True),
     "possessed_worker": ("zombie_sheet.png", (254, 254, 254),
                          [(250, 40, 690, 722), (690, 20, 1255, 722), (1200, 380, 1990, 722)], 0.245, True),
 }
@@ -103,7 +111,7 @@ def main():
     for eid, (sheet, paper, boxes, scale, mirror) in SPIRITS.items():
         a = np.array(Image.open(os.path.join(ROOT, "art", sheet)).convert("RGB"))
         for box, st in zip(boxes, STATES):
-            img = cut(a, box, paper, eid == "restless_worker")
+            img = cut(a, box, paper, sheet == "ghost_sheet.png")
             if mirror:
                 img = np.ascontiguousarray(img[:, ::-1])
             im = Image.fromarray(img, "RGBA").convert("RGBa")

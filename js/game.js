@@ -6,7 +6,7 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   // ------------------------------------------------------------------ options (kept apart from the save)
   const OKEY = 'pixel-vigilante-options';
-  const OPT = Object.assign({ sound: true, haptics: true, text: 1, speed: 1 }, (() => { try { return JSON.parse(localStorage.getItem(OKEY)) || {}; } catch (e) { return {}; } })());
+  const OPT = Object.assign({ sound: true, music: 0.6, haptics: true, text: 1, speed: 1 }, (() => { try { return JSON.parse(localStorage.getItem(OKEY)) || {}; } catch (e) { return {}; } })());
   const saveOpt = () => { try { localStorage.setItem(OKEY, JSON.stringify(OPT)); } catch (e) { /* storage may be blocked */ } };
   // every pause in the game goes through here, so battle speed shortens them all
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms / OPT.speed));
@@ -14,6 +14,10 @@
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const KEY = 'pixel-vigilante-v1';
+  // save slots: slot 1 keeps the original key (older saves land there), 2 and 3 get their own
+  const SLOTS = 3, slotKey = (n) => (n === 1 ? KEY : KEY + '-s' + n);
+  let SLOT = (() => { try { return Math.min(SLOTS, Math.max(1, +localStorage.getItem('pv-slot') || 1)); } catch (e) { return 1; } })();
+  const setSlot = (n) => { SLOT = n; try { localStorage.setItem('pv-slot', String(n)); } catch (e) { /* ok */ } };
 
   let S = null; // save state
 
@@ -106,13 +110,16 @@
   }
   const xpNext = () => Math.round(25 * S.lvl ** 1.6);
   const rank = () => D.RANKS.filter(([n]) => S.justice >= n).pop()[1];
-  function save() { codexCheck(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage may be blocked */ } }
-  function loadSave() {
+  function save() { codexCheck(); S.saved = Date.now(); try { localStorage.setItem(slotKey(SLOT), JSON.stringify(S)); } catch (e) { /* storage may be blocked */ } }
+  function loadSave(n = SLOT) {
     try {
-      const s = JSON.parse(localStorage.getItem(KEY));
+      const s = JSON.parse(localStorage.getItem(slotKey(n)));
       if (!s || s.v !== 1) return null;
       delete s.look; // saves from the character-creator days
       s.seen = s.seen || {};
+      // the healing skills are gone (no healing but items and Blanche): a learned one gives its point back
+      if (s.skills && s.skills.wind) { delete s.skills.wind; s.pts = (s.pts || 0) + 1; }
+      Object.values(s.askills || {}).forEach((a) => delete a.vigil);
       s.dex = s.dex || {}; s.cdx = s.cdx || {}; s.play = s.play || 0; s.wins = s.wins || 0; // saves from before the codex
       if (s.tut > 1) s.tut = 0; // saves from the old phone tutorial
       if (!s.eq) { // saves from before equipment and the skill tree
@@ -135,6 +142,7 @@
     const cv = wrap.querySelector('canvas'), ctx = cv.getContext('2d');
     ctx.imageSmoothingEnabled = false;
     stage = { wrap, cv, ctx, ov: wrap.querySelector('.ov') };
+    cv.addEventListener('click', (e) => stageTap(e));
     return wrap;
   }
   const rain = Array.from({ length: 140 }, () => [Math.random() * A.W * 1.5, Math.random() * A.H, 3 + Math.random() * 3]);
@@ -722,12 +730,31 @@
     st.insertAdjacentHTML('beforeend', `<div class="logo"><h1>Downtown Exorcist</h1><p>Some of the monsters in this city are real.</p></div><div class="menu box"></div>`);
     scr.append(st);
     Object.assign(view, { art: 'street', artT0: 0, scene: 'title', hero: null, enemies: [] });
-    const saved = loadSave();
+    // Continue: the slot played most recently
+    const saves = slotList(), last = saves.filter((x) => x.s).sort((a, b) => (b.s.saved || 0) - (a.s.saved || 0))[0];
     menu('', [
-      { label: 'Continue', sub: saved ? `${saved.name} · Lv ${saved.lvl}` : '', disabled: !saved, on: () => { S = saved; hub(); } },
-      { label: 'New game', on: newHero },
-      { label: 'Options', help: 'Sound, vibration, text and battle speed, fullscreen.', on: () => options() },
+      { label: 'Continue', sub: last ? `${last.s.name} · ${chapterOf(last.s)}` : '', disabled: !last, help: last ? `Slot ${last.n}: ${slotLine(last.s)}` : '', on: () => { setSlot(last.n); S = loadSave(last.n); hub(); } },
+      { label: 'Load game', disabled: !last, help: 'Pick one of your save slots.', on: () => slotMenu('load') },
+      { label: 'New game', help: 'Start over in a save slot of your choice.', on: () => slotMenu('new') },
+      { label: 'Options', help: 'Sound, music, vibration, text and battle speed, fullscreen.', on: () => options() },
     ]);
+  }
+  // the save slots: what's in each, to load one or to start a new game in it
+  const slotList = () => Array.from({ length: SLOTS }, (_, i) => ({ n: i + 1, s: loadSave(i + 1) }));
+  const chapterOf = (s) => (!s.ch || s.tut === 1 ? 'Prologue' : `Chapter ${s.ch}`);
+  const slotLine = (s) => `${chapterOf(s)} · Lv ${s.lvl} · ${hms(s.play || 0)} played${s.saved ? ` · saved ${new Date(s.saved).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}` : ''}`;
+  function slotMenu(mode) {
+    const list = slotList().map(({ n, s }) => ({
+      label: s ? `${n} · ${s.name}` : `${n} · Empty`, sub: s ? `${chapterOf(s)} · Lv ${s.lvl}` : mode === 'new' ? 'free' : '',
+      disabled: mode === 'load' && !s, help: s ? slotLine(s) : 'An empty slot.',
+      on: async () => {
+        if (mode === 'load') { setSlot(n); S = loadSave(n); return hub(); }
+        if (s && !(await popup({ kicker: `Slot ${n}`, title: 'Start over here?', body: `This replaces ${s.name}'s game (${slotLine(s)}).`,
+          buttons: [{ label: 'Replace it', primary: true, value: true }, { label: 'Keep it', value: false }] }))) return slotMenu(mode);
+        setSlot(n); newHero();
+      },
+    }));
+    menu(mode === 'load' ? 'Load game' : 'New game: choose a slot', list.concat([{ label: 'Back', back: true, on: title }]));
   }
 
   // ------------------------------------------------------------------ new game: name and reason
@@ -1643,8 +1670,11 @@
       ['narr', '', `A dead-end street at the edge of the city. Most of the houses are dark. One of them is darker.`],
       ['narr', '', `Police tape sags across the fence, heavy with rain. Behind it: two storeys, boarded windows, and a porch light that is somehow still on.`],
       ['hero', 'stern', `Someone left the porch light on.`],
-      ['isabella', 'calm', `Nobody has lived here for eleven years. The power was cut off a long time ago.`],
+      ['isabella', 'calm', `Nobody has lived here for ninety years. There hasn't been power in that house since before the war.`],
       ['hero', 'shock', `...Great. Love that.`],
+      ['hero', 'stern', `And the police tape? Ninety years seems a bit late for a crime scene.`],
+      ['isabella', 'calm', `That's new. Teenagers keep breaking in, on dares. A night in the haunted house: an adventure.`],
+      ['isabella', 'stern', `The police put the tape up a few weeks ago, to keep them out. It hasn't worked. That's partly why we're here, before one of them finds out what's really inside.`],
       ['isabella', 'stern', `Listen. Before we go in, this is how missions work.`],
       ['isabella', 'stern', `They take time. Hours, sometimes all night. And once we're in, we don't leave until the job is done. Not to rest, not to restock, not because it's late.`],
       ['isabella', 'calm', `A half-cleared house is worse than one nobody touched. Whatever is left gets angry, and it gets smarter.`],
@@ -2171,11 +2201,12 @@
   }
   // what turns up when you search: the clues (each once), told in a line or two
   const CLUES = [
-    ['calendar', `A calendar on the kitchen wall, still on a month eleven years ago. Every Sunday has a small, neat tick beside it. The last Sunday doesn't.`],
+    ['calendar', `A calendar on the kitchen wall, brown with age, still on a month ninety years ago. Every Sunday has a small, neat tick beside it. The last Sunday doesn't.`],
     ['bedroom', `Upstairs, a small bedroom with two beds. A sailor-collared shirt folded on one pillow, a hair ribbon on the other. Two children lived here.`],
     ['clippings', `In a desk drawer, a bundle of newspaper clippings: children gone missing, in different years, all over Raincourt. Every one of them circled in red ink. Isabella reads them in silence, then puts them back exactly where they were.`],
-    ['notice', `On the hall table, a police notice gone soft with damp. The investigation into the owner of the house is closed, "following the death of the suspect."`],
-    ['shoe', `Under the stairs, a single child's shoe with a buckle. It's much newer than anything else in this house.`],
+    ['notice', `On the hall table, a newspaper ninety years old, gone soft with damp. A short column on page six: the owner of this house, questioned over the missing children, has been found dead. The case is closed.`],
+    ['shoe', `Under the stairs, a single child's shoe with a buckle, the old-fashioned kind. Isabella turns it over: there's a name written inside, and it isn't one of the two children in the photograph.`],
+    ['cans', `In the front room: crushed energy drink cans, crisp packets, a phone torch someone dropped and never came back for. Recent. "Teenagers," Isabella says. "On a dare."`],
     ['cupboard', `Inside the cupboard under the stairs, the wood is covered in small scratches, low down. Isabella closes the door, and doesn't open it again.`],
     ['photo', null],
   ];
@@ -2366,8 +2397,9 @@
     // solo: the companion fights alone while the hero watches (opt.solo)
     Object.assign(view, { art: null, scene: opt.scene || D.DISTRICTS[opt.district].scene, hero: 'back', ally: allyUp() ? 'back' : null, solo: !!opt.solo, front: opt.solo ? 'ally' : 'hero', fk: opt.solo ? 1 : 0, enemies: B.foes, base: 166, heroFx: {}, allyFx: {}, swings: [], throws: [] });
     stage.ov.innerHTML = '';
-    B.foes.forEach((f) => { f.tag = document.createElement('div'); f.tag.className = 'tag'; stage.ov.append(f.tag); });
+    B.foes.forEach((f) => { f.tag = foeTag(f); stage.ov.append(f.tag); });
     log(`<em>${B.foes.map((f) => esc(f.label)).join(', ')} ${B.foes.length > 1 ? 'block' : 'blocks'} your way.</em>`);
+    if (!S.seen.tapFoe) { S.seen.tapFoe = 1; log(`<u>Tip:</u> tap an enemy (or its name) to read your notes on it.`); }
     const boss = B.foes.find((f) => f.boss);
     if (boss) { menu('', []); cutIn('boss', { id: boss.id, name: boss.name, sub: opt.final ? 'Final boss' : opt.bossSub || 'Boss · ' + D.DISTRICTS[opt.district].name }).then(playerTurn); return; }
     playerTurn();
@@ -2384,9 +2416,30 @@
     const x = slots()[3].find((p) => !used.some((u) => Math.abs(u - p) < 50)) ?? slots()[3][2];
     const f = newFoe(id, x); metFoe(id);
     B.foes = B.foes.filter((g) => g.hp > 0 || g.fadeAt > performance.now()); B.foes.push(f); view.enemies = B.foes;
-    f.tag = document.createElement('div'); f.tag.className = 'tag'; stage.ov.append(f.tag);
+    f.tag = foeTag(f); stage.ov.append(f.tag);
     nameFoes();
     return true;
+  }
+  // an enemy's tag (name, HP, weak spots): tap it, or the enemy itself, to read their notes.
+  // While you're picking a target, a tap picks that one instead
+  function foeTag(f) {
+    const el = document.createElement('div'); el.className = 'tag';
+    el.addEventListener('click', (e) => { e.stopPropagation(); tapFoe(f); });
+    return el;
+  }
+  function tapFoe(f) {
+    if (!B || f.hp <= 0) return;
+    const pickBtn = [...document.querySelectorAll('.menu button')].find((b) => $('.menu h3') && $('.menu h3').textContent === 'Target' && b.querySelector('span') && b.querySelector('span').textContent === f.label);
+    if (pickBtn) return pickBtn.click();
+    metFoe(f.id); openMenu('codex', null, 'enemies', f.id);
+  }
+  // a tap on the stage during a fight: whichever enemy is under it
+  function stageTap(e) {
+    if (!B || deck || document.querySelector('.popup, .talk')) return;
+    const r = stage.cv.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * SW - OX, y = ((e.clientY - r.top) / r.height) * A.H;
+    const hitF = alive().find((f) => { const im = A.enemy(f.id), sc = scaleOf(im, f.boss ? BOSS_SC : 2), w = im.width * sc, h = im.height * sc;
+      return Math.abs(x - f.x) < w / 2 && y > footY(f) - h && y < footY(f) + 6; });
+    if (hitF) tapFoe(hitF);
   }
   // what you've learned about an enemy's weak spots: shown on their tag once found
   const known = (f) => S.known[f.id] || {};
@@ -2394,7 +2447,7 @@
     if (!B || view.hero !== 'back') return;
     B.foes.forEach((f) => {
       if (!f.tag) return;
-      const im = A.enemy(f.id), sc = scaleOf(im, f.boss ? BOSS_SC : 2), top = Math.max(24, footY(f) - im.height * sc - 4);
+      const im = A.enemy(f.id), sc = scaleOf(im, f.boss ? BOSS_SC : 2), top = Math.max(A.H * 0.16, footY(f) - im.height * sc - 4);
       f.tag.style.left = ((f.x + OX) / SW) * 100 + '%'; f.tag.style.top = (top / A.H) * 100 + '%';
       const sts = Object.keys(f.st).filter((k) => f.st[k] > 0).join(' ');
       const kn = known(f), weak = Object.keys(kn).filter((t) => kn[t] > 1.05);
@@ -2863,10 +2916,10 @@
   const meter = (label, v, max, c) => `<div class="meter"><span>${label}</span><div class="bar" style="--v:${pct(v, max)}%;--c:${c}"><i></i></div><b>${v}<small>/${max}</small></b></div>`;
   let deck = null, quitOk = false;
   const DK = { tab: 'party', who: null, sub: 'status', slot: null, focus: null };
-  function openMenu(tab = 'party', who = null, sub = 'status') {
+  function openMenu(tab = 'party', who = null, sub = 'status', sel = null) {
     if (!S) tab = 'options';
     if (who === 'ally' && !allyIn()) who = 'hero';
-    Object.assign(DK, { tab, who, sub, slot: null, sel: tab === DK.tab && tab === 'codex' && sub === DK.sub ? DK.sel : null });
+    Object.assign(DK, { tab, who, sub, slot: null, sel: sel || (tab === DK.tab && tab === 'codex' && sub === DK.sub ? DK.sel : null) });
     if (!deck) {
       deck = document.createElement('div'); deck.className = 'deck';
       deck.prev = document.activeElement;
@@ -3195,11 +3248,13 @@
   }
 
   // options: sound, speed, fullscreen; and the way out
+  const MUSIC = [[0, 'Off'], [0.35, 'Low'], [0.6, 'Medium'], [1, 'High']];
   const SPEEDS = [[1, 'Normal'], [1.5, 'Fast'], [2.5, 'Fastest']], TEXTS = [[1, 'Normal'], [2, 'Fast'], [3, 'Instant']];
   const cyc = (list, v) => list[(list.findIndex(([x]) => x === v) + 1) % list.length][0];
   const optName = (list, v) => (list.find(([x]) => x === v) || list[0])[1];
   const optRows = () => [
     ['sound', 'Sound', OPT.sound ? 'On' : 'Off', () => (OPT.sound = !OPT.sound)],
+    ['music', 'Music', optName(MUSIC, OPT.music), () => { OPT.music = cyc(MUSIC, OPT.music); PV.music.volume(OPT.music); musicTick(); }],
     ['haptics', 'Vibration', OPT.haptics ? 'On' : 'Off', () => { OPT.haptics = !OPT.haptics; buzz('up'); }, !navigator.vibrate],
     ['text', 'Text speed', optName(TEXTS, OPT.text), () => (OPT.text = cyc(TEXTS, OPT.text))],
     ['speed', 'Battle speed', optName(SPEEDS, OPT.speed), () => (OPT.speed = cyc(SPEEDS, OPT.speed))],
@@ -3208,7 +3263,7 @@
   function optionsView(body) {
     const qok = quitOk && !B;
     body.innerHTML = `<div class="rows">${optRows().filter((r) => !r[4]).map(([k, l, v]) => `<button class="row2 opt" data-opt="${k}" data-k="o-${k}"><span class="tx"><b>${l}</b></span><i class="pill">${v}</i></button>`).join('')}
-      ${S ? `<button class="row2 quit" data-k="quit" ${qok ? '' : 'disabled'}><span class="tx"><b>Save & quit</b><p>${qok ? 'Back to the title screen. Your progress is saved.' : 'Only from a safe spot, not in the middle of a scene or a fight.'}</p></span></button>` : ''}</div>`;
+      ${S ? `<button class="row2 quit" data-k="quit" ${qok ? '' : 'disabled'}><span class="tx"><b>Save & quit</b><p>${qok ? `Back to the title screen. Your progress is saved in slot ${SLOT}.` : 'Only from a safe spot, not in the middle of a scene or a fight.'}</p></span></button>` : ''}</div>`;
     on(body, '[data-opt]', async (b) => { const r = optRows().find(([k]) => k === b.dataset.opt); await r[3](); saveOpt(); sfx('blip'); renderDeck(); });
     on(body, '.quit', () => { closeMenu(); save(); title(); });
   }
@@ -3240,13 +3295,34 @@
     else if (e.key === 'z' && i >= 0) { e.preventDefault(); bs[i].click(); }
   }, true);
 
+  // ------------------------------------------------------------------ music (js/music.js)
+  // what's on screen picks the track: fights (bosses, spirits), the haunted house, the city at night, the day
+  const NIGHT_ART = new Set(['street', 'walk', 'reach', 'fight', 'city', 'ghosts', 'sit', 'home', 'splash']);
+  const EERIE = new Set(['nightcity', 'hhouse', 'hinside', 'photo']);
+  function pickTrack() {
+    if (!S) return 'title';
+    if (B) return B.foes.some((f) => f.boss && f.hp > 0) ? 'boss' : B.foes.some((f) => f.spirit) ? 'ghost' : 'battle';
+    if (view.scene === 'house' || EERIE.has(view.art)) return 'eerie';
+    if (NIGHT_ART.has(view.art) || !S.ch) return 'title';
+    return 'calm';
+  }
+  function musicTick() {
+    if (!actx || actx.state !== 'running') return;
+    PV.music.volume(OPT.music);
+    PV.music.play(actx, OPT.music > 0 ? pickTrack() : null);
+  }
+  setInterval(musicTick, 500);
+  // sound can only start from a tap or a key: the first one wakes it up
+  const wakeAudio = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { /* no audio */ } };
+  document.addEventListener('keydown', wakeAudio, { passive: true });
+
   // ------------------------------------------------------------------ phone comforts
   // keep the screen awake while playing; let go when the tab is hidden
   let lock = null;
   async function wake() { try { if ('wakeLock' in navigator && !lock && document.visibilityState === 'visible') { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => (lock = null)); } } catch (e) { /* not allowed */ } }
   document.addEventListener('pointerdown', () => {
     wake();
-    if (actx && actx.state === 'suspended') actx.resume(); // iOS: audio only starts from a touch
+    wakeAudio(); // iOS: audio only starts from a touch
   }, { passive: true });
   // the game saves on every hideout visit; also save when the app is put away or closed
   document.addEventListener('visibilitychange', () => {

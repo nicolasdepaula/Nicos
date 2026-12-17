@@ -110,8 +110,7 @@ PV.data = (() => {
     sharp: { branch: 'Weapons', name: 'Sharp Eye', lvl: 1, passive: { pierce: 0.2, crit: 5 }, txt: 'Pierce damage +20%, +5% crit.' },
     master: { branch: 'Weapons', name: 'Weapon Master', lvl: 4, any: ['blades', 'heavyhand', 'sharp'], passive: { acc: 10 }, txt: 'Every attack +10% accuracy.' },
     twin: { branch: 'Weapons', name: 'Twin Strike', lvl: 6, req: 'master', sp: 5, kind: 'twin', pose: 'punch', txt: 'Hit with every damage type your weapon has, back to back (twice with one type).' },
-    wind: { branch: 'Survival', name: 'Second Wind', lvl: 1, sp: 5, kind: 'heal', heal: 0.3, pose: 'item', txt: 'Get your breath back: heal 30% HP, stop bleeding.' },
-    skin: { branch: 'Survival', name: 'Thick Skin', lvl: 3, req: 'wind', passive: { def: 2, maxHp: 12 }, txt: '+2 DEF, +12 max HP.' },
+    skin: { branch: 'Survival', name: 'Thick Skin', lvl: 1, passive: { def: 2, maxHp: 12 }, txt: '+2 DEF, +12 max HP.' },
     last: { branch: 'Survival', name: 'Last Stand', lvl: 5, req: 'skin', passive: { last: 0.35 }, txt: 'Below 35% HP you hit 35% harder.' },
   };
 
@@ -123,7 +122,7 @@ PV.data = (() => {
       base: { maxHp: 34, maxSp: 14, str: 5, def: 2, agi: 8 },
       grow: { maxHp: 6, maxSp: 2, str: 1, def: 1, agi: 1 } }, // per level of the hero
     isabella: { name: 'Isabella', sheet: 'isabella', skills: ['blade', 'cover'], faces: ['calm', 'stern', 'angry'], splash: 'isabella', role: 'Exorcist',
-      tree: ['flash', 'edge', 'judgement', 'steel', 'vigil'],
+      tree: ['flash', 'edge', 'judgement', 'steel'],
       base: { maxHp: 44, maxSp: 16, str: 8, def: 3, agi: 9 },
       grow: { maxHp: 6, maxSp: 2, str: 1, def: 1, agi: 1 } },
   };
@@ -138,7 +137,6 @@ PV.data = (() => {
     edge: { branch: 'Sabre', name: 'Consecrated Edge', lvl: 3, req: 'flash', passive: { slash: 0.2, crit: 5 }, txt: 'Slash damage +20%, +5% crit.' },
     judgement: { branch: 'Sabre', name: 'Judgement', lvl: 5, req: 'edge', sp: 9, pow: 2.6, acc: 95, type: 'slash', armed: true, pose: 'special', txt: 'One stroke, all of her training in it. Rarely misses.' },
     steel: { branch: 'Discipline', name: 'Steel Nerves', lvl: 1, passive: { def: 2, maxHp: 10 }, txt: '+2 DEF, +10 max HP.' },
-    vigil: { branch: 'Discipline', name: 'Vigil', lvl: 3, req: 'steel', sp: 4, kind: 'heal', heal: 0.35, pose: 'back', txt: 'A breath and a prayer: she heals 35% HP and stops bleeding.' },
     snap: { branch: 'Street', name: 'Snap Kick', lvl: 1, sp: 2, pow: 1.15, acc: 88, type: 'blunt', kick: true, stun: 15, pose: 'kick', txt: 'A fast kick to the knee. Can daze.' },
     lucky: { branch: 'Street', name: 'Lucky Break', lvl: 4, req: 'snap', passive: { crit: 8 }, txt: '+8% crit.' },
     feet: { branch: 'Grit', name: 'Light Feet', lvl: 1, passive: { agi: 2, acc: 5 }, txt: '+2 AGI, +5% accuracy.' },

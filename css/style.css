@@ -641,7 +641,6 @@ button.row2[disabled]{opacity:.55;cursor:default}
 .pri{width:1.4em;height:1.4em;vertical-align:-0.36em;margin:0 0 0 .3em;display:inline-block;filter:drop-shadow(0 0 3px rgba(0,0,0,.6));image-rendering:auto}
 .tag .pri{margin:0 .3em 0 0}
 .pri.big{width:36px;height:36px;vertical-align:-7px;margin-left:8px}
-.pri.np{width:24px;height:24px;vertical-align:-5px}
 .prl .pri{margin:0 .15em 0 0}
 .log .prs{color:#ffd27a}.log .prw{color:#b9aecb}
 .log .pri{margin:0 .1em}

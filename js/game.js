@@ -461,7 +461,7 @@
   const DRY = new Set(['site', 'scaffold', 'meet']); // the rain has stopped (puddles, sun)
   const SPLASH = new Set(['splash', 'isabella']); // splash art behind the gear and skill menus
   const ART_Y = { hug: 0.05, busstop: 0.1 }; // where a cropped picture keeps its view (0 = top, default the middle)
-  const PLACE_ART = { alley: 'street', parlour: 'parlour', site: 'site', avenue: 'avenue', clinic: 'clinic', house: 'hinside', yard: 'yard', cellar: 'shed' }, FIGHT_ART = { alley: 'fight', site: 'site', house: 'hinside', yard: 'yard', cellar: 'shed' };
+  const PLACE_ART = { hollin: 'leave', alley: 'street', parlour: 'parlour', site: 'site', avenue: 'avenue', clinic: 'clinic', house: 'hinside', yard: 'yard', cellar: 'shed' }, FIGHT_ART = { alley: 'fight', site: 'site', house: 'hinside', yard: 'yard', cellar: 'shed' };
   requestAnimationFrame(frame);
 
   // copy a sprite into a canvas `cssH` CSS px tall, sized in CSS to match exactly. Plain art
@@ -606,13 +606,14 @@
     c.getContext('2d').drawImage(im, Math.round(cx - side / 2), Math.round(cy - side / 2), side, side, 0, 0, side, side);
     return (doorFace_ = c);
   }
-  const isChar = (who) => who === 'hero' || who === 'sayu' || who === 'grenkov' || who === 'isabella' || who === 'blanche' || who.startsWith('e:');
+  const isChar = (who) => who === 'hero' || who === 'sayu' || who === 'grenkov' || who === 'isabella' || who === 'blanche' || who === 'lady' || who.startsWith('e:');
   function vnPic(who, mood) {
     if (who === 'hero') return A.face(mood || 'stern', 'hero');
     if (who === 'sayu') return A.flip(A.face(mood || 'smile', 'aoife')); // on the right, facing him
     if (who === 'grenkov') return A.flip(A.face(mood || 'stern', 'grenkov'));
     if (who === 'isabella') return A.flip(A.face(mood || 'calm', 'isabella'));
     if (who === 'blanche') return A.flip(A.face(mood || 'smile', 'blanche'));
+    if (who === 'lady') return A.flip(A.face(mood || 'smile', 'oldlady'));
     return enemyBust(who.split(':')[1]);
   }
   // Blanche's faces are cut from her painted art, so they scale smoothly
@@ -673,6 +674,7 @@
         else if (who === 'sayu' || who === 'phone' || who === 'memory') { pixelCanvas(cv, A.face(mood || 'smile', 'aoife'), PF); h.textContent = who === 'phone' ? 'Sayu · phone' : who === 'memory' ? 'Sayu · memory' : 'Sayu'; }
         else if (who === 'hero') { pixelCanvas(cv, A.face(mood || 'stern', 'hero'), PF); h.textContent = S.name; }
         else if (who === 'isabella') { pixelCanvas(cv, A.face(mood || 'calm', 'isabella'), PF); h.textContent = 'Isabella'; }
+        else if (who === 'lady') { pixelCanvas(cv, A.face(mood || 'smile', 'oldlady'), PF); h.textContent = 'Old lady'; }
         else if (parts[0] === 'e') { pixelCanvas(cv, enemyHead(parts[1]), PF); h.textContent = parts[2] || D.ENEMIES[parts[1]].name; }
         else h.textContent = who === 'tip' ? 'Tip' : '';
         full = typeof text === 'function' ? text() : text; n = 0; p.textContent = '';
@@ -1786,9 +1788,64 @@
     ],
     massDown: () => [
       ['narr', '', `The Bloated Mass shudders, sags, and slumps apart into a heap that doesn't move again. The gurgling stops.`],
-      ['narr', '', `For the first time tonight, the cold lets go. Only a little.`],
-      ['isabella', 'stern', `...Breathe. Through your mouth.`],
-      ['hero', 'hurt', `Not helping.`],
+      ['narr', '', `You're both on the floor. Neither of you remembers sitting down. Your arms are shaking, your ears are ringing, and every breath tastes like that smell.`],
+      ['hero', 'hurt', `...Is it dead?`],
+      ['isabella', 'stern', `It's dead.`],
+      ['narr', '', `She leans her head back against the stone wall and closes her eyes. Her sabre lies across her knees. Her hands are shaking too.`],
+      ['isabella', 'stern', `That. That right there is why exorcists don't live very long.`],
+      ['isabella', 'stern', `You walk in expecting a few eidolons, and something like that is waiting in the cellar. Stronger than anything you planned for, out of nowhere. Nobody warns you. Nobody can.`],
+      ['hero', 'hurt', `Thanks. Very motivating.`],
+      ['isabella', 'calm', `...But listen. Do you feel that?`],
+      ['hero', 'stern', `Feel what?`],
+      ['isabella', 'calm', `Nothing. The cold is gone. No whispering, no giggling, no footsteps upstairs.`],
+      ['isabella', 'calm', `At least now the house seems free of any infernal activity.`],
+      ['hero', 'stern', `Then can we please leave?`],
+      ['isabella', 'smile', `We can leave.`],
+      ['narr', '', `Getting back up the steps takes a lot longer than you'd like to admit.`],
+    ],
+    // out of the house, into the rain: what it costs, and who's waiting by the gate
+    leaveHouse: () => [
+      ['narr', '', `Out on the street, the rain hasn't let up. Isabella leans on you more than she will ever admit, and you lean on her about the same.`],
+      ['hero', 'hurt', `So. Is it always like that?`],
+      ['isabella', 'stern', `Not always. But often enough. You never know what's waiting until you're already inside. Some exorcists go their whole lives without meeting something like that. Some meet one on their first real mission.`],
+      ['hero', 'stern', `Lucky me.`],
+      ['isabella', 'calm', `That's the job. You get hurt. Sometimes you don't come back out. Anyone who tells you otherwise is selling something.`],
+      ['isabella', 'calm', `...You did well tonight. You didn't run. And when it counted, you kept hitting it.`],
+      ['hero', 'grin', `Was that a compliment?`],
+      ['isabella', 'squint', `Don't get used to it.`],
+      ['isabella', 'smile', `We did a good job. Together.`],
+      ['hero', 'smile', `We did.`],
+      ['isabella', 'calm', `I'll call Blanche. She'll patch us both up tonight. She'll also shout at us, so be ready for that.`],
+      ['hero', 'grin', `Worth it.`],
+    ],
+    oldLady: () => [
+      ['narr', '', `You're almost at the corner when a voice calls out behind you, thin and careful.`],
+      ['lady', 'smile', `Excuse me... young people? I'm sorry. I didn't mean to startle you.`],
+      ['narr', '', `An old woman stands by the gate under a black umbrella, a shawl pulled tight around her shoulders.`],
+      ['lady', 'smile', `I come by most nights. I saw your lights moving in the windows, and I thought, more of those children with their dares. But you don't look like you've been on an adventure. You look like you've been through a war.`],
+      ['hero', 'stern', `Something like that. You... know this house?`],
+      ['lady', 'smile', `I used to live in it. A long, long time ago.`],
+      ['lady', 'smile', `Then, when I was old, and had saved enough, I bought it.`],
+      ['isabella', 'squint', `You own it? Nobody's lived here for ninety years.`],
+      ['lady', 'pray', `No. Nobody lives here. I didn't buy it to live in. I bought it so nobody would tear it down. So that someone would remember the family who lived here.`],
+      ['narr', '', `The photograph from under the armchair is still in your jacket, a little damp. You take it out.`],
+      ['hero', 'stern', `Then... I think this belongs to you.`],
+      ['narr', '', `She takes it in both hands, and holds it close to her face under the streetlight. For a long moment she says nothing at all.`, () => setArt('photo', 900)],
+      ['lady', 'cry', `Oh... Oh, look at us.`, () => setArt(null, 900)],
+      ['lady', 'cry', `That's me. The little one, with the ribbon. And that's my brother, in his sailor collar. And my mother. She was so beautiful.`],
+      ['hero', 'stern', `And the man?`],
+      ['lady', 'smile', `...My father.`],
+      ['lady', 'pray', `He was a very cruel man. Crueller than anyone knew, for a very long time.`],
+      ['lady', 'pray', `One night, he killed my mother and my brother. I ran. I was a little girl, and I ran, and I didn't stop running until I was grown.`],
+      ['narr', '', `Isabella looks at the house for a long time, and then at the ground.`],
+      ['lady', 'pray', `Decades later, I came back and bought it. So something of them would stay. So they wouldn't just be... gone.`],
+      ['isabella', 'calm', `Ma'am. I'm so sorry. For all of it.`],
+      ['isabella', 'calm', `But you should know: whatever was in that house, it's gone now. It's quiet. For the first time in ninety years, it's finally free of any haunting.`],
+      ['narr', '', `The old woman presses the photograph to her chest and closes her eyes.`],
+      ['lady', 'cry', `Thank you. Thank you both, so much. You don't know what that means. You can't know.`],
+      ['lady', 'smile', `Now go home, the two of you. You look like you need it.`],
+      ['narr', '', `You leave her there by the gate, under the streetlight, holding her family.`],
+      ['narr', '', `You and Isabella keep walking.`],
     ],
     houseFallen: () => [
       ['isabella', 'angry', `Get UP. We're not done, and I'm not carrying you out of here.`],
@@ -2191,7 +2248,7 @@
     if (S.chStep === 'house') { if (under) blackOut(under, 1500, false); return houseHub(); }
     if (S.chStep === 'spawn' || S.chStep === 'yard') { if (under) blackOut(under, 1500, false); return houseHub(); }
     if (S.chStep === 'cellar') { if (under) blackOut(under, 1500, false); return cellarHub(); }
-    if (S.chStep === 'after') { if (under) blackOut(under, 1500, false); return houseWip(); }
+    if (S.chStep === 'after') return chapter2End(under || await blackIn(1200));
     if (S.chStep === 'blanche') return toBlanche(under || await blackIn(1500));
     S.hp = stat('maxHp'); S.sp = stat('maxSp'); if (S.ally) { S.ally.hp = aStat('maxHp'); S.ally.sp = aStat('maxSp'); }
     Object.assign(view, { art: null, focus: null, scene: 'room', hero: 'front', heroX: 196, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false });
@@ -2382,9 +2439,7 @@
     Object.assign(view, { scene: 'cellar' });
     houseFight(['child_spirit', 'bloated_mass', 'child_spirit'], 'mass', { scene: 'cellar', boss: true, bossSub: 'Boss · Under Hollin Road', after: async () => {
       S.chStep = 'after'; save();
-      setArt('shed', 400); await sleep(500);
-      await talk(P.massDown());
-      houseWip();
+      chapter2End();
     } });
   }
   async function findPhoto() {
@@ -2438,6 +2493,31 @@
     });
     go();
   }
+  // the end of chapter 2: wrecked, in the cellar; out into the rain; the old lady by the gate
+  async function chapter2End(under) {
+    gameLayout(); vnHide(); menu('', []);
+    // still standing, just: both of them barely
+    S.hp = Math.max(S.hp, Math.ceil(stat('maxHp') * 0.12)); S.ally.hp = Math.max(S.ally.hp, Math.ceil(aStat('maxHp') * 0.1)); drawHud();
+    Object.assign(view, { focus: null, scene: 'cellar', hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false });
+    setArt('cellar', under ? 1 : 1400); log('The cellar under the backyard. Quiet, at last.', true);
+    if (under) blackOut(under, 1800, false);
+    await sleep(1400);
+    await talk(P.massDown());
+    let d = await blackIn(2200);
+    Object.assign(view, { scene: 'hollin' }); setArt('leave', 1);
+    log('Hollin Road. Still raining.', true);
+    await sleep(700); blackOut(d, 2600, false); await sleep(2200);
+    await talk(P.leaveHouse());
+    setArt(null, 1000); await sleep(1000); // her, by the gate: face to face
+    await talk(P.oldLady());
+    vnHide(); setArt('leave', 1200); await sleep(1800);
+    menu('', []);
+    const card = await titleCard('Chapter 2 · Principles', 'End', { fadeIn: 2600, hold: 3000, keep: true });
+    S.ch = 3; S.chStep = null; S.hp = stat('maxHp'); S.sp = stat('maxSp'); S.ally.hp = aStat('maxHp'); S.ally.sp = aStat('maxSp'); save();
+    await sleep(1400);
+    if (card) blackOut(card, 2000, false);
+    wip();
+  }
   // back in the cellar (from a save): the Bloated Mass is waiting
   function cellarHub() {
     vnHide();
@@ -2466,6 +2546,7 @@
     ]);
     quitOk = true;
   }
+    const chapter3Wip = () => `<b>Work in progress.</b> Chapter 3 is coming soon. Until then, you can drop in at Blanche's, or keep your edge sharp in the back streets.`;
     const chapter2Wip = () => S.chStep === 'night' ? `<b>Work in progress.</b> Chapter 2 continues soon: tonight, the haunted house. Until then, you can drop in at Blanche's, or keep your edge sharp in the back streets.` : `<b>Work in progress.</b> Chapter 2 continues soon, at Blanche's (${BLANCHE}). Until then, you and Isabella can keep your edge sharp in the back streets.`;
 
   // ------------------------------------------------------------------ after the prologue: work in progress
@@ -2475,7 +2556,7 @@
     if (!$('.log')) gameLayout(); else drawHud();
     Object.assign(view, { art: null, scene: 'room', hero: 'front', heroX: 196, enemies: [], sayu: false, spirits: [], echo: null, pour: false });
     S.hp = stat('maxHp'); S.sp = stat('maxSp'); if (S.ally) { S.ally.hp = aStat('maxHp'); S.ally.sp = aStat('maxSp'); } drawHud(); save();
-    log(msg || (S.ch === 2 ? chapter2Wip() : null) || `<b>Work in progress.</b> The story picks up at 9 Lantern Row soon. Until then, you can keep your fists sharp in the back streets.`, true);
+    log(msg || (S.ch === 2 ? chapter2Wip() : S.ch >= 3 ? chapter3Wip() : null) || `<b>Work in progress.</b> The story picks up at 9 Lantern Row soon. Until then, you can keep your fists sharp in the back streets.`, true);
     menu('Work in progress', [
       { label: 'Random battle', help: 'A random street fight. No XP, no cash, no items: just practice. You heal up after.', on: practice },
       S.blanche ? { label: "Blanche's", help: 'Supplies, and free healing. 14 Stillwater Lane.', on: () => {
@@ -3287,8 +3368,9 @@
 
   function objective() {
     const p = prog();
+    if (S.ch >= 3) return ['To be continued', 'Chapter 2 is done. Chapter 3 is coming soon. Until then, Blanche\'s is open, and the back streets are always there.'];
     if (S.ch === 2) {
-      if (S.chStep === 'after') return ['The cellar', 'The Bloated Mass is down. (The story continues soon.)'];
+      if (S.chStep === 'after') return ['Get out of there', 'The Bloated Mass is down, and the house is quiet. Time to go.'];
       if (S.chStep === 'cellar') return ['The Bloated Mass', 'A teran made of the dead, in a cellar under the backyard. Put it down.'];
       if (S.chStep === 'yard') return ['The backyard', 'The cold leads out here. Search the yard.'];
       if (S.chStep === 'spawn') return ['Where do they come from?', 'Two children lived in this house, but its eidolons keep coming. Follow the cold, and find the place they\'re tied to.'];
@@ -3476,7 +3558,7 @@
   // ------------------------------------------------------------------ music (js/music.js)
   // what's on screen picks the track: fights (bosses, spirits), the haunted house, the city at night, the day
   const NIGHT_ART = new Set(['street', 'walk', 'reach', 'fight', 'city', 'ghosts', 'sit', 'home', 'splash']);
-  const EERIE = new Set(['nightcity', 'hhouse', 'hinside', 'photo', 'yard', 'trapdoor', 'cellar', 'cellar_dark', 'shed']);
+  const EERIE = new Set(['leave', 'nightcity', 'hhouse', 'hinside', 'photo', 'yard', 'trapdoor', 'cellar', 'cellar_dark', 'shed']);
   function pickTrack() {
     if (!S) return 'title';
     if (B) return B.foes.some((f) => f.boss && f.hp > 0) ? 'boss' : B.foes.some((f) => f.spirit) ? 'ghost' : 'battle';

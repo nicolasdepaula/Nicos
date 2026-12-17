@@ -114,10 +114,17 @@ PV.codex = (() => {
         [0, `Best friends with Isabella's older sister since school. Spoils Isabella rotten, to Isabella's horror.`],
       ] },
     { id: 'kaz', sheet: 'kaz', at: (S) => !!S.metKaz, role: () => 'Exorcist', pr: 'apeiron', oath: '???',
-      facts: [['Fights with', 'Gloves, and a lot of items']],
+      facts: [['Full name', 'Kaz Hirano'], ['Fights with', 'Combat gloves, and a lot of items']],
       bio: [
         [0, `Mr. Grenkov's other student, and the one who makes his tea. Easygoing, friendly and unfailingly polite. Sayu's older brother, though she has been an exorcist for longer.`],
         [0, `His oath skill pours every last drop of his SP into one blast of dark energy. It hits like a train, and leaves him with nothing, so he rarely uses it. Instead, he got very good with items and equipment, and he knows an arms dealer downtown.`],
+        [(S) => !!S.purr, `Bought you a pair of combat gloves, the same as his, before you'd even asked. Calls his arms dealer "Purr". She hates it. She lets him.`],
+      ] },
+    { id: 'purrsec', sheet: 'purrsec', at: (S) => !!S.metPurr, role: () => 'Arms dealer', oath: 'None. "I love my life too much."',
+      facts: [['Real name', 'Nobody knows'], ['Store', 'Downtown, next to the bus stop']],
+      bio: [
+        [0, `Runs a basement full of servers and laptops behind a phone-repair shop downtown. Finds anything an exorcist needs on the dark web, faster than anyone, and with no trace. Even Kaz, a regular for two years, doesn't know her name.`],
+        [0, `The quickest way to get principle-imbued weapons in Raincourt: "Three days, usually. Two if you don't haggle." Sounds annoyed all the time. Mostly isn't. Has a soft spot for Kaz, and for cats.`],
       ] },
   ];
 

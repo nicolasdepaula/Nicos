@@ -50,6 +50,10 @@ PV.data = (() => {
     sledgehammer: W('Sledgehammer', 15, [['blunt', 'Pulverise', 1.1, 76]], { agi: -2, stun: 15, txt: 'Slow. Then very fast. Then silence.' }),
     broadsword: W('Broadsword', 14, [['slash', 'Slash', 1, 88], ['pierce', 'Thrust', 0.95, 88]], { txt: 'An old blade from a collector\'s wall.' }),
     machete: W('Bloodied machete', 7, [['slash', 'Hack', 1.05, 88]], { sprite: 'hunting_knife', txt: 'From the house on Hollin Road. Old blood, dried black on the blade. Ordinary steel: spirits barely feel it.' }),
+    // Purrsec's: consecrated, with a principle worked in, off the dark web (dealer: her price; nobody else sells them)
+    warded_knuckles: W('Warded knuckles', 5, [['blunt', 'Knuckle punch', 1, 95]], { holy: true, pr: 'harmonia', sprite: 'knuckles', def: 1, dealer: 110, txt: 'Brass, engraved with a Harmonia ward on every knuckle. Consecrated: spirits feel it. Strong against Kratos and Genesis.' }),
+    gnosis_kunai: W('Gnosis kunai', 6, [['pierce', 'Stab', 1, 92], ['pierce', 'Throw', 0.9, 95]], { holy: true, pr: 'gnosis', sprite: 'kunai', crit: 8, dealer: 140, txt: 'A Gnosis eye etched in the blade: it finds the weak spot for you. Consecrated. Strong against Apeiron and Metanoia, like most eidolons around here.' }),
+    metanoia_whip: W('Metanoia lash', 6, [['slash', 'Lash', 1, 88]], { holy: true, pr: 'metanoia', sprite: 'whip', agi: 1, sweep: true, dealer: 170, txt: 'A bullwhip braided around a Metanoia charm. Consecrated, and it reaches everyone. Strong against Harmonia and Kratos.' }),
     katana: W('Katana', 16, [['slash', 'Iai cut', 1.05, 92], ['pierce', 'Thrust', 0.9, 92]], { crit: 8, txt: 'The Lieutenant\'s blade. Perfectly balanced.' }),
   };
   // weapon attacks that hit everyone (whip, chain, the spear's sweep)
@@ -84,6 +88,7 @@ PV.data = (() => {
     hand_wraps: G('hands', 'Hand wraps', 30, { str: 1, crit: 4 }, 'Boxer tape. Your knuckles thank you.'),
     leather_gloves: G('hands', 'Leather gloves', 55, { str: 1, def: 1, res: { slash: 0.05 } }, 'Tough, quiet.'),
     tactical_gloves: G('hands', 'Tactical gloves', 120, { str: 2, def: 1, acc: 5 }, 'Reinforced knuckles, good grip.'),
+    combat_gloves: G('hands', 'Combat gloves', 0, { str: 2, def: 1, acc: 3 }, 'A gift from Kaz, off Purrsec\'s shelf. Padded knuckles, reinforced seams: the same pair he wears.'),
     weighted_gloves: G('hands', 'Weighted gloves', 140, { str: 3, agi: -1 }, 'Sand in the knuckles. Illegal in most rings.'),
     // feet
     sneakers: G('feet', 'Sneakers', 15, { agi: 1 }, 'Quiet on wet concrete.'),
@@ -126,7 +131,7 @@ PV.data = (() => {
       base: { maxHp: 44, maxSp: 16, str: 8, def: 3, agi: 9 },
       grow: { maxHp: 6, maxSp: 2, str: 1, def: 1, agi: 1 } },
     // Kaz: one huge oath skill he can barely afford, so he lives on items (kit: items work better in his hands)
-    kaz: { name: 'Kaz', sheet: 'kaz', skills: ['void'], faces: ['calm', 'grin', 'shock'], role: 'Exorcist', pr: 'apeiron', kit: 1.5,
+    kaz: { name: 'Kaz', sheet: 'kaz', skills: ['void'], faces: ['calm', 'grin', 'shock'], splash: 'kazsplash', role: 'Exorcist', pr: 'apeiron', kit: 1.5,
       tree: ['onetwo', 'padded', 'steady'],
       base: { maxHp: 40, maxSp: 18, str: 7, def: 3, agi: 8 },
       grow: { maxHp: 6, maxSp: 2, str: 1, def: 1, agi: 1 } },

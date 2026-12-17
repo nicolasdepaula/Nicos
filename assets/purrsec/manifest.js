@@ -1,0 +1,2 @@
+// Purrsec, the arms dealer downtown: face close-ups only (cut from art/purrsec_faces.png by tools/build_purrsec.py)
+window.PV_PURRSEC = {"sprites": {"face_calm": [206, 192], "face_smile": [207, 192], "face_laugh": [209, 192], "face_oh": [207, 192], "face_glare": [212, 192], "face_grin": [214, 192], "face_think": [220, 192], "face_sweat": [220, 192], "face_bored": [232, 192], "face_yell": [213, 192]}};

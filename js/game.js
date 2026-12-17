@@ -48,6 +48,28 @@
           o.connect(g).connect(actx.destination); o.start(t + d); o.stop(t + d + 0.12); });
         return;
       }
+      if (kind === 'hiss' || kind === 'step' || kind === 'keys') { // filtered noise: bus doors, wet footsteps, a keyboard
+        const t = actx.currentTime, len = { hiss: 1.1, step: 0.12, keys: 0.03 }[kind];
+        const shot = (at, vol, freq, type, dur) => {
+          const n = Math.ceil(actx.sampleRate * dur), buf = actx.createBuffer(1, n, actx.sampleRate), d = buf.getChannelData(0);
+          for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+          const src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+          src.buffer = buf; f.type = type; f.frequency.value = freq;
+          g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + Math.min(0.05, dur / 4)); g.gain.exponentialRampToValueAtTime(0.0005, at + dur);
+          src.connect(f).connect(g).connect(actx.destination); src.start(at); src.stop(at + dur + 0.02);
+        };
+        if (kind === 'hiss') shot(t, 0.22, 2600, 'highpass', len);
+        else if (kind === 'step') [0, 0.42, 0.84, 1.26].forEach((d, i) => shot(t + d, 0.3 - i * 0.04, 700, 'lowpass', len));
+        else for (let i = 0; i < 14; i++) shot(t + i * 0.07 + Math.random() * 0.04, 0.08 + Math.random() * 0.05, 3200 + Math.random() * 1800, 'bandpass', len);
+        return;
+      }
+      if (kind === 'chime') { // the little bell over a shop door
+        const t = actx.currentTime;
+        [[1568, 0], [2093, 0.09], [1760, 0.2], [2349, 0.29]].forEach(([fq, d]) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine';
+          o.frequency.setValueAtTime(fq, t + d); g.gain.setValueAtTime(0.06, t + d); g.gain.exponentialRampToValueAtTime(0.0005, t + d + 0.9);
+          o.connect(g).connect(actx.destination); o.start(t + d); o.stop(t + d + 0.95); });
+        return;
+      }
       const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
       const set = { ring: ['square', 1320, 0.35, 0.04], blip: ['square', 660, 0.04, 0.05], hit: ['sawtooth', 140, 0.12, 0.12], miss: ['triangle', 320, 0.1, 0.06], crit: ['square', 90, 0.2, 0.16], hurt: ['sawtooth', 90, 0.18, 0.14], up: ['square', 520, 0.3, 0.07] }[kind];
       o.type = set[0]; o.frequency.setValueAtTime(set[1], t);
@@ -457,10 +479,10 @@
   }
   // places with a painting: one to talk (or just linger) in front of, and one to fight in
   const DRIZZLE = new Set(['cityday', 'lantern', 'door', 'farewell', 'busstop', 'avenue']); // daytime pictures: drizzle, not storm
-  const INDOOR = new Set(['parlour', 'lesson', 'hug', 'blanche', 'clinic', 'house', 'hinside', 'photo', 'cellar', 'cellar_dark', 'shed', 'cereal', 'missions', 'kaz', 'kazbus']);
+  const INDOOR = new Set(['parlour', 'lesson', 'hug', 'blanche', 'clinic', 'house', 'hinside', 'photo', 'cellar', 'cellar_dark', 'shed', 'cereal', 'missions', 'kaz', 'kazbus', 'purrsec', 'purrshop']);
   const WHOLE = new Set(['photo', 'trapdoor']); // pictures shown whole, on black, however wide the screen
   const DRY = new Set(['site', 'scaffold', 'meet']); // the rain has stopped (puddles, sun)
-  const SPLASH = new Set(['splash', 'isabella']); // splash art behind the gear and skill menus
+  const SPLASH = new Set(['splash', 'isabella', 'kazsplash']); // splash art behind the gear and skill menus
   const ART_Y = { hug: 0.05, busstop: 0.1 }; // where a cropped picture keeps its view (0 = top, default the middle)
   const PLACE_ART = { hollin: 'leave', alley: 'street', parlour: 'parlour', site: 'site', avenue: 'avenue', clinic: 'clinic', house: 'hinside', yard: 'yard', cellar: 'shed' }, FIGHT_ART = { alley: 'fight', site: 'site', house: 'hinside', yard: 'yard', cellar: 'shed' };
   requestAnimationFrame(frame);
@@ -607,7 +629,7 @@
     c.getContext('2d').drawImage(im, Math.round(cx - side / 2), Math.round(cy - side / 2), side, side, 0, 0, side, side);
     return (doorFace_ = c);
   }
-  const isChar = (who) => who === 'hero' || who === 'sayu' || who === 'grenkov' || who === 'isabella' || who === 'blanche' || who === 'oldman' || who === 'kaz' || who.startsWith('e:');
+  const isChar = (who) => who === 'hero' || who === 'sayu' || who === 'grenkov' || who === 'isabella' || who === 'blanche' || who === 'oldman' || who === 'kaz' || who === 'purrsec' || who.startsWith('e:');
   function vnPic(who, mood) {
     if (who === 'hero') return A.face(mood || 'stern', 'hero');
     if (who === 'sayu') return A.flip(A.face(mood || 'smile', 'aoife')); // on the right, facing him
@@ -616,6 +638,7 @@
     if (who === 'blanche') return A.flip(A.face(mood || 'smile', 'blanche'));
     if (who === 'oldman') return A.flip(A.face(mood || 'smile', 'oldman'));
     if (who === 'kaz') return A.flip(A.face(mood || 'calm', 'kaz'));
+    if (who === 'purrsec') return A.flip(A.face(mood || 'bored', 'purrsec'));
     return enemyBust(who.split(':')[1]);
   }
   // Blanche's faces are cut from her painted art, so they scale smoothly
@@ -679,6 +702,7 @@
         else if (who === 'isabella') { pixelCanvas(cv, A.face(mood || 'calm', 'isabella'), PF); h.textContent = 'Isabella'; }
         else if (who === 'oldman') { pixelCanvas(cv, A.face(mood || 'smile', 'oldman'), PF); h.textContent = 'Old man'; }
         else if (who === 'kaz') { pixelCanvas(cv, A.face(mood || 'calm', 'kaz'), PF); h.textContent = 'Kaz'; }
+        else if (who === 'purrsec') { pixelCanvas(cv, A.face(mood || 'bored', 'purrsec'), PF); h.textContent = S.metPurr ? 'Purrsec' : '???'; }
         else if (parts[0] === 'e') { pixelCanvas(cv, enemyHead(parts[1]), PF); h.textContent = parts[2] || D.ENEMIES[parts[1]].name; }
         else h.textContent = who === 'tip' ? 'Tip' : '';
         full = typeof text === 'function' ? text() : text; n = 0; p.textContent = '';
@@ -1952,6 +1976,68 @@
       ['kaz', 'wink', `Every good exorcist has an arms dealer.`],
       ['tip', '', `Kaz's oath skill, Void Burst, spends all of his SP on one blast that hits every enemy. Then he's spent for the rest of the fight: items and blocking only. Items work better in his hands, and he heals whoever needs it more.`],
     ],
+    // a few stops later: her store is right by the bus stop
+    kazStop: () => [
+      ['narr', '', `Stop after stop, the city outside gets taller and greyer. Office blocks, shuttered arcades, wet neon. Kaz stretches and presses the bell.`],
+      ['kaz', 'smile', `This is us. The store's right next to the bus stop, so we won't even get that wet.`],
+      ['hero', 'stern', `An arms dealer. Next to a bus stop.`],
+      ['kaz', 'grin', `Hiding in plain sight. You'll see.`],
+    ],
+    // in the dark: getting off, the door, the stairs, and the keyboard
+    purrIn: () => [
+      ['hiss', 'Pssssshhh.'],
+      ['step', 'Splash. Splash. Splash.'],
+      ['chime', 'Ding-a-ling.'],
+      ['step', 'Down a flight of narrow stairs.'],
+      ['keys', 'Click-clack. Clack. Click-click-clack.'],
+    ],
+    purrsec: () => [
+      ['narr', '', `A basement behind a phone-repair shop. Shelves of boxes, humming servers, a desk lamp, and a little pixel alien in purple neon. Behind three laptops, a girl in a beanie doesn't look up.`],
+      ['kaz', 'smile', `Afternoon! I brought a friend.`],
+      ['purrsec', 'bored', `Hirano. You're dripping on my floor.`],
+      ['kaz', 'grin', `Good to see you too.`],
+      ['purrsec', 'glare', `Who's this? You know I don't do walk-ins.`],
+      ['kaz', 'calm', () => `${S.name}. Mr. Grenkov's new apprentice. He's with me. We've got a teran job, and he's going in with a borrowed knife.`],
+      ['hero', 'stern', `...This is your arms dealer? I was expecting, I don't know. A guy with a scar. A warehouse by the docks.`],
+      ['hero', 'stern', `Not a computer geek.`],
+      ['purrsec', 'yell', `EXCUSE me?`],
+      ['kaz', 'grin', `Don't let the laptops fool you. She's ridiculously effective. Whatever you need, she finds it on the dark web, and she finds it first.`],
+      ['purrsec', 'grin', `Nobody is quicker than me. And nobody does it with more anonymity. In, out, no trace. I'm a rumour with a delivery address.`],
+      ['kaz', 'wink', `It's true. I've been coming here for two years, and not even I know her name.`],
+      ['purrsec', 'smile', `And you never will.`],
+      ['purrsec', 'calm', `Purrsec. That's all anybody gets.`, () => { S.metPurr = 1; }],
+      ['hero', 'stern', `Purrsec. Like... a cat?`],
+      ['purrsec', 'glare', `Like none of your business.`],
+      ['kaz', 'calm', `She's also the quickest way to get principle-imbued weapons. Consecrated steel, with a principle worked into it. Through the usual channels, you can wait months.`],
+      ['purrsec', 'bored', `Three days, usually. Two if you don't haggle.`],
+      ['hero', 'stern', `So are you an exorcist too?`],
+      ['purrsec', 'laugh', `Me? Ha! No. No, no, no.`],
+      ['purrsec', 'smile', `I've seen what you people come back looking like. I love my life way too much to be one of you.`],
+      ['purrsec', 'bored', `Fine. Browse. Don't touch anything you're not buying.`],
+    ],
+    // in the store: Kaz's gift first
+    purrGift: () => [
+      ['kaz', 'smile', `Oh, one thing first. Purr, a pair of the combat gloves. The same as mine. On me.`],
+      ['purrsec', 'glare', `Don't call me Purr.`],
+      ['purrsec', 'bored', `...Here. Size medium. He looks like a medium.`],
+      ['kaz', 'calm', () => `For you, partner. Can't have you punching a teran in bare knuckles.`],
+      ['hero', 'grin', `Kaz... thanks. Really.`],
+    ],
+    // after: the two of them, and out into the rain
+    purrBye: () => [
+      ['purrsec', 'bored', `Done? Good. You're both still dripping.`],
+      ['kaz', 'smile', `Thanks, Purr. Same time next month?`],
+      ['purrsec', 'glare', `I said don't call me Purr.`],
+      ['kaz', 'grin', `You say that every time.`],
+      ['purrsec', 'sweat', `...And every time, you ignore it. That's the problem with you, Hirano. You're too nice to stay mad at.`],
+      ['kaz', 'wink', `It's my best feature.`],
+      ['purrsec', 'think', `Hm. Hey. The teran.`],
+      ['purrsec', 'bored', `Come back in one piece, okay? Dead customers don't pay.`],
+      ['kaz', 'calm', `Wouldn't dream of it.`],
+      ['purrsec', 'smile', `You too, new guy. Try not to die before your second purchase.`],
+      ['hero', 'grin', `I'll do my best.`],
+      ['narr', '', `The bell over the door rings behind you, and the clatter of her keyboard starts up again before it's even shut. Outside, the rain hasn't stopped.`],
+    ],
     houseFallen: () => [
       ['isabella', 'angry', `Get UP. We're not done, and I'm not carrying you out of here.`],
     ],
@@ -2646,7 +2732,8 @@
   async function chapter3(under) {
     gameLayout(); vnHide(); menu('', []);
     S.ms = S.ms || { done: [], cur: null };
-    if (S.chStep === 'dealer') { wip(); if (under) blackOut(under, 1500, false); return; }
+    if (S.chStep === 'teran') { wip(); if (under) blackOut(under, 1500, false); return; }
+    if (S.chStep === 'dealer') return toPurrsec(under || await blackIn(1500));
     if (S.chStep === 'kaz') { if (!S.metKaz || S.allyId !== 'kaz') { S.metKaz = 1; setAlly('kaz', {}); joinAlly(); } return kazBus(under || await blackIn(1500)); }
     if (S.chStep === 'partner') { gameLayout(); if (under) blackOut(under, 1500, false); return meetKaz(); }
     if (S.chStep === 'town') { if (S.ms.cur && S.ms.cur.at) jobHub(); else townHub(); if (under) blackOut(under, 1500, false); return; }
@@ -2742,9 +2829,82 @@
     await sleep(600); blackOut(dark, 2600, false); await sleep(2000);
     await talk(P.kazBus());
     S.chStep = 'dealer'; save();
+    menu('', []);
+    const d = await blackIn(1100); await sleep(500); // a while later
+    blackOut(d, 1300, false); await sleep(900);
+    await talk(P.kazStop());
+    toPurrsec(await blackIn(1800));
+  }
+  // in the dark: off the bus, the door, the stairs, a keyboard; then, slowly, her
+  async function toPurrsec(dark) {
+    gameLayout(); vnHide(); menu('', []);
+    if (!allyIn()) joinAlly();
+    if (!dark || !stage.wrap.contains(dark)) dark = await blackIn(1); // a new stage: black again
+    Object.assign(view, { art: null, focus: null, scene: 'parlour', hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false });
+    setArt('purrsec', 1); focusArt(0.52, 0.42, 1.9); // under the black, close on her
+    log('Downtown, next to the bus stop.', true);
+    const spots = [[30, 40], [64, 30], [44, 62], [70, 66], [50, 46]];
+    for (const [i, [kind, txt]] of P.purrIn().entries()) {
+      const w = document.createElement('span'); w.className = 'onom ' + kind; w.textContent = txt;
+      w.style.left = spots[i][0] + '%'; w.style.top = spots[i][1] + '%'; w.style.translate = '-50% -50%';
+      dark.append(w); sfx(kind);
+      await sleep(kind === 'keys' ? 1900 : 1400);
+    }
+    await sleep(900);
+    dark.querySelectorAll('.onom').forEach((w) => w.remove());
+    blackOut(dark, 4200, false); await sleep(2600);
+    sfx('keys'); focusArt(0.5, 0.5, 1); await sleep(2400);
+    view.focus = null;
+    await talk(P.purrsec());
+    setArt('purrshop', 900); await sleep(1100);
+    if (!S.purr) { // Kaz's gift
+      await talk(P.purrGift());
+      menu('', []);
+      S.inv.combat_gloves = (S.inv.combat_gloves || 0) + 1; equip('hero', 'hands', 'combat_gloves');
+      if (S.allyId === 'kaz' && !S.eq.ally.hands) { S.inv.combat_gloves = (S.inv.combat_gloves || 0) + 1; equip('ally', 'hands', 'combat_gloves'); }
+      S.purr = 1; sfx('up'); save();
+      await popup({ kicker: 'A gift from Kaz', title: 'Combat gloves', body: `${statLine('combat_gloves')}. ${D.GEAR.combat_gloves.txt}`, foot: 'Put on. You can swap them from the ☰ menu.' });
+    }
+    S.purr = 1; save();
+    await new Promise((res) => purrShop(res));
+    menu('', []);
+    setArt('purrsec', 900); await sleep(1100);
+    await talk(P.purrBye());
     vnHide(); menu('', []);
+    S.chStep = 'teran'; save();
     const d = await blackIn(1800);
     wip(); blackOut(d, 1800, false);
+  }
+  // Purrsec's store: three principle weapons and a little low-tier gear. The list sits on the left
+  const PURR_GEAR = ['balaclava', 'track_jacket', 'cargo', 'skate_shoes', 'knee_pads'];
+  function purrShop(done) {
+    if (view.art !== 'purrshop') setArt('purrshop', 700);
+    vnHide();
+    const weapons = Object.keys(D.WEAPONS).filter((k) => D.WEAPONS[k].dealer);
+    const row = (k, price, head) => {
+      const it = itemOf(k), have = (S.inv[k] || 0) + Object.values(S.eq.hero).filter((x) => x === k).length + Object.values(S.eq.ally || {}).filter((x) => x === k).length;
+      return { label: it.name, sub: `$${price}${have ? ' · have' : ''}`, icon: iconOf(k), disabled: S.cash < price,
+        help: `${head}${statLine(k)}. ${it.txt}`,
+        on: async () => {
+          S.cash -= price; S.inv[k] = (S.inv[k] || 0) + 1; sfx('up'); drawHud(); save();
+          log(`Bought: <b>${esc(it.name)}</b>. $${S.cash} left.`);
+          const slot = slotOf(k), cur = S.eq.hero[slot];
+          menu('', []);
+          const on = await popup({ kicker: 'Bought', title: it.name, body: `${statLine(k)}.${cur ? ` You have the ${itemOf(cur).name} on.` : ''}`,
+            buttons: [{ label: 'Put it on', primary: true, value: true }, { label: 'Keep it in the bag', value: false }] });
+          if (on) { equip('hero', slot, k); log(`You put on the <b>${esc(it.name)}</b>.`); }
+          purrShop(done);
+        } };
+    };
+    const list = [
+      { label: 'Weapons', head: true, disabled: true },
+      ...weapons.map((k) => row(k, D.WEAPONS[k].dealer, `${prName(D.WEAPONS[k].pr)} weapon. `)),
+      { label: 'Gear', head: true, disabled: true },
+      ...PURR_GEAR.map((k) => row(k, D.GEAR[k].price, `${D.SLOTS.find(([sl]) => sl === D.GEAR[k].slot)[1]}. `)),
+      { label: 'Done', back: true, help: 'Leave the store.', on: done },
+    ];
+    menu(`Purrsec's · $${S.cash}`, list);
+    $('.menu').classList.add('list', 'left');
   }
   // between missions: Raincourt, Lantern Row and Blanche's
   function townHub(msg) {
@@ -2761,6 +2921,7 @@
       m ? { label: 'Head out', sub: `${cur.n}/${m.goal}`, help: `${m.name}: ${m.where}. Once you're there, no leaving until the job is done.`, on: goJob } : null,
       { label: 'Mr. Grenkov', help: 'Missions, at 9 Lantern Row. No phone, so the only way to find out what jobs he has is to go and ask.', on: visitGrenkov },
       { label: "Blanche's", help: 'Supplies, and free healing. 14 Stillwater Lane.', on: visitBlanche },
+      S.purr ? { label: "Purrsec's", help: 'Principle weapons and gear, downtown, next to the bus stop.', on: visitPurrsec } : null,
     ].filter(Boolean));
     quitOk = true;
   }
@@ -2779,6 +2940,14 @@
     log(pick([`Blanche looks up from a stack of files. "${esc(S.name)}! Come in, come in. Sit. Are you hurt? Show me."`, `The office smells of coffee and antiseptic. "There's my favourite apprentice," Blanche says.`, `"Sweetheart! You look tired. Are you eating?"`]), true);
     blackOut(d, 1200, false);
     blancheShop(async () => { menu('', []); const e = await blackIn(1000); townHub(); blackOut(e, 1200, false); });
+  }
+  async function visitPurrsec() {
+    menu('', []);
+    const d = await blackIn(1000);
+    Object.assign(view, { scene: 'parlour', pour: false }); setArt('purrshop', 1);
+    log(pick([`Purrsec doesn't look up. "You again. Browse."`, `The keyboard clatter stops for exactly one second. "Hi. Don't drip on anything."`, `"Hirano's friend. Fine. Be quick."`]), true);
+    blackOut(d, 1200, false);
+    purrShop(async () => { menu('', []); const e = await blackIn(1000); townHub(); blackOut(e, 1200, false); });
   }
   // on the job: explore until enough of them are laid to rest
   async function goJob() {
@@ -2859,7 +3028,7 @@
     ]);
     quitOk = true;
   }
-    const chapter3Wip = () => `<b>Work in progress.</b> Chapter 3 continues soon: Kaz's arms dealer, downtown, and then the teran job. Until then, you can drop in at Blanche's, or keep your edge sharp in the back streets.`;
+    const chapter3Wip = () => `<b>Work in progress.</b> Chapter 3 continues soon: the teran job, with Kaz. Until then, you can drop in at Blanche's or Purrsec's, or keep your edge sharp in the back streets.`;
     const chapter2Wip = () => S.chStep === 'night' ? `<b>Work in progress.</b> Chapter 2 continues soon: tonight, the haunted house. Until then, you can drop in at Blanche's, or keep your edge sharp in the back streets.` : `<b>Work in progress.</b> Chapter 2 continues soon, at Blanche's (${BLANCHE}). Until then, you and Isabella can keep your edge sharp in the back streets.`;
 
   // ------------------------------------------------------------------ after the prologue: work in progress
@@ -2876,6 +3045,10 @@
         Object.assign(view, { scene: 'clinic', hero: null }); setArt('blanche', 700);
         log(pick([`Blanche looks up from a stack of files. "${S.name}! Come in, come in."`, `The office smells of coffee and antiseptic. Blanche waves you over without looking up.`]), true);
         blancheShop(() => wip()); } } : null,
+      S.purr ? { label: "Purrsec's", help: 'Principle weapons and gear, downtown, next to the bus stop.', on: () => {
+        Object.assign(view, { scene: 'parlour', hero: null }); setArt('purrshop', 700);
+        log(pick([`Purrsec doesn't look up. "You again. Browse."`, `The keyboard clatter stops for exactly one second. "Hi. Don't drip on anything."`, `"Hirano's friend. Fine. Be quick."`]), true);
+        purrShop(() => wip()); } } : null,
     ].filter(Boolean));
     quitOk = true;
   }
@@ -3573,7 +3746,7 @@
       <div class="stats">${[['STR', 'str'], ['DEF', 'def'], ['AGI', 'agi']].map(([l, k]) => `<div><small>${l}</small><b>${st(k)}</b></div>`).join('')}
         <div class="wide"><small>Weapon</small><b>${w ? esc(itemOf(w).name) : 'Bare hands'}</b></div></div>
       ${res ? `<p class="note">Resists ${res}.</p>` : ''}${who === 'hero' ? `<p class="note">Justice ${S.justice} · ${S.kos} taken down</p>` : ''}
-      <h4>Moves</h4><div class="moves">${moves.map((m) => `<div class="mv${locked && sk.includes(m) ? ' off' : ''}"><b>${esc(m.name)}</b><small>${m.sp > 0 ? `${m.sp} SP` : m.sp < 0 ? `+${-m.sp} SP` : m.type ? typeTag(m.type) : 'free'}</small>
+      <h4>Moves</h4><div class="moves">${moves.map((m) => `<div class="mv${locked && sk.includes(m) ? ' off' : ''}"><b>${esc(m.name)}</b><small>${m.allSp ? 'all SP' : m.sp > 0 ? `${m.sp} SP` : m.sp < 0 ? `+${-m.sp} SP` : m.type ? typeTag(m.type) : 'free'}</small>
         <p>${esc(m.txt || `${D.TYPES[m.type].name} damage, ${D.TYPES[m.type].txt}.`)}</p></div>`).join('')}</div>`;
   }
   function gearPane(pane, who) {
@@ -3615,7 +3788,7 @@
       const k = defs[id], have = sig || L[id], open = !have && canLearn(id, who);
       const state = have ? 'have' : open ? (pts && !B ? 'can' : 'open') : 'locked';
       const need = sig ? 'Sworn' : have ? 'Learned' : open ? (pts ? 'Learn' : 'No points') : S.lvl < k.lvl ? `Lv ${k.lvl}` : `Needs ${k.req ? defs[k.req].name : 'a Weapons skill'}`;
-      return `<button class="sk ${state}" data-id="${id}" data-k="k-${id}"><b>${esc(k.name)}</b><small>${k.passive ? 'Passive' : `${k.sp} SP`}</small><i>${need}</i></button>`;
+      return `<button class="sk ${state}" data-id="${id}" data-k="k-${id}"><b>${esc(k.name)}</b><small>${k.passive ? 'Passive' : k.allSp ? `all SP · min ${k.min}` : `${k.sp} SP`}</small><i>${need}</i></button>`;
     };
     let html = `<div class="pts${can ? ' on' : ''}"><b>${pts}</b><span>skill point${pts === 1 ? '' : 's'}<small>${can ? (B ? 'Spend them after the fight.' : 'Tap a glowing skill to learn it.') : pts ? 'Nothing new to learn at this level.' : 'One more every level.'}</small></span></div>`;
     if (who === 'hero' && SKILLS_LOCKED) html += '<p class="note">Your oath skills stay locked until you swear an oath. Passive skills work right away.</p>';
@@ -3635,7 +3808,7 @@
     const open = !have && canLearn(id, who), can = open && pts > 0 && !B, defs = skillDefs(who);
     const need = S.lvl < k.lvl ? `reach level ${k.lvl}` : `learn ${k.req ? defs[k.req].name : 'a Weapons skill'} first`;
     const r = await popup({
-      kicker: `${whoName(who)} · ${sig ? 'Oath skill' : k.branch} · ${k.passive ? 'Passive' : 'Active · ' + k.sp + ' SP'}`, title: k.name, body: k.txt,
+      kicker: `${whoName(who)} · ${sig ? 'Oath skill' : k.branch} · ${k.passive ? 'Passive' : k.allSp ? 'Active · all SP' : 'Active · ' + k.sp + ' SP'}`, title: k.name, body: k.txt,
       foot: have ? `${who === 'ally' ? AL().name + ' knows' : 'You know'} this one.` : can ? `Costs 1 skill point. ${pts === 1 ? 'It\'s the only one you have.' : `You have ${pts}.`}` : open && B ? 'Not in the middle of a fight.' : open ? 'No skill points right now. You earn one every level.' : `Locked: ${need}.`,
       buttons: [can ? { label: 'Learn', primary: true, value: 'learn' } : null, { label: can ? 'Not now' : 'Close', value: null }].filter(Boolean),
       stamp: can ? 'Learned!' : null,
@@ -3686,7 +3859,7 @@
     setTimeout(() => toast(`<b>📖 Codex updated</b><span>${esc(names.slice(0, 4).join(', '))}${names.length > 4 ? ` and ${names.length - 4} more` : ''}</span>`, 4600,
       () => openMenu('codex', null, people && fresh.every((k) => k.startsWith('p:')) ? 'people' : 'terms')), 400);
   }
-  const personName = (p) => (p.id === 'hero' ? S.name : p.id === 'sayu' ? 'Sayu' : p.id === 'grenkov' ? 'Mr. Grenkov' : p.id === 'isabella' ? 'Isabella' : p.id === 'kaz' ? 'Kaz' : 'Blanche');
+  const personName = (p) => (p.id === 'hero' ? S.name : p.id === 'sayu' ? 'Sayu' : p.id === 'grenkov' ? 'Mr. Grenkov' : p.id === 'isabella' ? 'Isabella' : p.id === 'kaz' ? 'Kaz' : p.id === 'purrsec' ? 'Purrsec' : 'Blanche');
   const val = (v) => (typeof v === 'function' ? v(S) : v);
   // play time: counted while the game is on screen
   setInterval(() => { if (S && document.visibilityState === 'visible') S.play = (S.play || 0) + 1; }, 1000);
@@ -3696,7 +3869,8 @@
     const p = prog();
     if (S.ch >= 3) {
       const ms = S.ms || { done: [], cur: null }, m = ms.cur && MISSIONS.find((x) => x.id === ms.cur.id);
-      if (S.chStep === 'dealer') return ['To be continued', 'Kaz is taking you to his arms dealer downtown, before the teran job. Chapter 3 continues soon.'];
+      if (S.chStep === 'teran') return ['To be continued', 'Geared up at Purrsec\'s. Next: the teran job, with Kaz. Chapter 3 continues soon.'];
+      if (S.chStep === 'dealer') return ['The arms dealer', 'Kaz is taking you to his arms dealer downtown, before the teran job.'];
       if (S.chStep === 'kaz') return ['Downtown with Kaz', 'On the bus, with Mr. Grenkov\'s other student.'];
       if (S.chStep === 'partner') return ['Not alone', 'Mr. Grenkov wants you to take another exorcist along for the third mission.'];
       if (m) return [m.name, `${m.txt} ${ms.cur.n}/${m.goal} so far. Reward: $${m.reward}.`];
@@ -3805,9 +3979,9 @@
       ${drop ? `<p class="note">Drops: <b>${esc(drop.name)}</b></p>` : ''}` : ''}`;
     pixelCanvas(det.querySelector('.fig canvas'), A.enemy(id), 230);
   }
-  const PSHEET = { hero: 'hero', sayu: 'aoife', grenkov: 'grenkov', isabella: 'isabella', blanche: 'blanche', kaz: 'kaz' };
+  const PSHEET = { hero: 'hero', sayu: 'aoife', grenkov: 'grenkov', isabella: 'isabella', blanche: 'blanche', kaz: 'kaz', purrsec: 'purrsec' };
   const sheetFor = (id) => PSHEET[id];
-  const faceOf = (id) => ({ hero: 'smile', sayu: 'smile', grenkov: 'grin', isabella: 'calm', blanche: 'smile', kaz: 'grin' })[id];
+  const faceOf = (id) => ({ hero: 'smile', sayu: 'smile', grenkov: 'grin', isabella: 'calm', blanche: 'smile', kaz: 'grin', purrsec: 'grin' })[id];
   const facesOf = (sheet) => Object.keys(A.img).filter((k) => k.startsWith(sheet + '_face_')).map((k) => k.slice(sheet.length + 6));
   // the figure turning in place: front, three-quarter, side, back, and the mirror of each on the way round
   function turnFrames(sheet) {
@@ -3823,9 +3997,13 @@
       ${p.bio.filter(([at]) => (typeof at === 'function' ? at(S) : pr >= at)).map(([, t]) => `<p class="lore">${esc(t)}</p>`).join('')}
       <h4>Expressions</h4><div class="faces">${facesOf(sh).map(() => '<canvas width="1" height="1"></canvas>').join('')}</div>`;
     const H = window.innerHeight < 520 ? 150 : 210; // short phone screens get a smaller figure
+    det.querySelectorAll('.faces canvas').forEach((c, i) => pixelCanvas(c, A.face(facesOf(sh)[i], sh), 64));
+    if (!A.img[sh + '_portrait']) { // faces only (Purrsec): one big face, nothing to turn
+      pixelCanvas(det.querySelector('.por canvas'), A.face(faceOf(id), sh), Math.round(H * 0.8));
+      det.querySelector('.turn').remove(); return;
+    }
     pixelCanvas(det.querySelector('.por canvas'), A.hero('portrait', sh), H);
     det.querySelector('.turn').style.height = H + 16 + 'px';
-    det.querySelectorAll('.faces canvas').forEach((c, i) => pixelCanvas(c, A.face(facesOf(sh)[i], sh), 64));
     const fr = turnFrames(sh), cv = det.querySelector('.turn canvas');
     const dpr = window.devicePixelRatio || 1, mh = Math.max(...fr.map((f) => f.height)), mw = Math.max(...fr.map((f) => f.width));
     const k = (H * dpr) / mh;

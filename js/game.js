@@ -87,7 +87,7 @@
       items: { bandage: 2, energy: 1 },
       // gear: what each of you wears (ids from WEAPONS / GEAR), and the spare pieces you carry
       eq: { hero: { ...noGear(), torso: 'hoodie', legs: 'jeans', feet: 'sneakers' }, ally: { ...noGear(), torso: 'leather_jacket', feet: 'combat_boots' } },
-      inv: {}, skills: {}, pts: 0, known: {}, dex: {}, cdx: {}, play: 0, wins: 0, polite: 1,
+      inv: {}, skills: {}, pts: 0, known: {}, dex: {}, cdx: {}, play: 0, wins: 0,
       districts: D.DISTRICTS.map(() => ({ prog: 0, cleared: false })), finalDone: false,
     };
     s.hp = s.base.maxHp; s.sp = s.base.maxSp;
@@ -803,7 +803,6 @@
     ['strong', 'Strong!', 'Hit an enemy with the principle that beats theirs.'],
     ['void', 'Every last drop', 'Kaz unleashes his Void Burst.'],
     ['sparring', 'Sparring partner', 'Win a free battle.'],
-    ['gentleman', 'A perfect gentleman', 'Only polite answers for every girl you meet, from the alley all the way to Purrsec\'s store, in one game.', (s) => s.polite && !s.rude && galProg(s) >= 306, { hidden: 1, reward: 'beach', rewardTxt: 'A secret scene in the gallery' }],
     ['refund', 'No refunds', 'Ask Sayu if you can return your ticket.', null, { hidden: 1 }],
     ['maam', 'Don\'t call me that', 'Call Isabella "ma\'am".', null, { hidden: 1 }],
   ];
@@ -847,7 +846,6 @@
     ['Chapter 3', [['cereal', 'Cereal, and cheap clothes'], ['missions', 'Mr. Grenkov\'s missions'], ['kaz', 'Kaz, and the new teapot'], ['kazbus', 'The bus downtown'], ['purrsec', 'Purrsec'], ['purrshop', 'Purrsec\'s store']]],
     ['Splash art', [['splash', 'The apprentice'], ['isabella', 'Isabella De Torquemada'], ['kazsplash', 'Kaz Hirano']]],
     ['Places', [['street', 'The back alleys'], ['fight', 'Where the fights happen'], ['clinic', 'Blanche\'s office']]],
-    ['Secret', [['beach', 'A day off']]],
   ];
   // how far a save is, step by step (chapter × 100 + step), and when each picture has surely been seen
   const STEPS = { 1: [null, 'inside', 'offer', 'site', 'foreman', 'mission', 'return'], 2: [null, 'blanche', 'night', 'house', 'spawn', 'yard', 'cellar', 'after'], 3: [null, 'grenkov', 'town', 'partner', 'kaz', 'dealer', 'teran'] };
@@ -1352,9 +1350,9 @@
       ['sayu', 'grin', `Nope. Although you were giving it a really good try.`],
     ],
     wakeAsk: () => [
-      ['Who are you?', 'hurt', [['sayu', 'grin', `The girl who just saved your life. You're welcome, by the way. Take your time with the thank-you.`]], { rude: 1 }],
+      ['Who are you?', 'hurt', [['sayu', 'grin', `The girl who just saved your life. You're welcome, by the way. Take your time with the thank-you.`]]],
       ['Are you... an angel?', 'hurt', [['sayu', 'grin', `Me? Ha! No. Definitely not me.`], ['sayu', 'smile', `...That's the concussion talking. Lie still.`]]],
-      ['What was that light? What did you do to me?', 'shock', [['sayu', 'smile', `Fixed you. Mostly. Don't ask me how, you wouldn't believe me anyway. You might crave oranges for a week. That's normal. Probably.`]], { rude: 1 }],
+      ['What was that light? What did you do to me?', 'shock', [['sayu', 'smile', `Fixed you. Mostly. Don't ask me how, you wouldn't believe me anyway. You might crave oranges for a week. That's normal. Probably.`]]],
     ],
     wake2: () => [
       ['sayu', 'stern', `But seriously. You should be in a hospital bed for a month. That big guy doesn't hit like a person.`, () => setArt(null)],
@@ -1372,7 +1370,7 @@
     sawAsk: () => [
       ['Is that... good?', 'shock', [['sayu', 'grin', `Depends. Do you enjoy sleeping at night?`]]],
       [`I'd like to return my ticket, please.`, 'hurt', [['sayu', 'happy', `Sorry! No refunds, no exchanges. Store policy.`]], { ach: 'refund' }],
-      ['(Stare at her.)', '', [['sayu', 'smile', `Don't look at me like that. I didn't make the rules. I just break them for a living.`]], { rude: 1 }],
+      ['(Stare at her.)', '', [['sayu', 'smile', `Don't look at me like that. I didn't make the rules. I just break them for a living.`]]],
     ],
     saw2: () => [
       ['sayu', 'stern', `Listen. If you can see that, then there's someone you really need to—`],
@@ -1429,7 +1427,7 @@
     leaveAsk: () => [
       ['Will I see you again?', 'smile', [['sayu', 'grin', `Oh, definitely. You're clearly a magnet for trouble. Next time I'll bring snacks.`]]],
       ['Thanks. For... you know. Saving my life.', 'smile', [['sayu', 'happy', `Twice! But who's counting? ...Me. I'm counting.`]]],
-      ['Who even ARE you?', 'stern', [['sayu', 'grin', `Sayu Hirano. I literally just said. Were you not listening? Rude.`], ['sayu', 'smile', `...The rest, Grenkov can tell you. Or I will. Some other night.`]], { rude: 1 }],
+      ['Who even ARE you?', 'stern', [['sayu', 'grin', `Sayu Hirano. I literally just said. Were you not listening? Rude.`], ['sayu', 'smile', `...The rest, Grenkov can tell you. Or I will. Some other night.`]]],
     ],
     leave2: () => [
       ['sayu', 'smile', `Get home safe, okay? Lock your door. Maybe both locks.`],
@@ -1568,7 +1566,7 @@
       ['(Take a sip.)', '', [
         ['narr', '', `It's cold. Stone cold. And it tastes of... cinnamon? Pennies? Something that might once have been a flower, or a cough sweet.`],
         ['hero', 'hurt', `...Mm. Lovely.`],
-        ['grenkov', 'laugh', `Ha! Liar. She warned you about the tea, didn't she?`],
+        ['grenkov', 'squint', `Liar. She warned you about the tea.`],
       ]],
       ['(Smell it first.)', '', [
         ['narr', '', `It smells like the inside of a church cupboard. You sip it anyway. It is cold, and it is strange, and it is somehow both at once.`],
@@ -1582,13 +1580,13 @@
       ]],
     ],
     in2: () => [
-      ['grenkov', 'stern', `Right. Introductions. I'm Grenkov. "Mr. Grenkov" to strangers, "Grenkov" to anyone who's had my tea. Congratulations.`, () => { S.metG = 1; }],
+      ['grenkov', 'stern', `Introductions. I am Grenkov. "Mister Grenkov" to strangers. You have drunk my tea, so you are no longer a stranger.`, () => { S.metG = 1; }],
       ['hero', 'shock', `So you ARE him! What was all the "never heard of him" at the door?`],
-      ['grenkov', 'squint', `People who knock on that door usually want something from me. Or want me dead. Sometimes both. It's tiring, and it ruins the carpet.`],
+      ['grenkov', 'squint', `People who knock on that door want something from me, or want me dead. Often both. At my age, one learns to be a poor host on the doorstep.`],
       ['grenkov', 'stern', `Now. Last night. Let me tell you what you saw, and what she is, and what I am.`],
       ['grenkov', 'stern', `Sayu and I are exorcists.`],
       ['hero', 'shock', `Exorcists? Like... priests? Holy water, Latin, heads spinning round?`],
-      ['grenkov', 'laugh', `Ha! No. Fewer robes. More bruises.`],
+      ['grenkov', 'calm', `No. Fewer robes. More bruises.`],
       ['grenkov', 'stern', `That thing tearing out of your big friend has a name. An eidolon. A spirit, of a sort. Most people never see one. They feel a chill, a bad mood, a sudden urge to cross the street. That's all.`],
       ['grenkov', 'squint', `But you saw it. Colour, shape, smoke. You said it looked at you.`],
       ['hero', 'stern', `It did.`],
@@ -1596,7 +1594,7 @@
     ],
     sightAsk: () => [
       ['Why me?', 'stern', [['grenkov', 'calm', `Nobody knows. Bloodlines, some say. Bad luck, say others. A brush with death, say the cheerful ones. You had one of those last night, didn't you?`]]],
-      ['Is that how Sayu started?', 'stern', [['grenkov', 'grin', `Sayu is the finest healer I've ever trained. And the most annoying. The two facts are related.`], ['grenkov', 'calm', `Her story is hers to tell. Ask her nicely. Bring snacks.`]]],
+      ['Is that how Sayu started?', 'stern', [['grenkov', 'grin', `Sayu is the finest healer I've ever trained. And the most annoying. The two facts are related.`], ['grenkov', 'calm', `Her story is hers to tell. Ask her. She will tell you far too much of it.`]]],
       [`So what, I just... fight ghosts now?`, 'shock', [['grenkov', 'squint', `Not yet. Not tonight. Possibly not ever. That part is up to you.`]]],
     ],
     in3: () => [
@@ -1627,7 +1625,7 @@
     ],
     warnAsk: () => [
       ['How bloody are we talking?', 'shock', [['grenkov', 'calm', `Bring a change of clothes. Always. Two, on a Friday.`]]],
-      [`You're really selling this.`, 'grin', [['grenkov', 'laugh', `I'm being honest. The selling is Sayu's job.`]]],
+      [`You're really selling this.`, 'grin', [['grenkov', 'stern', `I am not selling, apprentice. I am warning. The selling is Sayu's job.`]]],
       ['(Swallow hard.)', '', [['grenkov', 'grin', `That's the right reaction. Keep it. Fear keeps you careful.`]]],
     ],
     draw: () => [
@@ -1676,7 +1674,7 @@
       ['grenkov', 'calm', `Simple enough for a first look. There's a construction site on Chainer Street, ten minutes' walk from here. Work stopped months ago. The crew swore the place was haunted, and for once, the crew was right.`],
       ['grenkov', 'stern', `Her name is Isabella. Break in, find her, and introduce yourself as Mr. Grenkov's new apprentice.`],
       ['hero', 'shock', `Break in?`],
-      ['grenkov', 'grin', `The gate is chained. You're a young man with legs. I believe in you.`],
+      ['grenkov', 'squint', `The gate is chained. The fence is not. In my day, apprentices did not need everything explained.`],
     ],
     isaAsk: () => [
       [`What's she like?`, 'stern', [['grenkov', 'squint', `Serious. Capable. Doesn't laugh at my jokes.`], ['hero', 'grin', `So, sensible.`], ['grenkov', 'stern', `Get out of my house.`]]],
@@ -1712,7 +1710,7 @@
     ],
     scaffold: () => [
       ['narr', '', `Up on the boards, a girl in a school blazer stands with a sabre in her hand. Facing her, something that used to be a workman lurches out of the archway: pale, torn, trailing smoke.`],
-      ['hero', 'shock', `...Oh, you have GOT to be kidding me.`],
+      ['hero', 'shock', `...No. No, no, no. Not again.`],
       ['isabella', 'stern', `Civilian. Get behind me and don't touch anything.`],
       ['hero', 'shock', `I'm not a... Mr. Grenkov sent me! I'm his new apprentice!`],
       ['isabella', 'squint', `...Of course he did.`],
@@ -1735,7 +1733,7 @@
       ['hero', 'shock', `Did your sword just... come back?`],
       ['isabella', 'calm', `It always comes back.`],
       ['narr', '', `Then the archway breathes out again. Three more shapes shuffle out of the dark, caps pulled low, hands reaching.`],
-      ['isabella', 'stern', `...Three. Wonderful.`],
+      ['isabella', 'stern', `...Three of them.`],
       ['isabella', 'stern', `Apprentice. Catch.`],
       ['narr', '', `Something spins through the air at you. You catch it more by luck than skill: a plain-handled knife, its blade etched with tiny letters you can't read.`],
       ['isabella', 'calm', `That one's special. Blessed steel. It cuts what shouldn't be there. Your fists won't do a thing to them.`],
@@ -1796,7 +1794,7 @@
     ],
     meetAsk2: () => [
       [`Yes, ma'am.`, 'grin', [['isabella', 'squint', `Don't call me ma'am.`]], { ach: 'maam' }],
-      [`This is the "simple mission"?`, 'stern', [['isabella', 'calm', `This is the simple mission.`], ['hero', 'stern', `...Great.`]], { rude: 1 }],
+      [`This is the "simple mission"?`, 'stern', [['isabella', 'calm', `This is the simple mission.`], ['hero', 'stern', `...Great.`]]],
     ],
     // the rest of the site, once all six are gone
     cleared: () => [
@@ -1812,7 +1810,7 @@
     // back at 9 Lantern Row: what an oath is
     oaths: () => [
       ['narr', '', `The green door opens before you can knock. Grenkov looks the two of you up and down, like he's counting fingers.`],
-      ['grenkov', 'squint', `Both still in one piece. Good. Sit. The tea's still hot. Probably.`],
+      ['grenkov', 'squint', `Both of you. All your fingers. Good. Sit. The tea is still warm. More or less.`],
       ['isabella', 'calm', `Six eidolons, and the one that was holding them there. The Chainer Street site is clean.`],
       ['grenkov', 'grin', `Of course it is.`],
       ['grenkov', 'calm', `And you, apprentice? Still want the job?`],
@@ -1824,10 +1822,10 @@
       ['grenkov', 'calm', `Every exorcist worth the name is sworn to one. Isabella?`],
       ['isabella', 'calm', `Mine is Yelahiah.`],
       ['isabella', 'calm', `My family has been sworn to Yelahiah for generations. It's tradition.`],
-      ['grenkov', 'grin', `"Tradition," she says. Like it's a family recipe.`],
+      ['grenkov', 'grin', `"Tradition," she says. As if it were a recipe for soup.`],
       ['grenkov', 'stern', `The De Torquemada are one of the most prestigious families in the exorcist world, boy. Half the old books on these shelves have one of them scribbled in the margins.`],
       ['isabella', 'squint', `Mr. Grenkov.`],
-      ['grenkov', 'laugh', `I'm only saying.`],
+      ['grenkov', 'calm', `I am only saying.`],
       ['hero', 'stern', `So how do I get one? Do I pray? Fill in a form?`],
       ['grenkov', 'calm', `You don't get one. They come to you. And an angel only asks for an oath from someone it already sees as an exorcist.`],
       ['grenkov', 'stern', `Right now you're a boy with a borrowed knife. So we fix that. I'll be sending you on a mission soon. A proper one.`],
@@ -1841,7 +1839,7 @@
       ['isabella', 'calm', `Thank you. For your help today. You were more use than I expected.`],
       ['hero', 'grin', `That's... almost a compliment.`],
       ['narr', '', `There's a faint smile on her face. It might even be real.`],
-      ['isabella', 'smile', `It'll be nice not to be the newbie around these parts anymore.`],
+      ['isabella', 'smile', `It will be good not to be the youngest one at that table anymore.`],
       ['narr', '', `Then she's off down Lantern Row, sabre and all, before you can think of anything clever to say.`],
     ],
     // Chapter 2: the phone rings
@@ -1985,7 +1983,7 @@
       ['hero', 'stern', `Okay. Which one do I...`],
       ['isabella', 'stern', `Not tonight. I don't want to see you dead. We stay together.`],
       ['hero', 'grin', `That's almost sweet.`],
-      ['isabella', 'angry', `It's practical. A dead apprentice is a lot of paperwork.`],
+      ['isabella', 'stern', `It is practical. I cannot cover two floors at once, and you cannot cover one.`],
       ['tip', '', `Investigate to search the house: you'll turn up clues, supplies, and eidolons. There's no leaving and no resting until the job is done, so keep an eye on your bandages.`],
     ],
     photo: () => [
@@ -2033,7 +2031,7 @@
       ['narr', '', `The steps lead down to a low room of stone and old timber. Shelves, crates, a barrel. Water drips somewhere you can't see.`, () => setArt('cellar', 1400)],
       ['hero', 'hurt', `Oh, god. That smell.`],
       ['hero', 'hurt', `What IS that?`],
-      ['isabella', 'stern', `Breathe through your mouth. And don't be sick on my boots.`],
+      ['isabella', 'stern', `Breathe through your mouth. Short breaths.`],
       ['isabella', 'calm', `I can barely see anything past the light. A few stains on the floor. Puddles.`],
       ['narr', '', `Then, from the far end of the room: a gurgle. Wet and slow. And under it, a low, guttural sound, like something trying to breathe through mud.`],
       ['hero', 'shock', `...Tell me you heard that.`],
@@ -2195,46 +2193,46 @@
       ['narr', '', `Footsteps on the stairs, unhurried. Somewhere in the back of the house, a cup rattles on a saucer.`],
     ],
     kaz: () => [
-      ['kaz', 'grin', `You called, Mr. Grenkov? Perfect timing. New teapot. The old one finally cracked, so I went and found you one with flowers on it.`],
-      ['grenkov', 'grin', `Flowers. Hm. It'll do.`],
-      ['kaz', 'calm', `Careful, it's still hot.`],
-      ['kaz', 'smile', `Oh! Sorry, I didn't see you there. Hi. I'm Kaz.`],
+      ['kaz', 'calm', `You called, Mr. Grenkov? I brought the new teapot. The old one finally cracked. This one has flowers on it... it was the only one they had. Sorry.`],
+      ['grenkov', 'squint', `Flowers. Hmph. ...It will do.`],
+      ['kaz', 'calm', `Careful. It's still hot.`],
+      ['kaz', 'smile', `Oh. Hello. Sorry, I didn't see you there. I'm Kaz.`],
       ['hero', 'stern', () => `${S.name}. Mr. Grenkov's... new apprentice.`],
-      ['kaz', 'calm', `The new apprentice! I've heard about you. Hollin Road, right? Nice work. That sounded rough.`],
-      ['kaz', 'calm', `I'm an exorcist too. Apeiron, if you're keeping track of principles. Mr. Grenkov trains me as well, when he's not drinking tea.`],
-      ['grenkov', 'squint', `I am always drinking tea.`],
+      ['kaz', 'calm', `So you're the new apprentice. I heard about Hollin Road. That sounded rough. I'm glad you both came back.`],
+      ['kaz', 'calm', `I'm an exorcist too. Apeiron, if you're keeping track of principles. Mr. Grenkov has been teaching me for a few years now.`],
+      ['grenkov', 'squint', `And still he does not warm the pot first. Years, apprentice. Years.`],
       ['hero', 'grin', `Wait. Kaz. Sayu told me to say hi to you. If you were here.`],
-      ['kaz', 'grin', `Ha! Of course she did. Sayu's my little sister.`],
+      ['kaz', 'smile', `Mm. That sounds like her. Sayu's my sister.`],
       ['hero', 'shock', `Your SISTER?`],
-      ['kaz', 'wink', `Younger sister. Even if, technically, she's been an exorcist for longer than I have. She swore her oath first, and she has never once let me forget it.`],
+      ['kaz', 'calm', `My younger sister. Though she's been an exorcist longer than I have. She swore her oath first. She likes to bring that up.`],
       ['hero', 'stern', `That... honestly explains a lot about her.`],
-      ['kaz', 'smile', `It explains a lot about me, too.`],
+      ['kaz', 'smile', `She's a lot. She's also the best person I know. ...Don't tell her I said that.`],
       ['grenkov', 'calm', `Kaz. The apprentice is taking the teran job. I'd like you to go with him.`],
-      ['kaz', 'smile', () => `Of course. It'd be a pleasure, ${S.name}. Partners?`],
+      ['kaz', 'smile', () => `Sure. I'd be glad to. We'll take it one step at a time, ${S.name}. Partners?`],
       ['hero', 'grin', `Partners.`],
     ],
     // on the bus: Kaz's oath skill, and why he'd rather use items
     kazBus: () => [
       ['narr', '', `The bus heads downtown through the rain. Kaz sits with one ankle on his knee, completely at ease, as if teran jobs were a weekly thing. Maybe they are.`],
       ['hero', 'stern', `So. Apeiron. What's your oath skill? Isabella throws her sabre and it comes back.`],
-      ['kaz', 'calm', `Mine's less elegant. I pour everything I've got into one blast of dark energy. All of it, every last drop of SP.`],
-      ['kaz', 'grin', `It's very, very powerful. Nothing I've hit with it full on has got up again.`],
+      ['kaz', 'calm', `Mine's not very elegant. I put everything I have into one blast of dark energy. All of it. Every last drop of SP.`],
+      ['kaz', 'calm', `It's strong. Nothing I've hit with it properly has got back up.`],
       ['hero', 'grin', `That sounds amazing.`],
-      ['kaz', 'stern', `It is. For about three seconds. Then I'm empty. No more skills, barely enough left in me to throw a punch. If whatever I hit is still standing, I'm useless for the rest of the fight.`],
+      ['kaz', 'calm', `For a few seconds, yes. Then I'm empty. No skills, barely enough left in me to swing. If whatever I hit is still standing... that's a long afternoon.`],
       ['kaz', 'calm', `So I hardly ever use it. Only when I'm sure it ends things.`],
       ['hero', 'stern', `Then how do you fight the rest of the time?`],
-      ['kaz', 'smile', `I got good at everything else. Items, equipment. A bandage in the right hands at the right moment is worth more than any oath skill. Holy water too.`],
-      ['kaz', 'calm', `Which is why we're not going straight to the job. Before a teran, you want the right gear. I'm taking you to see my arms dealer, downtown.`],
+      ['kaz', 'smile', `I got good at the quiet things. Items. Equipment. A bandage at the right moment does more than any oath skill, most days. Holy water too.`],
+      ['kaz', 'calm', `Which is why we're not going straight to the job. Before a teran, it's worth having the right gear. I'd like you to meet my arms dealer. She's downtown.`],
       ['hero', 'shock', `You have an ARMS DEALER?`],
-      ['kaz', 'wink', `Every good exorcist has an arms dealer.`],
+      ['kaz', 'smile', `Mm. Most of us do. You'll like her. ...Eventually.`],
       ['tip', '', `Kaz's oath skill, Void Burst, spends all of his SP on one blast that hits every enemy. Then he's spent for the rest of the fight: items and blocking only. Items work better in his hands, and he heals whoever needs it more.`],
     ],
     // a few stops later: her store is right by the bus stop
     kazStop: () => [
       ['narr', '', `Stop after stop, the city outside gets taller and greyer. Office blocks, shuttered arcades, wet neon. Kaz stretches and presses the bell.`],
-      ['kaz', 'smile', `This is us. The store's right next to the bus stop, so we won't even get that wet.`],
+      ['kaz', 'calm', `This is us. The store's right by the stop, so we won't get too wet.`],
       ['hero', 'stern', `An arms dealer. Next to a bus stop.`],
-      ['kaz', 'grin', `Hiding in plain sight. You'll see.`],
+      ['kaz', 'smile', `It's easier to hide where everyone's already looking. You'll see.`],
     ],
     // in the dark: getting off, the door, the stairs, and the keyboard
     purrIn: () => [
@@ -2246,17 +2244,17 @@
     ],
     purrsec: () => [
       ['narr', '', `A basement behind a phone-repair shop. Shelves of boxes, humming servers, a desk lamp, and a little pixel alien in purple neon. Behind three laptops, a girl in a beanie doesn't look up.`],
-      ['kaz', 'smile', `Afternoon! I brought a friend.`],
+      ['kaz', 'smile', `Afternoon. I brought someone.`],
       ['purrsec', 'bored', `Hirano. You're dripping on my floor.`],
-      ['kaz', 'grin', `Good to see you too.`],
+      ['kaz', 'calm', `Sorry. It's raining.`],
       ['purrsec', 'glare', `Who's this? You know I don't do walk-ins.`],
       ['kaz', 'calm', () => `${S.name}. Mr. Grenkov's new apprentice. He's with me. We've got a teran job, and he's going in with a borrowed knife.`],
       ['hero', 'stern', `...This is your arms dealer? I was expecting, I don't know. A guy with a scar. A warehouse by the docks.`],
       ['hero', 'stern', `Not a computer geek.`],
       ['purrsec', 'yell', `EXCUSE me?`],
-      ['kaz', 'grin', `Don't let the laptops fool you. She's ridiculously effective. Whatever you need, she finds it on the dark web, and she finds it first.`],
+      ['kaz', 'calm', `Don't let the laptops fool you. She's very good. Whatever you need, she finds it on the dark web. Usually before you've finished asking.`],
       ['purrsec', 'grin', `Nobody is quicker than me. And nobody does it with more anonymity. In, out, no trace. I'm a rumour with a delivery address.`],
-      ['kaz', 'wink', `It's true. I've been coming here for two years, and not even I know her name.`],
+      ['kaz', 'calm', `It's true. I've been coming here for two years. I still don't know her name.`],
       ['purrsec', 'smile', `And you never will.`],
       ['purrsec', 'calm', `Purrsec. That's all anybody gets.`, () => { S.metPurr = 1; }],
       ['hero', 'stern', `Purrsec. Like... a cat?`],
@@ -2264,32 +2262,33 @@
       ['kaz', 'calm', `She's also the quickest way to get principle-imbued weapons. Consecrated steel, with a principle worked into it. Through the usual channels, you can wait months.`],
       ['purrsec', 'bored', `Three days, usually. Two if you don't haggle.`],
       ['hero', 'stern', `So are you an exorcist too?`],
-      ['purrsec', 'laugh', `Me? Ha! No. No, no, no.`],
+      ['purrsec', 'laugh', `Me? Pfft. No. Absolutely not.`],
       ['purrsec', 'smile', `I've seen what you people come back looking like. I love my life way too much to be one of you.`],
       ['purrsec', 'bored', `Fine. Browse. Don't touch anything you're not buying.`],
     ],
     // in the store: Kaz's gift first
     purrGift: () => [
-      ['kaz', 'smile', `Oh, one thing first. Purr, a pair of the combat gloves. The same as mine. On me.`],
+      ['kaz', 'smile', `Oh, before we start. Purr, could we get a pair of the combat gloves? Same as mine. I'll pay.`],
       ['purrsec', 'glare', `Don't call me Purr.`],
       ['purrsec', 'bored', `...Here. Size medium. He looks like a medium.`],
-      ['kaz', 'calm', () => `For you, partner. Can't have you punching a teran in bare knuckles.`],
-      ['hero', 'grin', `Kaz... thanks. Really.`],
+      ['kaz', 'calm', () => `For you. A teran isn't something you want to punch bare-handed.`],
+      ['hero', 'smile', `Kaz... thanks. Really.`],
+      ['kaz', 'smile', `Don't mention it.`],
     ],
     // after: the two of them, and out into the rain
     purrBye: () => [
       ['purrsec', 'think', `How's the bat treating you, Hirano?`],
-      ['kaz', 'grin', `Still Genesis. Still growing nails. I pull them out, and they come back.`],
+      ['kaz', 'calm', `Still Genesis. Still growing nails. I pull them out, they grow back. I've stopped asking.`],
       ['purrsec', 'bored', `I told you not to water it.`],
       ['purrsec', 'bored', `Done? Good. You're both still dripping.`],
-      ['kaz', 'smile', `Thanks, Purr. Same time next month?`],
+      ['kaz', 'smile', `Thanks, Purr. See you next month.`],
       ['purrsec', 'glare', `I said don't call me Purr.`],
-      ['kaz', 'grin', `You say that every time.`],
+      ['kaz', 'calm', `I know. Sorry.`],
       ['purrsec', 'sweat', `...And every time, you ignore it. That's the problem with you, Hirano. You're too nice to stay mad at.`],
-      ['kaz', 'wink', `It's my best feature.`],
+      ['kaz', 'smile', `I'll take that.`],
       ['purrsec', 'think', `Hm. Hey. The teran.`],
       ['purrsec', 'bored', `Come back in one piece, okay? Dead customers don't pay.`],
-      ['kaz', 'calm', `Wouldn't dream of it.`],
+      ['kaz', 'calm', `We'll be careful. Promise.`],
       ['purrsec', 'smile', `You too, new guy. Try not to die before your second purchase.`],
       ['hero', 'grin', `I'll do my best.`],
       ['narr', '', `The bell over the door rings behind you, and the clatter of her keyboard starts up again before it's even shut. Outside, the rain hasn't stopped.`],
@@ -2308,7 +2307,6 @@
   async function ask(title, opts) {
     const i = await choose(title, opts.map((o) => o[0]));
     const [label, mood, reply, tag = {}] = opts[i];
-    if (tag.rude) S.rude = 1;
     if (tag.ach) ach(tag.ach);
     await talk([...(label.startsWith('(') ? [] : [['hero', mood, label]]), ...reply]);
     return i;
@@ -3187,7 +3185,7 @@
     menu('', []);
     const d = await blackIn(1000);
     Object.assign(view, { scene: 'parlour', pour: false }); setArt('missions', 1);
-    log(pick([`Grenkov doesn't look up from his book. "Apprentice. Here for work?"`, `The green door opens before you knock. "Tea's cold. Jobs aren't."`, `Grenkov waves his cup at you. "Sit. Let's see what I have."`]), true);
+    log(pick([`Grenkov doesn't look up from his book. "Apprentice. Here for work?"`, `The green door opens before you knock. "Apprentice. Come in, before the rain does."`, `Grenkov waves his cup at you. "Sit. Let's see what I have."`]), true);
     blackOut(d, 1200, false);
     board(() => leaveGrenkov());
   }

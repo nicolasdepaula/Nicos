@@ -116,7 +116,7 @@ PV.codex = (() => {
     { id: 'kaz', sheet: 'kaz', at: (S) => !!S.metKaz, role: () => 'Exorcist', pr: 'apeiron', oath: '???',
       facts: [['Full name', 'Kaz Hirano'], ['Fights with', 'A Genesis nail bat, and a lot of items']],
       bio: [
-        [0, `Mr. Grenkov's other student, and the one who makes his tea. Easygoing, friendly and unfailingly polite. Sayu's older brother, though she has been an exorcist for longer.`],
+        [0, `Mr. Grenkov's other student, and the one who makes his tea. Laid-back, soft-spoken and unfailingly polite; never in a hurry, never raises his voice. Sayu's older brother, though she has been an exorcist for longer.`],
         [0, `His oath skill pours every last drop of his SP into one blast of dark energy. It hits like a train, and leaves him with nothing, so he rarely uses it. Instead, he got very good with items and equipment, and he knows an arms dealer downtown.`],
         [(S) => !!S.purr, `Bought you a pair of combat gloves, the same as his, before you'd even asked. Calls his arms dealer "Purr". She hates it. She lets him.`],
       ] },

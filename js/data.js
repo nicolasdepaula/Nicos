@@ -125,8 +125,18 @@ PV.data = (() => {
       tree: ['flash', 'edge', 'judgement', 'steel'],
       base: { maxHp: 44, maxSp: 16, str: 8, def: 3, agi: 9 },
       grow: { maxHp: 6, maxSp: 2, str: 1, def: 1, agi: 1 } },
+    // Kaz: one huge oath skill he can barely afford, so he lives on items (kit: items work better in his hands)
+    kaz: { name: 'Kaz', sheet: 'kaz', skills: ['void'], faces: ['calm', 'grin', 'shock'], role: 'Exorcist', pr: 'apeiron', kit: 1.5,
+      tree: ['onetwo', 'padded', 'steady'],
+      base: { maxHp: 40, maxSp: 18, str: 7, def: 3, agi: 8 },
+      grow: { maxHp: 6, maxSp: 2, str: 1, def: 1, agi: 1 } },
   };
   const ALLY_SKILLS = {
+    // Kaz's: every last drop of SP in one blast of dark energy; he's spent for the rest of the fight
+    void: { name: 'Void Burst', allSp: true, min: 10, all: true, sure: true, oath: true, pow: 0.14, pose: 'special', txt: 'Every last drop of his SP in one blast of dark energy. Hits every enemy, never misses, and spirits feel all of it. After that, he is spent for the rest of the fight: items and blocking only.' },
+    onetwo: { branch: 'Street', name: 'One-Two', lvl: 1, sp: 3, pow: 0.6, acc: 92, hits: 2, type: 'blunt', pose: 'punch', txt: 'Two quick punches.' },
+    padded: { branch: 'Kit', name: 'Padded Jacket', lvl: 1, passive: { def: 2, maxHp: 10 }, txt: '+2 DEF, +10 max HP.' },
+    steady: { branch: 'Kit', name: 'Steady Hands', lvl: 3, req: 'padded', passive: { acc: 8, crit: 4 }, txt: '+8% accuracy, +4% crit.' },
     // Isabella's: she throws her sabre and it comes back (sure: never misses)
     blade: { name: 'Returning Blade', sp: 4, pow: 1.5, sure: true, throw: true, type: 'slash', pose: 'special', txt: 'She throws her sabre. It never misses, and it always comes back to her hand.' },
     cover: { name: 'Cover', sp: 2, kind: 'cover', self: true, pose: 'back', txt: 'She steps in front of you: enemies go after her this round, and she blocks.' },

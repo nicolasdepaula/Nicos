@@ -5,7 +5,7 @@ the sheet's resolution and drawn smoothly by the game ("faux pixel"). Each cut r
 white grid background by flooding it in from the edges of the box, then peels off the pale
 anti-aliased halo the background leaves around the dark outline.
 
-    python3 tools/build_protagonist.py      -> assets/protagonist/, assets/aoife/, assets/grenkov/, assets/isabella/, assets/blanche/ + manifest.js
+    python3 tools/build_protagonist.py      -> assets/protagonist/, assets/aoife/, assets/grenkov/, assets/isabella/, assets/blanche/, assets/kaz/ + manifest.js
 """
 import json
 import os
@@ -98,12 +98,29 @@ BLANCHE_BOXES = {
 }
 BLANCHE_FACES = ["calm", "stern", "smile", "gasp", "shock", "happy"]
 BLANCHE_FACE_X = [(20, 163), (169, 311), (317, 460), (465, 606), (611, 758), (763, 908)]
+# Kaz's sheet (art/hero/kaz_sheet.png): Sayu's layout. Faces, left to right: calm, grin,
+# wink, stern, shocked shout (burst mark, removed), eyes closed smile
+KAZ_BOXES = {
+    "standard": (322, 158, 432, 432, False),
+    "front": (452, 158, 562, 432, False),
+    "side": (598, 158, 666, 432, False),
+    "back": (712, 158, 820, 432, False),
+    "c_punch": (828, 158, 996, 432, False),
+    "c_kick": (996, 158, 1124, 432, False),
+    "c_special": (1112, 158, 1280, 432, False),
+    "c_item": (1280, 158, 1376, 432, False),
+    "c_back": (1376, 158, 1526, 432, False),
+    "portrait": (12, 62, 282, 436, True),
+}
+KAZ_FACES = ["calm", "grin", "wink", "stern", "shock", "smile"]
+KAZ_FACE_X = [(16, 162), (165, 311), (312, 455), (457, 600), (601, 763), (763, 906)]
 CHARS = [
     ("protagonist_sheet.png", "protagonist", "PV_HERO", HERO_BOXES, HERO_FACE_X, (860, 1000)),
     ("sayu_sheet.png", "aoife", "PV_AOIFE", SAYU_BOXES, SAYU_FACE_X, (860, 1004)),
     ("grenkov_sheet.png", "grenkov", "PV_GRENKOV", GRENKOV_BOXES, GRENKOV_FACE_X, (852, 1006), GRENKOV_FACES),
     ("isabella_sheet.png", "isabella", "PV_ISABELLA", ISABELLA_BOXES, ISABELLA_FACE_X, (860, 1004), ISABELLA_FACES),
     ("blanche_sheet.png", "blanche", "PV_BLANCHE", BLANCHE_BOXES, BLANCHE_FACE_X, (860, 1004), BLANCHE_FACES),
+    ("kaz_sheet.png", "kaz", "PV_KAZ", KAZ_BOXES, KAZ_FACE_X, (852, 1008), KAZ_FACES),
 ]
 
 
@@ -122,6 +139,23 @@ def drop_marks(img):
         c = lab == i
         if (c & m).any() and c.sum() < 2000:
             out[c, 3] = 0
+    ys, xs = np.where(out[..., 3] > 0)
+    return out[ys.min(): ys.max() + 1, xs.min(): xs.max() + 1]
+
+
+def drop_strays(img):
+    """Kaz's poses overlap their neighbours' boxes: drop small bits of the next pose at the sides."""
+    lab, n = nd.label(img[..., 3] > 0)
+    if n < 2:
+        return img
+    sizes = nd.sum(np.ones(lab.shape), lab, range(1, n + 1))
+    big = sizes.max()
+    out = img.copy()
+    w = img.shape[1]
+    for i, sz in enumerate(sizes, 1):
+        ys, xs = np.where(lab == i)
+        if sz < big and sz < 0.15 * big and (xs.min() <= 2 or xs.max() >= w - 3):
+            out[lab == i, 3] = 0
     ys, xs = np.where(out[..., 3] > 0)
     return out[ys.min(): ys.max() + 1, xs.min(): xs.max() + 1]
 
@@ -162,7 +196,10 @@ def cut(a, x0, y0, x1, y1, open_bottom, close_up=False, keep_face=None, side_see
 
 
 def main():
+    only = os.environ.get("ONLY")  # rebuild one character: ONLY=kaz
     for sheet, folder, var, boxes, face_x, face_y, *names in CHARS:
+        if only and folder != only:
+            continue
         faces = names[0] if names else FACES
         a = np.array(Image.open(os.path.join(ROOT, "art", "hero", sheet)).convert("RGB"))
         out = os.path.join(ROOT, "assets", folder)
@@ -174,11 +211,13 @@ def main():
             if folder == "blanche":  # her white lab coat: keep its flat whites, everywhere
                 keep = (0, 1, 0, 1)
             img, _ = cut(a, x0, y0, x1, y1, ob, keep_face=keep, side_seeds=0.6 if (folder, name) == ("blanche", "portrait") else 1.0)
+            if folder == "kaz" and name.startswith("c_"):
+                img = drop_strays(img)
             Image.fromarray(img).save(os.path.join(out, name + ".png"))
             man["sprites"][name] = [img.shape[1], img.shape[0]]
         for name, (x0, x1) in zip(faces, face_x):
-            img, _ = cut(a, x0, face_y[0], x1, face_y[1], True, folder in ("aoife", "isabella", "blanche"), (0.35, 0.95, 0.3, 0.85) if folder == "grenkov" else None)
-            if folder in ("isabella", "blanche") and name == "shock":
+            img, _ = cut(a, x0, face_y[0], x1, face_y[1], True, folder in ("aoife", "isabella", "blanche"), (0.35, 0.95, 0.3, 0.85) if folder in ("grenkov", "kaz") else None)
+            if folder in ("isabella", "blanche", "kaz") and name == "shock":
                 img = drop_marks(img)
             Image.fromarray(img).save(os.path.join(out, "face_" + name + ".png"))
             man["sprites"]["face_" + name] = [img.shape[1], img.shape[0]]

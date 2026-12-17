@@ -91,6 +91,7 @@ PV.codex = (() => {
       bio: [
         [1, `Pulled you off the pavement on the worst night of your life, healed you with a blue light she won't explain, then fought the big man beside you and grinned about it. Sent you to Mr. Grenkov.`],
         [2, `Grenkov's student: "the finest healer I've ever trained. And the most annoying. The two facts are related." Owes him a week of practice. Her story is hers to tell; bring snacks.`],
+        [(S) => !!S.metKaz, `Kaz's younger sister, and, technically, an exorcist for longer than he has been. He doesn't seem to mind.`],
       ] },
     { id: 'grenkov', sheet: 'grenkov', at: (S) => !!S.metG, role: () => 'Exorcist · your teacher', oath: '???',
       facts: [['Lives at', '9 Lantern Row, Old Town']],
@@ -111,6 +112,12 @@ PV.codex = (() => {
       bio: [
         [0, `A doctor out front and a healing exorcist in the back room, where she sells whatever an exorcist might need. Hates being called Dr. Abelard. Patches you both up for free, before a mission and after one: "Exorcists who don't come back are terrible for repeat business."`],
         [0, `Best friends with Isabella's older sister since school. Spoils Isabella rotten, to Isabella's horror.`],
+      ] },
+    { id: 'kaz', sheet: 'kaz', at: (S) => !!S.metKaz, role: () => 'Exorcist', pr: 'apeiron', oath: '???',
+      facts: [['Fights with', 'Gloves, and a lot of items']],
+      bio: [
+        [0, `Mr. Grenkov's other student, and the one who makes his tea. Easygoing, friendly and unfailingly polite. Sayu's older brother, though she has been an exorcist for longer.`],
+        [0, `His oath skill pours every last drop of his SP into one blast of dark energy. It hits like a train, and leaves him with nothing, so he rarely uses it. Instead, he got very good with items and equipment, and he knows an arms dealer downtown.`],
       ] },
   ];
 

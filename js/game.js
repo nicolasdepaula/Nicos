@@ -205,6 +205,7 @@
     hero: { back: [114, 92], punch: [148, 48], kick: [104, 82], special: [140, 82] },
     aoife: { back: [118, 131], punch: [126, 62], kick: [80, 74], special: [125, 88] },
     isabella: {}, // her sabre is drawn into her own sprites (on her hip, or in the swing)
+    kaz: {}, // fists and gloves (weapons for him come later)
   };
   // small blades sit in the fist: smaller, drawn under the hand so the fingers close over the grip.
   // k: size against a normal weapon; ax, ay: where the grip is in the picture
@@ -456,7 +457,7 @@
   }
   // places with a painting: one to talk (or just linger) in front of, and one to fight in
   const DRIZZLE = new Set(['cityday', 'lantern', 'door', 'farewell', 'busstop', 'avenue']); // daytime pictures: drizzle, not storm
-  const INDOOR = new Set(['parlour', 'lesson', 'hug', 'blanche', 'clinic', 'house', 'hinside', 'photo', 'cellar', 'cellar_dark', 'shed', 'cereal', 'missions']);
+  const INDOOR = new Set(['parlour', 'lesson', 'hug', 'blanche', 'clinic', 'house', 'hinside', 'photo', 'cellar', 'cellar_dark', 'shed', 'cereal', 'missions', 'kaz', 'kazbus']);
   const WHOLE = new Set(['photo', 'trapdoor']); // pictures shown whole, on black, however wide the screen
   const DRY = new Set(['site', 'scaffold', 'meet']); // the rain has stopped (puddles, sun)
   const SPLASH = new Set(['splash', 'isabella']); // splash art behind the gear and skill menus
@@ -606,7 +607,7 @@
     c.getContext('2d').drawImage(im, Math.round(cx - side / 2), Math.round(cy - side / 2), side, side, 0, 0, side, side);
     return (doorFace_ = c);
   }
-  const isChar = (who) => who === 'hero' || who === 'sayu' || who === 'grenkov' || who === 'isabella' || who === 'blanche' || who === 'oldman' || who.startsWith('e:');
+  const isChar = (who) => who === 'hero' || who === 'sayu' || who === 'grenkov' || who === 'isabella' || who === 'blanche' || who === 'oldman' || who === 'kaz' || who.startsWith('e:');
   function vnPic(who, mood) {
     if (who === 'hero') return A.face(mood || 'stern', 'hero');
     if (who === 'sayu') return A.flip(A.face(mood || 'smile', 'aoife')); // on the right, facing him
@@ -614,6 +615,7 @@
     if (who === 'isabella') return A.flip(A.face(mood || 'calm', 'isabella'));
     if (who === 'blanche') return A.flip(A.face(mood || 'smile', 'blanche'));
     if (who === 'oldman') return A.flip(A.face(mood || 'smile', 'oldman'));
+    if (who === 'kaz') return A.flip(A.face(mood || 'calm', 'kaz'));
     return enemyBust(who.split(':')[1]);
   }
   // Blanche's faces are cut from her painted art, so they scale smoothly
@@ -676,6 +678,7 @@
         else if (who === 'hero') { pixelCanvas(cv, A.face(mood || 'stern', 'hero'), PF); h.textContent = S.name; }
         else if (who === 'isabella') { pixelCanvas(cv, A.face(mood || 'calm', 'isabella'), PF); h.textContent = 'Isabella'; }
         else if (who === 'oldman') { pixelCanvas(cv, A.face(mood || 'smile', 'oldman'), PF); h.textContent = 'Old man'; }
+        else if (who === 'kaz') { pixelCanvas(cv, A.face(mood || 'calm', 'kaz'), PF); h.textContent = 'Kaz'; }
         else if (parts[0] === 'e') { pixelCanvas(cv, enemyHead(parts[1]), PF); h.textContent = parts[2] || D.ENEMIES[parts[1]].name; }
         else h.textContent = who === 'tip' ? 'Tip' : '';
         full = typeof text === 'function' ? text() : text; n = 0; p.textContent = '';
@@ -1909,6 +1912,46 @@
       ['grenkov', 'calm', `So you won't go alone. It might be a good idea to take another exorcist with you. You'll learn more watching someone who knows what they're doing than you will learning it the hard way.`],
       ['grenkov', 'grin', `And as it happens, there's one here right now.`],
     ],
+    // Kaz: the new teapot, Sayu's brother, and a partner for the third mission
+    kazCall: () => [
+      ['grenkov', 'shock', `KAZ!`],
+      ['narr', '', `Footsteps on the stairs, unhurried. Somewhere in the back of the house, a cup rattles on a saucer.`],
+    ],
+    kaz: () => [
+      ['kaz', 'grin', `You called, Mr. Grenkov? Perfect timing. New teapot. The old one finally cracked, so I went and found you one with flowers on it.`],
+      ['grenkov', 'grin', `Flowers. Hm. It'll do.`],
+      ['kaz', 'calm', `Careful, it's still hot.`],
+      ['kaz', 'smile', `Oh! Sorry, I didn't see you there. Hi. I'm Kaz.`],
+      ['hero', 'stern', () => `${S.name}. Mr. Grenkov's... new apprentice.`],
+      ['kaz', 'calm', `The new apprentice! I've heard about you. Hollin Road, right? Nice work. That sounded rough.`],
+      ['kaz', 'calm', `I'm an exorcist too. Apeiron, if you're keeping track of principles. Mr. Grenkov trains me as well, when he's not drinking tea.`],
+      ['grenkov', 'squint', `I am always drinking tea.`],
+      ['hero', 'grin', `Wait. Kaz. Sayu told me to say hi to you. If you were here.`],
+      ['kaz', 'grin', `Ha! Of course she did. Sayu's my little sister.`],
+      ['hero', 'shock', `Your SISTER?`],
+      ['kaz', 'wink', `Younger sister. Even if, technically, she's been an exorcist for longer than I have. She swore her oath first, and she has never once let me forget it.`],
+      ['hero', 'stern', `That... honestly explains a lot about her.`],
+      ['kaz', 'smile', `It explains a lot about me, too.`],
+      ['grenkov', 'calm', `Kaz. The apprentice is taking the teran job. I'd like you to go with him.`],
+      ['kaz', 'smile', () => `Of course. It'd be a pleasure, ${S.name}. Partners?`],
+      ['hero', 'grin', `Partners.`],
+    ],
+    // on the bus: Kaz's oath skill, and why he'd rather use items
+    kazBus: () => [
+      ['narr', '', `The bus heads downtown through the rain. Kaz sits with one ankle on his knee, completely at ease, as if teran jobs were a weekly thing. Maybe they are.`],
+      ['hero', 'stern', `So. Apeiron. What's your oath skill? Isabella throws her sabre and it comes back.`],
+      ['kaz', 'calm', `Mine's less elegant. I pour everything I've got into one blast of dark energy. All of it, every last drop of SP.`],
+      ['kaz', 'grin', `It's very, very powerful. Nothing I've hit with it full on has got up again.`],
+      ['hero', 'grin', `That sounds amazing.`],
+      ['kaz', 'stern', `It is. For about three seconds. Then I'm empty. No more skills, barely enough left in me to throw a punch. If whatever I hit is still standing, I'm useless for the rest of the fight.`],
+      ['kaz', 'calm', `So I hardly ever use it. Only when I'm sure it ends things.`],
+      ['hero', 'stern', `Then how do you fight the rest of the time?`],
+      ['kaz', 'smile', `I got good at everything else. Items, equipment. A bandage in the right hands at the right moment is worth more than any oath skill. Holy water too.`],
+      ['kaz', 'calm', `Which is why we're not going straight to the job. Before a teran, you want the right gear. I'm taking you to see my arms dealer, downtown.`],
+      ['hero', 'shock', `You have an ARMS DEALER?`],
+      ['kaz', 'wink', `Every good exorcist has an arms dealer.`],
+      ['tip', '', `Kaz's oath skill, Void Burst, spends all of his SP on one blast that hits every enemy. Then he's spent for the rest of the fight: items and blocking only. Items work better in his hands, and he heals whoever needs it more.`],
+    ],
     houseFallen: () => [
       ['isabella', 'angry', `Get UP. We're not done, and I'm not carrying you out of here.`],
     ],
@@ -2603,7 +2646,9 @@
   async function chapter3(under) {
     gameLayout(); vnHide(); menu('', []);
     S.ms = S.ms || { done: [], cur: null };
-    if (S.chStep === 'partner') { wip(); if (under) blackOut(under, 1500, false); return; }
+    if (S.chStep === 'dealer') { wip(); if (under) blackOut(under, 1500, false); return; }
+    if (S.chStep === 'kaz') { if (!S.metKaz || S.allyId !== 'kaz') { S.metKaz = 1; setAlly('kaz', {}); joinAlly(); } return kazBus(under || await blackIn(1500)); }
+    if (S.chStep === 'partner') { gameLayout(); if (under) blackOut(under, 1500, false); return meetKaz(); }
     if (S.chStep === 'town') { if (S.ms.cur && S.ms.cur.at) jobHub(); else townHub(); if (under) blackOut(under, 1500, false); return; }
     if (S.chStep === 'grenkov') return toGrenkov(under || await blackIn(1500));
     S.ally = null; // Isabella's away
@@ -2667,16 +2712,39 @@
     if (cur && cur.id === m.id) { log(`That one's already yours: <b>${esc(m.name)}</b>, ${cur.n}/${m.goal}.`); return board(done); }
     if (cur) { await talk(P.jobsOne()); return board(done); }
     if (m !== nextJob()) { await talk(P.jobsOrder()); return board(done); }
-    if (m.id === 'm3') { // not alone, this time: the story goes on from here
+    if (m.id === 'm3') { // not alone, this time
       await talk(P.partner());
       S.chStep = 'partner'; save();
-      const d = await blackIn(1600);
-      wip(); blackOut(d, 1800, false);
-      return;
+      return meetKaz();
     }
     S.ms.cur = { id: m.id, n: 0, at: 0 }; sfx('up'); save();
     await popup({ kicker: 'Mission taken', title: m.name, body: m.txt, foot: `${m.where}. Reward: $${m.reward}, as soon as it's done.` });
     board(done);
+  }
+  // Grenkov calls Kaz in, teapot and all; he joins you
+  async function meetKaz() {
+    vnHide(); menu('', []);
+    Object.assign(view, { scene: 'parlour', hero: null, enemies: [], pour: false });
+    if (view.art !== 'missions') setArt('missions', 700);
+    await talk(P.kazCall());
+    setArt('kaz', 900); await sleep(1100);
+    await talk(P.kaz());
+    S.metKaz = 1; setAlly('kaz', {}); joinAlly(); S.chStep = 'kaz'; save(); drawHud();
+    menu('', []);
+    await popup({ kicker: 'Party', title: 'Kaz joined the party', body: 'Kaz, Apeiron exorcist, Sayu\'s older brother, and a man who can make a bandage go a very long way.' });
+    kazBus(await blackIn(1800));
+  }
+  async function kazBus(dark) {
+    gameLayout(); vnHide(); menu('', []);
+    if (!allyIn()) joinAlly();
+    Object.assign(view, { art: null, focus: null, scene: 'avenue', hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false });
+    setArt('kazbus', 1); log('The bus downtown. Rain on the windows.', true);
+    await sleep(600); blackOut(dark, 2600, false); await sleep(2000);
+    await talk(P.kazBus());
+    S.chStep = 'dealer'; save();
+    vnHide(); menu('', []);
+    const d = await blackIn(1800);
+    wip(); blackOut(d, 1800, false);
   }
   // between missions: Raincourt, Lantern Row and Blanche's
   function townHub(msg) {
@@ -2791,7 +2859,7 @@
     ]);
     quitOk = true;
   }
-    const chapter3Wip = () => `<b>Work in progress.</b> Chapter 3 continues soon: the third mission, and the exorcist Mr. Grenkov wants you to take along. Until then, you can drop in at Blanche's, or keep your edge sharp in the back streets.`;
+    const chapter3Wip = () => `<b>Work in progress.</b> Chapter 3 continues soon: Kaz's arms dealer, downtown, and then the teran job. Until then, you can drop in at Blanche's, or keep your edge sharp in the back streets.`;
     const chapter2Wip = () => S.chStep === 'night' ? `<b>Work in progress.</b> Chapter 2 continues soon: tonight, the haunted house. Until then, you can drop in at Blanche's, or keep your edge sharp in the back streets.` : `<b>Work in progress.</b> Chapter 2 continues soon, at Blanche's (${BLANCHE}). Until then, you and Isabella can keep your edge sharp in the back streets.`;
 
   // ------------------------------------------------------------------ after the prologue: work in progress
@@ -2975,7 +3043,8 @@
     if (B.turn !== who) { B.turn = who; drawHud(); }
     const sts = ally ? Object.keys(B.as).filter((k) => B.as[k] > 0) : pStatus();
     const title = ally ? `${AL().name} · ${S.ally.hp} HP · ${S.ally.sp} SP` : `Round ${B.round}`;
-    const atk = attacks(who).map((m) => ({ label: m.name, sub: typeTag(m.type), icon: m.wid ? iconOf(m.wid) : null, help: m.txt,
+    const spent = ally && B.as.spent > 0; // Kaz, after his Void Burst: items and blocking only
+    const atk = attacks(who).map((m) => ({ label: m.name, sub: spent ? 'spent' : typeTag(m.type), disabled: spent, icon: m.wid ? iconOf(m.wid) : null, help: spent ? 'Nothing left in him. Items and blocking only, for the rest of this fight.' : m.txt,
       on: () => (m.all ? act(m, null, who) : chooseTarget((f) => act(m, f, who), back, m)) }));
     const sk = mySkills(who);
     const items = atk.concat([
@@ -2983,8 +3052,8 @@
     ]);
     // the hero's Oath Skills are locked for now (the story will open it up); a trained
     // exorcist's is open
-    const locked = SKILLS_LOCKED && !ally;
-    if (sk.length || !ally) items.push({ label: 'Oath Skills', sub: locked ? 'locked' : `${spOf(who)} SP`, disabled: locked, help: locked ? 'Locked. No oath, no oath skills.' : 'Moves that cost SP.', on: () => { if (!locked) skillMenu(who); } });
+    const locked = (SKILLS_LOCKED && !ally) || spent;
+    if (sk.length || !ally) items.push({ label: 'Oath Skills', sub: spent ? 'spent' : locked ? 'locked' : `${spOf(who)} SP`, disabled: locked, help: spent ? 'Spent.' : locked ? 'Locked. No oath, no oath skills.' : 'Moves that cost SP.', on: () => { if (!locked) skillMenu(who); } });
     items.push({ label: 'Items', help: 'Use something from the backpack.', on: () => bag(back, (k) => battleItem(k, who)) });
     if (!ally) items.push({ label: 'Flee', disabled: !!B.opt.boss, sub: B.opt.boss ? 'no' : fleeChance() + '%', help: 'Run for it. Dazed or downed enemies can\'t chase.', on: flee });
     // a lesson: this round only one thing can be picked (opt.script[round] = its label)
@@ -2994,7 +3063,7 @@
   }
   function skillMenu(who) {
     menu(`Oath Skills · ${spOf(who)} SP`, mySkills(who).map((m) => ({
-      label: m.name, sub: m.sp ? `${m.sp} SP` : 'free', disabled: m.sp > spOf(who), help: m.txt,
+      label: m.name, sub: m.allSp ? `all SP · min ${m.min}` : m.sp ? `${m.sp} SP` : 'free', disabled: m.allSp ? spOf(who) < m.min : m.sp > spOf(who), help: m.txt,
       on: () => (m.self || m.all || m.kind === 'heal' ? act(m, null, who) : chooseTarget((f) => act(m, f, who), () => skillMenu(who), m)),
     })).concat([{ label: 'Back', back: true, on: () => turnMenu(who) }]));
   }
@@ -3016,18 +3085,24 @@
   // an item used in a fight, by the hero or the companion (on themselves)
   function battleItem(k, who = 'hero') {
     const it = D.ITEMS[k], u = it.use, ally = who === 'ally', name = ally ? AL().name : 'You';
+    const kit = ally ? AL().kit || 1 : 1, more = (v) => Math.round(v * kit); // Kaz: items work better in his hands
     const done = (txt) => { setPose(who, 'item', 900); S.items[k]--; log(txt); drawHud(); ally ? afterAlly() : heroDone(); };
     const reBag = () => bag(() => turnMenu(who), (j) => battleItem(j, who));
     if (u.blind) return chooseTarget((f) => { f.st.blind = u.blind; done(`${name} ${ally ? 'sprays' : 'spray'} <b>${esc(f.label)}</b> in the face. They're blinded!`); }, reBag);
     if (u.holy) return chooseTarget((f) => {
       if (!f.spirit) return done(`${name} ${ally ? 'splashes' : 'splash'} <b>${esc(f.label)}</b>. They're wet now. That's all.`);
-      sfx('crit'); damage(f, u.holy, false);
-      done(`${name} ${ally ? 'flicks' : 'flick'} holy water at <b>${esc(f.label)}</b>. It hisses and smokes: <b>${u.holy}</b>.${f.hp <= 0 ? ` <b>${esc(f.label)} goes down.</b>` : ''}`);
+      sfx('crit'); damage(f, more(u.holy), false);
+      done(`${name} ${ally ? 'flicks' : 'flick'} holy water at <b>${esc(f.label)}</b>. It hisses and smokes: <b>${more(u.holy)}</b>.${f.hp <= 0 ? ` <b>${esc(f.label)} goes down.</b>` : ''}`);
     }, reBag);
-    if (u.aoe) { alive().forEach((f) => damage(f, u.aoe, false)); return done('The firecracker goes off in their faces!'); }
+    if (u.aoe) { alive().forEach((f) => damage(f, more(u.aoe), false)); return done('The firecracker goes off in their faces!'); }
+    if (ally && kit > 1 && u.hp && S.hp / stat('maxHp') < S.ally.hp / aStat('maxHp')) { // Kaz patches up whoever needs it more
+      S.hp = Math.min(stat('maxHp'), S.hp + more(u.hp)); floatAt(posX('hero'), 120, '+' + more(u.hp), 'heal');
+      if (u.cure) B.ps[u.cure] = 0;
+      return done(`${name} uses the ${esc(it.name)} on you, quick and neat. <b>+${more(u.hp)} HP.</b>`);
+    }
     if (ally) {
-      if (u.hp) { S.ally.hp = Math.min(aStat('maxHp'), S.ally.hp + u.hp); floatAt(posX('ally'), 120, '+' + u.hp, 'heal'); }
-      if (u.sp) S.ally.sp = Math.min(aStat('maxSp'), S.ally.sp + u.sp);
+      if (u.hp) { S.ally.hp = Math.min(aStat('maxHp'), S.ally.hp + more(u.hp)); floatAt(posX('ally'), 120, '+' + more(u.hp), 'heal'); }
+      if (u.sp) S.ally.sp = Math.min(aStat('maxSp'), S.ally.sp + more(u.sp));
       if (u.cure) B.as[u.cure] = 0;
       return done(`${name} uses the ${esc(it.name)}.`);
     }
@@ -3070,17 +3145,17 @@
   // one hit of move m from fighter F on t
   async function strike(m, t, F, prefix) {
     if (!m.sure && Math.random() * 100 >= hitChance(m, t, F)) { floatAt(t.x, 80, 'miss', 'miss'); sfx('miss'); log(`${prefix}${m.name} on ${esc(t.label)} — miss.`); return; }
-    const type = m.type || 'blunt', hero = F.who === 'hero';
+    const type = m.type || 'blunt', hero = F.who === 'hero', raw = !!m.oath; // raw: oath energy, no damage type
     const crit = Math.random() * 100 < 5 + F.agi / 2 + F.crit + (F.w && m.armed ? F.w.crit || 0 : 0) + (type === 'pierce' ? 5 : 0);
-    const mul = t.res[type] ?? 1;
+    const mul = raw ? 1 : t.res[type] ?? 1;
     let dmg = (F.str + (m.armed && F.w ? F.w.atk : 0)) * m.pow * (m.sweepMul || 1) * (m.kick ? 1 + F.kick : 1) * (0.85 + Math.random() * 0.3) * (crit ? 1.5 : 1);
     dmg *= mul * (1 + passive(type, F.who));
-    dmg -= t.def * (type === 'pierce' ? 0.3 : 0.6);
+    dmg -= t.def * (raw ? 0.2 : type === 'pierce' ? 0.3 : 0.6);
     if (hero && S.hp < stat('maxHp') * 0.35) dmg *= 1 + passive('last');
     if (F.ps.weaken > 0) dmg *= 0.75;
     if (hero && B.ps.blessed) dmg *= 1.5;
     // a spirit barely feels ordinary hits: only consecrated steel really cuts it
-    const dull = t.spirit && !(m.armed && F.w && F.w.holy);
+    const dull = t.spirit && !raw && !(m.armed && F.w && F.w.holy);
     if (dull) dmg *= t.spirit;
     // principles: each is strong against two others and weak against two
     const apr = prOfWho(F.who) || (m.armed && F.w ? F.w.pr : null), pm = D.principleMul(apr, t.pr);
@@ -3093,8 +3168,8 @@
     if (m.armed && m.wid && !m.throw) swingAt(m.wid, t);
     damage(t, dmg, crit);
     // you learn how they take this kind of hit
-    const kn = (S.known[t.id] = S.known[t.id] || {}), fresh = kn[type] === undefined;
-    kn[type] = mul;
+    const kn = (S.known[t.id] = S.known[t.id] || {}), fresh = !raw && kn[type] === undefined;
+    if (!raw) kn[type] = mul;
     let line = `${prefix}${m.name} → ${esc(t.label)}: ${Math.max(1, Math.round(dmg))}${crit ? ' <b>critical!</b>' : '.'}`;
     if (pm > 1) { line += ` <b class="prs">${prIcon(apr)} ${prName(apr)} beats ${prIcon(t.pr)} ${prName(t.pr)}!</b>`; if (!B.prSeen) { B.prSeen = true; floatAt(t.x, 40, 'STRONG!', 'crit'); } }
     else if (pm < 1) { line += ` <em class="prw">${prIcon(apr)} ${prName(apr)} is weak against ${prIcon(t.pr)} ${prName(t.pr)}.</em>`; if (!B.prwSeen) { B.prwSeen = true; floatAt(t.x, 40, 'weak', 'miss'); } }
@@ -3102,8 +3177,8 @@
     else if (mul > 1.05) { line += ` <b>Weak to ${type}!</b>`; if (fresh) floatAt(t.x, 52, 'WEAK!', 'crit'); }
     else if (mul < 0.95) { line += ` <em>Resists ${type}.</em>`; if (fresh) floatAt(t.x, 52, 'resists', 'miss'); }
     if (t.hp > 0) {
-      if (type === 'slash' && Math.random() * 100 < 30 + passive('bleed', F.who)) { t.st.bleed = 3; line += ' Bleeding!'; }
-      const daze = (type === 'blunt' ? 12 + passive('daze', F.who) + (m.armed && F.w ? F.w.stun || 0 : 0) : 0) + (m.stun || 0);
+      if (!raw && type === 'slash' && Math.random() * 100 < 30 + passive('bleed', F.who)) { t.st.bleed = 3; line += ' Bleeding!'; }
+      const daze = (!raw && type === 'blunt' ? 12 + passive('daze', F.who) + (m.armed && F.w ? F.w.stun || 0 : 0) : 0) + (m.stun || 0);
       if (daze && Math.random() * 100 < daze) { t.st.stunned = Math.max(t.st.stunned || 0, 1); line += ' Dazed!'; }
       if (m.knock && Math.random() * 100 < m.knock) { t.st.down = 1; line += ' Knocked down!'; }
     } else line += ` <b>${esc(t.label)} goes down.</b>`;
@@ -3114,6 +3189,12 @@
     const ally = who === 'ally', F = fighter(who), prefix = ally ? AL().name + ': ' : '';
     menu('', []); B.turn = null;
     if (m.sp) { if (ally) S.ally.sp = clamp(S.ally.sp - m.sp, 0, aStat('maxSp')); else S.sp = clamp(S.sp - m.sp, 0, stat('maxSp')); }
+    if (m.allSp) { // everything he has, into one blast: the more SP, the harder it hits
+      const all = ally ? S.ally.sp : S.sp;
+      if (ally) { S.ally.sp = 0; B.as.spent = 999; } else S.sp = 0;
+      m = { ...m, pow: m.pow * all };
+      log(`${ally ? AL().name : 'You'} pours every last drop of SP into it. The air goes dark and cold.`);
+    }
     drawHud();
     const done = ally ? afterAlly : heroDone;
     if (m.kind === 'block') {
@@ -3605,7 +3686,7 @@
     setTimeout(() => toast(`<b>📖 Codex updated</b><span>${esc(names.slice(0, 4).join(', '))}${names.length > 4 ? ` and ${names.length - 4} more` : ''}</span>`, 4600,
       () => openMenu('codex', null, people && fresh.every((k) => k.startsWith('p:')) ? 'people' : 'terms')), 400);
   }
-  const personName = (p) => (p.id === 'hero' ? S.name : p.id === 'sayu' ? 'Sayu' : p.id === 'grenkov' ? 'Mr. Grenkov' : p.id === 'isabella' ? 'Isabella' : 'Blanche');
+  const personName = (p) => (p.id === 'hero' ? S.name : p.id === 'sayu' ? 'Sayu' : p.id === 'grenkov' ? 'Mr. Grenkov' : p.id === 'isabella' ? 'Isabella' : p.id === 'kaz' ? 'Kaz' : 'Blanche');
   const val = (v) => (typeof v === 'function' ? v(S) : v);
   // play time: counted while the game is on screen
   setInterval(() => { if (S && document.visibilityState === 'visible') S.play = (S.play || 0) + 1; }, 1000);
@@ -3615,7 +3696,9 @@
     const p = prog();
     if (S.ch >= 3) {
       const ms = S.ms || { done: [], cur: null }, m = ms.cur && MISSIONS.find((x) => x.id === ms.cur.id);
-      if (S.chStep === 'partner') return ['To be continued', 'Mr. Grenkov wants you to take another exorcist along for the third mission. Chapter 3 continues soon.'];
+      if (S.chStep === 'dealer') return ['To be continued', 'Kaz is taking you to his arms dealer downtown, before the teran job. Chapter 3 continues soon.'];
+      if (S.chStep === 'kaz') return ['Downtown with Kaz', 'On the bus, with Mr. Grenkov\'s other student.'];
+      if (S.chStep === 'partner') return ['Not alone', 'Mr. Grenkov wants you to take another exorcist along for the third mission.'];
       if (m) return [m.name, `${m.txt} ${ms.cur.n}/${m.goal} so far. Reward: $${m.reward}.`];
       if (S.chStep === 'town') return ['Visit Mr. Grenkov', 'He has missions for you at 9 Lantern Row. No phone: go and ask.'];
       if (S.chStep === 'grenkov') return ['Go to Lantern Row', 'Mr. Grenkov has missions for you.'];
@@ -3722,9 +3805,9 @@
       ${drop ? `<p class="note">Drops: <b>${esc(drop.name)}</b></p>` : ''}` : ''}`;
     pixelCanvas(det.querySelector('.fig canvas'), A.enemy(id), 230);
   }
-  const PSHEET = { hero: 'hero', sayu: 'aoife', grenkov: 'grenkov', isabella: 'isabella', blanche: 'blanche' };
+  const PSHEET = { hero: 'hero', sayu: 'aoife', grenkov: 'grenkov', isabella: 'isabella', blanche: 'blanche', kaz: 'kaz' };
   const sheetFor = (id) => PSHEET[id];
-  const faceOf = (id) => ({ hero: 'smile', sayu: 'smile', grenkov: 'grin', isabella: 'calm', blanche: 'smile' })[id];
+  const faceOf = (id) => ({ hero: 'smile', sayu: 'smile', grenkov: 'grin', isabella: 'calm', blanche: 'smile', kaz: 'grin' })[id];
   const facesOf = (sheet) => Object.keys(A.img).filter((k) => k.startsWith(sheet + '_face_')).map((k) => k.slice(sheet.length + 6));
   // the figure turning in place: front, three-quarter, side, back, and the mirror of each on the way round
   function turnFrames(sheet) {
@@ -3737,7 +3820,7 @@
     det.innerHTML = `<div class="who"><div class="por"><canvas width="1" height="1"></canvas></div>
         <div class="turn"><canvas width="1" height="1"></canvas><div class="spin"><button data-k="sp-l" data-d="-1" aria-label="Turn left">‹</button><button data-k="sp-r" data-d="1" aria-label="Turn right">›</button></div></div></div>
       <h2>${esc(personName(p))}${prIcon(ppr, 'big')}</h2><div class="facts">${facts.map(([l, v]) => `<div><small>${esc(l)}</small><b>${esc(v)}</b></div>`).join('')}${ppr ? `<div><small>Principle</small><b>${prIcon(ppr)} ${prName(ppr)}</b></div>` : id === 'hero' && S.seen.principles ? `<div><small>Principle</small><b>None: no oath yet</b></div>` : ''}</div>
-      ${p.bio.filter(([at]) => pr >= at).map(([, t]) => `<p class="lore">${esc(t)}</p>`).join('')}
+      ${p.bio.filter(([at]) => (typeof at === 'function' ? at(S) : pr >= at)).map(([, t]) => `<p class="lore">${esc(t)}</p>`).join('')}
       <h4>Expressions</h4><div class="faces">${facesOf(sh).map(() => '<canvas width="1" height="1"></canvas>').join('')}</div>`;
     const H = window.innerHeight < 520 ? 150 : 210; // short phone screens get a smaller figure
     pixelCanvas(det.querySelector('.por canvas'), A.hero('portrait', sh), H);

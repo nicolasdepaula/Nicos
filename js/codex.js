@@ -19,6 +19,7 @@ PV.codex = (() => {
     ['spirits', 'The unseen', 'Spirits', 3, `Eidolons, terans and daemons: things that crawled out of hell, or somewhere next door to it. They don't tire, they don't scare, and they don't stop. Fists go straight through them, and ordinary steel barely scratches them.`],
     ['eidolons', 'The unseen', 'Eidolons', 3, `The weakest kind of spirit: scraps, lost things. Most aren't even malicious; they drift, whisper and cling. But they can slip inside a person and turn up everything bad in them: anger, hunger, spite. When people say a place is haunted, it usually means eidolons are taking it over.`],
     ['possession', 'The unseen', 'Possession', 3, `A spirit wearing someone "like a coat". The possessed get stronger, angrier, and a red aura burns around them that only the sight can see. Beat them down and the spirit tears loose. The person underneath usually wakes up with a headache and no memory of it.`],
+    ['principles', 'The unseen', 'Principles', (S) => !!(S.seen && S.seen.principles), `Every eidolon, teran and daemon has a principle, one of six. An exorcist takes one on with their oath; a blessed weapon can carry one too. Each principle is strong against two others and weak against two, so who fights what matters as much as how hard they hit. Isabella explained it in about thirty seconds, in the middle of a fight, and was furious that Grenkov hadn't.`],
     ['terans', 'The unseen', 'Terans', 3, `Beasts. Violent, mindless and always hungry. They feed on human flesh, and some on stranger things: fear, grief, memories, joy. A teran can eat your happiness and leave you breathing. You don't reason with a teran. You put it down.`],
     ['daemons', 'The unseen', 'Daemons', 3, `The worst of them. Clever, patient; they lie beautifully and plan even better. Riots, wars, families tearing themselves apart: to a daemon it's a banquet, and they're very good at cooking it up themselves. Don't let the pitchfork fool you.`],
     ['angels', 'The unseen', 'Angels', 10, `Real, apparently. Wings optional. An angel lends a sliver of what it is to the exorcist sworn to it. You don't go looking for one: they come to you, and only to someone they already see as an exorcist.`],
@@ -97,7 +98,7 @@ PV.codex = (() => {
         [0, `Lives behind a big green door in Old Town and tells strangers he's never heard of himself. A little deaf; ring twice. Owns no phone, and barely anything else apart from books, a teapot and a great deal of patience.`],
         [2, `Has trained exorcists for longer than he'll admit, Sayu among them. Draws terribly, with enormous pride. Honest to a fault: "It gets messy. Bloody. Confusing."`],
       ] },
-    { id: 'isabella', sheet: 'isabella', at: (S) => prog(S) >= 4 || S.allyId === 'isabella', role: () => 'Exorcist', oath: (S) => (prog(S) >= 10 ? 'Yelahiah' : '???'),
+    { id: 'isabella', sheet: 'isabella', at: (S) => prog(S) >= 4 || S.allyId === 'isabella', role: () => 'Exorcist', pr: 'kratos', oath: (S) => (prog(S) >= 10 ? 'Yelahiah' : '???'),
       facts: [['Full name', (S) => (prog(S) >= 10 ? 'Isabella De Torquemada' : 'Isabella')], ['Weapon', 'Consecrated sabre']],
       bio: [
         [0, `Serious, precise and in no mood for apprentices. Fights with an old gold-hilted sabre that always comes back to her hand. Lent you her spare knife; she expects it back.`],
@@ -105,7 +106,7 @@ PV.codex = (() => {
         [12, `Blanche changed her diapers, and will tell anyone who stands still long enough.`],
         [13, `The De Torquemada have been exorcists since the medieval age and keep two exorcist weapons: her sabre, and one with her older sister, the head of the house. Her sister is, in Isabella's words, "formidable. Much more than me."`],
       ] },
-    { id: 'blanche', sheet: 'blanche', at: (S) => !!S.blanche || prog(S) >= 12, role: () => 'Healing exorcist · doctor', oath: '???',
+    { id: 'blanche', sheet: 'blanche', at: (S) => !!S.blanche || prog(S) >= 12, role: () => 'Healing exorcist · doctor', pr: 'genesis', oath: '???',
       facts: [['Full name', 'Dr. Blanche Abelard'], ['Office', '14 Stillwater Lane']],
       bio: [
         [0, `A doctor out front and a healing exorcist in the back room, where she sells whatever an exorcist might need. Hates being called Dr. Abelard. Patches you both up for free, before a mission and after one: "Exorcists who don't come back are terrible for repeat business."`],

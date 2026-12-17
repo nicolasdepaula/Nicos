@@ -668,12 +668,12 @@
         const PF = 112;
         if (who === 'door') { pixelCanvas(cv, doorFace(), PF); h.textContent = '???'; }
         else if (who === 'grenkov') { pixelCanvas(cv, A.face(mood || 'stern', 'grenkov'), PF); h.textContent = S.metG ? 'Grenkov' : '???'; }
-        else if (who === 'blanche' || who === 'bintercom') { pixelCanvas(cv, A.face(mood || 'smile', 'blanche'), PF); h.textContent = who === 'bintercom' ? 'Blanche · intercom' : 'Blanche'; }
-        else if (who === 'isaphone') { pixelCanvas(cv, A.face(mood || 'calm', 'isabella'), PF); h.textContent = 'Isabella · phone'; }
+        else if (who === 'blanche' || who === 'bintercom') { pixelCanvas(cv, A.face(mood || 'smile', 'blanche'), PF); h.innerHTML = (who === 'bintercom' ? 'Blanche · intercom' : 'Blanche') + prIcon('genesis', 'np'); }
+        else if (who === 'isaphone') { pixelCanvas(cv, A.face(mood || 'calm', 'isabella'), PF); h.innerHTML = 'Isabella · phone' + prIcon(D.ALLIES.isabella.pr, 'np'); }
         else if (who === 'sayu' || who === 'phone' || who === 'memory') { pixelCanvas(cv, A.face(mood || 'smile', 'aoife'), PF); h.textContent = who === 'phone' ? 'Sayu · phone' : who === 'memory' ? 'Sayu · memory' : 'Sayu'; }
         else if (who === 'hero') { pixelCanvas(cv, A.face(mood || 'stern', 'hero'), PF); h.textContent = S.name; }
-        else if (who === 'isabella') { pixelCanvas(cv, A.face(mood || 'calm', 'isabella'), PF); h.textContent = 'Isabella'; }
-        else if (parts[0] === 'e') { pixelCanvas(cv, enemyHead(parts[1]), PF); h.textContent = parts[2] || D.ENEMIES[parts[1]].name; }
+        else if (who === 'isabella') { pixelCanvas(cv, A.face(mood || 'calm', 'isabella'), PF); h.innerHTML = 'Isabella' + prIcon(D.ALLIES.isabella.pr, 'np'); }
+        else if (parts[0] === 'e') { pixelCanvas(cv, enemyHead(parts[1]), PF); h.innerHTML = esc(parts[2] || D.ENEMIES[parts[1]].name) + prIcon(D.ENEMIES[parts[1]].pr, 'np'); }
         else h.textContent = who === 'tip' ? 'Tip' : '';
         full = typeof text === 'function' ? text() : text; n = 0; p.textContent = '';
         if (OPT.text >= 3) { p.textContent = full; return; }
@@ -825,9 +825,15 @@
   const typeTag = (t) => ({ slash: 'slash', blunt: 'blunt', pierce: 'pierce' })[t];
   const iconOf = (id) => (D.WEAPONS[id] && A.weapon(id) ? A.weapon(id).src : null);
   // one-line summary of what a piece does
+  // a principle's little icon, beside a name
+  const prIcon = (p, cls = '') => (p && D.PRINCIPLES[p] ? `<img class="pri ${cls}" src="assets/principles/${p}.png" alt="${D.PRINCIPLES[p].name}" title="${D.PRINCIPLES[p].name}">` : '');
+  const prName = (p) => (p ? D.PRINCIPLES[p].name : '');
+  // whose principle an attack carries: an exorcist's own (from the oath); otherwise their weapon's
+  const prOfWho = (who) => (who === 'ally' ? AL().pr || null : null);
   function statLine(id) {
     const it = itemOf(id), out = [];
     if (D.WEAPONS[id]) out.push(`ATK +${it.atk}`, [...new Set(it.hits.map((h) => typeTag(h[0])))].join('/'));
+    if (it.pr) out.push(prName(it.pr));
     [['def', 'DEF'], ['str', 'STR'], ['agi', 'AGI'], ['maxHp', 'HP'], ['maxSp', 'SP'], ['crit', 'crit'], ['acc', 'acc']].forEach(([k, n]) => { if (it[k]) out.push(`${n} ${sign(it[k])}${k === 'crit' || k === 'acc' ? '%' : ''}`); });
     if (it.kick) out.push(`kicks +${Math.round(it.kick * 100)}%`);
     Object.entries(it.res || {}).forEach(([t, v]) => out.push(`${t} −${Math.round(v * 100)}%`));
@@ -1765,6 +1771,19 @@
       ['isabella', 'angry', `And it isn't alone. Weapon up!`],
       ['narr', '', `Two small, cold figures step out from behind it.`],
     ],
+    // mid-fight against the Bloated Mass: who noticed first (her blow barely lands, or your knife bites deep)
+    principles: (k) => [
+      ...(k === 'isa' ? [['isabella', 'shock', `...It barely felt that.`], ['isabella', 'angry', `Of course. It's Metanoia. My principle is weak against it.`]]
+        : [['isabella', 'shock', `That knife went in deeper than my sabre does. ...Of course. It's Metanoia.`]]),
+      ['hero', 'shock', `Your WHAT is weak against its WHAT?`],
+      ['isabella', 'angry', `Grenkov hasn't told you about principles? Unbelievable. That old man and I are going to have words.`],
+      ['isabella', 'stern', `Short version, because it's trying to eat us. Every eidolon, teran and daemon has a principle. Six of them. Exorcists get one when they swear their oath.`],
+      ['isabella', 'stern', `Each principle is strong against two others and weak against two. Mine is Kratos. This thing is Metanoia, and Metanoia beats Kratos. I hit it softer, and it hits me harder.`],
+      ['isabella', 'calm', `But your knife was blessed in Apeiron. Apeiron beats Metanoia.`],
+      ['hero', 'shock', `So I'm the one who has to hit it?`],
+      ['isabella', 'stern', `You're the one who hits it. I'll keep the little ones off you, and I'll cover you when it rears up. Use your items. Don't you dare die.`],
+      ['tip', '', `Principles: each is strong against two and weak against two. A strong hit does 150% damage, a weak one 60%, and the same goes for hits you take. The icon beside a name shows its principle; the full chart is in the Codex (Terms, Principles).`],
+    ],
     massDown: () => [
       ['narr', '', `The Bloated Mass shudders, sags, and slumps apart into a heap that doesn't move again. The gurgling stops.`],
       ['narr', '', `For the first time tonight, the cold lets go. Only a little.`],
@@ -2569,12 +2588,16 @@
     if (!B || view.hero !== 'back') return;
     B.foes.forEach((f) => {
       if (!f.tag) return;
-      const im = A.enemy(f.id), sc = scaleOf(im, f.boss ? BOSS_SC : 2), top = Math.max(A.H * 0.16, footY(f) - im.height * sc - 4);
+      const im = A.enemy(f.id), sc = scaleOf(im, f.boss ? BOSS_SC : 2);
+      let top = Math.max(A.H * 0.16, footY(f) - im.height * sc - 4);
+      // keep the tag clear of the battle log box at the top of the screen
+      const lg = $('.log'), sr = stage.cv.getBoundingClientRect(), lr = lg && lg.getBoundingClientRect(), tx = sr.left + ((f.x + OX) / SW) * sr.width;
+      if (lr && lr.height && sr.height && tx > lr.left - 60 && tx < lr.right + 60) top = Math.max(top, ((lr.bottom - sr.top + (f.tag.offsetHeight || 30) + 4) / sr.height) * A.H);
       f.tag.style.left = ((f.x + OX) / SW) * 100 + '%'; f.tag.style.top = (top / A.H) * 100 + '%';
       const sts = Object.keys(f.st).filter((k) => f.st[k] > 0).join(' ');
       const kn = known(f), weak = Object.keys(kn).filter((t) => kn[t] > 1.05);
       f.tag.className = 'tag' + (f.hp <= 0 ? ' dead' : '') + (B.aim === f ? ' pick' : '');
-      const html = `${esc(f.label)}${bar(Math.max(0, f.hp), f.maxHp, 'var(--hp)')}<div class="st">${esc(sts)}${weak.length ? ` <span class="wk">weak: ${weak.join('/')}</span>` : ''}</div>`;
+      const html = `${prIcon(f.pr)}${esc(f.label)}${bar(Math.max(0, f.hp), f.maxHp, 'var(--hp)')}<div class="st">${esc(sts)}${weak.length ? ` <span class="wk">weak: ${weak.join('/')}</span>` : ''}</div>`;
       if (f.tag._h !== html) { f.tag.innerHTML = html; f.tag._h = html; }
       if (f.hp <= 0 && f.fadeAt < performance.now()) f.tag.remove();
     });
@@ -2733,6 +2756,13 @@
     // a spirit barely feels ordinary hits: only consecrated steel really cuts it
     const dull = t.spirit && !(m.armed && F.w && F.w.holy);
     if (dull) dmg *= t.spirit;
+    // principles: each is strong against two others and weak against two
+    const apr = prOfWho(F.who) || (m.armed && F.w ? F.w.pr : null), pm = D.principleMul(apr, t.pr);
+    dmg *= pm;
+    if (t.id === 'bloated_mass' && !S.seen.principles && !B.princTalk) {
+      if (F.who === 'ally' && pm < 1) B.princTalk = 'isa';
+      else if (hero && pm > 1) B.princTalk = 'hero';
+    }
     sfx(crit ? 'crit' : 'hit');
     if (m.armed && m.wid && !m.throw) swingAt(m.wid, t);
     damage(t, dmg, crit);
@@ -2740,6 +2770,8 @@
     const kn = (S.known[t.id] = S.known[t.id] || {}), fresh = kn[type] === undefined;
     kn[type] = mul;
     let line = `${prefix}${m.name} → ${esc(t.label)}: ${Math.max(1, Math.round(dmg))}${crit ? ' <b>critical!</b>' : '.'}`;
+    if (pm > 1) { line += ` <b class="prs">${prIcon(apr)} ${prName(apr)} beats ${prIcon(t.pr)} ${prName(t.pr)}!</b>`; if (!B.prSeen) { B.prSeen = true; floatAt(t.x, 40, 'STRONG!', 'crit'); } }
+    else if (pm < 1) { line += ` <em class="prw">${prIcon(apr)} ${prName(apr)} is weak against ${prIcon(t.pr)} ${prName(t.pr)}.</em>`; if (!B.prwSeen) { B.prwSeen = true; floatAt(t.x, 40, 'weak', 'miss'); } }
     if (dull) { line += ` <em>It barely feels it${F.w ? '' : ' (bare hands)'}.</em>`; if (!B.dullSeen) { B.dullSeen = true; floatAt(t.x, 52, 'barely', 'miss'); } }
     else if (mul > 1.05) { line += ` <b>Weak to ${type}!</b>`; if (fresh) floatAt(t.x, 52, 'WEAK!', 'crit'); }
     else if (mul < 0.95) { line += ` <em>Resists ${type}.</em>`; if (fresh) floatAt(t.x, 52, 'resists', 'miss'); }
@@ -2830,13 +2862,21 @@
     if (B.opt.phase2 && !B.phase2Done) { B.phase2Done = true; await B.opt.phase2(); return false; }
     await sleep(900); endBattle('win'); return true;
   }
+  async function princCheck() {
+    if (!B || !B.princTalk || S.seen.principles) return;
+    S.seen.principles = 1; save();
+    await talk(P.principles(B.princTalk));
+    drawHud();
+  }
   async function heroDone() {
     if (await allDown()) return;
+    await princCheck();
     if (allyUp()) return allyTurn();
     enemyPhase();
   }
   async function afterAlly() {
     if (await allDown()) return;
+    await princCheck();
     enemyPhase();
   }
   // story fights: Sayu acts on her own. She heals you when you're hurt, otherwise she fights
@@ -2930,13 +2970,14 @@
       let dmg = ((f.atk + (f.st.rage || 0)) * FOE_HIT * pow * (0.85 + Math.random() * 0.3) - statOf(who, 'def') * 0.6) * (1 - resOf(who, type));
       if (B.guard[who]) dmg *= 0.5;
       if (!onAlly && B.ps.blessed) dmg *= 0.75;
+      const dpm = D.principleMul(f.pr, prOfWho(who)); dmg *= dpm;
       dmg = Math.max(1, Math.round(dmg));
       const now = performance.now();
       let line;
       if (onAlly) {
         S.ally.hp = Math.max(B.opt.solo ? 1 : 0, S.ally.hp - dmg); // the lesson can't be lost
         view.allyFx.flash = now + 150; view.allyFx.shake = now + 260;
-        line = `${esc(f.label)}: <i>${esc(name)}</i> — <em>${AL().name} takes ${dmg}</em>${B.guard.ally ? ' (blocked)' : ''}.`;
+        line = `${esc(f.label)}: <i>${esc(name)}</i> — <em>${AL().name} takes ${dmg}</em>${B.guard.ally ? ' (blocked)' : ''}.${dpm > 1 ? ` <em class="prw">${prIcon(f.pr)} ${prName(f.pr)} beats her ${prIcon(AL().pr)} ${prName(AL().pr)}.</em>` : dpm < 1 ? ` <b class="prs">Her ${prIcon(AL().pr)} ${prName(AL().pr)} shrugs off ${prIcon(f.pr)} ${prName(f.pr)}.</b>` : ''}`;
         if (fx === 'bleed' && Math.random() < 0.45) { B.as.bleed = 3; line += ' <em>She\'s bleeding.</em>'; }
         if (fx === 'stun' && Math.random() < 0.3) { B.as.stun = 1; line += ' <em>She\'s stunned!</em>'; }
         if (S.ally.hp <= 0) line += ` <b>${AL().name} goes down!</b>`;
@@ -3090,7 +3131,7 @@
   function partyView(body) {
     body.innerHTML = `<div class="cards">${party().map((who) => `<button class="pcard${hpOf(who) <= 0 ? ' down' : ''}" data-who="${who}" data-k="p-${who}">
         <div class="pic"><canvas width="1" height="1"></canvas></div>
-        <div class="info"><h3>${esc(whoName(who))}</h3><small>Lv ${S.lvl} · ${esc(roleOf(who))}</small>
+        <div class="info"><h3>${esc(whoName(who))}${prIcon(prOfWho(who))}</h3><small>Lv ${S.lvl} · ${esc(roleOf(who))}</small>
         ${meter('HP', hpOf(who), statOf(who, 'maxHp'), 'var(--hp)')}${meter('SP', spNow(who), statOf(who, 'maxSp'), 'var(--sp)')}
         ${who === 'hero' ? meter('XP', S.xp, xpNext(), 'var(--gold)') : ''}</div>
         ${pending(who) ? '<i class="flag">Skill point!</i>' : ''}</button>`).join('')}</div>
@@ -3296,11 +3337,11 @@
       list.innerHTML = html; items = termsOn().map((t) => t[0]);
     } else if (sub === 'enemies') {
       const ids = foesOn();
-      list.innerHTML = `<p class="note">${ids.length} recorded</p>` + ids.map((id) => `<button class="row2 ce" data-sel="${id}" data-k="ce-${id}"><span class="ic"><canvas width="1" height="1"></canvas></span><span class="tx"><b>${esc(foeName(id))}</b><small>${esc(CX.ENEMIES[id][0])}</small></span>${S.cdx['e:' + id] ? '' : '<i class="pill new">new</i>'}</button>`).join('');
+      list.innerHTML = `<p class="note">${ids.length} recorded</p>` + ids.map((id) => `<button class="row2 ce" data-sel="${id}" data-k="ce-${id}"><span class="ic"><canvas width="1" height="1"></canvas></span><span class="tx"><b>${esc(foeName(id))}${prIcon(D.ENEMIES[id].pr)}</b><small>${esc(CX.ENEMIES[id][0])}</small></span>${S.cdx['e:' + id] ? '' : '<i class="pill new">new</i>'}</button>`).join('');
       list.querySelectorAll('[data-sel]').forEach((b) => pixelCanvas(b.querySelector('canvas'), enemyHead(b.dataset.sel), 34));
       items = ids;
     } else {
-      list.innerHTML = peopleOn().map((p) => `<button class="row2 ce" data-sel="${p.id}" data-k="ce-${p.id}"><span class="ic face"><canvas width="1" height="1"></canvas></span><span class="tx"><b>${esc(personName(p))}</b><small>${esc(val(p.role))}</small></span>${S.cdx['p:' + p.id] ? '' : '<i class="pill new">new</i>'}</button>`).join('');
+      list.innerHTML = peopleOn().map((p) => `<button class="row2 ce" data-sel="${p.id}" data-k="ce-${p.id}"><span class="ic face"><canvas width="1" height="1"></canvas></span><span class="tx"><b>${esc(personName(p))}${prIcon(val(p.pr))}</b><small>${esc(val(p.role))}</small></span>${S.cdx['p:' + p.id] ? '' : '<i class="pill new">new</i>'}</button>`).join('');
       list.querySelectorAll('[data-sel]').forEach((b) => pixelCanvas(b.querySelector('canvas'), A.face(faceOf(b.dataset.sel), sheetFor(b.dataset.sel)), 34));
       items = peopleOn().map((p) => p.id);
     }
@@ -3315,7 +3356,18 @@
   }
   function termCard(det, id) {
     const [, group, name, , txt] = CX.TERMS.find((t) => t[0] === id);
-    det.innerHTML = `<small class="kick">${esc(group)}</small><h2>${esc(name)}</h2><p class="lore">${esc(txt)}</p>`;
+    det.innerHTML = `<small class="kick">${esc(group)}</small><h2>${esc(name)}</h2><p class="lore">${esc(txt)}</p>${id === 'principles' ? prChart() : ''}`;
+  }
+  // a principle, and (once Isabella has explained them) what it beats and what beats it
+  function prLine(p) {
+    if (!S.seen.principles) return `<p class="note prl">${prIcon(p)} <b>${prName(p)}</b></p>`;
+    const list = (ps) => ps.map((q) => `${prIcon(q)} ${prName(q)}`).join(', ');
+    return `<p class="note prl">${prIcon(p)} <b>${prName(p)}</b> · strong against ${list(D.BEATS[p])} · weak against ${list(D.weakTo(p))}</p>`;
+  }
+  function prChart() {
+    return `<h4>The six principles</h4><div class="prchart">${D.RING.map((p) => `<div class="prc" style="--pc:${D.PRINCIPLES[p].color}">${prIcon(p, 'big')}<div><b>${prName(p)}</b><small>${esc(D.PRINCIPLES[p].txt)}</small>
+      <small>Strong against <b>${D.BEATS[p].map(prName).join(', ')}</b> · weak against <b>${D.weakTo(p).map(prName).join(', ')}</b></small></div></div>`).join('')}</div>
+      <p class="note">Strong: ${Math.round(D.principleMul('kratos', 'genesis') * 100)}% damage. Weak: ${Math.round(D.principleMul('genesis', 'kratos') * 100)}%. It works both ways: what your principle is weak against hits you harder, too.</p>`;
   }
   const foeName = (id) => CX.NAMES[id] || D.ENEMIES[id].name;
   function foeCard(det, id) {
@@ -3326,7 +3378,8 @@
     }).join('');
     const drop = D.BOSS_LOOT[id] && itemOf(D.BOSS_LOOT[id]);
     det.innerHTML = `<div class="foe"><div class="fig${e.aura ? ' aura' : ''}"><canvas width="1" height="1"></canvas></div><div class="fx">
-      <small class="kick">${esc(CX.ENEMIES[id][0])}</small><h2>${esc(foeName(id))}</h2><p class="lore">${esc(CX.ENEMIES[id][1])}</p>
+      <small class="kick">${esc(CX.ENEMIES[id][0])}</small><h2>${esc(foeName(id))}${prIcon(e.pr, 'big')}</h2><p class="lore">${esc(CX.ENEMIES[id][1])}</p>
+      ${e.pr ? prLine(e.pr) : ''}
       <p class="note">${won ? `Beaten ${d.won} time${d.won > 1 ? 's' : ''}.` : id === 'possessed' ? 'Not beaten. Not that night.' : 'Not beaten yet: win a fight against one to learn more.'}</p></div></div>
       ${won ? `<h4>Stats</h4><div class="stats">${[['HP', e.hp], ['ATK', e.atk], ['DEF', e.def], ['AGI', e.agi], ['XP', e.xp], ['Cash', e.cash[1] ? `$${e.cash[0]}–${e.cash[1]}` : '—']].map(([l, v]) => `<div><small>${l}</small><b>${v}</b></div>`).join('')}</div>` : ''}
       <h4>Takes</h4><div class="stats takes">${takes}</div>
@@ -3346,10 +3399,10 @@
   }
   function personCard(det, id) {
     const p = CX.PEOPLE.find((q) => q.id === id), sh = sheetFor(id), pr = prog();
-    const facts = [['Role', val(p.role)], ...p.facts.map(([l, v]) => [l, val(v)]), ['Oath', val(p.oath)]];
+    const facts = [['Role', val(p.role)], ...p.facts.map(([l, v]) => [l, val(v)]), ['Oath', val(p.oath)]], ppr = val(p.pr);
     det.innerHTML = `<div class="who"><div class="por"><canvas width="1" height="1"></canvas></div>
         <div class="turn"><canvas width="1" height="1"></canvas><div class="spin"><button data-k="sp-l" data-d="-1" aria-label="Turn left">‹</button><button data-k="sp-r" data-d="1" aria-label="Turn right">›</button></div></div></div>
-      <h2>${esc(personName(p))}</h2><div class="facts">${facts.map(([l, v]) => `<div><small>${esc(l)}</small><b>${esc(v)}</b></div>`).join('')}</div>
+      <h2>${esc(personName(p))}${prIcon(ppr, 'big')}</h2><div class="facts">${facts.map(([l, v]) => `<div><small>${esc(l)}</small><b>${esc(v)}</b></div>`).join('')}${ppr ? `<div><small>Principle</small><b>${prIcon(ppr)} ${prName(ppr)}</b></div>` : id === 'hero' && S.seen.principles ? `<div><small>Principle</small><b>None: no oath yet</b></div>` : ''}</div>
       ${p.bio.filter(([at]) => pr >= at).map(([, t]) => `<p class="lore">${esc(t)}</p>`).join('')}
       <h4>Expressions</h4><div class="faces">${facesOf(sh).map(() => '<canvas width="1" height="1"></canvas>').join('')}</div>`;
     const H = window.innerHeight < 520 ? 150 : 210; // short phone screens get a smaller figure

@@ -637,3 +637,17 @@ button.row2[disabled]{opacity:.55;cursor:default}
 }
 .talk.bintercom,.talk.bintercom .pf{border-color:rgba(127,208,255,.7)}
 .talk.bintercom h4::before{content:'☏ ';color:#7fd0ff}
+/* principles: a small icon beside a name */
+.pri{width:1.05em;height:1.05em;vertical-align:-0.18em;margin:0 0 0 .3em;display:inline-block;filter:drop-shadow(0 0 3px rgba(0,0,0,.6));image-rendering:auto}
+.tag .pri{margin:0 .3em 0 0}
+.pri.big{width:26px;height:26px;vertical-align:-4px;margin-left:8px}
+.pri.np{width:18px;height:18px;vertical-align:-3px}
+.prl .pri{margin:0 .15em 0 0}
+.log .prs{color:#ffd27a}.log .prw{color:#b9aecb}
+.log .pri{margin:0 .1em}
+.prchart{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;margin:6px 0 10px}
+.prc{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid color-mix(in srgb,var(--pc) 45%,transparent)}
+.prc .pri.big{margin:2px 0 0;flex:none;width:34px;height:34px}
+.prc b{color:var(--pc)}
+.prc small{display:block;opacity:.85;margin-top:2px;line-height:1.35}
+.prc small b{color:inherit;opacity:1}

@@ -39,8 +39,8 @@ PV.data = (() => {
     kunai: W('Kunai', 6, [['pierce', 'Stab', 1, 92], ['pierce', 'Throw', 0.9, 95]], { crit: 8, txt: 'Stab up close or throw it.' }),
     mace: W('Spiked mace', 9, [['blunt', 'Crush', 1, 82], ['pierce', 'Spike', 0.85, 86]], { price: 210, agi: -1, txt: 'Spikes on a heavy head.' }),
     // exorcists' steel: consecrated, so it cuts spirits (holy). Not sold anywhere
-    blessed_knife: W('Blessed knife', 4, [['slash', 'Slash', 1, 92], ['pierce', 'Stab', 0.95, 88]], { holy: true, sprite: 'dagger', crit: 5, txt: 'Isabella\'s spare. Consecrated steel: it cuts what shouldn\'t be there.' }),
-    oath_sabre: W('Consecrated sabre', 9, [['slash', 'Slash', 1, 92], ['pierce', 'Thrust', 0.9, 90]], { holy: true, sprite: 'sabre', txt: 'Isabella\'s. Old, gold-hilted, and it always comes back to her.' }),
+    blessed_knife: W('Blessed knife', 4, [['slash', 'Slash', 1, 92], ['pierce', 'Stab', 0.95, 88]], { holy: true, pr: 'apeiron', sprite: 'dagger', crit: 5, txt: 'Isabella\'s spare. Consecrated steel, blessed in Apeiron: it cuts what shouldn\'t be there.' }),
+    oath_sabre: W('Consecrated sabre', 9, [['slash', 'Slash', 1, 92], ['pierce', 'Thrust', 0.9, 90]], { holy: true, pr: 'kratos', sprite: 'sabre', txt: 'Isabella\'s. Old, gold-hilted, and it always comes back to her.' }),
     sabre: W('Sabre', 9, [['slash', 'Slash', 1, 90]], { price: 230, txt: 'A curved blade for long, clean cuts.' }),
     chain: W('Chain flail', 9, [['blunt', 'Swing', 1, 84]], { agi: -1, sweep: true, txt: 'A steel ball on a chain. Swings can hit everyone.' }),
     spear: W('Spear', 10, [['pierce', 'Thrust', 1, 90], ['slash', 'Sweep', 0.75, 86]], { price: 260, sweep: true, txt: 'Reach. Thrust one, or sweep them all.' }),
@@ -121,7 +121,7 @@ PV.data = (() => {
       tree: ['snap', 'lucky', 'feet', 'glow'],
       base: { maxHp: 34, maxSp: 14, str: 5, def: 2, agi: 8 },
       grow: { maxHp: 6, maxSp: 2, str: 1, def: 1, agi: 1 } }, // per level of the hero
-    isabella: { name: 'Isabella', sheet: 'isabella', skills: ['blade', 'cover'], faces: ['calm', 'stern', 'angry'], splash: 'isabella', role: 'Exorcist',
+    isabella: { name: 'Isabella', sheet: 'isabella', skills: ['blade', 'cover'], faces: ['calm', 'stern', 'angry'], splash: 'isabella', role: 'Exorcist', pr: 'kratos',
       tree: ['flash', 'edge', 'judgement', 'steel'],
       base: { maxHp: 44, maxSp: 16, str: 8, def: 3, agi: 9 },
       grow: { maxHp: 6, maxSp: 2, str: 1, def: 1, agi: 1 } },
@@ -177,19 +177,19 @@ PV.data = (() => {
     serial_killer: E('The Slasher', 145, 13, 4, 8, 150, [100, 140], [['Cleaver', 1.5, 80, 'bleed'], ['Giggles', 0, 100, 'fear', 0.5], ['Hack and hack', 0.75, 85, 'double']], { boss: true, res: { slash: 0.75, pierce: 1.3 } }),
     executive: E('Executive Fixer', 125, 9, 6, 5, 160, [200, 260], [['Golf club', 1.4, 82], ['Call security', 0, 100, 'summon:private_security', 0.6], ['Lawyer up', 0, 100, 'heal', 0.4]], { boss: true, res: { slash: 1.3, blunt: 0.85 } }),
     // the prologue: the big thug with the aura. First he can't be hurt; then, with Sayu, he can
-    possessed: E('???', 400, 17, 9, 7, 0, [0, 0], [['Crushing grip', 1.5, 92], ['Backhand', 1.25, 96], ['Something whispers', 0, 100, 'fear', 0.3]], { boss: true, sprite: 'masked_boss', aura: true, res: { slash: 0.15, blunt: 0.15, pierce: 0.15 } }),
-    possessed2: E('The Big One', 115, 12, 2, 5, 30, [25, 35], [['Crushing grip', 1.2, 80], ['Backhand', 0.9, 90], ['Something whispers', 0, 100, 'fear', 0.4]], { boss: true, sprite: 'masked_boss', aura: true }),
+    possessed: E('???', 400, 17, 9, 7, 0, [0, 0], [['Crushing grip', 1.5, 92], ['Backhand', 1.25, 96], ['Something whispers', 0, 100, 'fear', 0.3]], { boss: true, sprite: 'masked_boss', aura: true, res: { slash: 0.15, blunt: 0.15, pierce: 0.15 }, pr: 'kratos' }),
+    possessed2: E('The Big One', 115, 12, 2, 5, 30, [25, 35], [['Crushing grip', 1.2, 80], ['Backhand', 0.9, 90], ['Something whispers', 0, 100, 'fear', 0.4]], { pr: 'kratos', boss: true, sprite: 'masked_boss', aura: true }),
     // Chapter 1, the Chainer Street site. spirit: the share of damage they take from anything
     // that isn't consecrated (fists, ordinary weapons). charge: a wind-up, then this blow next turn
-    restless_worker: E('Restless Worker', 30, 7, 1, 5, 14, [0, 0], [['Cold grasp', 1, 88], ['Lunge', 1.3, 72], ['Wail', 0, 90, 'fear', 0.5]], { spirit: 0.25 }),
-    possessed_worker: E('The Foreman', 175, 13, 3, 5, 70, [20, 30], [['Shovel swing', 1.3, 84, 'stun'], ['Grab and bite', 1, 88, 'bleed'], ['Raises the shovel', 0, 100, 'charge', 0.8], ['Dead man\'s groan', 0, 100, 'fear', 0.4]], { boss: true, aura: true, spirit: 0.5, big: ['Overhead smash', 2.7, 97] }),
+    restless_worker: E('Restless Worker', 30, 7, 1, 5, 14, [0, 0], [['Cold grasp', 1, 88], ['Lunge', 1.3, 72], ['Wail', 0, 90, 'fear', 0.5]], { pr: 'apeiron', spirit: 0.25 }),
+    possessed_worker: E('The Foreman', 175, 13, 3, 5, 70, [20, 30], [['Shovel swing', 1.3, 84, 'stun'], ['Grab and bite', 1, 88, 'bleed'], ['Raises the shovel', 0, 100, 'charge', 0.8], ['Dead man\'s groan', 0, 100, 'fear', 0.4]], { pr: 'kratos', boss: true, aura: true, spirit: 0.5, big: ['Overhead smash', 2.7, 97] }),
     // Chapter 2, the house on Hollin Road: the children (many), a woman and a man (once each)
-    child_spirit: E('Child Spirit', 34, 10, 2, 7, 14, [0, 0], [['Cold little hands', 1, 90], ['Pulls your sleeve', 0.8, 92, 'stun', 0.6], ['Giggles in the dark', 0, 95, 'fear', 0.4]], { spirit: 0.25 }),
-    wailing_woman: E('Wailing Woman', 110, 13, 3, 6, 50, [0, 0], [['Clawing grief', 1.2, 86, 'bleed'], ['Tears like ice', 0.9, 90, 'weaken', 0.7], ['Wail', 0, 95, 'fear', 0.5]], { spirit: 0.25 }),
-    hanged_man: E('Hanged Man', 120, 14, 4, 5, 60, [0, 0], [['Heavy swing', 1.3, 82], ['Noose', 1, 86, 'stun', 0.8], ['The rope creaks', 0, 100, 'charge', 0.6]], { spirit: 0.25, big: ['Drop', 2.4, 95] }),
+    child_spirit: E('Child Spirit', 34, 10, 2, 7, 14, [0, 0], [['Cold little hands', 1, 90], ['Pulls your sleeve', 0.8, 92, 'stun', 0.6], ['Giggles in the dark', 0, 95, 'fear', 0.4]], { pr: 'apeiron', spirit: 0.25 }),
+    wailing_woman: E('Wailing Woman', 110, 13, 3, 6, 50, [0, 0], [['Clawing grief', 1.2, 86, 'bleed'], ['Tears like ice', 0.9, 90, 'weaken', 0.7], ['Wail', 0, 95, 'fear', 0.5]], { pr: 'apeiron', spirit: 0.25 }),
+    hanged_man: E('Hanged Man', 120, 14, 4, 5, 60, [0, 0], [['Heavy swing', 1.3, 82], ['Noose', 1, 86, 'stun', 0.8], ['The rope creaks', 0, 100, 'charge', 0.6]], { pr: 'kratos', spirit: 0.25, big: ['Drop', 2.4, 95] }),
     // the cellar under the backyard: a teran grown out of the dead (and the children's eidolons keep coming out of it)
     bloated_mass: E('Bloated Mass', 200, 14, 5, 3, 160, [0, 0], [['Crushing bulk', 1.3, 84], ['Bile', 0.8, 92, 'weaken', 0.8], ['Gurgling roar', 0, 95, 'fear', 0.5], ['Feeds', 0, 100, 'heal', 0.25], ['Heaves itself up', 0, 100, 'charge', 0.6], ['Something small crawls out of it', 0, 100, 'summon:child_spirit', 0.3]],
-      { boss: true, spirit: 0.25, res: { slash: 1.25, blunt: 0.8 }, big: ['Collapse', 2.4, 95] }),
+      { boss: true, spirit: 0.25, res: { slash: 1.25, blunt: 0.8 }, pr: 'metanoia', big: ['Collapse', 2.4, 95] }),
     masked_boss: E('The Kingpin', 230, 15, 6, 9, 400, [300, 400], [['Crushing blow', 1.6, 80, 'stun'], ['Gold-chain lash', 0.8, 95, 'blind'], ['Rally', 0, 100, 'summon:assassin', 0.4], ['Slow stare', 0, 100, 'fear', 0.4]], { boss: true, res: { blunt: 0.7, slash: 0.85, pierce: 1.3 } }),
   };
 
@@ -229,7 +229,25 @@ PV.data = (() => {
     { t: 'A box of leftover fireworks behind a corner store.', item: 'firecracker' },
   ];
 
+  // ---- principles: every eidolon, teran and daemon has one, and an exorcist gets one with their oath.
+  // A ring where each beats the next two: Harmonia > Kratos > Genesis > Gnosis > Apeiron > Metanoia >
+  // Harmonia. So each is strong against two, weak against two, and even with the one opposite (and itself).
+  const PRINCIPLES = {
+    genesis: { name: 'Genesis', color: '#4caf3a', sign: 'tree', txt: 'Growth and life: mostly healing and strengthening.' },
+    gnosis: { name: 'Gnosis', color: '#9b5ad6', sign: 'eye', txt: 'Sight and knowing: illusions, and seeing strengths and weaknesses.' },
+    kratos: { name: 'Kratos', color: '#e0403a', sign: 'sword', txt: 'Strength and war: mostly attacks, and the arts of battle.' },
+    metanoia: { name: 'Metanoia', color: '#f08a24', sign: 'butterfly', txt: 'Change: turning one thing into another.' },
+    harmonia: { name: 'Harmonia', color: '#f2c230', sign: 'star', txt: 'Order and balance: protection, and strengthening.' },
+    apeiron: { name: 'Apeiron', color: '#2f7fd8', sign: 'ring', txt: 'The boundless: crossing distance, and the space between places.' },
+  };
+  const RING = ['harmonia', 'kratos', 'genesis', 'gnosis', 'apeiron', 'metanoia'];
+  const BEATS = Object.fromEntries(RING.map((p, i) => [p, [RING[(i + 1) % 6], RING[(i + 2) % 6]]]));
+  const P_STRONG = 1.5, P_WEAK = 0.6;
+  // how hard an attack of principle a lands on something of principle d
+  const principleMul = (a, d) => (!a || !d ? 1 : BEATS[a].includes(d) ? P_STRONG : BEATS[d].includes(a) ? P_WEAK : 1);
+  const weakTo = (p) => RING.filter((q) => BEATS[q].includes(p));
+
   const RANKS = [[0, 'Nobody'], [8, 'Rumour'], [25, 'Street Myth'], [60, 'Urban Legend'], [120, 'The Vigilante']];
 
-  return { CHAR, TYPES, BASIC, WEAPONS, SWEEP, GEAR, SLOTS, SKILLS, ALLIES, ALLY_SKILLS, ITEMS, ENEMIES, ATK_TYPE, LOOT, BOSS_LOOT, DISTRICTS, EVENTS, RANKS };
+  return { CHAR, TYPES, BASIC, WEAPONS, SWEEP, GEAR, SLOTS, SKILLS, ALLIES, ALLY_SKILLS, ITEMS, ENEMIES, ATK_TYPE, LOOT, BOSS_LOOT, DISTRICTS, EVENTS, RANKS, PRINCIPLES, RING, BEATS, principleMul, weakTo };
 })();

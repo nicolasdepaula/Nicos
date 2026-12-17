@@ -120,10 +120,10 @@ PV.codex = (() => {
         [0, `His oath skill pours every last drop of his SP into one blast of dark energy. It hits like a train, and leaves him with nothing, so he rarely uses it. Instead, he got very good with items and equipment, and he knows an arms dealer downtown.`],
         [(S) => !!S.purr, `Bought you a pair of combat gloves, the same as his, before you'd even asked. Calls his arms dealer "Purr". She hates it. She lets him.`],
       ] },
-    { id: 'purrsec', sheet: 'purrsec', at: (S) => !!S.metPurr, role: () => 'Arms dealer', oath: 'None. "I love my life too much."',
+    { id: 'purrsec', sheet: 'purrsec', at: (S) => !!S.metPurr, role: () => 'Black-market arms smuggler', oath: 'None. "I love my life too much."',
       facts: [['Real name', 'Nobody knows'], ['Store', 'Downtown, next to the bus stop']],
       bio: [
-        [0, `Runs a basement full of servers and laptops behind a phone-repair shop downtown. Finds anything an exorcist needs on the dark web, faster than anyone, and with no trace. Even Kaz, a regular for two years, doesn't know her name.`],
+        [0, `Runs a basement full of servers and laptops behind a phone-repair shop downtown. It isn't really a store. She's a black-market arms smuggler: she buys consecrated weapons at deep-web auctions, ships them in through the docks in crates marked "kitchen parts", and pays in untraceable crypto. Faster than anyone, and with no trace. Even Kaz, a regular for two years, doesn't know her name.`],
         [0, `The quickest way to get principle-imbued weapons in Raincourt: "Three days, usually. Two if you don't haggle." Sounds annoyed all the time. Mostly isn't. Has a soft spot for Kaz, and for cats.`],
       ] },
   ];

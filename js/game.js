@@ -776,9 +776,55 @@
       { label: 'Continue', sub: last ? `${last.s.name} · ${chapterOf(last.s)}` : '', disabled: !last, help: last ? `Slot ${last.n}: ${slotLine(last.s)}` : '', on: async () => { await loading(); setSlot(last.n); S = loadSave(last.n); hub(); } },
       { label: 'Load game', disabled: !last, help: 'Pick one of your save slots.', on: () => slotMenu('load') },
       { label: 'New game', help: 'Start over in a save slot of your choice.', on: () => slotMenu('new') },
+      { label: 'Gallery', help: 'Every scene of the story so far, chapter by chapter, plus the splash art. Tap one to see it full size.', on: gallery },
       { label: 'Free battle', help: 'Pick your team and fight random enemies, just for practice. No XP, no money, and nothing is saved.', on: freeBattle },
       { label: 'Options', help: 'Sound, music, vibration, text and battle speed, fullscreen.', on: () => options() },
     ]);
+  }
+  // ------------------------------------------------------------------ the gallery: every story picture so far, in order
+  const GALLERY = [
+    ['Prologue', [['city', 'Raincourt, at night'], ['walk', 'Fifth Street, after midnight'], ['reach', 'A hand up'], ['ghosts', 'Something tears loose'], ['sit', 'On the wet stones, with Sayu'], ['home', 'Home, at last']]],
+    ['Chapter 1', [['morning', 'The morning after'], ['cityday', 'Raincourt by day'], ['lantern', 'Lantern Row'], ['door', 'The green door at number 9'], ['parlour', 'Mr. Grenkov\'s parlour'], ['lesson', 'The lesson'], ['site', 'The Chainer Street site'], ['meet', 'Isabella'], ['scaffold', 'On the scaffold'], ['farewell', 'Goodbye, for now']]],
+    ['Chapter 2', [['busstop', 'Isabella at the bus stop'], ['avenue', 'The commercial district'], ['hug', 'Blanche'], ['blanche', 'Blanche\'s shop'], ['nightcity', 'That night'], ['hhouse', 'The house on Hollin Road'], ['hinside', 'Inside the house'], ['photo', 'The photograph'], ['yard', 'The backyard'], ['trapdoor', 'The trapdoor'], ['cellar', 'Down the steps'], ['cellar_dark', 'Something breathing'], ['shed', 'The cellar floor'], ['leave', 'Out into the rain']]],
+    ['Chapter 3', [['cereal', 'Cereal, and cheap clothes'], ['missions', 'Mr. Grenkov\'s missions'], ['kaz', 'Kaz, and the new teapot'], ['kazbus', 'The bus downtown'], ['purrsec', 'Purrsec'], ['purrshop', 'Purrsec\'s store']]],
+    ['Splash art', [['splash', 'The apprentice'], ['isabella', 'Isabella De Torquemada'], ['kazsplash', 'Kaz Hirano']]],
+    ['Places', [['street', 'The back alleys'], ['fight', 'Where the fights happen'], ['clinic', 'Blanche\'s office']]],
+  ];
+  function gallery() {
+    sfx('blip');
+    const all = GALLERY.flatMap(([ch, list]) => list.map(([k, t]) => ({ k, t, ch })));
+    const el = document.createElement('div'); el.className = 'gallery';
+    el.innerHTML = `<div class="ghead"><h2>Gallery</h2><small>${all.length} scenes</small><button class="btn gx" aria-label="Close">✕</button></div>
+      <div class="gbody">${GALLERY.map(([ch, list]) => `<h3>${esc(ch)}</h3><div class="ggrid">${list.map(([k, t]) => `<button class="gth" data-i="${all.findIndex((a) => a.k === k)}"><img loading="lazy" src="assets/scenes/${k}.jpg" alt=""><span>${esc(t)}</span></button>`).join('')}</div>`).join('')}</div>
+      <div class="gview" hidden><img alt=""><div class="gcap"><small></small><b></b><i></i></div><button class="gnav gp" aria-label="Previous">‹</button><button class="gnav gn" aria-label="Next">›</button><button class="btn gx2" aria-label="Back to the gallery">✕</button></div>`;
+    document.body.append(el);
+    const view_ = el.querySelector('.gview'), img = view_.querySelector('img');
+    let cur = -1;
+    const show = (i) => {
+      cur = (i + all.length) % all.length; const a = all[cur];
+      img.src = `assets/scenes/${a.k}.jpg`;
+      view_.querySelector('small').textContent = a.ch; view_.querySelector('b').textContent = a.t; view_.querySelector('i').textContent = `${cur + 1} / ${all.length}`;
+      view_.hidden = false; view_.classList.remove('in'); void view_.offsetWidth; view_.classList.add('in');
+    };
+    const back = () => { view_.hidden = true; cur = -1; };
+    const close = () => { document.removeEventListener('keydown', key, true); el.classList.add('out'); setTimeout(() => el.remove(), 250); sfx('blip'); };
+    const key = (e) => {
+      e.stopPropagation();
+      if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'x') { e.preventDefault(); if (cur >= 0) back(); else close(); }
+      else if (cur >= 0 && e.key === 'ArrowLeft') show(cur - 1);
+      else if (cur >= 0 && (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); show(cur + 1); }
+    };
+    document.addEventListener('keydown', key, true);
+    el.querySelectorAll('.gth').forEach((b) => b.addEventListener('click', () => { sfx('blip'); show(+b.dataset.i); }));
+    el.querySelector('.gx').addEventListener('click', close);
+    view_.querySelector('.gx2').addEventListener('click', (e) => { e.stopPropagation(); back(); });
+    view_.querySelector('.gp').addEventListener('click', (e) => { e.stopPropagation(); show(cur - 1); });
+    view_.querySelector('.gn').addEventListener('click', (e) => { e.stopPropagation(); show(cur + 1); });
+    view_.addEventListener('click', () => view_.classList.toggle('bare')); // tap the picture: hide or show the caption and arrows
+    // swipe left and right between pictures
+    let sx = null;
+    view_.addEventListener('pointerdown', (e) => { sx = e.clientX; });
+    view_.addEventListener('pointerup', (e) => { if (sx === null) return; const dx = e.clientX - sx; sx = null; if (Math.abs(dx) > 50) { view_.classList.remove('bare'); show(cur + (dx < 0 ? 1 : -1)); } });
   }
   // the title's backdrop: a street or a skyline from the game, drifting to another now and then
   const TITLE_BG = ['street', 'city', 'cityday', 'nightcity', 'avenue', 'lantern', 'hhouse', 'fight', 'site'];

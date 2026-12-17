@@ -175,6 +175,7 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .menu button{min-height:40px;padding:4px 8px}
   .menu button small{font-size:15px}
   .menu .help{font-size:15px;min-height:0;padding:2px 8px}
+  body.full .menu .help{min-height:3.7em} /* the title menu: hold the help box steady so a tap lands where it began */
   /* compact HUD: face, name + bars on one line, Aoife's row below */
   /* things drawn over a smaller stage */
   .tag{font-size:13px}.tag .bar{width:48px;height:5px}.tag .st{font-size:12px}
@@ -697,3 +698,18 @@ button.row2[disabled]{opacity:.55;cursor:default}
 .gallery .gx2{position:absolute;top:12px;right:max(12px,env(safe-area-inset-right));min-width:44px;min-height:40px;transition:opacity .25s}
 .gallery .gview.bare .gcap,.gallery .gview.bare .gnav,.gallery .gview.bare .gx2{opacity:0;pointer-events:none}
 @media (max-height:520px){.gallery .ggrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.gallery .ghead h2{font-size:26px}}
+.gallery .gth.locked{cursor:default;display:grid;place-items:center;background:repeating-linear-gradient(135deg,#ffffff06 0 10px,#0000 10px 20px),#0d0b14}
+.gallery .gth.locked b{font:400 40px 'Jacquard 24',serif;color:#ffffff26}
+.gallery .gth.locked span{background:none;color:var(--dim);text-align:center}
+.gallery .gth.sec{border-color:#f2c23088;box-shadow:0 0 14px #f2c23033}
+.gallery .note{color:var(--dim);font:17px 'VT323',monospace;text-align:center;margin:30px 0}
+.achs .alist{display:grid;gap:8px;max-width:760px;margin:12px auto 0}
+.achs .ach{display:flex;align-items:center;gap:14px;padding:10px 14px;border:1px solid #ffffff14;border-radius:12px;background:#ffffff06;opacity:.62}
+.achs .ach.done{opacity:1;border-color:#f2c23055;background:linear-gradient(90deg,#f2c23012,#ffffff05)}
+.achs .trophy{flex:0 0 40px;height:40px;display:grid;place-items:center;border-radius:10px;background:#0006;font:22px 'Pixelify Sans',sans-serif;color:var(--dim)}
+.achs .ach.done .trophy{background:#f2c23022}
+.achs .tx{flex:1;min-width:0}
+.achs .tx b{display:block;font:400 18px 'Pixelify Sans',sans-serif;color:#f1e6c8}
+.achs .tx small{display:block;font:16px/1.25 'VT323',monospace;color:var(--dim)}
+.achs .tx em{display:block;font:15px 'VT323',monospace;font-style:normal;color:var(--gold);margin-top:2px}
+.achs .ach > i{font:14px 'VT323',monospace;font-style:normal;color:var(--dim);white-space:nowrap}

@@ -87,7 +87,7 @@
       items: { bandage: 2, energy: 1 },
       // gear: what each of you wears (ids from WEAPONS / GEAR), and the spare pieces you carry
       eq: { hero: { ...noGear(), torso: 'hoodie', legs: 'jeans', feet: 'sneakers' }, ally: { ...noGear(), torso: 'leather_jacket', feet: 'combat_boots' } },
-      inv: {}, skills: {}, pts: 0, known: {}, dex: {}, cdx: {}, play: 0, wins: 0,
+      inv: {}, skills: {}, pts: 0, known: {}, dex: {}, cdx: {}, play: 0, wins: 0, polite: 1,
       districts: D.DISTRICTS.map(() => ({ prog: 0, cleared: false })), finalDone: false,
     };
     s.hp = s.base.maxHp; s.sp = s.base.maxSp;
@@ -132,7 +132,7 @@
   }
   const xpNext = () => Math.round(25 * S.lvl ** 1.6);
   const rank = () => D.RANKS.filter(([n]) => S.justice >= n).pop()[1];
-  function save() { if (FREE) return; codexCheck(); S.saved = Date.now(); try { localStorage.setItem(slotKey(SLOT), JSON.stringify(S)); } catch (e) { /* storage may be blocked */ } }
+  function save() { if (FREE) return; codexCheck(); achSync(S); S.saved = Date.now(); try { localStorage.setItem(slotKey(SLOT), JSON.stringify(S)); } catch (e) { /* storage may be blocked */ } }
   function loadSave(n = SLOT) {
     try {
       const s = JSON.parse(localStorage.getItem(slotKey(n)));
@@ -776,10 +776,68 @@
       { label: 'Continue', sub: last ? `${last.s.name} · ${chapterOf(last.s)}` : '', disabled: !last, help: last ? `Slot ${last.n}: ${slotLine(last.s)}` : '', on: async () => { await loading(); setSlot(last.n); S = loadSave(last.n); hub(); } },
       { label: 'Load game', disabled: !last, help: 'Pick one of your save slots.', on: () => slotMenu('load') },
       { label: 'New game', help: 'Start over in a save slot of your choice.', on: () => slotMenu('new') },
-      { label: 'Gallery', help: 'Every scene of the story so far, chapter by chapter, plus the splash art. Tap one to see it full size.', on: gallery },
-      { label: 'Free battle', help: 'Pick your team and fight random enemies, just for practice. No XP, no money, and nothing is saved.', on: freeBattle },
+      { label: 'Extras', help: 'The gallery, achievements, and free battle.', on: extras },
       { label: 'Options', help: 'Sound, music, vibration, text and battle speed, fullscreen.', on: () => options() },
     ]);
+  }
+  function extras() {
+    const g = galleryAll(), got = g.filter((a) => a.open).length, a = achAll(), done = a.filter((x) => x.done).length;
+    menu('Extras', [
+      { label: 'Gallery', sub: `${got}/${g.filter((x) => !x.secret || x.open).length}`, help: 'The story\'s pictures, chapter by chapter. A picture unlocks once one of your saves has reached it.', on: gallery },
+      { label: 'Achievements', sub: `${done}/${a.length}`, help: 'What you\'ve done, across all your saves. Some are hidden, and some unlock secrets.', on: achievements },
+      { label: 'Free battle', help: 'Pick your team and fight random enemies, just for practice. No XP, no money, and nothing is saved.', on: freeBattle },
+      { label: 'Back', back: true, help: 'Back to the title screen.', on: title },
+    ]);
+  }
+  // ------------------------------------------------------------------ achievements: kept across every save (localStorage pv-ach)
+  // [id, name, how, check (a save, every time it's saved), extra]. hidden: name and how stay ??? until earned.
+  // reward: what it unlocks (gallery: a secret picture's key)
+  const ACH = [
+    ['prologue', 'Some of them are real', 'Finish the prologue.', (s) => s.ch >= 1],
+    ['ch1', 'Apprentice', 'Finish Chapter 1.', (s) => s.ch >= 2],
+    ['ch2', 'Laid to rest', 'Finish Chapter 2.', (s) => s.ch >= 3],
+    ['partners', 'Partners', 'Kaz joins the party.', (s) => !!s.metKaz],
+    ['dealer', 'Every good exorcist has one', 'Meet the arms dealer downtown.', (s) => !!s.metPurr],
+    ['firstwin', 'First blood', 'Win a fight.', (s) => s.wins >= 1],
+    ['kos50', 'Fifty down', 'Beat 50 enemies in one game.', (s) => s.kos >= 50],
+    ['strong', 'Strong!', 'Hit an enemy with the principle that beats theirs.'],
+    ['void', 'Every last drop', 'Kaz unleashes his Void Burst.'],
+    ['sparring', 'Sparring partner', 'Win a free battle.'],
+    ['gentleman', 'A perfect gentleman', 'Only polite answers for every girl you meet, from the alley all the way to Purrsec\'s store, in one game.', (s) => s.polite && !s.rude && galProg(s) >= 306, { hidden: 1, reward: 'beach', rewardTxt: 'A secret scene in the gallery' }],
+    ['refund', 'No refunds', 'Ask Sayu if you can return your ticket.', null, { hidden: 1 }],
+    ['maam', 'Don\'t call me that', 'Call Isabella "ma\'am".', null, { hidden: 1 }],
+  ];
+  const achGot = () => { try { return JSON.parse(localStorage.getItem('pv-ach')) || {}; } catch (e) { return {}; } };
+  function ach(id) {
+    const got = achGot(); if (got[id]) return;
+    got[id] = Date.now(); try { localStorage.setItem('pv-ach', JSON.stringify(got)); } catch (e) { /* storage blocked */ }
+    const a = ACH.find((x) => x[0] === id); if (!a) return;
+    achNew.push(a); clearTimeout(achT); achT = setTimeout(achShow, 600);
+  }
+  // a few at once (an old save catching up) share one toast; a secret always gets its own
+  let achNew = [], achT = 0;
+  function achShow() {
+    const list = achNew; achNew = []; sfx('up');
+    const plain = list.filter((a) => !(a[4] && (a[4].hidden || a[4].rewardTxt)));
+    if (plain.length > 1) toast(`<b>🏆 ${plain.length} achievements</b><span>${plain.map((a) => esc(a[1])).join(' · ')}</span>`, 6500, achievements);
+    list.filter((a) => plain.length < 2 || !plain.includes(a)).forEach((a) => { const ex = a[4] || {};
+      toast(`<b>🏆 ${ex.hidden ? 'Secret achievement' : 'Achievement'}</b><span>${esc(a[1])}${ex.rewardTxt ? `. Unlocked: ${esc(ex.rewardTxt)}!` : ''}</span>`, 6500, achievements); });
+  }
+  function achSync(s) { if (s) ACH.forEach(([id, , , ok]) => { if (ok && ok(s)) ach(id); }); }
+  const achAll = () => { const got = achGot(); return ACH.map(([id, name, how, , ex = {}]) => ({ id, name, how, ...ex, done: got[id] })); };
+  function achievements() {
+    sfx('blip');
+    const all = achAll(), done = all.filter((a) => a.done).length;
+    const el = document.createElement('div'); el.className = 'gallery achs';
+    el.innerHTML = `<div class="ghead"><h2>Achievements</h2><small>${done} of ${all.length}</small><button class="btn gx" aria-label="Close">✕</button></div>
+      <div class="gbody"><div class="alist">${all.map((a) => { const show = a.done || !a.hidden; return `<div class="ach${a.done ? ' done' : ''}${a.hidden ? ' secret' : ''}">
+        <span class="trophy">${a.done ? '🏆' : a.hidden ? '?' : '🔒'}</span><span class="tx"><b>${esc(show ? a.name : 'Hidden achievement')}</b><small>${esc(show ? a.how : 'Keep playing. Some things are only found by doing them.')}</small>
+        ${a.done && a.rewardTxt ? `<em>Unlocked: ${esc(a.rewardTxt)}</em>` : ''}</span>${a.done ? `<i>${new Date(a.done).toLocaleDateString()}</i>` : ''}</div>`; }).join('')}</div></div>`;
+    document.body.append(el);
+    const close = () => { document.removeEventListener('keydown', key, true); el.classList.add('out'); setTimeout(() => el.remove(), 250); sfx('blip'); };
+    const key = (e) => { e.stopPropagation(); if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'x') { e.preventDefault(); close(); } };
+    document.addEventListener('keydown', key, true);
+    el.querySelector('.gx').addEventListener('click', close);
   }
   // ------------------------------------------------------------------ the gallery: every story picture so far, in order
   const GALLERY = [
@@ -789,13 +847,31 @@
     ['Chapter 3', [['cereal', 'Cereal, and cheap clothes'], ['missions', 'Mr. Grenkov\'s missions'], ['kaz', 'Kaz, and the new teapot'], ['kazbus', 'The bus downtown'], ['purrsec', 'Purrsec'], ['purrshop', 'Purrsec\'s store']]],
     ['Splash art', [['splash', 'The apprentice'], ['isabella', 'Isabella De Torquemada'], ['kazsplash', 'Kaz Hirano']]],
     ['Places', [['street', 'The back alleys'], ['fight', 'Where the fights happen'], ['clinic', 'Blanche\'s office']]],
+    ['Secret', [['beach', 'A day off']]],
   ];
+  // how far a save is, step by step (chapter × 100 + step), and when each picture has surely been seen
+  const STEPS = { 1: [null, 'inside', 'offer', 'site', 'foreman', 'mission', 'return'], 2: [null, 'blanche', 'night', 'house', 'spawn', 'yard', 'cellar', 'after'], 3: [null, 'grenkov', 'town', 'partner', 'kaz', 'dealer', 'teran'] };
+  const galProg = (s) => (!s || !s.ch ? 0 : s.ch * 100 + Math.max(0, (STEPS[s.ch] || []).indexOf(s.chStep ?? null)));
+  const ART_AT = { city: 100, walk: 100, reach: 100, ghosts: 100, sit: 100, street: 100, fight: 100, splash: 100, morning: 101, cityday: 101, lantern: 101, door: 101, parlour: 101, lesson: 103, home: 104, site: 104, scaffold: 104, meet: 105, isabella: 105, farewell: 200,
+    busstop: 202, avenue: 202, hug: 202, blanche: 202, clinic: 202, nightcity: 203, hhouse: 203, hinside: 203, yard: 206, trapdoor: 206, photo: 207, cellar: 207, cellar_dark: 207, shed: 207, leave: 300,
+    cereal: 301, missions: 302, kaz: 304, kazsplash: 304, kazbus: 305, purrsec: 306, purrshop: 306 };
+  const artSeenSet = () => { try { return JSON.parse(localStorage.getItem('pv-art')) || {}; } catch (e) { return {}; } };
+  function artSeen(k) { const m = artSeenSet(); if (m[k]) return; m[k] = 1; try { localStorage.setItem('pv-art', JSON.stringify(m)); } catch (e) { /* storage blocked */ } }
+  function galleryAll() {
+    const seen = artSeenSet(), far = Math.max(0, ...slotList().filter((x) => x.s).map((x) => galProg(x.s))), got = achGot();
+    const secret = Object.fromEntries(ACH.filter((a) => a[4] && a[4].reward).map((a) => [a[4].reward, a[0]]));
+    return GALLERY.flatMap(([ch, list]) => list.map(([k, t]) => ({ k, t, ch, secret: !!secret[k], open: secret[k] ? !!got[secret[k]] : !!seen[k] || (k in ART_AT && far >= ART_AT[k] && slotList().some((x) => x.s)) })));
+  }
   function gallery() {
     sfx('blip');
-    const all = GALLERY.flatMap(([ch, list]) => list.map(([k, t]) => ({ k, t, ch })));
+    const every = galleryAll().filter((a) => !a.secret || a.open), all = every.filter((a) => a.open);
     const el = document.createElement('div'); el.className = 'gallery';
-    el.innerHTML = `<div class="ghead"><h2>Gallery</h2><small>${all.length} scenes</small><button class="btn gx" aria-label="Close">✕</button></div>
-      <div class="gbody">${GALLERY.map(([ch, list]) => `<h3>${esc(ch)}</h3><div class="ggrid">${list.map(([k, t]) => `<button class="gth" data-i="${all.findIndex((a) => a.k === k)}"><img loading="lazy" src="assets/scenes/${k}.jpg" alt=""><span>${esc(t)}</span></button>`).join('')}</div>`).join('')}</div>
+    const groups = [...new Set(every.map((a) => a.ch))];
+    el.innerHTML = `<div class="ghead"><h2>Gallery</h2><small>${all.length} of ${every.length} unlocked</small><button class="btn gx" aria-label="Close">✕</button></div>
+      <div class="gbody">${groups.map((ch) => `<h3>${esc(ch)}</h3><div class="ggrid">${every.filter((a) => a.ch === ch).map((a) => a.open
+        ? `<button class="gth${a.secret ? ' sec' : ''}" data-i="${all.indexOf(a)}"><img loading="lazy" src="assets/scenes/${a.k}.jpg" alt=""><span>${esc(a.t)}</span></button>`
+        : `<button class="gth locked" disabled><b>?</b><span>Locked</span></button>`).join('')}</div>`).join('')}
+        ${all.length ? '' : '<p class="note">Nothing yet. Pictures unlock as your saves reach them.</p>'}</div>
       <div class="gview" hidden><img alt=""><div class="gcap"><small></small><b></b><i></i></div><button class="gnav gp" aria-label="Previous">‹</button><button class="gnav gn" aria-label="Next">›</button><button class="btn gx2" aria-label="Back to the gallery">✕</button></div>`;
     document.body.append(el);
     const view_ = el.querySelector('.gview'), img = view_.querySelector('img');
@@ -943,7 +1019,7 @@
     const scene = house && !site ? 'house' : site && ids.every((id) => D.ENEMIES[id].spirit) ? 'site' : 'alley';
     menu('', []);
     battle(ids, { district: tier, scene, practice: true,
-      onWin: () => freeMenu(`<b>You win.</b> Nobody saw it, nobody paid you, and you learned nothing. Again?`),
+      onWin: () => (ach('sparring'), freeMenu(`<b>You win.</b> Nobody saw it, nobody paid you, and you learned nothing. Again?`)),
       onLose: () => freeMenu(`<em>You go down.</em> It's only practice: everyone's back on their feet. Again?`),
       onFlee: () => freeMenu(`You back off. No shame in it, here. Again?`) });
   }
@@ -1007,6 +1083,7 @@
 
   const WIP = true; // the story after the prologue isn't written yet
   function hub(msg) {
+    if (S && !FREE) achSync(S);
     vnHide();
     if (S.tut === 1) return intro(); // quit during the prologue: it starts over
     if (!S.ch || S.ch === 1) return chapter1(); // and chapter 1 the same
@@ -1181,6 +1258,7 @@
     view.focus = { x, y, z, t0: performance.now(), px: o.px + (o.x - o.px) * e, py: o.py + (o.y - o.py) * e, pz: o.pz + (o.z - o.pz) * e };
   }
   const setArt = (k, ms = 900) => {
+    if (k && S && !FREE) artSeen(k);
     if (k) vnHide();
     Object.assign(view, { artPrev: view.art, artPrevT0: view.artT0, art: k, artT0: performance.now(), artMs: ms / OPT.speed });
   };
@@ -1274,9 +1352,9 @@
       ['sayu', 'grin', `Nope. Although you were giving it a really good try.`],
     ],
     wakeAsk: () => [
-      ['Who are you?', 'hurt', [['sayu', 'grin', `The girl who just saved your life. You're welcome, by the way. Take your time with the thank-you.`]]],
+      ['Who are you?', 'hurt', [['sayu', 'grin', `The girl who just saved your life. You're welcome, by the way. Take your time with the thank-you.`]], { rude: 1 }],
       ['Are you... an angel?', 'hurt', [['sayu', 'grin', `Me? Ha! No. Definitely not me.`], ['sayu', 'smile', `...That's the concussion talking. Lie still.`]]],
-      ['What was that light? What did you do to me?', 'shock', [['sayu', 'smile', `Fixed you. Mostly. Don't ask me how, you wouldn't believe me anyway. You might crave oranges for a week. That's normal. Probably.`]]],
+      ['What was that light? What did you do to me?', 'shock', [['sayu', 'smile', `Fixed you. Mostly. Don't ask me how, you wouldn't believe me anyway. You might crave oranges for a week. That's normal. Probably.`]], { rude: 1 }],
     ],
     wake2: () => [
       ['sayu', 'stern', `But seriously. You should be in a hospital bed for a month. That big guy doesn't hit like a person.`, () => setArt(null)],
@@ -1293,8 +1371,8 @@
     ],
     sawAsk: () => [
       ['Is that... good?', 'shock', [['sayu', 'grin', `Depends. Do you enjoy sleeping at night?`]]],
-      [`I'd like to return my ticket, please.`, 'hurt', [['sayu', 'happy', `Sorry! No refunds, no exchanges. Store policy.`]]],
-      ['(Stare at her.)', '', [['sayu', 'smile', `Don't look at me like that. I didn't make the rules. I just break them for a living.`]]],
+      [`I'd like to return my ticket, please.`, 'hurt', [['sayu', 'happy', `Sorry! No refunds, no exchanges. Store policy.`]], { ach: 'refund' }],
+      ['(Stare at her.)', '', [['sayu', 'smile', `Don't look at me like that. I didn't make the rules. I just break them for a living.`]], { rude: 1 }],
     ],
     saw2: () => [
       ['sayu', 'stern', `Listen. If you can see that, then there's someone you really need to—`],
@@ -1351,7 +1429,7 @@
     leaveAsk: () => [
       ['Will I see you again?', 'smile', [['sayu', 'grin', `Oh, definitely. You're clearly a magnet for trouble. Next time I'll bring snacks.`]]],
       ['Thanks. For... you know. Saving my life.', 'smile', [['sayu', 'happy', `Twice! But who's counting? ...Me. I'm counting.`]]],
-      ['Who even ARE you?', 'stern', [['sayu', 'grin', `Sayu Hirano. I literally just said. Were you not listening? Rude.`], ['sayu', 'smile', `...The rest, Grenkov can tell you. Or I will. Some other night.`]]],
+      ['Who even ARE you?', 'stern', [['sayu', 'grin', `Sayu Hirano. I literally just said. Were you not listening? Rude.`], ['sayu', 'smile', `...The rest, Grenkov can tell you. Or I will. Some other night.`]], { rude: 1 }],
     ],
     leave2: () => [
       ['sayu', 'smile', `Get home safe, okay? Lock your door. Maybe both locks.`],
@@ -1717,8 +1795,8 @@
       ['isabella', 'calm', `You're here, aren't you? Stay close, do as I say, and try not to die. Grenkov would never let me hear the end of it.`],
     ],
     meetAsk2: () => [
-      [`Yes, ma'am.`, 'grin', [['isabella', 'squint', `Don't call me ma'am.`]]],
-      [`This is the "simple mission"?`, 'stern', [['isabella', 'calm', `This is the simple mission.`], ['hero', 'stern', `...Great.`]]],
+      [`Yes, ma'am.`, 'grin', [['isabella', 'squint', `Don't call me ma'am.`]], { ach: 'maam' }],
+      [`This is the "simple mission"?`, 'stern', [['isabella', 'calm', `This is the simple mission.`], ['hero', 'stern', `...Great.`]], { rude: 1 }],
     ],
     // the rest of the site, once all six are gone
     cleared: () => [
@@ -2229,7 +2307,9 @@
   // it. Options: [label, your mood, their reply]; a label in (brackets) is something you do.
   async function ask(title, opts) {
     const i = await choose(title, opts.map((o) => o[0]));
-    const [label, mood, reply] = opts[i];
+    const [label, mood, reply, tag = {}] = opts[i];
+    if (tag.rude) S.rude = 1;
+    if (tag.ach) ach(tag.ach);
     await talk([...(label.startsWith('(') ? [] : [['hero', mood, label]]), ...reply]);
     return i;
   }
@@ -3522,7 +3602,7 @@
     const kn = (S.known[t.id] = S.known[t.id] || {}), fresh = !raw && kn[type] === undefined;
     if (!raw) kn[type] = mul;
     let line = `${prefix}${m.name} → ${esc(t.label)}: ${Math.max(1, Math.round(dmg))}${crit ? ' <b>critical!</b>' : '.'}`;
-    if (pm > 1) { line += ` <b class="prs">${prIcon(apr)} ${prName(apr)} beats ${prIcon(t.pr)} ${prName(t.pr)}!</b>`; if (!B.prSeen) { B.prSeen = true; floatAt(t.x, 40, 'STRONG!', 'crit'); } }
+    if (pm > 1) { line += ` <b class="prs">${prIcon(apr)} ${prName(apr)} beats ${prIcon(t.pr)} ${prName(t.pr)}!</b>`; if (!B.prSeen) { B.prSeen = true; floatAt(t.x, 40, 'STRONG!', 'crit'); } if (!FREE) ach('strong'); }
     else if (pm < 1) { line += ` <em class="prw">${prIcon(apr)} ${prName(apr)} is weak against ${prIcon(t.pr)} ${prName(t.pr)}.</em>`; if (!B.prwSeen) { B.prwSeen = true; floatAt(t.x, 40, 'weak', 'miss'); } }
     if (dull) { line += ` <em>It barely feels it${F.w ? '' : ' (bare hands)'}.</em>`; if (!B.dullSeen) { B.dullSeen = true; floatAt(t.x, 52, 'barely', 'miss'); } }
     else if (mul > 1.05) { line += ` <b>Weak to ${type}!</b>`; if (fresh) floatAt(t.x, 52, 'WEAK!', 'crit'); }
@@ -3542,7 +3622,7 @@
     if (m.sp) { if (ally) S.ally.sp = clamp(S.ally.sp - m.sp, 0, aStat('maxSp')); else S.sp = clamp(S.sp - m.sp, 0, stat('maxSp')); }
     if (m.allSp) { // everything he has, into one blast: the more SP, the harder it hits
       const all = ally ? S.ally.sp : S.sp;
-      if (ally) { S.ally.sp = 0; B.as.spent = 999; } else S.sp = 0;
+      if (ally) { S.ally.sp = 0; B.as.spent = 999; if (S.allyId === 'kaz') ach('void'); } else S.sp = 0;
       m = { ...m, pow: m.pow * all };
       log(`${ally ? AL().name : 'You'} pours every last drop of SP into it. The air goes dark and cold.`);
     }

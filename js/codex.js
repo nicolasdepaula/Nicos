@@ -69,6 +69,7 @@ PV.codex = (() => {
     possessed_worker: ['Possessed · boss', `A site foreman an eidolon got into, and the one holding the others at Chainer Street. Raises his shovel before his big swing: Block when he does.`],
     child_spirit: ['Eidolon', `A little girl in a frayed dress, clutching a teddy bear. Cold hands, and a giggle somewhere in the dark. The house on Hollin Road is full of them.`],
     wailing_woman: ['Eidolon', `A woman sobbing in the kitchen of the house on Hollin Road, hair floating around her as if she were underwater. Her grief cuts.`],
+    bloated_mass: ['Teran · boss', `Several corpses, grown together into one heaving thing, in a cellar under the backyard on Hollin Road. Too many eyes, too many mouths. It heaves itself up before it drops its whole weight on you: Block when it does. Blades bite into it deeper than blunt blows.`],
     hanged_man: ['Eidolon', `He comes down the stairs without touching them, to the creak of a rope. When the creaking stops, get your guard up: the drop comes next.`],
   };
   // names in the notes where the fight's own name gives nothing away
@@ -113,7 +114,7 @@ PV.codex = (() => {
   ];
 
   // how far the story is: 0 prologue, 1-6 chapter 1, 10-14 chapter 2
-  const CH1 = ['inside', 'offer', 'site', 'foreman', 'mission', 'return'], CH2 = [null, 'blanche', 'night', 'house', 'spawn'];
+  const CH1 = ['inside', 'offer', 'site', 'foreman', 'mission', 'return'], CH2 = [null, 'blanche', 'night', 'house', 'spawn', 'yard', 'cellar', 'after'];
   function prog(S) {
     if (!S.ch) return 0;
     if (S.ch === 1) return 1 + Math.max(0, CH1.indexOf(S.chStep));

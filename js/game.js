@@ -245,10 +245,13 @@
         x.globalAlpha = a0 * a; x.drawImage(im, k * pw, (im.height - ph) / 2, pw, ph, (k * W) / 4, 0, W / 4, H);
       }
       x.globalAlpha = a0;
+    } else if (WHOLE.has(key)) { // shown whole, on black, however wide or narrow the screen
+      const k = Math.min(W / im.width, H / im.height), w = im.width * k, h = im.height * k;
+      x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
     } else if (im.width / im.height > W / H + 0.05) { // wider than the stage: a slow pan across it
       const sw = (im.height * W) / H, e = clamp(dt / 48000, 0, 1), ease = e * e * (3 - 2 * e);
       x.drawImage(im, (im.width - sw) * ease, 0, sw, im.height, 0, 0, W, H);
-    } else if (im.width / im.height < 1.3 || WHOLE.has(key)) { // much narrower than 16:9: shown whole, on black
+    } else if (im.width / im.height < 1.3) { // much narrower than 16:9: shown whole, on black
       const w = (im.width * H) / im.height;
       x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.drawImage(im, (W - w) / 2, 0, w, H);
     } else { // fills the stage: on a wider screen, cropped a little top and bottom
@@ -453,12 +456,12 @@
   }
   // places with a painting: one to talk (or just linger) in front of, and one to fight in
   const DRIZZLE = new Set(['cityday', 'lantern', 'door', 'farewell', 'busstop', 'avenue']); // daytime pictures: drizzle, not storm
-  const INDOOR = new Set(['parlour', 'lesson', 'hug', 'blanche', 'clinic', 'house', 'hinside', 'photo']);
-  const WHOLE = new Set(['photo']); // pictures shown whole, on black, however wide the screen
+  const INDOOR = new Set(['parlour', 'lesson', 'hug', 'blanche', 'clinic', 'house', 'hinside', 'photo', 'cellar', 'cellar_dark', 'shed']);
+  const WHOLE = new Set(['photo', 'trapdoor']); // pictures shown whole, on black, however wide the screen
   const DRY = new Set(['site', 'scaffold', 'meet']); // the rain has stopped (puddles, sun)
   const SPLASH = new Set(['splash', 'isabella']); // splash art behind the gear and skill menus
   const ART_Y = { hug: 0.05, busstop: 0.1 }; // where a cropped picture keeps its view (0 = top, default the middle)
-  const PLACE_ART = { alley: 'street', parlour: 'parlour', site: 'site', avenue: 'avenue', clinic: 'clinic', house: 'hinside' }, FIGHT_ART = { alley: 'fight', site: 'site', house: 'hinside' };
+  const PLACE_ART = { alley: 'street', parlour: 'parlour', site: 'site', avenue: 'avenue', clinic: 'clinic', house: 'hinside', yard: 'yard', cellar: 'shed' }, FIGHT_ART = { alley: 'fight', site: 'site', house: 'hinside', yard: 'yard', cellar: 'shed' };
   requestAnimationFrame(frame);
 
   // copy a sprite into a canvas `cssH` CSS px tall, sized in CSS to match exactly. Plain art
@@ -1711,6 +1714,63 @@
       ['hero', 'shock', `The newspaper clippings...`],
       ['isabella', 'stern', `Eidolons don't come out of nowhere. These keep coming from somewhere, some place in this house they're tied to. We find it.`],
     ],
+    // the source: out the back, into the yard
+    yard: () => [
+      ['narr', '', `The cold has a direction now. It pulls you through the kitchen, past a table still set for four, to the back door. It hangs off one hinge.`],
+      ['isabella', 'stern', `Outside. Whatever holds them, it's out there.`],
+      ['narr', '', `The backyard. Long grass flattened by the rain, a rusted swing set, a tree with no leaves. One window of the house glows behind you, though there's no one inside to light it.`, () => setArt('yard', 1200)],
+      ['hero', 'stern', `...The swings are moving.`],
+      ['isabella', 'calm', `The wind.`],
+      ['hero', 'stern', `There's no wind.`],
+      ['isabella', 'stern', `I know.`],
+      ['narr', '', `Three small figures stand by the swings with their backs to you. Then, all together, they turn around.`],
+    ],
+    trapdoor: () => [
+      ['hero', 'stern', `Isabella. Over here.`],
+      ['narr', '', `By the fence, half swallowed by grass and moss, there's something that isn't grass or moss: an iron handle, set into the ground.`],
+      ['hero', 'stern', `There's a handle. In the dirt. Is that... a trapdoor?`, () => setArt('trapdoor', 1200)],
+      ['isabella', 'squint', `A cellar. And not one that's on any plan of this house, I'd bet.`],
+      ['hero', 'stern', `Who builds a cellar in the middle of their backyard?`],
+      ['isabella', 'stern', `Someone who didn't want anybody to know it was there.`],
+      ['narr', '', `The cold coming up through the boards is worse than anything inside the house. Isabella crouches and brushes the moss off the handle.`],
+      ['isabella', 'stern', `This is it. This is where they come from.`],
+      ['hero', 'stern', `So we just... open it?`],
+      ['isabella', 'stern', `We open it. Stay behind me, and keep that knife up.`],
+      ['narr', '', `You pull together. The hinges scream. Under the door, stone steps lead down into the dark.`],
+    ],
+    cellar: () => [
+      ['narr', '', `The steps lead down to a low room of stone and old timber. Shelves, crates, a barrel. Water drips somewhere you can't see.`, () => setArt('cellar', 1400)],
+      ['hero', 'hurt', `Oh, god. That smell.`],
+      ['hero', 'hurt', `What IS that?`],
+      ['isabella', 'stern', `Breathe through your mouth. And don't be sick on my boots.`],
+      ['isabella', 'calm', `I can barely see anything past the light. A few stains on the floor. Puddles.`],
+      ['narr', '', `Then, from the far end of the room: a gurgle. Wet and slow. And under it, a low, guttural sound, like something trying to breathe through mud.`],
+      ['hero', 'shock', `...Tell me you heard that.`],
+      ['isabella', 'stern', `I heard it. Slowly.`],
+      ['narr', '', `You go further in, one step at a time. Beyond the light, the dark is total.`, () => setArt('cellar_dark', 1600)],
+      ['narr', '', `The stains on the floor aren't water. They're blood: some of it old and black, some of it not old at all.`],
+      ['narr', '', `Shapes are slumped against the walls. It takes you a moment to understand that they were people once.`],
+      ['hero', 'hurt', `Isabella...`],
+      ['isabella', 'stern', `I see them. Keep going.`],
+      ['narr', '', `A workbench. Jars on a shelf. A shovel and a pitchfork against the wall, crusted dark to the handles.`],
+      ['hero', 'stern', `Gardening tools?`],
+      ['isabella', 'stern', `I don't think he used them for gardening.`],
+      ['hero', 'shock', `And there. In the corner. That pile... is that more of them?`],
+      ['isabella', 'shock', `...No.`],
+      ['narr', '', `The pile breathes.`],
+      ['isabella', 'stern', `That isn't a pile of corpses. That's a teran. A Bloated Mass.`],
+      ['hero', 'shock', `A WHAT?`],
+      ['isabella', 'stern', `It's born from corpses, several of them, grown together into one. Leave enough of the dead in one place long enough, and something like that crawls out of them.`],
+      ['narr', '', `The mass heaves itself upright. Eyes open all over it, far too many, and a mouth splits wide across its middle.`, () => setArt('shed', 1000)],
+      ['isabella', 'angry', `And it isn't alone. Weapon up!`],
+      ['narr', '', `Two small, cold figures step out from behind it.`],
+    ],
+    massDown: () => [
+      ['narr', '', `The Bloated Mass shudders, sags, and slumps apart into a heap that doesn't move again. The gurgling stops.`],
+      ['narr', '', `For the first time tonight, the cold lets go. Only a little.`],
+      ['isabella', 'stern', `...Breathe. Through your mouth.`],
+      ['hero', 'hurt', `Not helping.`],
+    ],
     houseFallen: () => [
       ['isabella', 'angry', `Get UP. We're not done, and I'm not carrying you out of here.`],
     ],
@@ -2110,7 +2170,9 @@
     gameLayout(); vnHide(); menu('', []);
     if (S.chStep === 'night') return nightMission(under || await blackIn(1500));
     if (S.chStep === 'house') { if (under) blackOut(under, 1500, false); return houseHub(); }
-    if (S.chStep === 'spawn') { if (under) blackOut(under, 1500, false); return houseWip(); }
+    if (S.chStep === 'spawn' || S.chStep === 'yard') { if (under) blackOut(under, 1500, false); return houseHub(); }
+    if (S.chStep === 'cellar') { if (under) blackOut(under, 1500, false); return cellarHub(); }
+    if (S.chStep === 'after') { if (under) blackOut(under, 1500, false); return houseWip(); }
     if (S.chStep === 'blanche') return toBlanche(under || await blackIn(1500));
     S.hp = stat('maxHp'); S.sp = stat('maxSp'); if (S.ally) { S.ally.hp = aStat('maxHp'); S.ally.sp = aStat('maxSp'); }
     Object.assign(view, { art: null, focus: null, scene: 'room', hero: 'front', heroX: 196, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false });
@@ -2215,10 +2277,20 @@
     if (!$('.log')) gameLayout(); else drawHud();
     if (!allyIn()) joinAlly();
     S.hh = S.hh || { kills: 0, kids: 0, clues: {} };
-    Object.assign(view, { scene: 'house', hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, underArt: null, pour: false });
-    if (view.art !== 'hinside') setArt('hinside', 700);
+    const yard = S.chStep === 'yard', src = S.chStep === 'spawn';
+    Object.assign(view, { scene: yard ? 'yard' : 'house', hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, underArt: null, pour: false });
+    if (view.art !== (yard ? 'yard' : 'hinside')) setArt(yard ? 'yard' : 'hinside', 700);
     save();
     const h = S.hh, nc = Object.keys(h.clues).length;
+    if (yard || src) {
+      log(msg || (yard ? `The backyard. Rain hisses in the long grass. The swings have stopped moving.` : `The hall again. Somewhere in this house is the place the children keep coming from.`), true);
+      log(`<b>Mission:</b> ${yard ? 'search the backyard' : 'find where the eidolons come from'}. <u>${h.kills} laid to rest</u>`);
+      menu(yard ? 'The backyard' : 'The house on Hollin Road', [
+        { label: yard ? 'Investigate' : 'Search for the source', help: yard ? 'Search the yard: the fence, the shed, the long grass.' : 'Follow the cold. Isabella thinks it\'s strongest toward the back of the house.', on: yard ? investigateYard : searchSource },
+      ]);
+      quitOk = true;
+      return;
+    }
     log(msg || pick([`The hall of the house on Hollin Road. Rain ticks against the boarded windows. Isabella waits at the foot of the stairs, sabre drawn.`, `The house is quiet again. Too quiet. Isabella nods toward the next room.`]), true);
     log(`<b>Mission:</b> investigate the house. <u>${h.kills} eidolon${h.kills === 1 ? '' : 's'} laid to rest · ${nc}/${CLUES.length} clues</u>`);
     menu('The house on Hollin Road', [
@@ -2259,6 +2331,43 @@
     h.clues[id] = 1; save();
     houseHub(`<b>Clue.</b> ${t}`);
   }
+  // after the count doesn't add up: following the cold to the back of the house, then the yard
+  async function searchSource() {
+    menu('', []);
+    const h = S.hh; h.src = (h.src || 0) + 1; save();
+    if (h.src >= 3) return toYard();
+    if (Math.random() < 0.55) return houseFight(Array(pick([1, 2, 2])).fill('child_spirit'));
+    const [t, what] = pick([
+      [`The cold is worse in the kitchen. Frost has grown on the inside of the back door, in the shape of small handprints.`, ''],
+      [`Isabella stops at the foot of the stairs, listens, and shakes her head. "Not up. Back. Further back."`, ''],
+      [`A pantry: empty jars, a dead mouse, and a first-aid tin someone forgot.`, 'Bandage'],
+      [`Muddy little footprints cross the kitchen floor toward the back door. Bare feet. They only go one way.`, ''],
+    ]);
+    if (what) { S.items.bandage = (S.items.bandage || 0) + 1; sfx('up'); }
+    houseHub(t + (what ? ` <b>Found: ${what}.</b>` : ''));
+  }
+  async function toYard() {
+    vnHide(); setArt(null, 600); await sleep(600);
+    await talk(P.yard());
+    houseFight(['child_spirit', 'child_spirit', 'child_spirit'], null, { scene: 'yard', after: () => { S.chStep = 'yard'; save(); houseHub(`The last of them comes apart like breath on a cold window. The swings creak once more, and then they're still.`); } });
+  }
+  // one more look around the yard: the trapdoor, the cellar and what lives in it
+  async function investigateYard() {
+    menu('', []);
+    await talk(P.trapdoor());
+    S.chStep = 'cellar'; save();
+    await talk(P.cellar());
+    massFight();
+  }
+  function massFight() {
+    Object.assign(view, { scene: 'cellar' });
+    houseFight(['child_spirit', 'bloated_mass', 'child_spirit'], 'mass', { scene: 'cellar', boss: true, bossSub: 'Boss · Under Hollin Road', after: async () => {
+      S.chStep = 'after'; save();
+      setArt('shed', 400); await sleep(500);
+      await talk(P.massDown());
+      houseWip();
+    } });
+  }
   async function findPhoto() {
     S.hh.clues.photo = 1; save();
     await talk(P.photo());
@@ -2267,29 +2376,31 @@
   // enough laid to rest, and the photograph seen: Isabella starts to wonder
   async function houseCheck() {
     const h = S.hh;
-    if (h.kills < HOUSE_GOAL || !h.clues.photo) return false;
+    if (S.chStep !== 'house' || h.kills < HOUSE_GOAL || !h.clues.photo) return false;
     setArt(null, 700); await sleep(800);
     await talk(P.spawn());
     S.chStep = 'spawn'; save();
-    houseWip();
+    houseHub(`Isabella stands in the hall with her eyes half closed, feeling for the cold. "Toward the back," she says.`);
     return true;
   }
   const FIGHT_LINE = {
     child: [`A small shape steps out from behind the dust sheets. Then another.`, `Somewhere upstairs, a child giggles. The temperature drops like a stone.`, `Little footprints of frost cross the floorboards toward you.`],
     woman: `A woman's voice, sobbing, coming from the kitchen. The lamp swings on its own. She drifts through the wall, hair floating around her like she's underwater.`,
     man: `A creak overhead, slow and rhythmic, like a rope taking weight. A man steps down the stairs without touching them.`,
+    mass: `The Bloated Mass drags itself out of its corner, and the floor shakes.`,
   };
-  async function houseFight(ids, one) {
+  async function houseFight(ids, one, extra = {}) {
     const h = S.hh;
     log(one ? FIGHT_LINE[one] : pick(FIGHT_LINE.child));
     await sleep(700);
     // a checkpoint: losing puts you back here (a little patched up), to try the same fight again
     const snap = { hp: S.hp, sp: S.sp, ahp: S.ally.hp, asp: S.ally.sp, items: { ...S.items } };
-    const go = () => battle(ids, { district: 0, scene: 'house', story: true,
+    const go = () => battle(ids, { district: 0, scene: extra.scene || 'house', story: true, boss: !!extra.boss, bossSub: extra.bossSub,
       onWin: async () => {
         h.kills += ids.length; h.kids = (h.kids || 0) + ids.filter((x) => x === 'child_spirit').length;
         if (one) h[one] = 1;
         save();
+        if (extra.after) return extra.after();
         if (await houseCheck()) return;
         houseHub(one === 'woman' ? `The woman's sobbing thins into silence. For a moment she looks at the stairs, then she's gone.` : one === 'man' ? `The man folds into cold smoke and is gone. Upstairs, the creaking stops.`
           : `${ids.length > 1 ? 'They fade' : 'It fades'} into cold smoke. <b>${h.kills}</b> laid to rest so far.`);
@@ -2308,17 +2419,28 @@
     });
     go();
   }
+  // back in the cellar (from a save): the Bloated Mass is waiting
+  function cellarHub() {
+    vnHide();
+    if (!$('.log')) gameLayout(); else drawHud();
+    if (!allyIn()) joinAlly();
+    Object.assign(view, { scene: 'cellar', hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false });
+    setArt('cellar_dark', 700); save();
+    log(`The cellar under the backyard. Blood on the floor, and in the corner, something that breathes.`, true);
+    menu('The cellar', [{ label: 'Face it', sub: 'boss', help: 'The Bloated Mass, and the children by its side.', on: () => { menu('', []); setArt('shed', 800); massFight(); } }]);
+    quitOk = true;
+  }
   // the story stops here for now: you're still in the house
   function houseWip() {
     vnHide();
     if (!$('.log')) gameLayout(); else drawHud();
-    Object.assign(view, { scene: 'house', hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false });
-    setArt('hinside', 700);
+    Object.assign(view, { scene: 'cellar', hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false });
+    setArt('shed', 700);
     save();
-    log(`<b>Work in progress.</b> Chapter 2 continues soon: find where the children's eidolons are coming from.`, true);
+    log(`<b>Work in progress.</b> Chapter 2 continues soon, in the cellar under Hollin Road.`, true);
     menu('Work in progress', [
       { label: 'Keep searching', help: 'More of the children, for practice. No XP, no cash, no items. You heal up after.', on: () => {
-        battle(Array(pick([1, 2, 3])).fill('child_spirit'), { district: 0, scene: 'house', practice: true,
+        battle(Array(pick([1, 2, 3])).fill('child_spirit'), { district: 0, scene: 'cellar', practice: true,
           onWin: () => { S.hp = stat('maxHp'); S.sp = stat('maxSp'); S.ally.hp = aStat('maxHp'); S.ally.sp = aStat('maxSp'); houseWip(); },
           onLose: () => { S.hp = stat('maxHp'); S.ally.hp = aStat('maxHp'); houseWip(); }, onFlee: houseWip });
       } },
@@ -3125,7 +3247,10 @@
   function objective() {
     const p = prog();
     if (S.ch === 2) {
-      if (S.chStep === 'spawn') return ['Where do they come from?', 'Two children lived in this house, but its eidolons keep coming. Find the place they\'re tied to. (The story continues soon.)'];
+      if (S.chStep === 'after') return ['The cellar', 'The Bloated Mass is down. (The story continues soon.)'];
+      if (S.chStep === 'cellar') return ['The Bloated Mass', 'A teran made of the dead, in a cellar under the backyard. Put it down.'];
+      if (S.chStep === 'yard') return ['The backyard', 'The cold leads out here. Search the yard.'];
+      if (S.chStep === 'spawn') return ['Where do they come from?', 'Two children lived in this house, but its eidolons keep coming. Follow the cold, and find the place they\'re tied to.'];
       if (S.chStep === 'house') { const h = S.hh || { kills: 0, clues: {} }; return ['Investigate the house', `How many eidolons, what kind, and why they're here. ${h.kills} laid to rest, ${Object.keys(h.clues).length} clues so far. No leaving until the job is done.`]; }
       if (S.chStep === 'night') return ['Tonight: the haunted house', 'Cross the city with Isabella to the abandoned house on Hollin Road.'];
       if (S.chStep === 'blanche') return ['Meet Isabella at Blanche\'s', '14 Stillwater Lane, in the commercial district. Take the bus.'];
@@ -3298,11 +3423,11 @@
   // ------------------------------------------------------------------ music (js/music.js)
   // what's on screen picks the track: fights (bosses, spirits), the haunted house, the city at night, the day
   const NIGHT_ART = new Set(['street', 'walk', 'reach', 'fight', 'city', 'ghosts', 'sit', 'home', 'splash']);
-  const EERIE = new Set(['nightcity', 'hhouse', 'hinside', 'photo']);
+  const EERIE = new Set(['nightcity', 'hhouse', 'hinside', 'photo', 'yard', 'trapdoor', 'cellar', 'cellar_dark', 'shed']);
   function pickTrack() {
     if (!S) return 'title';
     if (B) return B.foes.some((f) => f.boss && f.hp > 0) ? 'boss' : B.foes.some((f) => f.spirit) ? 'ghost' : 'battle';
-    if (view.scene === 'house' || EERIE.has(view.art)) return 'eerie';
+    if (['house', 'yard', 'cellar'].includes(view.scene) || EERIE.has(view.art)) return 'eerie';
     if (NIGHT_ART.has(view.art) || !S.ch) return 'title';
     return 'calm';
   }

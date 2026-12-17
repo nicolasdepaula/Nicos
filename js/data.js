@@ -187,6 +187,9 @@ PV.data = (() => {
     child_spirit: E('Child Spirit', 34, 10, 2, 7, 14, [0, 0], [['Cold little hands', 1, 90], ['Pulls your sleeve', 0.8, 92, 'stun', 0.6], ['Giggles in the dark', 0, 95, 'fear', 0.4]], { spirit: 0.25 }),
     wailing_woman: E('Wailing Woman', 110, 13, 3, 6, 50, [0, 0], [['Clawing grief', 1.2, 86, 'bleed'], ['Tears like ice', 0.9, 90, 'weaken', 0.7], ['Wail', 0, 95, 'fear', 0.5]], { spirit: 0.25 }),
     hanged_man: E('Hanged Man', 120, 14, 4, 5, 60, [0, 0], [['Heavy swing', 1.3, 82], ['Noose', 1, 86, 'stun', 0.8], ['The rope creaks', 0, 100, 'charge', 0.6]], { spirit: 0.25, big: ['Drop', 2.4, 95] }),
+    // the cellar under the backyard: a teran grown out of the dead (and the children's eidolons keep coming out of it)
+    bloated_mass: E('Bloated Mass', 200, 14, 5, 3, 160, [0, 0], [['Crushing bulk', 1.3, 84], ['Bile', 0.8, 92, 'weaken', 0.8], ['Gurgling roar', 0, 95, 'fear', 0.5], ['Feeds', 0, 100, 'heal', 0.25], ['Heaves itself up', 0, 100, 'charge', 0.6], ['Something small crawls out of it', 0, 100, 'summon:child_spirit', 0.3]],
+      { boss: true, spirit: 0.25, res: { slash: 1.25, blunt: 0.8 }, big: ['Collapse', 2.4, 95] }),
     masked_boss: E('The Kingpin', 230, 15, 6, 9, 400, [300, 400], [['Crushing blow', 1.6, 80, 'stun'], ['Gold-chain lash', 0.8, 95, 'blind'], ['Rally', 0, 100, 'summon:assassin', 0.4], ['Slow stare', 0, 100, 'fear', 0.4]], { boss: true, res: { blunt: 0.7, slash: 0.85, pierce: 1.3 } }),
   };
 
@@ -194,7 +197,7 @@ PV.data = (() => {
   const ATK_TYPE = {
     'Knife slash': 'slash', 'Tanto slash': 'slash', 'Iai strike': 'slash', 'Ritual dagger': 'pierce', 'Meat cleaver': 'slash',
     'Butterfly knife': 'slash', 'Box cutter': 'slash', 'Aimed shot': 'pierce', 'Quick shot': 'pierce', 'Cleaver': 'slash',
-    'Hack and hack': 'slash', 'Clawing grief': 'slash', 'Broken bottle': 'slash', 'Spiked fist': 'pierce', 'Acid flask': 'slash', 'Taser': 'pierce', 'Grab and bite': 'pierce',
+    'Hack and hack': 'slash', 'Clawing grief': 'slash', 'Bile': 'pierce', 'Broken bottle': 'slash', 'Spiked fist': 'pierce', 'Acid flask': 'slash', 'Taser': 'pierce', 'Grab and bite': 'pierce',
   };
 
   // what can drop after a fight, by district (bosses drop their own thing)

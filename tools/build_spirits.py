@@ -1,13 +1,13 @@
 """Cut the spirit enemies: the ghosts (art/ghost_sheet.png: restless worker, wailing woman, hanged man,
 child spirit) and the possessed
-construction worker (art/zombie_sheet.png). Three states each: standing, hit, defeated.
+construction worker (art/zombie_sheet.png), and the bloated mass (art/monster_sheet.png). Three states each: standing, hit, defeated.
 
 The ghost's smoke is part of the look: it is pale and blends into the paper, so instead of a
 hard cut it gets soft transparency, its colour un-mixed from the paper behind it. The comic
 "hit" bursts (bright yellow strokes) are dropped. Both are scaled to match the other enemies'
 sheet size and turned to face left, toward the heroes.
 
-    python3 tools/build_spirits.py      -> assets/enemies/{id}.png, {id}_hit.png, {id}_down.png
+    python3 tools/build_spirits.py [ids]  -> assets/enemies/{id}.png, {id}_hit.png, {id}_down.png
 """
 import os
 
@@ -29,12 +29,15 @@ SPIRITS = {
                    [(45, 446, 228, 680), (272, 446, 488, 680), (500, 470, 750, 680)], 0.68, True),
     "child_spirit": ("ghost_sheet.png", (243, 232, 222),
                      [(45, 754, 240, 995), (272, 754, 488, 995), (500, 790, 750, 995)], 0.48, True),
+    # the cellar under the house: a teran made of the dead (art/monster_sheet.png)
+    "bloated_mass": ("monster_sheet.png", (251, 236, 228),
+                     [(520, 185, 710, 382), (712, 165, 870, 382), (868, 280, 1016, 382)], 0.6, True),
     "possessed_worker": ("zombie_sheet.png", (254, 254, 254),
                          [(250, 40, 690, 722), (690, 20, 1255, 722), (1200, 380, 1990, 722)], 0.245, True),
 }
 
 
-def cut(a, box, paper, soft):
+def cut(a, box, paper, soft, holes=0.3):
     x0, y0, x1, y1 = box
     c = a[y0:y1, x0:x1].astype(float)
     dist = np.sqrt(((c - np.array(paper)) ** 2).sum(2))
@@ -66,7 +69,7 @@ def cut(a, box, paper, soft):
     H = near.shape[0]
     for i in range(1, n + 1):
         m = lab == i
-        if m.sum() >= 30 and np.where(m)[0].mean() > 0.3 * H:
+        if m.sum() >= (30 if holes else 4) and np.where(m)[0].mean() > holes * H:
             fg[m] = False
     # keep the figure: the biggest shape and whatever is close to it (not a neighbour's hand)
     lab, n = nd.label(fg)
@@ -106,12 +109,15 @@ def cut(a, box, paper, soft):
     return rgba[ys.min(): ys.max() + 1, xs.min(): xs.max() + 1]
 
 
-def main():
+def main(only=None):
     os.makedirs(OUT, exist_ok=True)
     for eid, (sheet, paper, boxes, scale, mirror) in SPIRITS.items():
+        if only and eid not in only:
+            continue
         a = np.array(Image.open(os.path.join(ROOT, "art", sheet)).convert("RGB"))
         for box, st in zip(boxes, STATES):
-            img = cut(a, box, paper, sheet == "ghost_sheet.png")
+            # the monster sheet: paper shows through between tentacles all over, not just low down
+            img = cut(a, box, paper, sheet == "ghost_sheet.png", 0 if sheet == "monster_sheet.png" else 0.3)
             if mirror:
                 img = np.ascontiguousarray(img[:, ::-1])
             im = Image.fromarray(img, "RGBA").convert("RGBa")
@@ -121,4 +127,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    main(sys.argv[1:] or None)

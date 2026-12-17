@@ -4,7 +4,7 @@
 // (tools/build_protagonist.py). They are finer than the enemies' pixel art, so each carries
 // .res, the sheet pixels per art pixel, and the screen draws them smoothly at that density.
 PV.art = (() => {
-  const D = PV.data, SHEETS = { hero: ['protagonist', window.PV_HERO.sprites], aoife: ['aoife', window.PV_AOIFE.sprites], grenkov: ['grenkov', window.PV_GRENKOV.sprites], isabella: ['isabella', window.PV_ISABELLA.sprites], blanche: ['blanche', window.PV_BLANCHE.sprites], oldlady: ['oldlady', window.PV_OLDLADY.sprites] };
+  const D = PV.data, SHEETS = { hero: ['protagonist', window.PV_HERO.sprites], aoife: ['aoife', window.PV_AOIFE.sprites], grenkov: ['grenkov', window.PV_GRENKOV.sprites], isabella: ['isabella', window.PV_ISABELLA.sprites], blanche: ['blanche', window.PV_BLANCHE.sprites], oldman: ['oldman', window.PV_OLDMAN.sprites] };
   const RES = 2.6; // sheet pixels per pixel of the drawing's own grid
   const img = {};
   const names = [];

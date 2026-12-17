@@ -606,14 +606,14 @@
     c.getContext('2d').drawImage(im, Math.round(cx - side / 2), Math.round(cy - side / 2), side, side, 0, 0, side, side);
     return (doorFace_ = c);
   }
-  const isChar = (who) => who === 'hero' || who === 'sayu' || who === 'grenkov' || who === 'isabella' || who === 'blanche' || who === 'lady' || who.startsWith('e:');
+  const isChar = (who) => who === 'hero' || who === 'sayu' || who === 'grenkov' || who === 'isabella' || who === 'blanche' || who === 'oldman' || who.startsWith('e:');
   function vnPic(who, mood) {
     if (who === 'hero') return A.face(mood || 'stern', 'hero');
     if (who === 'sayu') return A.flip(A.face(mood || 'smile', 'aoife')); // on the right, facing him
     if (who === 'grenkov') return A.flip(A.face(mood || 'stern', 'grenkov'));
     if (who === 'isabella') return A.flip(A.face(mood || 'calm', 'isabella'));
     if (who === 'blanche') return A.flip(A.face(mood || 'smile', 'blanche'));
-    if (who === 'lady') return A.flip(A.face(mood || 'smile', 'oldlady'));
+    if (who === 'oldman') return A.flip(A.face(mood || 'smile', 'oldman'));
     return enemyBust(who.split(':')[1]);
   }
   // Blanche's faces are cut from her painted art, so they scale smoothly
@@ -674,7 +674,7 @@
         else if (who === 'sayu' || who === 'phone' || who === 'memory') { pixelCanvas(cv, A.face(mood || 'smile', 'aoife'), PF); h.textContent = who === 'phone' ? 'Sayu · phone' : who === 'memory' ? 'Sayu · memory' : 'Sayu'; }
         else if (who === 'hero') { pixelCanvas(cv, A.face(mood || 'stern', 'hero'), PF); h.textContent = S.name; }
         else if (who === 'isabella') { pixelCanvas(cv, A.face(mood || 'calm', 'isabella'), PF); h.textContent = 'Isabella'; }
-        else if (who === 'lady') { pixelCanvas(cv, A.face(mood || 'smile', 'oldlady'), PF); h.textContent = 'Old lady'; }
+        else if (who === 'oldman') { pixelCanvas(cv, A.face(mood || 'smile', 'oldman'), PF); h.textContent = 'Old man'; }
         else if (parts[0] === 'e') { pixelCanvas(cv, enemyHead(parts[1]), PF); h.textContent = parts[2] || D.ENEMIES[parts[1]].name; }
         else h.textContent = who === 'tip' ? 'Tip' : '';
         full = typeof text === 'function' ? text() : text; n = 0; p.textContent = '';
@@ -1818,33 +1818,33 @@
       ['isabella', 'calm', `I'll call Blanche. She'll patch us both up tonight. She'll also shout at us, so be ready for that.`],
       ['hero', 'grin', `Worth it.`],
     ],
-    oldLady: () => [
+    oldMan: () => [
       ['narr', '', `You're almost at the corner when a voice calls out behind you, thin and careful.`],
-      ['lady', 'smile', `Excuse me... young people? I'm sorry. I didn't mean to startle you.`],
-      ['narr', '', `An old woman stands by the gate under a black umbrella, a shawl pulled tight around her shoulders.`],
-      ['lady', 'smile', `I come by most nights. I saw your lights moving in the windows, and I thought, more of those children with their dares. But you don't look like you've been on an adventure. You look like you've been through a war.`],
+      ['oldman', 'smile', `Excuse me... young people? I'm sorry. I didn't mean to startle you.`],
+      ['narr', '', `An old man stands by the gate under a black umbrella, a worn coat buttoned up to his beard.`],
+      ['oldman', 'smile', `I come by most nights. I saw your lights moving in the windows, and I thought, more of those children with their dares. But you don't look like you've been on an adventure. You look like you've been through a war.`],
       ['hero', 'stern', `Something like that. You... know this house?`],
-      ['lady', 'smile', `I used to live in it. A long, long time ago.`],
-      ['lady', 'smile', `Then, when I was old, and had saved enough, I bought it.`],
+      ['oldman', 'smile', `I used to live in it. A long, long time ago.`],
+      ['oldman', 'smile', `Then, when I was old, and had saved enough, I bought it.`],
       ['isabella', 'squint', `You own it? Nobody's lived here for ninety years.`],
-      ['lady', 'pray', `No. Nobody lives here. I didn't buy it to live in. I bought it so nobody would tear it down. So that someone would remember the family who lived here.`],
+      ['oldman', 'pray', `No. Nobody lives here. I didn't buy it to live in. I bought it so nobody would tear it down. So that someone would remember the family who lived here.`],
       ['narr', '', `The photograph from under the armchair is still in your jacket, a little damp. You take it out.`],
       ['hero', 'stern', `Then... I think this belongs to you.`],
-      ['narr', '', `She takes it in both hands, and holds it close to her face under the streetlight. For a long moment she says nothing at all.`, () => setArt('photo', 900)],
-      ['lady', 'cry', `Oh... Oh, look at us.`, () => setArt(null, 900)],
-      ['lady', 'cry', `That's me. The little one, with the ribbon. And that's my brother, in his sailor collar. And my mother. She was so beautiful.`],
+      ['narr', '', `He takes it in both hands, and holds it close to his face under the streetlight. For a long moment he says nothing at all.`, () => setArt('photo', 900)],
+      ['oldman', 'cry', `Oh... Oh, look at us.`, () => setArt(null, 900)],
+      ['oldman', 'cry', `That's me, in the sailor collar. And that's my little sister, with her ribbon. And my mother. She was so beautiful.`],
       ['hero', 'stern', `And the man?`],
-      ['lady', 'smile', `...My father.`],
-      ['lady', 'pray', `He was a very cruel man. Crueller than anyone knew, for a very long time.`],
-      ['lady', 'pray', `One night, he killed my mother and my brother. I ran. I was a little girl, and I ran, and I didn't stop running until I was grown.`],
+      ['oldman', 'smile', `...My father.`],
+      ['oldman', 'pray', `He was a very cruel man. Crueller than anyone knew, for a very long time.`],
+      ['oldman', 'pray', `One night, he killed my mother and my sister. I ran. I was a little boy, and I ran, and I didn't stop running until I was grown.`],
       ['narr', '', `Isabella looks at the house for a long time, and then at the ground.`],
-      ['lady', 'pray', `Decades later, I came back and bought it. So something of them would stay. So they wouldn't just be... gone.`],
-      ['isabella', 'calm', `Ma'am. I'm so sorry. For all of it.`],
+      ['oldman', 'pray', `Decades later, I came back and bought it. So something of them would stay. So they wouldn't just be... gone.`],
+      ['isabella', 'calm', `Sir. I'm so sorry. For all of it.`],
       ['isabella', 'calm', `But you should know: whatever was in that house, it's gone now. It's quiet. For the first time in ninety years, it's finally free of any haunting.`],
-      ['narr', '', `The old woman presses the photograph to her chest and closes her eyes.`],
-      ['lady', 'cry', `Thank you. Thank you both, so much. You don't know what that means. You can't know.`],
-      ['lady', 'smile', `Now go home, the two of you. You look like you need it.`],
-      ['narr', '', `You leave her there by the gate, under the streetlight, holding her family.`],
+      ['narr', '', `The old man presses the photograph to his chest and closes his eyes.`],
+      ['oldman', 'cry', `Thank you. Thank you both, so much. You don't know what that means. You can't know.`],
+      ['oldman', 'smile', `Now go home, the two of you. You look like you need it.`],
+      ['narr', '', `You leave him there by the gate, under the streetlight, holding his family.`],
       ['narr', '', `You and Isabella keep walking.`],
     ],
     houseFallen: () => [
@@ -2493,7 +2493,7 @@
     });
     go();
   }
-  // the end of chapter 2: wrecked, in the cellar; out into the rain; the old lady by the gate
+  // the end of chapter 2: wrecked, in the cellar; out into the rain; the old man by the gate
   async function chapter2End(under) {
     gameLayout(); vnHide(); menu('', []);
     // still standing, just: both of them barely
@@ -2509,7 +2509,7 @@
     await sleep(700); blackOut(d, 2600, false); await sleep(2200);
     await talk(P.leaveHouse());
     setArt(null, 1000); await sleep(1000); // her, by the gate: face to face
-    await talk(P.oldLady());
+    await talk(P.oldMan());
     vnHide(); setArt('leave', 1200); await sleep(1800);
     menu('', []);
     const card = await titleCard('Chapter 2 · Principles', 'End', { fadeIn: 2600, hold: 3000, keep: true });

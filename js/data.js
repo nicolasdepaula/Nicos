@@ -54,6 +54,8 @@ PV.data = (() => {
     warded_knuckles: W('Warded knuckles', 5, [['blunt', 'Knuckle punch', 1, 95]], { holy: true, pr: 'harmonia', sprite: 'knuckles', def: 1, dealer: 110, txt: 'Brass, engraved with a Harmonia ward on every knuckle. Consecrated: spirits feel it. Strong against Kratos and Genesis.' }),
     gnosis_kunai: W('Gnosis kunai', 6, [['pierce', 'Stab', 1, 92], ['pierce', 'Throw', 0.9, 95]], { holy: true, pr: 'gnosis', sprite: 'kunai', crit: 8, dealer: 140, txt: 'A Gnosis eye etched in the blade: it finds the weak spot for you. Consecrated. Strong against Apeiron and Metanoia, like most eidolons around here.' }),
     metanoia_whip: W('Metanoia lash', 6, [['slash', 'Lash', 1, 88]], { holy: true, pr: 'metanoia', sprite: 'whip', agi: 1, sweep: true, dealer: 170, txt: 'A bullwhip braided around a Metanoia charm. Consecrated, and it reaches everyone. Strong against Harmonia and Kratos.' }),
+    // Kaz's: a nail bat with a Genesis seal in the grain (he's Apeiron; the bat isn't)
+    thorn_bat: W('Thornwood bat', 7, [['blunt', 'Smash', 1, 88], ['pierce', 'Thorn rake', 0.8, 90]], { holy: true, pr: 'genesis', sprite: 'nail_bat', txt: 'Kaz\'s. A nail bat with a Genesis seal burned into the grain. Consecrated. The nails grew there, he swears, and they grow back. Strong against Gnosis and Apeiron.' }),
     katana: W('Katana', 16, [['slash', 'Iai cut', 1.05, 92], ['pierce', 'Thrust', 0.9, 92]], { crit: 8, txt: 'The Lieutenant\'s blade. Perfectly balanced.' }),
   };
   // weapon attacks that hit everyone (whip, chain, the spear's sweep)
@@ -131,7 +133,7 @@ PV.data = (() => {
       base: { maxHp: 44, maxSp: 16, str: 8, def: 3, agi: 9 },
       grow: { maxHp: 6, maxSp: 2, str: 1, def: 1, agi: 1 } },
     // Kaz: one huge oath skill he can barely afford, so he lives on items (kit: items work better in his hands)
-    kaz: { name: 'Kaz', sheet: 'kaz', skills: ['void'], faces: ['calm', 'grin', 'shock'], splash: 'kazsplash', role: 'Exorcist', pr: 'apeiron', kit: 1.5,
+    kaz: { name: 'Kaz', sheet: 'kaz', skills: ['void'], faces: ['calm', 'grin', 'shock'], splash: 'kazsplash', his: 'his', role: 'Exorcist', pr: 'apeiron', kit: 1.5,
       tree: ['onetwo', 'padded', 'steady'],
       base: { maxHp: 40, maxSp: 18, str: 7, def: 3, agi: 8 },
       grow: { maxHp: 6, maxSp: 2, str: 1, def: 1, agi: 1 } },

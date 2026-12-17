@@ -132,7 +132,7 @@
   }
   const xpNext = () => Math.round(25 * S.lvl ** 1.6);
   const rank = () => D.RANKS.filter(([n]) => S.justice >= n).pop()[1];
-  function save() { codexCheck(); S.saved = Date.now(); try { localStorage.setItem(slotKey(SLOT), JSON.stringify(S)); } catch (e) { /* storage may be blocked */ } }
+  function save() { if (FREE) return; codexCheck(); S.saved = Date.now(); try { localStorage.setItem(slotKey(SLOT), JSON.stringify(S)); } catch (e) { /* storage may be blocked */ } }
   function loadSave(n = SLOT) {
     try {
       const s = JSON.parse(localStorage.getItem(slotKey(n)));
@@ -149,6 +149,11 @@
         const old = { knuckles: 'knuckles', bat: 'club', tonfa: 'club', pipe: 'club' };
         (s.owned || []).forEach((k) => { if (old[k]) s.inv[old[k]] = (s.inv[old[k]] || 0) + 1; });
         delete s.weapon; delete s.owned;
+      }
+      // Kaz carries his Genesis bat (saves from before he had it)
+      if (s.metKaz) {
+        const kg = s.allyId === 'kaz' ? s.eq.ally : (s.gear = s.gear || {}, s.gear.kaz = s.gear.kaz || noGear());
+        if (kg && !kg.weapon && !(s.inv || {}).thorn_bat) kg.weapon = 'thorn_bat';
       }
       return s;
     } catch (e) { return null; }
@@ -227,11 +232,11 @@
     hero: { back: [114, 92], punch: [148, 48], kick: [104, 82], special: [140, 82] },
     aoife: { back: [118, 131], punch: [126, 62], kick: [80, 74], special: [125, 88] },
     isabella: {}, // her sabre is drawn into her own sprites (on her hip, or in the swing)
-    kaz: {}, // fists and gloves (weapons for him come later)
+    kaz: { back: [124, 58], punch: [142, 36], kick: [88, 47], special: [134, 72] }, // his bat sits in his right fist
   };
   // small blades sit in the fist: smaller, drawn under the hand so the fingers close over the grip.
   // k: size against a normal weapon; ax, ay: where the grip is in the picture
-  const GRIP = { blessed_knife: { k: 0.55, ax: 0.27, ay: 0.73 } };
+  const GRIP = { blessed_knife: { k: 0.55, ax: 0.27, ay: 0.73 }, thorn_bat: { k: 0.9, ax: 0.2, ay: 0.82 } };
   const WTILT = { punch: 0.45, special: 0.25 };
   // one story picture, `dt` ms after it was put up
   function drawArt(x, key, dt, W, H) {
@@ -762,15 +767,139 @@
     const st = makeStage('title');
     st.insertAdjacentHTML('beforeend', `<div class="logo"><h1>Downtown Exorcist</h1><p>Some of the monsters in this city are real.</p></div><div class="menu box"></div>`);
     scr.append(st);
-    Object.assign(view, { art: 'street', artT0: 0, scene: 'title', hero: null, enemies: [] });
+    FREE = null;
+    Object.assign(view, { art: pick(TITLE_BG), artT0: 0, scene: 'title', hero: null, enemies: [] });
+    titleBg();
     // Continue: the slot played most recently
-    const saves = slotList(), last = saves.filter((x) => x.s).sort((a, b) => (b.s.saved || 0) - (a.s.saved || 0))[0];
+    const last = lastSave();
     menu('', [
-      { label: 'Continue', sub: last ? `${last.s.name} · ${chapterOf(last.s)}` : '', disabled: !last, help: last ? `Slot ${last.n}: ${slotLine(last.s)}` : '', on: () => { setSlot(last.n); S = loadSave(last.n); hub(); } },
+      { label: 'Continue', sub: last ? `${last.s.name} · ${chapterOf(last.s)}` : '', disabled: !last, help: last ? `Slot ${last.n}: ${slotLine(last.s)}` : '', on: async () => { await loading(); setSlot(last.n); S = loadSave(last.n); hub(); } },
       { label: 'Load game', disabled: !last, help: 'Pick one of your save slots.', on: () => slotMenu('load') },
       { label: 'New game', help: 'Start over in a save slot of your choice.', on: () => slotMenu('new') },
+      { label: 'Free battle', help: 'Pick your team and fight random enemies, just for practice. No XP, no money, and nothing is saved.', on: freeBattle },
       { label: 'Options', help: 'Sound, music, vibration, text and battle speed, fullscreen.', on: () => options() },
     ]);
+  }
+  // the title's backdrop: a street or a skyline from the game, drifting to another now and then
+  const TITLE_BG = ['street', 'city', 'cityday', 'nightcity', 'avenue', 'lantern', 'hhouse', 'fight', 'site'];
+  let titleTimer = null;
+  function titleBg() {
+    clearInterval(titleTimer);
+    titleTimer = setInterval(() => {
+      if (S || view.scene !== 'title' || !document.body.classList.contains('full')) { clearInterval(titleTimer); return; }
+      setArt(pick(TITLE_BG.filter((k) => k !== view.art)), 2400);
+    }, 12000);
+  }
+  const lastSave = () => slotList().filter((x) => x.s).sort((a, b) => (b.s.saved || 0) - (a.s.saved || 0))[0];
+
+  // ------------------------------------------------------------------ loading screens: a tip, and the principles turning
+  const TIPS = [
+    [`Tap an enemy, or its name, to read your notes on it: what it's weak to, how it fights.`],
+    [`Slash can make them bleed. Blunt can daze. Pierce goes through armour, and crits more.`],
+    [`Block halves the damage you take that round, and gives you 3 SP back.`],
+    [`When an enemy winds up for something big, it lands next turn. That's a good moment to block.`],
+    [`Spirits barely feel fists or ordinary steel. Consecrated weapons and holy water hit them in full.`],
+    [`Every eidolon, teran and daemon has a principle. Each principle beats the next two around the ring, and loses to the two before it.`],
+    [`The ring of principles: Harmonia, Kratos, Genesis, Gnosis, Apeiron, Metanoia, and back to Harmonia.`],
+    [`A weapon's principle goes with its attacks, whoever holds it.`],
+    [`Each level gives you and your partner a skill point. Spend them in the ☰ menu, under Party.`],
+    [`Everything you learn about people, enemies and the trade goes in the codex, in the ☰ menu.`],
+    [`Free battle, on the main menu: pick a team and practise against random enemies. Nothing is saved.`],
+    [`Mr. Grenkov doesn't own a phone. The only way to find out about new missions is to visit 9 Lantern Row.`],
+    [`Raincourt: a hundred years ago, the workshop of the whole country. These days, mostly rain.`],
+    [`Blanche patches you up for free, before a mission and after one.`, (p) => p >= 11],
+    [`Kaz's Void Burst spends every last drop of his SP. Save it for when it ends the fight.`, (p) => p >= 20],
+    [`Items work half as well again in Kaz's hands, and he heals whichever of you needs it more.`, (p) => p >= 20],
+    [`Purrsec sells principle-imbued weapons. Pick one that beats what you're about to fight.`, (p) => p >= 20],
+  ];
+  function tipFor() {
+    const l = lastSave(), p = l ? CX.prog(l.s) : 0;
+    return pick(TIPS.filter(([, ok]) => !ok || ok(p)))[0];
+  }
+  // the six principles in a ring, turning; the one in the middle spins and becomes the next
+  function loaderHTML() {
+    return `<div class="loader"><div class="wheel">${D.RING.map((p, i) => `<img class="r" style="--a:${i * 60}deg" src="assets/principles/${p}.png" alt="">`).join('')}<img class="mid" src="assets/principles/${D.RING[0]}.png" alt=""></div>
+      <div class="tipbox"><small>Tip</small><p>${esc(tipFor())}</p></div><p class="pct">Loading the city… <span id="prog">0%</span></p></div>`;
+  }
+  function spinLoader(el) {
+    let i = 0;
+    const mid = el.querySelector('.mid'), rs = el.querySelectorAll('.r');
+    const step = () => {
+      const p = D.RING[i % 6];
+      mid.src = `assets/principles/${p}.png`; el.style.setProperty('--c', D.PRINCIPLES[p].color);
+      rs.forEach((r, k) => r.classList.toggle('on', k === i % 6));
+      i++;
+    };
+    step();
+    // the swap happens edge-on, halfway through each turn of the spin
+    setTimeout(() => { step(); const t = setInterval(() => { if (!document.contains(el)) clearInterval(t); else step(); }, 1400); }, 700);
+  }
+  // a short loading screen over everything (into a game), with a tip; tap to skip
+  function loading(ms = 1700) {
+    const el = document.createElement('div'); el.className = 'loadscreen'; el.innerHTML = loaderHTML();
+    el.querySelector('.pct').textContent = 'Loading…';
+    document.body.append(el); spinLoader(el.querySelector('.loader'));
+    return new Promise((done) => {
+      let over = false;
+      const end = () => { if (over) return; over = true; el.classList.add('out'); setTimeout(() => el.remove(), 400); done(); };
+      el.addEventListener('click', end); setTimeout(end, ms);
+    });
+  }
+
+  // ------------------------------------------------------------------ free battle: your team against random enemies, nothing saved
+  // FREE: { base (the save it's built from, or a stand-in), ally (partner id or null), foes }
+  let FREE = null;
+  const FREE_FOES = { mixed: 'Mixed', street: 'Street', spirits: 'Spirits' };
+  const FREE_ALLY = { isabella: { weapon: 'oath_sabre' }, kaz: { weapon: 'thorn_bat', hands: 'combat_gloves' } };
+  async function freeBattle() {
+    const last = lastSave();
+    let base = last && loadSave(last.n);
+    if (!base) { // no save yet: a stand-in, a few nights into the job
+      base = newState('Marshall', true);
+      Object.assign(base, { lvl: 5, base: { maxHp: 74, maxSp: 21, str: 12, def: 8, agi: 10 }, items: { bandage: 3, holy_water: 3, energy: 2, painkillers: 1 } });
+      base.eq.hero.weapon = 'blessed_knife';
+    }
+    base.items = { ...base.items }; ['bandage', 'holy_water', 'energy'].forEach((k) => (base.items[k] = Math.max(3, base.items[k] || 0)));
+    FREE = { base: JSON.stringify(base), ally: 'kaz', foes: 'mixed' };
+    await loading(1400);
+    freeMenu(`<b>Free battle.</b> ${esc(base.name)} leads, at level ${base.lvl}, with everything ${last ? 'from your latest save' : 'a few nights on the job gets you'}. Pick a partner and who to fight. No XP, no money, nothing saved.`);
+  }
+  function freeReset() {
+    S = JSON.parse(FREE.base); S.tut = 0;
+    if (FREE.ally) { setAlly(FREE.ally, FREE_ALLY[FREE.ally]); joinAlly(); } else S.ally = null;
+    S.hp = stat('maxHp'); S.sp = stat('maxSp');
+  }
+  function freeMenu(msg) {
+    if (!$('.log') || !document.body.classList.contains('play')) gameLayout();
+    freeReset(); drawHud(); vnHide();
+    Object.assign(view, { scene: 'alley', hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false, focus: null });
+    if (!view.art || !TITLE_BG.includes(view.art)) setArt(pick(TITLE_BG), 700);
+    if (msg) log(msg, true);
+    const name = (id) => (id ? D.ALLIES[id].name : 'Nobody');
+    menu('Free battle', [
+      { label: 'Partner', sub: name(FREE.ally), help: `Who fights beside ${S.name}: Isabella, Kaz, or nobody. Tap to change. One partner at a time, for now.`,
+        on: () => { FREE.ally = { null: 'isabella', isabella: 'kaz', kaz: null }[FREE.ally]; sfx('blip'); freeMenu(); } },
+      { label: 'Enemies', sub: FREE_FOES[FREE.foes], help: 'Street: thugs and worse. Spirits: eidolons (bring consecrated steel, or holy water). Mixed: a bit of both. Tap to change.',
+        on: () => { FREE.foes = { mixed: 'street', street: 'spirits', spirits: 'mixed' }[FREE.foes]; sfx('blip'); freeMenu(); } },
+      { label: 'Fight!', help: 'One to three random enemies. Everyone is back to full afterwards.', on: freeFight },
+      { label: 'Main menu', back: true, help: 'Back to the title.', on: async () => { FREE = null; S = null; title(); } },
+    ]);
+    quitOk = true;
+  }
+  function freeFight() {
+    const lvl = S.lvl, tier = Math.min(4, Math.max(0, Math.floor((lvl - 1) / 3)));
+    const ghosts = lvl >= 6 ? ['restless_worker', 'child_spirit', 'child_spirit', 'restless_worker'] : ['restless_worker', 'child_spirit'];
+    const street = D.DISTRICTS[tier].pool;
+    let n = pick([1, 2, 2, 3]), ids;
+    if (FREE.foes === 'spirits' && lvl >= 5 && Math.random() < 0.2) ids = [pick(['wailing_woman', 'hanged_man'])]; // one of the big ones, alone
+    else ids = Array.from({ length: n }, () => pick(FREE.foes === 'street' ? street : FREE.foes === 'spirits' ? ghosts : Math.random() < 0.5 ? street : ghosts));
+    const house = ids.some((id) => ['child_spirit', 'wailing_woman', 'hanged_man'].includes(id)), site = ids.includes('restless_worker');
+    const scene = house && !site ? 'house' : site && ids.every((id) => D.ENEMIES[id].spirit) ? 'site' : 'alley';
+    menu('', []);
+    battle(ids, { district: tier, scene, practice: true,
+      onWin: () => freeMenu(`<b>You win.</b> Nobody saw it, nobody paid you, and you learned nothing. Again?`),
+      onLose: () => freeMenu(`<em>You go down.</em> It's only practice: everyone's back on their feet. Again?`),
+      onFlee: () => freeMenu(`You back off. No shame in it, here. Again?`) });
   }
   // the save slots: what's in each, to load one or to start a new game in it
   const slotList = () => Array.from({ length: SLOTS }, (_, i) => ({ n: i + 1, s: loadSave(i + 1) }));
@@ -781,7 +910,7 @@
       label: s ? `${n} · ${s.name}` : `${n} · Empty`, sub: s ? `${chapterOf(s)} · Lv ${s.lvl}` : mode === 'new' ? 'free' : '',
       disabled: mode === 'load' && !s, help: s ? slotLine(s) : 'An empty slot.',
       on: async () => {
-        if (mode === 'load') { setSlot(n); S = loadSave(n); return hub(); }
+        if (mode === 'load') { await loading(); setSlot(n); S = loadSave(n); return hub(); }
         if (s && !(await popup({ kicker: `Slot ${n}`, title: 'Start over here?', body: `This replaces ${s.name}'s game (${slotLine(s)}).`,
           buttons: [{ label: 'Replace it', primary: true, value: true }, { label: 'Keep it', value: false }] }))) return slotMenu(mode);
         setSlot(n); newHero();
@@ -2025,6 +2154,9 @@
     ],
     // after: the two of them, and out into the rain
     purrBye: () => [
+      ['purrsec', 'think', `How's the bat treating you, Hirano?`],
+      ['kaz', 'grin', `Still Genesis. Still growing nails. I pull them out, and they come back.`],
+      ['purrsec', 'bored', `I told you not to water it.`],
       ['purrsec', 'bored', `Done? Good. You're both still dripping.`],
       ['kaz', 'smile', `Thanks, Purr. Same time next month?`],
       ['purrsec', 'glare', `I said don't call me Purr.`],
@@ -2734,7 +2866,7 @@
     S.ms = S.ms || { done: [], cur: null };
     if (S.chStep === 'teran') { wip(); if (under) blackOut(under, 1500, false); return; }
     if (S.chStep === 'dealer') return toPurrsec(under || await blackIn(1500));
-    if (S.chStep === 'kaz') { if (!S.metKaz || S.allyId !== 'kaz') { S.metKaz = 1; setAlly('kaz', {}); joinAlly(); } return kazBus(under || await blackIn(1500)); }
+    if (S.chStep === 'kaz') { if (!S.metKaz || S.allyId !== 'kaz') { S.metKaz = 1; setAlly('kaz', { weapon: 'thorn_bat' }); joinAlly(); } return kazBus(under || await blackIn(1500)); }
     if (S.chStep === 'partner') { gameLayout(); if (under) blackOut(under, 1500, false); return meetKaz(); }
     if (S.chStep === 'town') { if (S.ms.cur && S.ms.cur.at) jobHub(); else townHub(); if (under) blackOut(under, 1500, false); return; }
     if (S.chStep === 'grenkov') return toGrenkov(under || await blackIn(1500));
@@ -2816,7 +2948,7 @@
     await talk(P.kazCall());
     setArt('kaz', 900); await sleep(1100);
     await talk(P.kaz());
-    S.metKaz = 1; setAlly('kaz', {}); joinAlly(); S.chStep = 'kaz'; save(); drawHud();
+    S.metKaz = 1; setAlly('kaz', { weapon: 'thorn_bat' }); joinAlly(); S.chStep = 'kaz'; save(); drawHud();
     menu('', []);
     await popup({ kicker: 'Party', title: 'Kaz joined the party', body: 'Kaz, Apeiron exorcist, Sayu\'s older brother, and a man who can make a bandage go a very long way.' });
     kazBus(await blackIn(1800));
@@ -3331,7 +3463,7 @@
     const dull = t.spirit && !raw && !(m.armed && F.w && F.w.holy);
     if (dull) dmg *= t.spirit;
     // principles: each is strong against two others and weak against two
-    const apr = prOfWho(F.who) || (m.armed && F.w ? F.w.pr : null), pm = D.principleMul(apr, t.pr);
+    const apr = (m.armed && F.w && F.w.pr) || prOfWho(F.who), pm = D.principleMul(apr, t.pr);
     dmg *= pm;
     if (t.id === 'bloated_mass' && !S.seen.principles && !B.princTalk) {
       if (F.who === 'ally' && pm < 1) B.princTalk = 'isa';
@@ -3557,7 +3689,7 @@
       if (onAlly) {
         S.ally.hp = Math.max(B.opt.solo ? 1 : 0, S.ally.hp - dmg); // the lesson can't be lost
         view.allyFx.flash = now + 150; view.allyFx.shake = now + 260;
-        line = `${esc(f.label)}: <i>${esc(name)}</i> — <em>${AL().name} takes ${dmg}</em>${B.guard.ally ? ' (blocked)' : ''}.${dpm > 1 ? ` <em class="prw">${prIcon(f.pr)} ${prName(f.pr)} beats her ${prIcon(AL().pr)} ${prName(AL().pr)}.</em>` : dpm < 1 ? ` <b class="prs">Her ${prIcon(AL().pr)} ${prName(AL().pr)} shrugs off ${prIcon(f.pr)} ${prName(f.pr)}.</b>` : ''}`;
+        line = `${esc(f.label)}: <i>${esc(name)}</i> — <em>${AL().name} takes ${dmg}</em>${B.guard.ally ? ' (blocked)' : ''}.${dpm > 1 ? ` <em class="prw">${prIcon(f.pr)} ${prName(f.pr)} beats ${AL().his || 'her'} ${prIcon(AL().pr)} ${prName(AL().pr)}.</em>` : dpm < 1 ? ` <b class="prs">${AL().his === 'his' ? 'His' : 'Her'} ${prIcon(AL().pr)} ${prName(AL().pr)} shrugs off ${prIcon(f.pr)} ${prName(f.pr)}.</b>` : ''}`;
         if (fx === 'bleed' && Math.random() < 0.45) { B.as.bleed = 3; line += ' <em>She\'s bleeding.</em>'; }
         if (fx === 'stun' && Math.random() < 0.3) { B.as.stun = 1; line += ' <em>She\'s stunned!</em>'; }
         if (S.ally.hp <= 0) line += ` <b>${AL().name} goes down!</b>`;
@@ -4036,9 +4168,9 @@
   function optionsView(body) {
     const qok = quitOk && !B;
     body.innerHTML = `<div class="rows">${optRows().filter((r) => !r[4]).map(([k, l, v]) => `<button class="row2 opt" data-opt="${k}" data-k="o-${k}"><span class="tx"><b>${l}</b></span><i class="pill">${v}</i></button>`).join('')}
-      ${S ? `<button class="row2 quit" data-k="quit" ${qok ? '' : 'disabled'}><span class="tx"><b>Save & quit</b><p>${qok ? `Back to the title screen. Your progress is saved in slot ${SLOT}.` : 'Only from a safe spot, not in the middle of a scene or a fight.'}</p></span></button>` : ''}</div>`;
+      ${S ? `<button class="row2 quit" data-k="quit" ${qok ? '' : 'disabled'}><span class="tx"><b>${FREE ? 'Quit' : 'Save & quit'}</b><p>${FREE ? 'Back to the title screen. Free battle saves nothing.' : qok ? `Back to the title screen. Your progress is saved in slot ${SLOT}.` : 'Only from a safe spot, not in the middle of a scene or a fight.'}</p></span></button>` : ''}</div>`;
     on(body, '[data-opt]', async (b) => { const r = optRows().find(([k]) => k === b.dataset.opt); await r[3](); saveOpt(); sfx('blip'); renderDeck(); });
-    on(body, '.quit', () => { closeMenu(); save(); title(); });
+    on(body, '.quit', () => { closeMenu(); if (!FREE) save(); FREE = null; S = null; title(); });
   }
   // a short note sliding down from the top: tap it to open the menu
   function toast(html, ms = 4200, go2 = null) {
@@ -4114,5 +4246,9 @@
   document.body.append(rot);
 
   // ------------------------------------------------------------------ boot
-  A.load((d, n) => { const p = $('#prog'); if (p) p.textContent = Math.round((d / n) * 100) + '%'; }).then(title);
+  scr.innerHTML = loaderHTML(); spinLoader(scr.querySelector('.loader'));
+  const t0 = performance.now();
+  A.load((d, n) => { const p = $('#prog'); if (p) p.textContent = Math.round((d / n) * 100) + '%'; })
+    .then(() => sleep(Math.max(0, 2200 - (performance.now() - t0))))
+    .then(title);
 }

@@ -2263,7 +2263,7 @@
       ['purrsec', 'bored', `Three days, usually. Two if you don't haggle.`],
       ['hero', 'stern', `Wait. Is any of this... legal?`],
       ['purrsec', 'bored', `Define "legal".`],
-      ['kaz', 'calm', `Not really, no. Consecrated weapons are supposed to go through the orders and the churches. Paperwork, oaths, waiting lists. Most of us never get near one.`],
+      ['kaz', 'calm', `Not really, no. Consecrated weapons are supposed to go through the orders. Paperwork, oaths, waiting lists. Most of us never get near one.`],
       ['purrsec', 'grin', `Which is where I come in. Black-market auctions on the deep web. Sellers with no names, buyers with no questions, and me in the middle.`],
       ['purrsec', 'calm', `It comes in through the docks, in crates marked "kitchen parts". Paid in crypto, through six wallets that don't exist. By the time anyone goes looking, there's nothing left to find.`],
       ['hero', 'shock', `So you're a smuggler. An actual arms smuggler.`],

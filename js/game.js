@@ -456,7 +456,7 @@
   }
   // places with a painting: one to talk (or just linger) in front of, and one to fight in
   const DRIZZLE = new Set(['cityday', 'lantern', 'door', 'farewell', 'busstop', 'avenue']); // daytime pictures: drizzle, not storm
-  const INDOOR = new Set(['parlour', 'lesson', 'hug', 'blanche', 'clinic', 'house', 'hinside', 'photo', 'cellar', 'cellar_dark', 'shed']);
+  const INDOOR = new Set(['parlour', 'lesson', 'hug', 'blanche', 'clinic', 'house', 'hinside', 'photo', 'cellar', 'cellar_dark', 'shed', 'cereal', 'missions']);
   const WHOLE = new Set(['photo', 'trapdoor']); // pictures shown whole, on black, however wide the screen
   const DRY = new Set(['site', 'scaffold', 'meet']); // the rain has stopped (puddles, sun)
   const SPLASH = new Set(['splash', 'isabella']); // splash art behind the gear and skill menus
@@ -670,7 +670,8 @@
         if (who === 'door') { pixelCanvas(cv, doorFace(), PF); h.textContent = '???'; }
         else if (who === 'grenkov') { pixelCanvas(cv, A.face(mood || 'stern', 'grenkov'), PF); h.textContent = S.metG ? 'Grenkov' : '???'; }
         else if (who === 'blanche' || who === 'bintercom') { pixelCanvas(cv, A.face(mood || 'smile', 'blanche'), PF); h.textContent = who === 'bintercom' ? 'Blanche · intercom' : 'Blanche'; }
-        else if (who === 'isaphone') { pixelCanvas(cv, A.face(mood || 'calm', 'isabella'), PF); h.textContent = 'Isabella · phone'; }
+        else if (who === 'isaphone' || who === 'isatext') { pixelCanvas(cv, A.face(mood || 'calm', 'isabella'), PF); h.textContent = who === 'isatext' ? 'Isabella · message' : 'Isabella · phone'; }
+        else if (who === 'blaphone') { pixelCanvas(cv, A.face(mood || 'smile', 'blanche'), PF); h.textContent = 'Blanche · phone'; }
         else if (who === 'sayu' || who === 'phone' || who === 'memory') { pixelCanvas(cv, A.face(mood || 'smile', 'aoife'), PF); h.textContent = who === 'phone' ? 'Sayu · phone' : who === 'memory' ? 'Sayu · memory' : 'Sayu'; }
         else if (who === 'hero') { pixelCanvas(cv, A.face(mood || 'stern', 'hero'), PF); h.textContent = S.name; }
         else if (who === 'isabella') { pixelCanvas(cv, A.face(mood || 'calm', 'isabella'), PF); h.textContent = 'Isabella'; }
@@ -794,6 +795,7 @@
     if (S.tut === 1) return prologue();
     if (!S.ch || S.ch === 1) return chapter1();
     if (S.ch === 2) return chapter2();
+    if (S.ch === 3) return chapter3();
     if (WIP) return wip();
     Object.assign(view, { art: null, scene: 'room', hero: 'front', heroX: 196, enemies: [], sayu: false });
     log(`Night 1. Your room smells like instant noodles and bad decisions.`, true);
@@ -807,6 +809,7 @@
     if (S.tut === 1) return intro(); // quit during the prologue: it starts over
     if (!S.ch || S.ch === 1) return chapter1(); // and chapter 1 the same
     if (S.ch === 2) return chapter2();
+    if (S.ch === 3) return chapter3();
     if (WIP) return wip(msg);
     if (!$('.log')) gameLayout(); else drawHud();
     Object.assign(view, { art: null, scene: 'room', hero: 'front', heroX: allyIn() ? 170 : 196, enemies: [], sayu: false, spirits: [], echo: null });
@@ -1847,6 +1850,65 @@
       ['narr', '', `You leave him there by the gate, under the streetlight, holding his family.`],
       ['narr', '', `You and Isabella keep walking.`],
     ],
+    // Chapter 3: cereal, a message, a call
+    cereal: () => [
+      ['narr', '', `A week later. Rain against the window, a bowl of cereal in your lap, and your phone in your other hand.`],
+      ['narr', '', `You're scrolling through the cheapest clothes on the internet. Hollin Road ate your good hoodie, and what the cellar didn't tear, it bled on.`],
+      ['hero', 'stern', `Twelve dollars for a plain T-shirt. Who ARE these people.`],
+      ['narr', '', `A message slides down over the shop. Isabella.`, () => buzz('blip')],
+      ['isatext', 'calm', `Family business. My sister needs me at home for a while, so I won't be around for missions.`],
+      ['isatext', 'stern', `Don't do anything stupid.`],
+      ['isatext', 'calm', `...Rest up.`],
+      ['hero', 'grin', `"Rest up." From her, that's practically a hug.`],
+    ],
+    blancheCall: () => [
+      ['narr', '', `The phone rings in your hand, and you nearly lose the cereal. Blanche.`, () => ring()],
+      ['hero', 'stern', `Hello?`],
+      ['blaphone', 'happy', () => `${S.name}! Good morning, sweetheart! How are you feeling? How's the shoulder? Are you sleeping? You're not sleeping on that couch again, are you?`],
+      ['hero', 'shock', `How do you know about the couch?`],
+      ['blaphone', 'smile', `Isabella. She worries about you, you know. She'd never say it, so I'm saying it for her.`],
+      ['blaphone', 'calm', `I mean it, though. That house took a lot out of the two of you. If anything still hurts, anything at all, you come straight to me.`],
+      ['narr', '', `Her voice is so warm you can hear the smile in it. Somewhere around "sweetheart", you stopped chewing, and your face has gone hot.`],
+      ['hero', 'smile', `I'm... fine. Really. Thanks, Blanche.`],
+      ['blaphone', 'happy', `Good! And remember: my door is always open. A quick patch-up, supplies for your missions, a cup of tea. Whatever you need.`],
+      ['blaphone', 'calm', `Oh! Speaking of missions. Mr. Grenkov asked me to pass something on, since he still refuses to own a phone.`],
+      ['hero', 'stern', `Of course he does.`],
+      ['blaphone', 'smile', `He'd like to offer you a few missions. Proper ones, all yours. Go and see him at Lantern Row when you're ready.`],
+      ['blaphone', 'stern', `And eat something better than cereal before you go. I can HEAR the cereal.`],
+      ['hero', 'shock', `...How?`],
+      ['blaphone', 'happy', `Bye, sweetheart!`],
+    ],
+    // 9 Lantern Row: how missions work
+    jobs: () => [
+      ['narr', '', `9 Lantern Row. Old books, older tea. Grenkov sits by the cold fireplace as if he never left the chair.`],
+      ['grenkov', 'grin', `Apprentice. Blanche found you, then.`],
+      ['hero', 'stern', `She called. Apparently you still don't own a phone.`],
+      ['grenkov', 'calm', `I own a door. People knock on it. It has worked for a very long time.`],
+      ['grenkov', 'stern', `Isabella is with her family, so for a while it's just you. Good. Time you learned to work on your own.`],
+      ['grenkov', 'calm', `Here's how it goes. Every so often, I'll have jobs for you. Missions. Eidolons in a stairwell, something nasty in a basement, that sort of thing.`],
+      ['grenkov', 'calm', `I choose them for you, so nothing you can't handle if you keep your head. They're how you get stronger, and how you pay for your bandages.`],
+      ['hero', 'grin', `Paid missions? Now we're talking.`],
+      ['grenkov', 'squint', `Don't get excited. The pay is small, and the eidolons don't care that you're new.`],
+      ['grenkov', 'stern', `And since I don't have a phone, there is exactly one way to find out what I've got for you: come here and ask. New jobs turn up from time to time.`],
+      ['hero', 'stern', `You could just... get a phone.`],
+      ['grenkov', 'stern', `No.`],
+      ['grenkov', 'calm', `We'll start easy. Eidolons, mostly. A weak teran or two, later on. The money isn't the point.`],
+      ['grenkov', 'stern', `Remember what I told you about oaths. An angel only asks for one from someone it already sees as an exorcist. So you're going to be one, job after job, until they notice.`],
+      ['grenkov', 'grin', `Between jobs, go and see Blanche. She'll patch you up. She likes you, for some reason.`],
+      ['grenkov', 'calm', `Now. Let's see what I have.`],
+      ['tip', '', `Missions: Mr. Grenkov hands them out at 9 Lantern Row, one at a time. Finish one and the cash reward is yours straight away. Drop by for new ones.`],
+    ],
+    jobsFirst: () => [['grenkov', 'calm', `Start with the first one. The easy ones first, then the less easy ones.`]],
+    jobsOrder: () => [['grenkov', 'squint', `Not that one. Not yet. Do them in order, apprentice. I put them in order for a reason.`]],
+    jobsOne: () => [['grenkov', 'stern', `One at a time. Finish the one you have first.`]],
+    // the third mission: not alone
+    partner: () => [
+      ['grenkov', 'stern', `That one. Hm.`],
+      ['grenkov', 'calm', `That's a teran, apprentice. A weak one, but a teran. You've seen what those can do.`],
+      ['hero', 'stern', `The Bloated Mass. Yeah. I remember.`],
+      ['grenkov', 'calm', `So you won't go alone. It might be a good idea to take another exorcist with you. You'll learn more watching someone who knows what they're doing than you will learning it the hard way.`],
+      ['grenkov', 'grin', `And as it happens, there's one here right now.`],
+    ],
     houseFallen: () => [
       ['isabella', 'angry', `Get UP. We're not done, and I'm not carrying you out of here.`],
     ],
@@ -2515,8 +2577,191 @@
     const card = await titleCard('Chapter 2 · Principles', 'End', { fadeIn: 2600, hold: 3000, keep: true });
     S.ch = 3; S.chStep = null; S.hp = stat('maxHp'); S.sp = stat('maxSp'); S.ally.hp = aStat('maxHp'); S.ally.sp = aStat('maxSp'); save();
     await sleep(1400);
-    if (card) blackOut(card, 2000, false);
-    wip();
+    chapter3(card);
+  }
+  // ------------------------------------------------------------------ Chapter 3 (no title yet)
+  // A week on: Isabella is away with her family, Blanche calls, and Grenkov starts handing out missions.
+  // S.chStep: null = from the top, 'grenkov' = on the way to Lantern Row, 'town' = between missions,
+  // 'partner' = picked the third mission (the story stops there for now).
+  // S.ms: { done: [mission ids], cur: { id, n (laid to rest), at (on the spot) } | null }
+  const MISSIONS = [
+    { id: 'm1', name: 'Strays on Chainer Street', place: 'site', where: 'The Chainer Street site', reward: 40, goal: 4, foes: ['restless_worker'], sizes: [1, 1, 2],
+      txt: 'A few of the workers have drifted back to the building site. Put them to rest. Four, Grenkov thinks.',
+      arrive: `The Chainer Street site. The scaffolds are up again and the new crew has gone home. Then the air goes cold around the pallets, the way it did last time.`,
+      idle: [`The Chainer Street site. Wet planks, a cement mixer, and a cold that has nothing to do with the weather.`, `Somewhere up on the scaffold, boards creak under feet that aren't there.`],
+      cold: [`Shapes in caps rise out of the puddles.`, `In the old building's archway, something shuffles out of the dark to meet you.`, `A hard hat rolls off a pallet by itself. Then its owner comes looking for it.`] },
+    { id: 'm2', name: 'The laundromat alley', place: 'alley', where: 'The back alleys', reward: 60, goal: 5, foes: ['restless_worker', 'child_spirit'], sizes: [1, 2, 2],
+      txt: 'The night shift at the laundromat keeps feeling cold hands in the alley out back. Eidolons, five or so.',
+      arrive: `The alley behind the laundromat, after dark. The same alley where all of this started. The dryers hum behind the wall, and your breath begins to smoke.`,
+      idle: [`The back alleys. Steam from the laundromat vents, rain in the gutters, and somewhere, a giggle that shouldn't be there.`, `The alley again. The streetlight at the end of it flickers every time you look away.`],
+      cold: [`Small wet footprints run past you and stop. Something turns around.`, `Behind the bins, someone in work clothes is standing very still, facing the wall.`, `The vents stop steaming all at once. The cold comes down the alley like a tide.`] },
+    { id: 'm3', name: 'Something bigger', sub: 'a weak teran',
+      txt: `Not just eidolons this time. Grenkov's note says three words: "a weak teran".` },
+  ];
+  const msOf = (id) => MISSIONS.find((m) => m.id === id);
+  const nextJob = () => MISSIONS.find((m) => !S.ms.done.includes(m.id));
+  async function chapter3(under) {
+    gameLayout(); vnHide(); menu('', []);
+    S.ms = S.ms || { done: [], cur: null };
+    if (S.chStep === 'partner') { wip(); if (under) blackOut(under, 1500, false); return; }
+    if (S.chStep === 'town') { if (S.ms.cur && S.ms.cur.at) jobHub(); else townHub(); if (under) blackOut(under, 1500, false); return; }
+    if (S.chStep === 'grenkov') return toGrenkov(under || await blackIn(1500));
+    S.ally = null; // Isabella's away
+    S.hp = stat('maxHp'); S.sp = stat('maxSp'); drawHud();
+    Object.assign(view, { art: null, focus: null, scene: 'room', hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false });
+    if (!under) under = await blackIn(1800);
+    const card = await titleCard('', 'Chapter 3', { hold: 2600, keep: true });
+    if (under) under.remove();
+    await sleep(900);
+    setArt('cereal', 1);
+    log('<b>Chapter 3.</b> A week later.', true);
+    await blackOut(card, 4200);
+    await talk(P.cereal());
+    menu('', []);
+    await popup({ kicker: 'Party', title: 'Isabella left the party',
+      body: 'Isabella will be busy with her family for a while. Until she\'s back, you\'re on your own.' });
+    await talk(P.blancheCall());
+    S.chStep = 'grenkov'; save();
+    toGrenkov(await blackIn(1800));
+  }
+  // the city in the rain (on the move again), then Lantern Row, and the missions board
+  async function toGrenkov(dark) {
+    gameLayout(); vnHide(); menu('', []);
+    Object.assign(view, { art: null, focus: null, scene: 'avenue', hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: true });
+    setArt('cityday', 1); log('Raincourt. Rain over the Vell.', true);
+    await sleep(600); blackOut(dark, 2600, false); await sleep(4400);
+    const d = await blackIn(1600);
+    Object.assign(view, { scene: 'parlour', pour: false }); setArt('parlour', 1); log('9 Lantern Row.', true);
+    await sleep(500); blackOut(d, 1800, false); await sleep(1400);
+    setArt(null, 900); await sleep(1000); // face to face with him
+    await talk(P.jobs());
+    S.chStep = 'town'; save();
+    setArt('missions', 900); await sleep(1000);
+    await talk(P.jobsFirst());
+    board(() => leaveGrenkov());
+  }
+  async function leaveGrenkov() {
+    menu('', []);
+    const d = await blackIn(1200);
+    townHub(); blackOut(d, 1400, false);
+  }
+  // Grenkov's missions: like Blanche's shop, but jobs. One at a time, in the order he gives them
+  function board(done) {
+    vnHide();
+    Object.assign(view, { scene: 'parlour', hero: null, enemies: [], pour: false });
+    if (view.art !== 'missions') setArt('missions', 700);
+    const cur = S.ms.cur;
+    const list = MISSIONS.map((m) => {
+      const fin = S.ms.done.includes(m.id), mine = cur && cur.id === m.id;
+      return { label: m.name, sub: fin ? 'done' : mine ? `${cur.n}/${m.goal}` : m.reward ? `$${m.reward}` : m.sub, disabled: fin,
+        help: (m.where ? `${m.where}. ` : '') + m.txt + (m.reward ? ` Reward: $${m.reward}.` : '') + (mine ? ' (Taken.)' : ''), on: () => takeJob(m, done) };
+    });
+    list.push({ label: 'Leave', back: true, help: 'Back out into the rain.', on: done });
+    menu(`Missions · $${S.cash}`, list);
+    $('.menu').classList.add('list', 'left');
+    quitOk = true;
+  }
+  async function takeJob(m, done) {
+    menu('', []);
+    const cur = S.ms.cur;
+    if (cur && cur.id === m.id) { log(`That one's already yours: <b>${esc(m.name)}</b>, ${cur.n}/${m.goal}.`); return board(done); }
+    if (cur) { await talk(P.jobsOne()); return board(done); }
+    if (m !== nextJob()) { await talk(P.jobsOrder()); return board(done); }
+    if (m.id === 'm3') { // not alone, this time: the story goes on from here
+      await talk(P.partner());
+      S.chStep = 'partner'; save();
+      const d = await blackIn(1600);
+      wip(); blackOut(d, 1800, false);
+      return;
+    }
+    S.ms.cur = { id: m.id, n: 0, at: 0 }; sfx('up'); save();
+    await popup({ kicker: 'Mission taken', title: m.name, body: m.txt, foot: `${m.where}. Reward: $${m.reward}, as soon as it's done.` });
+    board(done);
+  }
+  // between missions: Raincourt, Lantern Row and Blanche's
+  function townHub(msg) {
+    vnHide();
+    if (!$('.log')) gameLayout(); else drawHud();
+    S.ms = S.ms || { done: [], cur: null };
+    Object.assign(view, { scene: 'avenue', hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, underArt: null, pour: true });
+    if (view.art !== 'cityday') setArt('cityday', 700);
+    save();
+    const cur = S.ms.cur, m = cur && msOf(cur.id);
+    log(msg || pick([`Raincourt. The rain hasn't stopped all week.`, `Raincourt. Umbrellas, buses, and the river running high under the bridges.`]), true);
+    log(m ? `<b>Mission:</b> ${esc(m.name)}. <u>${cur.n}/${m.goal}</u>` : `<b>No mission.</b> Mr. Grenkov might have something for you.`);
+    menu('Raincourt', [
+      m ? { label: 'Head out', sub: `${cur.n}/${m.goal}`, help: `${m.name}: ${m.where}. Once you're there, no leaving until the job is done.`, on: goJob } : null,
+      { label: 'Mr. Grenkov', help: 'Missions, at 9 Lantern Row. No phone, so the only way to find out what jobs he has is to go and ask.', on: visitGrenkov },
+      { label: "Blanche's", help: 'Supplies, and free healing. 14 Stillwater Lane.', on: visitBlanche },
+    ].filter(Boolean));
+    quitOk = true;
+  }
+  async function visitGrenkov() {
+    menu('', []);
+    const d = await blackIn(1000);
+    Object.assign(view, { scene: 'parlour', pour: false }); setArt('missions', 1);
+    log(pick([`Grenkov doesn't look up from his book. "Apprentice. Here for work?"`, `The green door opens before you knock. "Tea's cold. Jobs aren't."`, `Grenkov waves his cup at you. "Sit. Let's see what I have."`]), true);
+    blackOut(d, 1200, false);
+    board(() => leaveGrenkov());
+  }
+  async function visitBlanche() {
+    menu('', []);
+    const d = await blackIn(1000);
+    Object.assign(view, { scene: 'clinic', pour: false }); setArt('blanche', 1);
+    log(pick([`Blanche looks up from a stack of files. "${esc(S.name)}! Come in, come in. Sit. Are you hurt? Show me."`, `The office smells of coffee and antiseptic. "There's my favourite apprentice," Blanche says.`, `"Sweetheart! You look tired. Are you eating?"`]), true);
+    blackOut(d, 1200, false);
+    blancheShop(async () => { menu('', []); const e = await blackIn(1000); townHub(); blackOut(e, 1200, false); });
+  }
+  // on the job: explore until enough of them are laid to rest
+  async function goJob() {
+    menu('', []);
+    const d = await blackIn(1400);
+    S.ms.cur.at = 1; save();
+    jobHub(msOf(S.ms.cur.id).arrive); blackOut(d, 1600, false);
+  }
+  function jobHub(msg) {
+    vnHide();
+    if (!$('.log')) gameLayout(); else drawHud();
+    const cur = S.ms.cur, m = msOf(cur.id);
+    Object.assign(view, { scene: m.place, hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, underArt: null, pour: false });
+    const art = PLACE_ART[m.place]; if (view.art !== art) setArt(art, 700);
+    save();
+    log(msg || pick(m.idle), true);
+    log(`<b>Mission:</b> ${esc(m.name)}. <u>${cur.n}/${m.goal} laid to rest</u>`);
+    menu(m.where, [{ label: 'Explore', sub: `${cur.n}/${m.goal}`, help: 'Search the place. Eidolons, mostly. Sometimes something useful.', on: jobExplore }]);
+    quitOk = true;
+  }
+  async function jobExplore() {
+    menu('', []);
+    const cur = S.ms.cur, m = msOf(cur.id);
+    if (Math.random() < 0.25) { // nothing to fight: something useful, or just the cold
+      const finds = [
+        [`Tucked behind a drainpipe: a small glass bottle with a cross scratched into the cap. Somebody's been here before you.`, () => (S.items.holy_water = (S.items.holy_water || 0) + 1), 'Holy water'],
+        [`A first-aid box, forgotten and still sealed.`, () => (S.items.bandage = (S.items.bandage || 0) + 1), 'Bandage'],
+        [`A soggy envelope in a puddle, with a few notes still in it. Nobody's coming back for it.`, () => { S.cash += rnd(5, 12); }, ''],
+        [`A cold draught from nowhere. Nothing there. You stare into the dark a little longer anyway.`, () => {}, ''],
+      ];
+      const [t, give, what] = pick(finds); give(); if (what) sfx('up');
+      return jobHub(t + (what ? ` <b>Found: ${what}.</b>` : ''));
+    }
+    const n = Math.min(m.goal - cur.n, pick(m.sizes));
+    log(pick(m.cold));
+    await sleep(700);
+    battle(Array.from({ length: n }, () => pick(m.foes)), { district: 0, scene: m.place,
+      onWin: () => {
+        cur.n = Math.min(m.goal, cur.n + n); save();
+        if (cur.n >= m.goal) return jobDone(m);
+        jobHub(`${n > 1 ? 'They fade' : 'It fades'} into cold smoke. <b>${cur.n}/${m.goal}</b> laid to rest.`);
+      },
+      onLose: () => { S.hp = Math.ceil(stat('maxHp') / 2); S.sp = stat('maxSp'); cur.at = 0; save(); townHub(`<em>You come to on a bench, soaked through, with no idea how you got there. The job is still waiting.</em>`); },
+      onFlee: () => jobHub(`You back off and catch your breath. The cold doesn't follow. Not yet.`),
+    });
+  }
+  async function jobDone(m) {
+    S.ms.done.push(m.id); S.ms.cur = null; S.cash += m.reward; sfx('up'); save();
+    await popup({ kicker: 'Mission complete', title: m.name, body: `The place is quiet again. Mr. Grenkov's reward: $${m.reward}.`, foot: `$${S.cash} in your pocket. He might have something new for you.` });
+    const d = await blackIn(1400);
+    townHub(`Back in the city. <b>+$${m.reward}</b> from Mr. Grenkov.`); blackOut(d, 1600, false);
   }
   // back in the cellar (from a save): the Bloated Mass is waiting
   function cellarHub() {
@@ -2546,7 +2791,7 @@
     ]);
     quitOk = true;
   }
-    const chapter3Wip = () => `<b>Work in progress.</b> Chapter 3 is coming soon. Until then, you can drop in at Blanche's, or keep your edge sharp in the back streets.`;
+    const chapter3Wip = () => `<b>Work in progress.</b> Chapter 3 continues soon: the third mission, and the exorcist Mr. Grenkov wants you to take along. Until then, you can drop in at Blanche's, or keep your edge sharp in the back streets.`;
     const chapter2Wip = () => S.chStep === 'night' ? `<b>Work in progress.</b> Chapter 2 continues soon: tonight, the haunted house. Until then, you can drop in at Blanche's, or keep your edge sharp in the back streets.` : `<b>Work in progress.</b> Chapter 2 continues soon, at Blanche's (${BLANCHE}). Until then, you and Isabella can keep your edge sharp in the back streets.`;
 
   // ------------------------------------------------------------------ after the prologue: work in progress
@@ -3368,7 +3613,14 @@
 
   function objective() {
     const p = prog();
-    if (S.ch >= 3) return ['To be continued', 'Chapter 2 is done. Chapter 3 is coming soon. Until then, Blanche\'s is open, and the back streets are always there.'];
+    if (S.ch >= 3) {
+      const ms = S.ms || { done: [], cur: null }, m = ms.cur && MISSIONS.find((x) => x.id === ms.cur.id);
+      if (S.chStep === 'partner') return ['To be continued', 'Mr. Grenkov wants you to take another exorcist along for the third mission. Chapter 3 continues soon.'];
+      if (m) return [m.name, `${m.txt} ${ms.cur.n}/${m.goal} so far. Reward: $${m.reward}.`];
+      if (S.chStep === 'town') return ['Visit Mr. Grenkov', 'He has missions for you at 9 Lantern Row. No phone: go and ask.'];
+      if (S.chStep === 'grenkov') return ['Go to Lantern Row', 'Mr. Grenkov has missions for you.'];
+      return ['Breakfast', 'Cereal, and cheap clothes.'];
+    }
     if (S.ch === 2) {
       if (S.chStep === 'after') return ['Get out of there', 'The Bloated Mass is down, and the house is quiet. Time to go.'];
       if (S.chStep === 'cellar') return ['The Bloated Mass', 'A teran made of the dead, in a cellar under the backyard. Put it down.'];
@@ -3390,7 +3642,7 @@
     ][Math.max(0, p - 1 + (S.chStep ? 1 : 0))] || ['Find Mr. Grenkov', '9 Lantern Row, in Old Town.'];
     return ['Get home', 'It\'s a little after midnight, and it\'s raining. Just get home.'];
   }
-  const CHAPTERS = [['Prologue', 'The Messenger'], ['Chapter 1', 'Bound by an Oath'], ['Chapter 2', 'Principles']];
+  const CHAPTERS = [['Prologue', 'The Messenger'], ['Chapter 1', 'Bound by an Oath'], ['Chapter 2', 'Principles'], ['Chapter 3', '· · ·']];
   function journalView(body) {
     const [goal, more] = objective(), ch = S.ch || 0;
     const rec = [['Play time', hms(S.play || 0)], ['Level', S.lvl], ['Fights won', S.wins || 0], ['Taken down', S.kos], ['Rank', rank()], ['Codex', `${termsOn().length}/${CX.TERMS.length} terms · ${foesOn().length} enemies`]];

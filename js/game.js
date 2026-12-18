@@ -917,6 +917,7 @@
     [`Tap an enemy, or its name, to read your notes on it: what it's weak to, how it fights.`],
     [`Slash can make them bleed. Blunt can daze. Pierce goes through armour, and crits more.`],
     [`Block halves the damage you take that round, and gives you 3 SP back.`],
+    [`Changing weapons mid-fight takes your whole turn. Pick the right one before you swing.`],
     [`When an enemy winds up for something big, it lands next turn. That's a good moment to block.`],
     [`Spirits barely feel fists or ordinary steel. Consecrated weapons and holy water hit them in full.`],
     [`Every eidolon, teran and daemon has a principle. Each principle beats the next two around the ring, and loses to the two before it.`],
@@ -1122,14 +1123,14 @@
     return out.join(' · ');
   }
   const whoName = (who) => (who === 'ally' ? AL().name : S.name);
-  function equip(who, slot, id) {
+  function equip(who, slot, id, quiet = false) {
     const cur = S.eq[who][slot];
     if (cur) S.inv[cur] = (S.inv[cur] || 0) + 1;
     S.eq[who][slot] = id || null;
     if (id) S.inv[id]--;
     S.hp = Math.min(S.hp, stat('maxHp')); S.sp = Math.min(S.sp, stat('maxSp'));
     if (S.ally) { S.ally.hp = Math.min(S.ally.hp, aStat('maxHp')); S.ally.sp = Math.min(S.ally.sp, aStat('maxSp')); }
-    drawHud(); save();
+    drawHud(); if (!quiet) save();
   }
   // a window over the game: a short card with a few buttons. Resolves with the chosen value
   function popup({ kicker = '', title, body = '', foot = '', buttons = [{ label: 'OK', primary: true, value: true }], stamp = null }) {
@@ -3468,7 +3469,7 @@
 
   async function playerTurn() {
     vnHide();
-    B.round++; B.guard = {}; B.taunt = false; B.aim = null; view.front = 'hero';
+    B.round++; B.guard = {}; B.taunt = false; B.aim = null; B.moved = {}; view.front = 'hero';
     drawHud();
     const tip = B.opt.tips && B.opt.tips[B.round];
     if (tip) await talk(tip);
@@ -3494,11 +3495,30 @@
     const locked = (SKILLS_LOCKED && !ally) || spent;
     if (sk.length || !ally) items.push({ label: 'Oath Skills', sub: spent ? 'spent' : locked ? 'locked' : `${spOf(who)} SP`, disabled: locked, help: spent ? 'Spent.' : locked ? 'Locked. No oath, no oath skills.' : 'Moves that cost SP.', on: () => { if (!locked) skillMenu(who); } });
     items.push({ label: 'Items', help: 'Use something from the backpack.', on: () => bag(back, (k) => battleItem(k, who)) });
+    const moved = B.moved && B.moved[who], canSwap = Object.keys(S.inv).some((k) => S.inv[k] > 0 && D.WEAPONS[k]) || !!weaponOf(who);
+    items.push({ label: 'Weapon', sub: moved ? 'moved' : spent ? 'spent' : canSwap ? undefined : 'none', disabled: !!moved || spent || !canSwap,
+      help: moved ? 'Too late: changing weapons takes the whole turn.' : 'Change weapons. It takes the whole turn: no attack, no block, nothing else.', on: () => weaponMenu(who) });
     if (!ally) items.push({ label: 'Flee', disabled: !!B.opt.boss, sub: B.opt.boss ? 'no' : fleeChance() + '%', help: 'Run for it. Dazed or downed enemies can\'t chase.', on: flee });
     // a lesson: this round only one thing can be picked (opt.script[round] = its label)
     const only = B.opt.script && B.opt.script[B.round];
     if (only) items.forEach((it) => { if (it.label !== only) { it.disabled = true; it.sub = 'watch'; } else it.sub = (it.sub ? it.sub + ' · ' : '') + 'this'; });
     menu(title + (sts.length ? ' · ' + sts.join(', ') : ''), items);
+  }
+  // changing weapons mid-fight: it costs the whole turn
+  function weaponMenu(who) {
+    const ally = who === 'ally', cur = weaponOf(who), ids = Object.keys(S.inv).filter((k) => S.inv[k] > 0 && D.WEAPONS[k]);
+    const pick = (id) => {
+      if (B.moved[who]) return turnMenu(who);
+      B.moved[who] = 1; equip(who, 'weapon', id, true); setPose(who, 'item', 800); sfx('blip');
+      const name = ally ? AL().name : 'You';
+      log(id ? `${name} ${ally ? 'switches' : 'switch'} to the <b>${esc(D.WEAPONS[id].name)}</b>. That takes the whole turn.`
+        : `${name} ${ally ? 'puts' : 'put'} the ${esc(D.WEAPONS[cur].name)} away. Bare hands from here. That takes the whole turn.`);
+      drawHud(); ally ? afterAlly() : heroDone();
+    };
+    const prName = (id) => { const pr = D.WEAPONS[id].pr; return pr ? pr[0].toUpperCase() + pr.slice(1) : 'no principle'; };
+    menu(`Weapon · ends ${ally ? (AL().his || 'her') : 'your'} turn`, ids.map((id) => ({ label: D.WEAPONS[id].name, icon: iconOf(id), sub: prName(id), help: `${statLine(id)}. ${D.WEAPONS[id].txt || ''}`, on: () => pick(id) }))
+      .concat(cur ? [{ label: 'Bare hands', sub: 'put it away', help: `Put the ${D.WEAPONS[cur].name} away and fight with ${ally ? (AL().his || 'her') : 'your'} fists.`, on: () => pick(null) }] : [])
+      .concat([{ label: 'Back', back: true, on: () => turnMenu(who) }]));
   }
   function skillMenu(who) {
     menu(`Oath Skills · ${spOf(who)} SP`, mySkills(who).map((m) => ({
@@ -3525,7 +3545,7 @@
   function battleItem(k, who = 'hero') {
     const it = D.ITEMS[k], u = it.use, ally = who === 'ally', name = ally ? AL().name : 'You';
     const kit = ally ? AL().kit || 1 : 1, more = (v) => Math.round(v * kit); // Kaz: items work better in his hands
-    const done = (txt) => { setPose(who, 'item', 900); S.items[k]--; log(txt); drawHud(); ally ? afterAlly() : heroDone(); };
+    const done = (txt) => { B.moved[who] = 1; setPose(who, 'item', 900); S.items[k]--; log(txt); drawHud(); ally ? afterAlly() : heroDone(); };
     const reBag = () => bag(() => turnMenu(who), (j) => battleItem(j, who));
     if (u.blind) return chooseTarget((f) => { f.st.blind = u.blind; done(`${name} ${ally ? 'sprays' : 'spray'} <b>${esc(f.label)}</b> in the face. They're blinded!`); }, reBag);
     if (u.holy) return chooseTarget((f) => {
@@ -3625,6 +3645,7 @@
   }
 
   async function act(m, f, who = 'hero') {
+    B.moved[who] = 1;
     const ally = who === 'ally', F = fighter(who), prefix = ally ? AL().name + ': ' : '';
     menu('', []); B.turn = null;
     if (m.sp) { if (ally) S.ally.sp = clamp(S.ally.sp - m.sp, 0, aStat('maxSp')); else S.sp = clamp(S.sp - m.sp, 0, stat('maxSp')); }
@@ -4022,7 +4043,7 @@
       const id = S.eq[who][slot], spare = Object.keys(S.inv).filter((k) => S.inv[k] > 0 && slotOf(k) === slot).length, ic = id && iconOf(id);
       return `<button class="row2" data-slot="${slot}" data-k="g-${slot}" ${lock ? 'disabled' : ''}><span class="ic">${ic ? `<img src="${ic}" alt="">` : ''}</span>
         <span class="tx"><small>${esc(label)}</small><b>${id ? esc(itemOf(id).name) : '—'}</b>${id ? `<em>${esc(statLine(id))}</em>` : ''}</span>${spare ? `<i class="pill new">${spare} spare</i>` : ''}</button>`;
-    }).join('')}</div>${lock ? '<p class="note">No changing gear in the middle of a fight.</p>' : ''}`;
+    }).join('')}</div>${lock ? '<p class="note">No changing gear in the middle of a fight. Weapons are the exception: pick Weapon in the battle menu. It takes the whole turn.</p>' : ''}`;
     on(pane, '[data-slot]', (b) => { sfx('blip'); DK.slot = b.dataset.slot; renderDeck(); });
   }
   // what swapping one piece for another would change: +2 DEF, -1 AGI...

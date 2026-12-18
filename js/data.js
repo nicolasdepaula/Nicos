@@ -279,7 +279,51 @@ PV.data = (() => {
   const principleMul = (a, d) => (!a || !d ? 1 : BEATS[a].includes(d) ? P_STRONG : BEATS[d].includes(a) ? P_WEAK : 1);
   const weakTo = (p) => RING.filter((q) => BEATS[q].includes(p));
 
+  // what he does for a living (picked when the game starts): +2 to one attribute
+  const JOBS = {
+    docks: { name: 'Dock loader', attr: 'str', txt: 'Night shifts hauling crates off the barges on the Vell. Paid by the container, not by the hour.',
+      walk: 'Another night shift at the docks: twelve hours of crates, diesel and river fog. Your shoulders feel like they belong to somebody else.' },
+    watch: { name: 'Night watchman', attr: 'def', txt: 'Security at a multi-storey car park. A torch, a radio, and eight hours of standing your ground in the cold.',
+      walk: 'Another shift watching the car park on Harrow Street. Eight hours of empty levels, flickering lights, and a radio nobody answers.' },
+    diner: { name: 'Line cook', attr: 'vit', txt: 'Doubles on the grill of a 24-hour diner. Burns, cuts, grease, and no sitting down. Ever.',
+      walk: 'Another double at the all-night diner on Mercer Street. You smell like the fryer, and your feet have stopped complaining. That\'s worse.' },
+    repair: { name: 'Repair tech', attr: 'ins', txt: 'Fixing phones and laptops behind the counter of a pawn shop. Tiny screws, and noticing what everyone else misses.',
+      walk: 'Another late one at the pawn shop\'s repair counter. Six cracked screens and a laptop somebody poured soup into. You can still see tiny screws when you blink.' },
+    courier: { name: 'Bike courier', attr: 'agi', txt: 'Takeaway deliveries through the rain on a second-hand bike. Fast, or no tip.',
+      walk: 'Another night of deliveries through the rain. Somebody stole your bike outside the last drop-off, so it\'s the long way home, on foot. Three stars from a man who got his noodles in eleven minutes.' },
+    care: { name: 'Care home aide', attr: 'wil', txt: 'Night shifts at a care home for the elderly. Patience, and staying calm when nobody else can.',
+      walk: 'Another night shift at the Oakfield care home. Mrs. Pell asked for her husband again. You told her he\'s on his way. You always do.' },
+  };
+  // the oath skills: one attack and one support move for each principle (the hero's, once he swears).
+  // oathbuff: buff = statuses on whoever it covers (both: him and his partner), heal = share of max HP, cleanse = statuses cleared
+  const OATH_SKILLS = {
+    kratos: [
+      { id: 'verdict', name: 'Iron Verdict', sp: 6, pow: 2.4, acc: 95, oath: true, pose: 'special', txt: 'One blow with the weight of a war behind it.' },
+      { id: 'hymn', name: 'War Hymn', sp: 5, self: true, kind: 'oathbuff', both: true, buff: { fury: 3 }, pose: 'special', say: 'A war hymn rings out of nowhere. Your blood runs hot.', txt: 'You and your partner hit 50% harder for 3 rounds.' },
+    ],
+    harmonia: [
+      { id: 'star', name: 'Judgement Star', sp: 6, pow: 2.0, sure: true, stun: 45, oath: true, pose: 'special', txt: 'A falling star of perfect order. Never misses, often dazes.' },
+      { id: 'aegis', name: 'Aegis', sp: 5, self: true, kind: 'oathbuff', both: true, buff: { aegis: 3 }, pose: 'special', say: 'A golden shield folds out of the air over you both.', txt: 'A shield of light over you both: 60% less damage for 3 rounds.' },
+    ],
+    genesis: [
+      { id: 'thorns', name: 'Thornburst', sp: 6, pow: 1.9, acc: 95, bleedFx: true, oath: true, pose: 'special', txt: 'Thorns burst up through the floor. Always makes them bleed.' },
+      { id: 'bloom', name: 'Bloom', sp: 6, self: true, kind: 'oathbuff', both: true, heal: 0.45, cleanse: ['bleed'], pose: 'special', say: 'Green light blooms around you both, warm as spring.', txt: 'Heals you both by 45% of max HP and stops bleeding.' },
+    ],
+    gnosis: [
+      { id: 'lance', name: 'Truth Lance', sp: 6, pow: 1.6, sure: true, critAlways: true, oath: true, pose: 'special', txt: 'You see exactly where it hurts. Never misses, always a critical hit.' },
+      { id: 'mirage', name: 'Mirage', sp: 5, self: true, kind: 'oathbuff', both: true, buff: { mirage: 3 }, pose: 'special', say: 'Three of you. Three of Kaz. Which ones are real?', txt: 'Illusions of you both: enemies miss far more often for 3 rounds.' },
+    ],
+    apeiron: [
+      { id: 'blink', name: 'Blink Strike', sp: 6, pow: 0.85, hits: 3, sure: true, oath: true, pose: 'special', txt: 'Three hits from three places at once. Never misses.' },
+      { id: 'between', name: 'Step Between', sp: 5, self: true, kind: 'oathbuff', both: true, buff: { phase: 1 }, pose: 'special', say: 'You both slip into the space between places.', txt: 'You and your partner slip out of reach: nothing touches either of you this round.' },
+    ],
+    metanoia: [
+      { id: 'turn', name: 'Turnabout', sp: 6, pow: 1.4, rage: 2.2, acc: 95, oath: true, pose: 'special', txt: 'Turns your wounds into force: the more hurt you are, the harder it hits (up to about triple).' },
+      { id: 'transmute', name: 'Transmute', sp: 5, self: true, kind: 'oathbuff', both: true, heal: 0.25, cleanse: ['bleed', 'fear', 'weaken', 'blind', 'stun'], buff: { fury: 2 }, pose: 'special', say: 'Pain turns into something else: heat, and nerve.', txt: 'Pain into strength: heals you both 25%, clears every bad status, and you both hit 50% harder for 2 rounds.' },
+    ],
+  };
+
   const RANKS = [[0, 'Nobody'], [8, 'Rumour'], [25, 'Street Myth'], [60, 'Urban Legend'], [120, 'The Vigilante']];
 
-  return { CHAR, TYPES, BASIC, WEAPONS, SWEEP, GEAR, SLOTS, SKILLS, ALLIES, ALLY_SKILLS, ITEMS, ENEMIES, ATK_TYPE, LOOT, BOSS_LOOT, DISTRICTS, EVENTS, RANKS, PRINCIPLES, RING, BEATS, principleMul, weakTo, ATTRS, PR_ATTR, OATH_BONUS, WEAPON_BONUS };
+  return { CHAR, TYPES, BASIC, WEAPONS, SWEEP, GEAR, SLOTS, SKILLS, ALLIES, ALLY_SKILLS, ITEMS, ENEMIES, ATK_TYPE, LOOT, BOSS_LOOT, DISTRICTS, EVENTS, RANKS, PRINCIPLES, RING, BEATS, principleMul, weakTo, ATTRS, PR_ATTR, OATH_BONUS, WEAPON_BONUS, JOBS, OATH_SKILLS };
 })();

@@ -80,7 +80,7 @@
   }
 
   // ------------------------------------------------------------------ save / stats
-  function newState(name, skipTutorial) {
+  function newState(name, skipTutorial, job) {
     const s = {
       v: 1, name, tut: skipTutorial ? 0 : 1, seen: {}, lvl: 1, xp: 0, cash: 15, night: 1, time: 5, justice: 0, kos: 0,
       base: { maxHp: 38, maxSp: 9, str: 7, def: 4, agi: 6, vit: 2, ins: 2, wil: 2 }, apts: 0,
@@ -90,6 +90,7 @@
       inv: {}, skills: {}, pts: 0, known: {}, dex: {}, cdx: {}, play: 0, wins: 0,
       districts: D.DISTRICTS.map(() => ({ prog: 0, cleared: false })), finalDone: false,
     };
+    if (job && D.JOBS[job]) { s.job = job; s.base[D.JOBS[job].attr] += 2; } // what he does for a living: +2 to one attribute
     s.hp = s.base.maxHp + 4 * s.base.vit; s.sp = s.base.maxSp + 2 * s.base.wil;
     return s;
   }
@@ -266,6 +267,7 @@
   const WTILT = { punch: 0.45, special: 0.25 };
   // one story picture, `dt` ms after it was put up
   function drawArt(x, key, dt, W, H) {
+    if (key === 'oath') { drawOath(x, W, H, dt); return true; }
     const im = A.img['art_' + key]; if (!im || !im.width) return false;
     const a0 = x.globalAlpha;
     if (SPLASH.has(key)) {
@@ -744,6 +746,7 @@
         else if (who === 'oldman') { pixelCanvas(cv, A.face(mood || 'smile', 'oldman'), PF); h.textContent = 'Old man'; }
         else if (who === 'kaz') { pixelCanvas(cv, A.face(mood || 'calm', 'kaz'), PF); h.textContent = 'Kaz'; }
         else if (who === 'purrsec') { pixelCanvas(cv, A.face(mood || 'bored', 'purrsec'), PF); h.textContent = S.metPurr ? 'Purrsec' : '???'; }
+        else if (who === 'angel') { if (angelIm) pixelCanvas(cv, angelIm, PF); h.textContent = angelName(view.oathPr || 'kratos'); }
         else if (who === 'daemon') { pixelCanvas(cv, A.face(mood || 'calm', 'daemon'), PF); h.textContent = S.metMvd ? 'Mindless Violence Daemon' : '???'; }
         else if (parts[0] === 'e') { pixelCanvas(cv, enemyHead(parts[1]), PF); h.textContent = parts[2] || D.ENEMIES[parts[1]].name; }
         else h.textContent = who === 'tip' ? 'Tip' : '';
@@ -1082,7 +1085,7 @@
   // ------------------------------------------------------------------ new game: name and reason
   function newHero() {
     document.body.classList.remove('play', 'full');
-    let name = 'Marshall';
+    let name = 'Marshall', job = 'courier';
     scr.innerHTML = `<div class="cc">
       <section class="preview box"><h2>Who are you?</h2>
         <img class="splash" src="assets/scenes/splash.jpg" alt="">
@@ -1090,14 +1093,19 @@
       <section class="opts box"></section></div>`;
     const opts = $('.opts');
     function render() {
+      const J = D.JOBS[job], an = (k) => D.ATTRS.find((a) => a[0] === k)[1];
       opts.innerHTML = `<div class="row"><label for="nm">Name</label><input id="nm" maxlength="14" value="${esc(name)}"></div>` +
+        `<div class="jobq">No family, and no school since the money ran out. What do you do for a living?</div>` +
+        `<div class="motives jobs">${Object.entries(D.JOBS).map(([id, j]) => `<button data-job="${id}" class="${id === job ? 'on' : ''}"><b>${esc(j.name)}</b>+2 ${esc(an(j.attr))}</button>`).join('')}</div>` +
+        `<p class="jobtxt">${esc(J.txt)} <b>+2 ${esc(an(J.attr))}.</b></p>` +
         `<label class="skip"><input type="checkbox" id="skip"> Skip the prologue</label>` +
         `<div class="actions"><button class="btn" id="back">Back</button><button class="btn go" id="go">Hit the streets</button></div>`;
       const nm = $('#nm'); nm.addEventListener('input', () => (name = nm.value));
+      opts.querySelectorAll('[data-job]').forEach((b) => (b.onclick = () => { job = b.dataset.job; sfx('blip'); render(); }));
       $('#go').onclick = () => {
         name = (name || '').trim() || 'Marshall';
         const skip = $('#skip').checked;
-        S = newState(name.slice(0, 14), skip);
+        S = newState(name.slice(0, 14), skip, job);
         save(); intro();
       };
       $('#back').onclick = title;
@@ -1151,7 +1159,7 @@
   const prIcon = (p, cls = '') => (p && D.PRINCIPLES[p] ? `<img class="pri ${cls}" src="assets/principles/${p}.png" alt="${D.PRINCIPLES[p].name}" title="${D.PRINCIPLES[p].name}">` : '');
   const prName = (p) => (p ? D.PRINCIPLES[p].name : '');
   // whose principle an attack carries: an exorcist's own (from the oath); otherwise their weapon's
-  const prOfWho = (who) => (who === 'ally' ? AL().pr || null : null);
+  const prOfWho = (who) => (who === 'ally' ? AL().pr || null : (S && S.oath) || null);
   function statLine(id) {
     const it = itemOf(id), out = [];
     if (D.WEAPONS[id]) out.push(`ATK +${it.atk}`, [...new Set(it.hits.map((h) => typeTag(h[0])))].join('/'));
@@ -1172,10 +1180,10 @@
     drawHud(); if (!quiet) save();
   }
   // a window over the game: a short card with a few buttons. Resolves with the chosen value
-  function popup({ kicker = '', title, body = '', foot = '', buttons = [{ label: 'OK', primary: true, value: true }], stamp = null }) {
+  function popup({ kicker = '', title, body = '', html = '', foot = '', buttons = [{ label: 'OK', primary: true, value: true }], stamp = null }) {
     return new Promise((done) => {
       const el = document.createElement('div'); el.className = 'popup';
-      el.innerHTML = `<div class="card box"><small>${esc(kicker)}</small><h2>${esc(title)}</h2><p>${esc(body)}</p>${foot ? `<p class="foot">${esc(foot)}</p>` : ''}
+      el.innerHTML = `<div class="card box"><small>${esc(kicker)}</small><h2>${esc(title)}</h2><p>${html || esc(body)}</p>${foot ? `<p class="foot">${esc(foot)}</p>` : ''}
         <div class="acts">${buttons.map((b, i) => `<button class="btn${b.primary ? ' go' : ''}" data-i="${i}">${esc(b.label)}</button>`).join('')}</div></div>`;
       document.body.append(el); sfx('blip');
       const close = async (b) => {
@@ -1338,6 +1346,8 @@
     ],
     open: () => [
       ['narr', '', 'Fifth Street, a little after midnight. The rain has stopped pretending to be light. You walk home alone, hood up, head down.', () => setArt('walk', 2200)],
+      ['narr', '', S.job && D.JOBS[S.job] ? D.JOBS[S.job].walk : 'Another late shift, done.'],
+      ['narr', '', `Nobody waits up for you. Nobody has in years. When the money ran out, you left school, because the rent wasn't going to pay itself and there was nobody else to pay it. You've been working ever since.`],
       ['narr', '', 'Your phone buzzes. 3% battery, and a coupon for a pizza place that closed in March. At least the universe is consistent.'],
       ['hero', 'stern', `Two more blocks. Don't look at anyone. Don't stop. Don't be interesting.`],
       ['narr', '', 'Three shapes peel off the laundromat wall and fall into step around you. One of them is very, very big.', () => setArt(null)],
@@ -2461,6 +2471,97 @@
     barFallen: () => [
       ['kaz', 'shock', `${S.name}! Hey. Stay with me. Up you get.`],
     ],
+    // ---- the oath: in the Drowned Rat, when it's all going wrong
+    oathDire: () => [
+      ['daemon', 'grin', `Look at you two. Is this really it? I was promised exorcists.`],
+      ['kaz', 'shock', `${S.name}... go. Get out of here. I'll keep her busy as long as I can.`],
+      ['hero', 'stern', `With what? You can barely stand.`],
+      ['kaz', 'shock', `You don't have an oath. You can't really hurt her. Please. Just go.`],
+      ['hero', 'stern', `No.`],
+      ['narr', '', `You step in front of him. Your hands are shaking. You put them up anyway.`],
+      ['hero', 'stern', `I haven't had anybody in a long time, Kaz. I'm not leaving the first friend I've made in years on the floor of a bar.`],
+      ['daemon', 'grin', `Oh, that's adorable. Brave little human. They always are, right before.`],
+      ['narr', '', `She lunges. And the world stops.`],
+    ],
+    // each angel: where you are, what he says, the vow
+    angel: (pr) => ({
+      kratos: [
+        ['narr', '', `No bar. No rain. A red horizon under a sky like hammered iron, and someone standing in it: tall, armoured in light, a sword of fire planted point-down at his feet.`],
+        ['angel', '', `You stepped forward with nothing in your hands. No oath. No blade worth the name. You stepped forward anyway.`],
+        ['hero', 'shock', `...Am I dead?`],
+        ['angel', '', `Not yet. Time waits while we speak. It owes me that much.`],
+        ['angel', '', `I am an angel of Kratos. Strength, and war. I have watched ten thousand battles, and I only answer those who stand when standing is foolish.`],
+        ['angel', '', `Your arms are strong. Strong from carrying what nobody else would carry. Swear to me, and that strength is no longer only yours.`],
+      ],
+      harmonia: [
+        ['narr', '', `No bar. No rain. A still golden plain under a sky full of slow stars, every one of them exactly where it should be. In the middle of it, someone waits, hands folded, a star turning above his head.`],
+        ['angel', '', `Be calm. Nothing can reach you here. Not her, not the rain, not the clock.`],
+        ['hero', 'shock', `Who... what are you?`],
+        ['angel', '', `An angel of Harmonia. Order, and balance. The wall between what is safe and what is not.`],
+        ['angel', '', `You stood between your friend and the dark, and you did not move. That is all a wall is, really. Something that does not move.`],
+        ['angel', '', `Swear to me, and you will not have to stand there alone.`],
+      ],
+      genesis: [
+        ['narr', '', `No bar. No rain. Warm earth under your hands, and a forest so green it hurts to look at. A great tree stands in the middle of it, and someone leans against it, as if he has been waiting a while.`],
+        ['angel', '', `There you are. Breathe. Go on, it's allowed here.`],
+        ['hero', 'shock', `Where am I?`],
+        ['angel', '', `Somewhere between one heartbeat and the next. I am an angel of Genesis. Life, and everything that grows back.`],
+        ['angel', '', `You have been hurt and kept going for years, haven't you? No one to patch you up. You just healed, and went back to work.`],
+        ['angel', '', `Swear to me, and you can heal more than yourself.`],
+      ],
+      gnosis: [
+        ['narr', '', `No bar. No rain. A violet dark full of eyes, thousands of them, opening and closing like slow stars. One of them is not an eye. It is someone, sitting cross-legged in the air, watching you with great interest.`],
+        ['angel', '', `Ah. You noticed me. Most don't, at first.`],
+        ['hero', 'shock', `What is this place?`],
+        ['angel', '', `The inside of a single moment. I am an angel of Gnosis. Sight, and knowing. I see what is there, and what is only pretending to be.`],
+        ['angel', '', `She hides her principle. She hides her face. She made a whole bar see monsters. You saw through some of it, didn't you? You always notice things.`],
+        ['angel', '', `Swear to me, and nothing will be hidden from you again.`],
+      ],
+      apeiron: [
+        ['narr', '', `No bar. No rain. No floor. Blue, in every direction, forever, and a ring of light hanging in it like a gate. Someone sits on the edge of the ring, swinging his feet over nothing.`],
+        ['angel', '', `Don't look down. There isn't one. It's fine.`],
+        ['hero', 'shock', `Where... is this?`],
+        ['angel', '', `Nowhere. Everywhere. The space between one place and the next. I am an angel of Apeiron, the boundless.`],
+        ['angel', '', `You move like someone who's always late for the next thing. Always running, always just out of reach. I like that.`],
+        ['angel', '', `Swear to me, and distance will mean nothing to you.`],
+      ],
+      metanoia: [
+        ['narr', '', `No bar. No rain. A sky the colour of embers, and a storm of orange butterflies, thousands of them, turning and turning. When they settle, someone is standing where they were.`],
+        ['angel', '', `Don't be afraid. Everything changes. Even this.`],
+        ['hero', 'shock', `What's happening to me?`],
+        ['angel', '', `Something new. I am an angel of Metanoia. Change: one thing turning into another.`],
+        ['angel', '', `You have been changed so many times. Lost your family, lost your school, your sleep, your plans. And every time, you turned into someone who kept going.`],
+        ['angel', '', `Swear to me, and you will be the one who does the changing.`],
+      ],
+    })[pr],
+    angelVow: (pr) => [
+      ['angel', '', `Then say it.`],
+      ['hero', 'stern', ({
+        kratos: `I'll stand when standing's stupid. I'll fight for whoever's behind me. I swear it.`,
+        harmonia: `I'll be the wall. Whatever's coming, it goes through me first. I swear it.`,
+        genesis: `Whatever gets broken, I'll help it grow back. I swear it.`,
+        gnosis: `Whatever's hiding, I'll find it. Whatever lies, I'll see through it. I swear it.`,
+        apeiron: `However far it is, I'll get there in time. I swear it.`,
+        metanoia: `Whatever happens to me, I'll turn it into something that helps. I swear it.`,
+      })[pr]],
+      ['angel', '', ({
+        kratos: `Sworn. Now stand up, and fight.`,
+        harmonia: `Sworn. Go back. Hold the line.`,
+        genesis: `Sworn. Go on. Your friend needs you.`,
+        gnosis: `Sworn. Open your eyes.`,
+        apeiron: `Sworn. Off you go. Try to keep up with yourself.`,
+        metanoia: `Sworn. Now go and change something.`,
+      })[pr]],
+    ],
+    oathAfter: (pr, dpr) => [
+      ['narr', '', `The bar comes back all at once: the noise, the stink of spilled beer, her claws an inch from your face. They stop there.`],
+      ['narr', '', `Light pours off you, the colour of ${D.PRINCIPLES[pr].name}. The miasma shrinks back from it like smoke from an open door.`],
+      ['daemon', 'fury', `An OATH? Now? HERE? Who in their right mind swears to a kid in a dive bar?!`],
+      ['kaz', 'shock', `${S.name}... that's an oath. A real one.`],
+      ['kaz', 'calm', `And I can see her now. Whatever she was hiding behind, it's gone. She's ${D.PRINCIPLES[dpr].name}. Your ${D.PRINCIPLES[pr].name} beats it.`],
+      ['daemon', 'fury', `Shut up. SHUT UP. I'll take it off you with your skin.`],
+      ['tip', '', `Your Oath Skills are open: ${D.OATH_SKILLS[pr].map((k) => k.name).join(' and ')}. Her ${D.PRINCIPLES[dpr].name} is weak against your ${D.PRINCIPLES[pr].name}.`],
+    ],
     mvdFallen: () => [
       ['daemon', 'grin', `Aw. Done already? Get up. I was just starting to have fun.`],
     ],
@@ -2473,6 +2574,7 @@
       ['kaz', 'calm', `...Not a teran, then.`],
       ['hero', 'stern', `Mr. Grenkov's note was off by a lot.`],
       ['kaz', 'calm', `He'll want to hear about this. All of it.`],
+      ['kaz', 'smile', `And you swore an oath. In a bar. Mr. Grenkov is going to have a lot of questions.`],
       ['kaz', 'smile', `You did well. Really. Let's get out of here before somebody calls the police.`],
     ],
     houseFallen: () => [
@@ -3409,6 +3511,7 @@
     if (!allyIn()) joinAlly();
     Object.assign(view, { art: null, focus: null, scene: 'bar', hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false, miasma: null });
     const two = S.chStep === 'daemon2';
+    if (two && !S.oath && !S.oathPr) S.oathPr = oathOf();
     S.hp = stat('maxHp'); S.sp = stat('maxSp'); S.ally.hp = aStat('maxHp'); S.ally.sp = two ? 0 : aStat('maxSp'); drawHud();
     setArt(two ? 'truedaemon' : 'jukebox', 1); if (two) view.miasma = 'truedaemon';
     log(two ? 'The Drowned Rat. The lights are out, and something with four arms is waiting in the dark.' : 'The Drowned Rat, wrecked. By the jukebox, the woman is waiting.', true);
@@ -3434,6 +3537,7 @@
     vnHide(); menu('', []);
     const d = await blackIn(1600);
     S.chStep = 'daemon2'; S.mvSpent = spent ? 1 : 0; metFoe('mv_daemon').won += 1;
+    if (!S.oath && !S.oathPr) S.oathPr = oathOf(); // his strongest attribute, right now, picks the angel
     S.hp = Math.max(S.hp, stat('maxHp')); S.ally.hp = Math.max(S.ally.hp, aStat('maxHp')); S.sp = stat('maxSp'); drawHud(); save(); // a moment, in the dark
     Object.assign(view, { scene: 'bar', hero: null, enemies: [], hold: false });
     view.miasma = 'truedaemon'; setArt('truedaemon', 1);
@@ -3446,6 +3550,7 @@
   function daemonTrueFight() {
     const snap = { hp: S.hp, sp: S.sp, ahp: S.ally.hp, asp: S.ally.sp, items: { ...S.items } };
     const go = () => { view.miasma = null; battle(['mv_true'], { district: 0, scene: 'bar', story: true, boss: true, bossSub: 'Boss · Her true form', allySpent: true,
+      oath: !S.oath, floor: !S.oath, protect: !S.oath, foePr: S.oath ? D.BEATS[S.oath][0] : null,
       onWin: barEnd,
       onLose: () => retryMenu(P.mvdFallen(), snap, go),
     }); };
@@ -3461,6 +3566,106 @@
     S.chStep = 'barDone'; S.mvSpent = 0; save();
     const d = await blackIn(1800);
     wip(); blackOut(d, 1800, false);
+  }
+  // ---- the oath. Which principle answers him: the attribute he has grown most on his own
+  // (his job's bonus and the points he put in; not the levels' even growth, gear or weapons).
+  // Ties go to his job's attribute, then the usual order
+  const START_BASE = { str: 7, def: 4, agi: 6, vit: 2, ins: 2, wil: 2 }, AUTO_GROW = ['str', 'def', 'agi'];
+  const pureAttr = (k) => (S.base[k] || 0) - START_BASE[k] - (AUTO_GROW.includes(k) ? S.lvl - 1 : 0);
+  function oathOf() {
+    const job = S.job && D.JOBS[S.job] && D.JOBS[S.job].attr, order = D.ATTRS.map((a) => a[0]);
+    const keys = job ? [job, ...order.filter((k) => k !== job)] : order;
+    const best = keys.reduce((b, k) => (pureAttr(k) > pureAttr(b) ? k : b), keys[0]);
+    return D.ATTRS.find((a) => a[0] === best)[2];
+  }
+  const ANGEL_NAMES = { kratos: '', harmonia: '', genesis: '', gnosis: '', apeiron: '', metanoia: '' }; // to be named
+  const angelName = (pr) => ANGEL_NAMES[pr] || `Angel of ${D.PRINCIPLES[pr].name}`;
+  let angelIm = null;
+  const loadImg = (src) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+  // mid-fight: he steps in front of Kaz, the world stops, and an angel answers
+  async function oathScene() {
+    const pr = S.oathPr || (S.oathPr = oathOf()), dpr = D.BEATS[pr][0], P1 = D.PRINCIPLES[pr].name;
+    menu('', []); B.turn = null; drawHud();
+    await talk(P.oathDire()); vnHide(); menu('', []);
+    angelIm = await loadImg(`assets/principles/${pr}.png`);
+    if (!A.img.art_oath) { const c = document.createElement('canvas'); c.width = 16; c.height = 9; A.img.art_oath = c; }
+    stage.ov.style.visibility = 'hidden'; const lg = $('.log'); if (lg) lg.style.visibility = 'hidden';
+    view.oathPr = pr; sfx('crit'); setArt('oath', 2200); await sleep(2600);
+    await talk(P.angel(pr));
+    await choose('The oath', ['Swear it']);
+    await talk(P.angelVow(pr));
+    S.oath = pr; S.hp = stat('maxHp'); S.sp = stat('maxSp'); sfx('up'); glow(1600); drawHud(); save();
+    const at = D.ATTRS.find((a) => a[2] === pr), sk = D.OATH_SKILLS[pr];
+    menu('', []);
+    await popup({ kicker: 'Oath sworn', title: `${P1}`,
+      html: `Your strongest attribute, ${at[1]}, called an angel of ${P1}. <b>+${D.OATH_BONUS} ${at[1]}</b> for good, and you're back on your feet: full HP and SP.<br><br><b>Oath Skills</b> (and your skill tree's moves, from now on)<br>${sk.map((k) => `<b>${esc(k.name)}</b> (${k.sp} SP): ${esc(k.txt)}`).join('<br>')}` });
+    setArt(null, 1200); await sleep(1300);
+    stage.ov.style.visibility = ''; if (lg) lg.style.visibility = '';
+    B.foes.forEach((f) => { if (f.boss) { f.pr = dpr; f.hidePr = false; f.tag._h = null; } });
+    Object.assign(B.opt, { floor: false, protect: false, foePr: dpr });
+    drawHud();
+    await talk(P.oathAfter(pr, dpr)); vnHide();
+  }
+  // the angel's scene: no picture yet, so it's painted here. A sky in the principle's colour,
+  // turning rays, a winged figure of light, and the principle's sign behind him
+  const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  function drawOath(x, W, H, dt) {
+    const pr = view.oathPr || 'kratos', [r, g, b] = rgbOf(D.PRINCIPLES[pr].color), t = performance.now();
+    const cx = W / 2, cy = H * 0.44, sh = (k) => `${Math.round(r * k)},${Math.round(g * k)},${Math.round(b * k)}`;
+    x.save();
+    let gr = x.createLinearGradient(0, 0, 0, H);
+    gr.addColorStop(0, `rgb(${sh(0.12)})`); gr.addColorStop(0.62, `rgb(${sh(0.5)})`); gr.addColorStop(0.66, `rgb(${sh(0.75)})`); gr.addColorStop(1, `rgb(${sh(0.18)})`);
+    x.fillStyle = gr; x.fillRect(0, 0, W, H);
+    x.globalCompositeOperation = 'lighter';
+    // rays
+    x.save(); x.translate(cx, cy); x.rotate(t / 14000);
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2, w = 0.07;
+      x.fillStyle = `rgba(${sh(1)},${i % 2 ? 0.07 : 0.13})`;
+      x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(a - w) * W, Math.sin(a - w) * W); x.lineTo(Math.cos(a + w) * W, Math.sin(a + w) * W); x.closePath(); x.fill();
+    }
+    x.restore();
+    // the light behind him
+    gr = x.createRadialGradient(cx, cy, 0, cx, cy, H * 0.75);
+    gr.addColorStop(0, 'rgba(255,255,255,0.85)'); gr.addColorStop(0.18, `rgba(${sh(1)},0.55)`); gr.addColorStop(1, `rgba(${sh(1)},0)`);
+    x.fillStyle = gr; x.fillRect(0, 0, W, H);
+    // the sign, huge and faint
+    if (angelIm && angelIm.width) {
+      const s = H * 0.86 * (1 + 0.02 * Math.sin(t / 900));
+      x.globalAlpha = 0.22 + 0.06 * Math.sin(t / 1300); x.imageSmoothingEnabled = true;
+      x.drawImage(angelIm, cx - s / 2, cy - s / 2, s, s); x.globalAlpha = 1;
+    }
+    // wings
+    x.globalCompositeOperation = 'source-over';
+    const h = H * 0.62, fy = cy + h * 0.06, flap = Math.sin(t / 1100) * 0.05;
+    x.lineCap = 'round'; x.shadowColor = `rgba(${sh(1)},1)`; x.shadowBlur = 18;
+    for (const side of [-1, 1]) for (let j = 0; j < 9; j++) {
+      const a = -1.05 + j * 0.2 + flap * (1 + j * 0.1), L = h * (0.62 - j * 0.035);
+      const sx = cx + side * h * 0.05, sy = fy - h * 0.3;
+      const ex = sx + side * Math.cos(a) * L, ey = sy + Math.sin(a) * L + h * 0.08;
+      const mx = sx + side * Math.cos(a - 0.35) * L * 0.55, my = sy + Math.sin(a - 0.35) * L * 0.55;
+      x.strokeStyle = `rgba(255,255,255,${0.75 - j * 0.04})`; x.lineWidth = h * (0.05 - j * 0.0035);
+      x.beginPath(); x.moveTo(sx, sy); x.quadraticCurveTo(mx, my, ex, ey); x.stroke();
+    }
+    // robe and head
+    gr = x.createLinearGradient(0, fy - h * 0.45, 0, fy + h * 0.35);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, `rgba(${sh(1)},0.25)`);
+    x.fillStyle = gr; x.shadowBlur = 30;
+    x.beginPath(); x.moveTo(cx - h * 0.06, fy - h * 0.32); x.quadraticCurveTo(cx - h * 0.09, fy, cx - h * 0.17, fy + h * 0.34);
+    x.lineTo(cx + h * 0.17, fy + h * 0.34); x.quadraticCurveTo(cx + h * 0.09, fy, cx + h * 0.06, fy - h * 0.32); x.closePath(); x.fill();
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(cx, fy - h * 0.39, h * 0.055, 0, 7); x.fill();
+    x.shadowBlur = 0;
+    x.strokeStyle = `rgba(${sh(1)},0.95)`; x.lineWidth = h * 0.012; x.shadowColor = '#fff'; x.shadowBlur = 14;
+    x.beginPath(); x.ellipse(cx, fy - h * 0.48, h * 0.075, h * 0.022, 0, 0, 7); x.stroke(); x.shadowBlur = 0;
+    // motes drifting up
+    x.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 46; i++) {
+      const k = ((t / 9000 + i * 0.6180339) % 1), px = ((i * 0.3819 + Math.sin(t / 3000 + i) * 0.02) % 1) * W, py = H * (1.05 - k * 1.1);
+      x.fillStyle = `rgba(255,255,255,${0.5 * Math.sin(k * Math.PI)})`; x.beginPath(); x.arc(px, py, 1 + (i % 3), 0, 7); x.fill();
+    }
+    // the world stopping: a white flash fading
+    if (dt < 1600) { x.globalCompositeOperation = 'source-over'; x.fillStyle = `rgba(255,255,255,${1 - dt / 1600})`; x.fillRect(0, 0, W, H); }
+    x.restore();
   }
   // Purrsec's store: three principle weapons and a little low-tier gear. The list sits on the left
   const PURR_GEAR = ['balaclava', 'track_jacket', 'cargo', 'skate_shoes', 'knee_pads'];
@@ -3688,6 +3893,7 @@
     B = { opt, round: 0, guard: {}, ps: {}, foes: ids.map((id, k) => newFoe(id, xs[k], opt.hpMul)) };
     nameFoes(); B.foes.forEach((f) => metFoe(f.id));
     B.as = {}; // the companion's status effects
+    if (opt.foePr) B.foes.forEach((f) => { if (f.boss) { f.pr = opt.foePr; f.hidePr = false; } });
     if (opt.allySpent) B.as.spent = 999; // Kaz, with nothing left (or choked by her miasma)
     if (opt.blessed) B.ps.blessed = 1; // Sayu's blue light: hits harder, takes less, for the whole fight
     // solo: the companion fights alone while the hero watches (opt.solo)
@@ -3782,10 +3988,10 @@
     if (who === 'ally') return AL().skills.concat(Object.keys(learned('ally')).filter((id) => !D.ALLY_SKILLS[id].passive)).map((id) => D.ALLY_SKILLS[id])
       .map((k) => (k.throw || k.armed ? { ...k, armed: true, wid: weaponOf('ally') } : k));
     const w = weaponOf('hero'), main = w ? D.WEAPONS[w].hits[0][0] : 'blunt';
-    return Object.keys(S.skills).map((id) => D.SKILLS[id]).filter((k) => !k.passive)
-      .map((k) => ({ ...k, type: k.type || main, armed: !k.type && !k.kind, wid: !k.type && !k.kind ? w : null }));
+    return (S.oath ? D.OATH_SKILLS[S.oath].map((k) => ({ ...k, armed: false, wid: null })) : []).concat(Object.keys(S.skills).map((id) => D.SKILLS[id]).filter((k) => !k.passive)
+      .map((k) => ({ ...k, type: k.type || main, armed: !k.type && !k.kind, wid: !k.type && !k.kind ? w : null })));
   }
-  const SKILLS_LOCKED = true; // battle Skills menu greyed out until the story unlocks it
+  const skillsLocked = () => !S.oath; // the hero's oath skills: locked until he swears an oath
   const spOf = (who) => (who === 'ally' ? S.ally.sp : S.sp);
 
   async function playerTurn() {
@@ -3795,6 +4001,7 @@
     drawHud();
     const tip = B.opt.tips && B.opt.tips[B.round];
     if (tip) await talk(tip);
+    if (B.opt.oath && !S.oath && (S.hp < stat('maxHp') * 0.55 || (allyIn() && S.ally.hp < aStat('maxHp') * 0.45) || B.round >= 4)) await oathScene();
     if (B.opt.solo) return allyTurn();
     if (B.ps.stun > 0) { B.ps.stun--; log('<em>You are stunned and can\'t move!</em>'); return heroDone(); }
     turnMenu('hero');
@@ -3814,7 +4021,7 @@
     ]);
     // the hero's Oath Skills are locked for now (the story will open it up); a trained
     // exorcist's is open
-    const locked = (SKILLS_LOCKED && !ally) || spent;
+    const locked = (!ally && skillsLocked()) || spent;
     if (sk.length || !ally) items.push({ label: 'Oath Skills', sub: spent ? 'spent' : locked ? 'locked' : `${spOf(who)} SP`, disabled: locked, help: spent ? 'Spent.' : locked ? 'Locked. No oath, no oath skills.' : 'Moves that cost SP.', on: () => { if (!locked) skillMenu(who); } });
     items.push({ label: 'Items', help: 'Use something from the backpack.', on: () => bag(back, (k) => battleItem(k, who)) });
     const moved = B.moved && B.moved[who], canSwap = Object.keys(S.inv).some((k) => S.inv[k] > 0 && D.WEAPONS[k]) || !!weaponOf(who);
@@ -3847,6 +4054,7 @@
       label: m.name, sub: m.allSp ? `all SP · min ${m.min}` : m.sp ? `${m.sp} SP` : 'free', disabled: m.allSp ? spOf(who) < m.min : m.sp > spOf(who), help: m.txt,
       on: () => (m.self || m.all || m.kind === 'heal' ? act(m, null, who) : chooseTarget((f) => act(m, f, who), () => skillMenu(who), m)),
     })).concat([{ label: 'Back', back: true, on: () => turnMenu(who) }]));
+    $('.menu').classList.add('list'); // full names, one per row
   }
   // target list: HP, and how well this kind of hit works on them once you've found out
   function chooseTarget(then, back, m) {
@@ -3930,7 +4138,7 @@
   async function strike(m, t, F, prefix) {
     if (!m.sure && Math.random() * 100 >= hitChance(m, t, F)) { floatAt(t.x, 80, 'miss', 'miss'); sfx('miss'); log(`${prefix}${m.name} on ${esc(t.label)} — miss.`); return; }
     const type = m.type || 'blunt', hero = F.who === 'hero', raw = !!m.oath; // raw: oath energy, no damage type
-    const crit = Math.random() * 100 < 5 + F.agi / 2 + F.crit + (F.w && m.armed ? F.w.crit || 0 : 0) + (type === 'pierce' ? 5 : 0);
+    const crit = !!m.critAlways || Math.random() * 100 < 5 + F.agi / 2 + F.crit + (F.w && m.armed ? F.w.crit || 0 : 0) + (type === 'pierce' ? 5 : 0);
     const mul = raw ? 1 : t.res[type] ?? 1;
     let dmg = (F.str + (m.armed && F.w ? F.w.atk : 0)) * m.pow * (m.sweepMul || 1) * (m.kick ? 1 + F.kick : 1) * (0.85 + Math.random() * 0.3) * (crit ? 1.5 : 1);
     dmg *= mul * (1 + passive(type, F.who));
@@ -3938,6 +4146,7 @@
     if (hero && S.hp < stat('maxHp') * 0.35) dmg *= 1 + passive('last');
     if (F.ps.weaken > 0) dmg *= 0.75;
     if (hero && B.ps.blessed) dmg *= 1.5;
+    if (F.ps.fury > 0) dmg *= 1.5; // War Hymn, Transmute
     if (m.oath || m.sp > 0 || m.allSp) dmg *= willMul(F.who); // oath skills: Will
     // a spirit barely feels ordinary hits: only consecrated steel really cuts it
     const dull = t.spirit && !raw && !(m.armed && F.w && F.w.holy);
@@ -3967,6 +4176,7 @@
     else if (mul > 1.05) { line += ` <b>Weak to ${type}!</b>`; if (fresh) floatAt(t.x, 52, 'WEAK!', 'crit'); }
     else if (mul < 0.95) { line += ` <em>Resists ${type}.</em>`; if (fresh) floatAt(t.x, 52, 'resists', 'miss'); }
     if (t.hp > 0) {
+      if (m.bleedFx) { t.st.bleed = 3; line += ' Bleeding!'; }
       if (!raw && type === 'slash' && Math.random() * 100 < 30 + passive('bleed', F.who)) { t.st.bleed = 3; line += ' Bleeding!'; }
       const daze = (!raw && type === 'blunt' ? 12 + passive('daze', F.who) + (m.armed && F.w ? F.w.stun || 0 : 0) : 0) + (m.stun || 0);
       if (daze && Math.random() * 100 < daze) { t.st.stunned = Math.max(t.st.stunned || 0, 1); line += ' Dazed!'; }
@@ -4032,6 +4242,19 @@
       await sleep(500); return done();
     }
     if (m.pose === 'special') await cutIn(ally ? 'ally' : 'hero', { who, name: m.name, sub: ally ? AL().name : S.name });
+    if (m.rage) m = { ...m, pow: m.pow + m.rage * (1 - hpOf(who) / statOf(who, 'maxHp')) }; // Turnabout: the more hurt, the harder
+    if (m.kind === 'oathbuff') {
+      setPose(who, 'special', 900);
+      const us = m.both && allyIn() ? ['hero', 'ally'] : [who];
+      us.forEach((u) => {
+        const st = u === 'ally' ? B.as : B.ps, me = u === 'ally' ? S.ally : S;
+        if (u === 'ally' && S.ally.hp <= 0) return;
+        Object.assign(st, m.buff || {});
+        (m.cleanse || []).forEach((k) => (st[k] = 0));
+        if (m.heal) { const mx = statOf(u, 'maxHp'), amt = healed(u, mx * m.heal * willMul(who)); me.hp = Math.min(mx, me.hp + amt); floatAt(posX(u), 120, '+' + amt, 'heal'); }
+      });
+      glow(1100); log(`${esc(m.say || m.name)}${m.heal ? ' <b>Healed.</b>' : ''}`); drawHud(); await sleep(500); return done();
+    }
     // Twin Strike: one hit of every damage type the weapon has (twice with one type)
     let seq = [m];
     if (m.kind === 'twin') {
@@ -4141,6 +4364,7 @@
     }
     if (B.ps.bleed > 0 && S.hp > 0) { const b = Math.max(2, Math.round(stat('maxHp') * 0.05)); S.hp = Math.max(B.opt.protect && !B.phase2Done ? 1 : 0, S.hp - b); B.ps.bleed--; log(`<em>You bleed for ${b}.</em>`); floatAt(posX('hero'), 120, b, 'hurt'); }
     ['blind', 'weaken', 'fear'].forEach((k) => { if (B.ps[k] > 0) B.ps[k]--; });
+    ['fury', 'aegis', 'mirage', 'phase'].forEach((k) => { if (B.ps[k] > 0) B.ps[k]--; if (B.as[k] > 0) B.as[k]--; });
     drawHud();
     if (S.hp <= 0) { await sleep(500); return endBattle('lose'); }
     if (await allDown()) return;
@@ -4182,11 +4406,15 @@
     // the companion: always the target while taunting or fighting alone, otherwise 40% of the time
     const onAlly = allyUp() && (B.opt.solo || B.taunt || (!B.opt.focusHero && Math.random() < 0.4)), who = onAlly ? 'ally' : 'hero';
     if (onAlly) chance -= (aStat('agi') - stat('agi')) * 2;
+    const tps = onAlly ? B.as : B.ps;
+    if (tps.mirage > 0) chance -= 45; // Mirage: which one is real?
     for (let h = 0; h < hits; h++) {
+      if (tps.phase > 0) { floatAt(posX(who), 110, 'miss', 'miss'); sfx('miss'); log(`${esc(f.label)}: <i>${esc(name)}</i> — it goes straight through empty air.`); continue; }
       if (Math.random() * 100 >= chance) { floatAt(posX(who), 110, 'miss', 'miss'); sfx('miss'); log(`${esc(f.label)}: <i>${esc(name)}</i> — ${onAlly ? AL().name + ' slips it' : 'you dodge'}.`); continue; }
       let dmg = ((f.atk + (f.st.rage || 0)) * FOE_HIT * pow * (0.85 + Math.random() * 0.3) - statOf(who, 'def') * 0.6) * (1 - resOf(who, type));
       if (B.guard[who]) dmg *= 1 - Math.min(0.7, 0.5 + statOf(who, 'def') / 100); // Guard: stronger blocks
       if (!onAlly && B.ps.blessed) dmg *= 0.75;
+      if (tps.aegis > 0) dmg *= 0.4; // Aegis
       const dpm = D.principleMul(f.pr, prOfWho(who)); dmg *= dpm;
       dmg = Math.max(1, Math.round(dmg));
       const now = performance.now();
@@ -4378,7 +4606,7 @@
     const st = (k) => statOf(who, k), w = weaponOf(who);
     const res = ['slash', 'blunt', 'pierce'].map((t) => [t, resOf(who, t)]).filter(([, v]) => v > 0).map(([t, v]) => `${t} ${Math.round(v * 100)}%`).join(', ');
     const sk = mySkills(who), moves = attacks(who).concat([D.BASIC.block], sk);
-    const locked = who === 'hero' && SKILLS_LOCKED;
+    const locked = who === 'hero' && skillsLocked();
     pane.innerHTML = `${meter('HP', hpOf(who), st('maxHp'), 'var(--hp)')}${meter('SP', spNow(who), st('maxSp'), 'var(--sp)')}${who === 'hero' ? meter('XP', S.xp, xpNext(), 'var(--gold)') : ''}
       ${who === 'hero' && S.apts > 0 ? `<p class="apts"><b>${S.apts}</b> attribute point${S.apts > 1 ? 's' : ''} to place${B ? ' after the fight' : ': tap + on any attribute'}.</p>` : ''}
       <div class="stats attrs">${D.ATTRS.map(([k, l, pr, txt]) => `<div title="${esc(txt)}" data-ah="${k}"><small>${prIcon(pr)}${l}</small><b>${st(k)}</b>${who === 'hero' && S.apts > 0 && !B ? `<button class="plus" data-attr="${k}" data-k="a-${k}" aria-label="Raise ${l}">+</button>` : ''}<p>${esc(txt)}</p></div>`).join('')}
@@ -4440,7 +4668,7 @@
       return `<button class="sk ${state}" data-id="${id}" data-k="k-${id}"><b>${esc(k.name)}</b><small>${k.passive ? 'Passive' : k.allSp ? `all SP · min ${k.min}` : `${k.sp} SP`}</small><i>${need}</i></button>`;
     };
     let html = `<div class="pts${can ? ' on' : ''}"><b>${pts}</b><span>skill point${pts === 1 ? '' : 's'}<small>${can ? (B ? 'Spend them after the fight.' : 'Tap a glowing skill to learn it.') : pts ? 'Nothing new to learn at this level.' : 'One more every level.'}</small></span></div>`;
-    if (who === 'hero' && SKILLS_LOCKED) html += '<p class="note">Your oath skills stay locked until you swear an oath. Passive skills work right away.</p>';
+    if (who === 'hero' && skillsLocked()) html += '<p class="note">Your oath skills stay locked until you swear an oath. Passive skills work right away.</p>';
     if (who === 'ally') html += `<h4>Oath skills</h4><div class="sks">${AL().skills.map((id) => tile(id, true)).join('')}</div>`;
     let branch = null;
     treeOf(who).forEach((id) => {
@@ -4647,7 +4875,7 @@
     det.innerHTML = `<div class="who"><div class="por"><canvas width="1" height="1"></canvas></div>
         <div class="turn"><canvas width="1" height="1"></canvas><div class="spin"><button data-k="sp-l" data-d="-1" aria-label="Turn left">‹</button><button data-k="sp-r" data-d="1" aria-label="Turn right">›</button></div></div></div>
       <h2>${esc(personName(p))}${prIcon(ppr, 'big')}</h2><div class="facts">${facts.map(([l, v]) => `<div><small>${esc(l)}</small><b>${esc(v)}</b></div>`).join('')}${ppr ? `<div><small>Principle</small><b>${prIcon(ppr)} ${prName(ppr)}</b></div>` : id === 'hero' && S.seen.principles ? `<div><small>Principle</small><b>None: no oath yet</b></div>` : ''}</div>
-      ${p.bio.filter(([at]) => (typeof at === 'function' ? at(S) : pr >= at)).map(([, t]) => `<p class="lore">${esc(t)}</p>`).join('')}
+      ${p.bio.filter(([at]) => (typeof at === 'function' ? at(S) : pr >= at)).map(([, t]) => `<p class="lore">${esc(val(t))}</p>`).join('')}
       <h4>Expressions</h4><div class="faces">${facesOf(sh).map(() => '<canvas width="1" height="1"></canvas>').join('')}</div>`;
     const H = window.innerHeight < 520 ? 150 : 210; // short phone screens get a smaller figure
     det.querySelectorAll('.faces canvas').forEach((c, i) => pixelCanvas(c, A.face(facesOf(sh)[i], sh), 64));

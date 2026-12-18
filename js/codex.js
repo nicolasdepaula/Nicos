@@ -82,12 +82,16 @@ PV.codex = (() => {
   // ---------------------------------------------------------------- people
   // sheet: their sprite folder in the art. bio: [[at, text], ...], the parts the story has reached
   const PEOPLE = [
-    { id: 'hero', sheet: 'hero', at: 0, role: (S) => (S.ch ? 'Apprentice exorcist' : 'Nobody in particular'), oath: 'None, yet',
-      facts: [['From', 'Raincourt']],
+    { id: 'hero', sheet: 'hero', at: 0, role: (S) => (S.oath ? 'Exorcist' : S.ch ? 'Apprentice exorcist' : 'Nobody in particular'), oath: (S) => (S.oath ? PV.data.PRINCIPLES[S.oath].name : 'None, yet'),
+      pr: (S) => S.oath || null,
+      facts: [['From', 'Raincourt'], ['Work', (S) => (S.job ? PV.data.JOBS[S.job].name : 'Odd jobs')]],
       bio: [
+        [0, `No family, and nobody to call. Left school when the money ran out, and has been working ever since.`],
         [0, `Walked home down the wrong street one night, a little after midnight, with 3% battery. Got thrown around an alley by a thug with something inside him, and saw that something look back.`],
         [2, `That's the sight: rare, and not something you can give back. Mr. Grenkov offered to teach him. He said yes.`],
-        [6, `Survived his first job at the Chainer Street site with a borrowed knife and a lot of bruises. No angel has come calling yet.`],
+        [6, `Survived his first job at the Chainer Street site with a borrowed knife and a lot of bruises.`],
+        [(S) => prog(S) >= 6 && !S.oath, `No angel has come calling yet.`],
+        [(S) => !!S.oath, (S) => `In the Drowned Rat, with Kaz down and nothing in his hands, he stepped in front of a daemon anyway. An angel of ${PV.data.PRINCIPLES[S.oath].name} answered, and he swore his oath on the spot.`],
       ] },
     { id: 'sayu', sheet: 'aoife', at: 1, role: () => 'Exorcist · healer', oath: '???',
       facts: [['Full name', 'Sayu Hirano']],

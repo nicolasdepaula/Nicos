@@ -19,7 +19,7 @@ PV.data = (() => {
   const BASIC = {
     punch: { name: 'Punch', type: 'blunt', pow: 0.9, acc: 95, pose: 'punch', txt: 'Fast, free and reliable.' },
     kick: { name: 'Kick', type: 'blunt', pow: 1.25, acc: 82, pose: 'kick', kick: true, txt: 'Hits harder, misses more. Boots make it hurt.' },
-    block: { name: 'Block', kind: 'block', self: true, sp: -3, txt: 'Halve the damage you take this round and catch your breath (+3 SP).' },
+    block: { name: 'Block', kind: 'block', self: true, sp: -3, txt: 'Take half the damage this round, or less with a good Guard, and catch your breath (+3 SP).' },
   };
 
   // weapons (sprites: assets/weapons, cut by tools/build_weapons.py).
@@ -117,7 +117,7 @@ PV.data = (() => {
     sharp: { branch: 'Weapons', name: 'Sharp Eye', lvl: 1, passive: { pierce: 0.2, crit: 5 }, txt: 'Pierce damage +20%, +5% crit.' },
     master: { branch: 'Weapons', name: 'Weapon Master', lvl: 4, any: ['blades', 'heavyhand', 'sharp'], passive: { acc: 10 }, txt: 'Every attack +10% accuracy.' },
     twin: { branch: 'Weapons', name: 'Twin Strike', lvl: 6, req: 'master', sp: 5, kind: 'twin', pose: 'punch', txt: 'Hit with every damage type your weapon has, back to back (twice with one type).' },
-    skin: { branch: 'Survival', name: 'Thick Skin', lvl: 1, passive: { def: 2, maxHp: 12 }, txt: '+2 DEF, +12 max HP.' },
+    skin: { branch: 'Survival', name: 'Thick Skin', lvl: 1, passive: { def: 2, maxHp: 12 }, txt: '+2 Guard, +12 max HP.' },
     last: { branch: 'Survival', name: 'Last Stand', lvl: 5, req: 'skin', passive: { last: 0.35 }, txt: 'Below 35% HP you hit 35% harder.' },
   };
 
@@ -126,23 +126,23 @@ PV.data = (() => {
   const ALLIES = {
     sayu: { name: 'Sayu', sheet: 'aoife', skills: ['taunt', 'patch', 'streak'], faces: ['smile', 'stern', 'hurt'], role: 'Streetwise friend',
       tree: ['snap', 'lucky', 'feet', 'glow'],
-      base: { maxHp: 34, maxSp: 14, str: 5, def: 2, agi: 8 },
+      base: { maxHp: 22, maxSp: 6, str: 5, def: 2, agi: 8, vit: 3, ins: 3, wil: 4 },
       grow: { maxHp: 6, maxSp: 2, str: 1, def: 1, agi: 1 } }, // per level of the hero
     isabella: { name: 'Isabella', sheet: 'isabella', skills: ['blade', 'cover'], faces: ['calm', 'stern', 'angry'], splash: 'isabella', role: 'Exorcist', pr: 'kratos',
       tree: ['flash', 'edge', 'judgement', 'steel'],
-      base: { maxHp: 44, maxSp: 16, str: 8, def: 3, agi: 9 },
+      base: { maxHp: 36, maxSp: 10, str: 8, def: 3, agi: 9, vit: 2, ins: 3, wil: 3 },
       grow: { maxHp: 6, maxSp: 2, str: 1, def: 1, agi: 1 } },
     // Kaz: one huge oath skill he can barely afford, so he lives on items (kit: items work better in his hands)
     kaz: { name: 'Kaz', sheet: 'kaz', skills: ['void'], faces: ['calm', 'grin', 'shock'], splash: 'kazsplash', his: 'his', role: 'Exorcist', pr: 'apeiron', kit: 1.5,
       tree: ['onetwo', 'padded', 'steady'],
-      base: { maxHp: 40, maxSp: 18, str: 7, def: 3, agi: 8 },
+      base: { maxHp: 32, maxSp: 10, str: 7, def: 3, agi: 8, vit: 2, ins: 3, wil: 4 },
       grow: { maxHp: 6, maxSp: 2, str: 1, def: 1, agi: 1 } },
   };
   const ALLY_SKILLS = {
     // Kaz's: every last drop of SP in one blast of dark energy; he's spent for the rest of the fight
     void: { name: 'Void Burst', allSp: true, min: 10, all: true, sure: true, oath: true, pow: 0.14, pose: 'special', txt: 'Every last drop of his SP in one blast of dark energy. Hits every enemy, never misses, and spirits feel all of it. After that, he is spent for the rest of the fight: items and blocking only.' },
     onetwo: { branch: 'Street', name: 'One-Two', lvl: 1, sp: 3, pow: 0.6, acc: 92, hits: 2, type: 'blunt', pose: 'punch', txt: 'Two quick punches.' },
-    padded: { branch: 'Kit', name: 'Padded Jacket', lvl: 1, passive: { def: 2, maxHp: 10 }, txt: '+2 DEF, +10 max HP.' },
+    padded: { branch: 'Kit', name: 'Padded Jacket', lvl: 1, passive: { def: 2, maxHp: 10 }, txt: '+2 Guard, +10 max HP.' },
     steady: { branch: 'Kit', name: 'Steady Hands', lvl: 3, req: 'padded', passive: { acc: 8, crit: 4 }, txt: '+8% accuracy, +4% crit.' },
     // Isabella's: she throws her sabre and it comes back (sure: never misses)
     blade: { name: 'Returning Blade', sp: 4, pow: 1.5, sure: true, throw: true, type: 'slash', pose: 'special', txt: 'She throws her sabre. It never misses, and it always comes back to her hand.' },
@@ -153,11 +153,11 @@ PV.data = (() => {
     flash: { branch: 'Sabre', name: 'Flash Cut', lvl: 1, sp: 5, pow: 0.7, acc: 92, hits: 2, type: 'slash', armed: true, pose: 'punch', txt: 'Two cuts too quick to follow.' },
     edge: { branch: 'Sabre', name: 'Consecrated Edge', lvl: 3, req: 'flash', passive: { slash: 0.2, crit: 5 }, txt: 'Slash damage +20%, +5% crit.' },
     judgement: { branch: 'Sabre', name: 'Judgement', lvl: 5, req: 'edge', sp: 9, pow: 2.6, acc: 95, type: 'slash', armed: true, pose: 'special', txt: 'One stroke, all of her training in it. Rarely misses.' },
-    steel: { branch: 'Discipline', name: 'Steel Nerves', lvl: 1, passive: { def: 2, maxHp: 10 }, txt: '+2 DEF, +10 max HP.' },
+    steel: { branch: 'Discipline', name: 'Steel Nerves', lvl: 1, passive: { def: 2, maxHp: 10 }, txt: '+2 Guard, +10 max HP.' },
     snap: { branch: 'Street', name: 'Snap Kick', lvl: 1, sp: 2, pow: 1.15, acc: 88, type: 'blunt', kick: true, stun: 15, pose: 'kick', txt: 'A fast kick to the knee. Can daze.' },
     lucky: { branch: 'Street', name: 'Lucky Break', lvl: 4, req: 'snap', passive: { crit: 8 }, txt: '+8% crit.' },
-    feet: { branch: 'Grit', name: 'Light Feet', lvl: 1, passive: { agi: 2, acc: 5 }, txt: '+2 AGI, +5% accuracy.' },
-    glow: { branch: 'Grit', name: 'Warm Light', lvl: 3, req: 'feet', passive: { maxHp: 10, def: 1 }, txt: '+10 max HP, +1 DEF.' },
+    feet: { branch: 'Grit', name: 'Light Feet', lvl: 1, passive: { agi: 2, acc: 5 }, txt: '+2 Agility, +5% accuracy.' },
+    glow: { branch: 'Grit', name: 'Warm Light', lvl: 3, req: 'feet', passive: { maxHp: 10, def: 1 }, txt: '+10 max HP, +1 Guard.' },
     streak: { name: 'Blue Streak', sp: 6, pow: 0.75, acc: 88, all: true, type: 'blunt', pose: 'special', txt: 'Her signature. Hits every enemy.' },
   };
 
@@ -260,11 +260,22 @@ PV.data = (() => {
   const RING = ['harmonia', 'kratos', 'genesis', 'gnosis', 'apeiron', 'metanoia'];
   const BEATS = Object.fromEntries(RING.map((p, i) => [p, [RING[(i + 1) % 6], RING[(i + 2) % 6]]]));
   const P_STRONG = 1.5, P_WEAK = 0.6;
+  // the six attributes, one per principle. str / def / agi keep their old keys in saves
+  const ATTRS = [
+    ['str', 'Might', 'kratos', 'Damage on every physical hit.'],
+    ['def', 'Guard', 'harmonia', 'Less damage taken, stronger blocks, and a chance to shrug off bleeding.'],
+    ['vit', 'Vitality', 'genesis', '+4 max HP a point, and more HP back from every heal you receive.'],
+    ['ins', 'Insight', 'gnosis', 'Accuracy and crits, and a chance to learn an enemy\'s weak spots with every hit.'],
+    ['agi', 'Agility', 'apeiron', 'Landing hits, dodging them, and getting away.'],
+    ['wil', 'Will', 'metanoia', '+2 max SP a point, stronger oath skills and holy water, and a chance to shake off stuns.'],
+  ];
+  const PR_ATTR = Object.fromEntries(ATTRS.map(([k, , pr]) => [pr, k]));
+  const OATH_BONUS = 2, WEAPON_BONUS = 1; // an exorcist's principle, and a principle weapon's
   // how hard an attack of principle a lands on something of principle d
   const principleMul = (a, d) => (!a || !d ? 1 : BEATS[a].includes(d) ? P_STRONG : BEATS[d].includes(a) ? P_WEAK : 1);
   const weakTo = (p) => RING.filter((q) => BEATS[q].includes(p));
 
   const RANKS = [[0, 'Nobody'], [8, 'Rumour'], [25, 'Street Myth'], [60, 'Urban Legend'], [120, 'The Vigilante']];
 
-  return { CHAR, TYPES, BASIC, WEAPONS, SWEEP, GEAR, SLOTS, SKILLS, ALLIES, ALLY_SKILLS, ITEMS, ENEMIES, ATK_TYPE, LOOT, BOSS_LOOT, DISTRICTS, EVENTS, RANKS, PRINCIPLES, RING, BEATS, principleMul, weakTo };
+  return { CHAR, TYPES, BASIC, WEAPONS, SWEEP, GEAR, SLOTS, SKILLS, ALLIES, ALLY_SKILLS, ITEMS, ENEMIES, ATK_TYPE, LOOT, BOSS_LOOT, DISTRICTS, EVENTS, RANKS, PRINCIPLES, RING, BEATS, principleMul, weakTo, ATTRS, PR_ATTR, OATH_BONUS, WEAPON_BONUS };
 })();

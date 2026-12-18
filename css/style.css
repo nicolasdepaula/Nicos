@@ -713,3 +713,17 @@ button.row2[disabled]{opacity:.55;cursor:default}
 .achs .tx small{display:block;font:16px/1.25 'VT323',monospace;color:var(--dim)}
 .achs .tx em{display:block;font:15px 'VT323',monospace;font-style:normal;color:var(--gold);margin-top:2px}
 .achs .ach > i{font:14px 'VT323',monospace;font-style:normal;color:var(--dim);white-space:nowrap}
+.stats.attrs{grid-template-columns:repeat(3,1fr)}
+.stats.attrs > div{position:relative}
+.stats.attrs small{display:flex;align-items:center;gap:4px}
+.stats.attrs small .pri{width:14px;height:14px}
+.stats.attrs p{display:none}
+.stats .wide em{display:flex;align-items:center;gap:4px;font:15px 'VT323',monospace;font-style:normal;color:var(--gold)}
+.stats .wide em .pri{width:14px;height:14px}
+.stats .plus{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:8px;border:1px solid var(--gold);background:#f2c23022;color:var(--gold);font:700 18px/1 'Pixelify Sans',sans-serif;cursor:pointer}
+.stats .plus:hover,.stats .plus:focus{background:#f2c23044}
+.apts{margin:6px 0;padding:6px 10px;border:1px solid #f2c23066;border-radius:10px;background:#f2c23012;color:#f1e6c8;font:16px 'VT323',monospace}
+.apts b{color:var(--gold)}
+.stats.attrs > div[data-ah]{cursor:pointer}
+.attrhelp .pri{width:14px;height:14px;vertical-align:-2px}
+.attrhelp b{color:#f1e6c8}

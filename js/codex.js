@@ -72,10 +72,12 @@ PV.codex = (() => {
     child_spirit: ['Eidolon', `A little girl in a frayed dress, clutching a teddy bear. Cold hands, and a giggle somewhere in the dark. The house on Hollin Road is full of them.`],
     wailing_woman: ['Eidolon', `A woman sobbing in the kitchen of the house on Hollin Road, hair floating around her as if she were underwater. Her grief cuts.`],
     bloated_mass: ['Teran · boss', `Several corpses, grown together into one heaving thing, in a cellar under the backyard on Hollin Road. Too many eyes, too many mouths. It heaves itself up before it drops its whole weight on you: Block when it does. Blades bite into it deeper than blunt blows.`],
+    mv_daemon: ['Daemon · boss', `A bored woman in a leather jacket, by the jukebox of a dive bar. She makes people see their worst fear in each other, then sits back and watches. Her principle can't be read: something blocks the view.`],
+    mv_true: ['Daemon · boss', `The same daemon, out of her human shape: four arms, a tail, and a miasma so thick oaths choke on it. Very strong. She winds up before her frenzy: Block when she does. Her principle is still hidden.`],
     hanged_man: ['Eidolon', `He comes down the stairs without touching them, to the creak of a rope. When the creaking stops, get your guard up: the drop comes next.`],
   };
   // names in the notes where the fight's own name gives nothing away
-  const NAMES = { possessed: 'The Big One (possessed)' };
+  const NAMES = { possessed: 'The Big One (possessed)', mv_true: 'Mindless Violence Daemon (true form)' };
 
   // ---------------------------------------------------------------- people
   // sheet: their sprite folder in the art. bio: [[at, text], ...], the parts the story has reached

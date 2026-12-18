@@ -660,6 +660,7 @@ button.row2[disabled]{opacity:.55;cursor:default}
 /* principles: a small icon beside a name */
 .pri{width:1.4em;height:1.4em;vertical-align:-0.36em;margin:0 0 0 .3em;display:inline-block;filter:drop-shadow(0 0 3px rgba(0,0,0,.6));image-rendering:auto}
 .tag .pri{margin:0 .3em 0 0}
+.pri.q{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:#2a1530;border:1px solid #a06ad0;color:#e6c8ff;font-weight:700;font-size:.8em;line-height:1}
 .pri.big{width:36px;height:36px;vertical-align:-7px;margin-left:8px}
 .prl .pri{margin:0 .15em 0 0}
 .log .prs{color:#ffd27a}.log .prw{color:#b9aecb}

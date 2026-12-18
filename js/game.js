@@ -222,6 +222,22 @@
     x.translate(cx, cy); x.rotate(r); x.drawImage(im, -s / 2, -s / 2 * (im.height / im.width), s, s * (im.height / im.width));
     x.restore();
   }
+  // a daemon's miasma: dark violet and crimson smoke welling up and drifting around (cx, cy)
+  function drawMiasma(x, cx, cy, rw, rh, t, alpha = 1, n = 10) {
+    x.save(); x.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < n; i++) {
+      const ph = i * 2.39, life = ((t / 5200 + i / n) % 1), a = Math.sin(life * Math.PI) * alpha;
+      const px = cx + Math.sin(t / 1700 + ph) * rw * 0.38 + Math.cos(t / 2600 + ph * 2) * rw * 0.12;
+      const py = cy + rh * 0.5 - life * rh, r = rw * (0.22 + 0.12 * Math.sin(t / 900 + ph)) * (0.7 + life * 0.6);
+      const g = x.createRadialGradient(px, py, 0, px, py, r);
+      const red = i % 3 === 0;
+      g.addColorStop(0, red ? `rgba(130,12,50,${0.6 * a})` : `rgba(60,8,85,${0.68 * a})`);
+      g.addColorStop(0.5, red ? `rgba(85,0,35,${0.32 * a})` : `rgba(40,0,60,${0.38 * a})`);
+      g.addColorStop(1, 'rgba(10,0,15,0)');
+      x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2);
+    }
+    x.restore();
+  }
   // the ghost: swaying, breathing, flickering, with two faint smears trailing below it
   function drawGhost(x, cx, cy, size, t, alpha) {
     const im = A.img.fx_ghost; if (!im || !im.width || alpha <= 0) return;
@@ -324,6 +340,13 @@
         x.globalAlpha = k;
       }
       drawArt(x, artKey, t - (view.artT0 || t), W, H);
+      if (view.miasma && view.art === view.miasma) { // her true form: the miasma pours off the picture
+        const k2 = clamp((t - view.artT0) / 2500, 0, 1);
+        drawMiasma(x, W * 0.5, H * 0.55, W * 0.9, H * 1.1, t, k2, 14);
+        const v = x.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.7);
+        v.addColorStop(0, 'rgba(20,0,25,0)'); v.addColorStop(1, `rgba(20,0,25,${(0.55 + 0.1 * Math.sin(t / 700)) * k2})`);
+        x.globalAlpha = 1; x.fillStyle = v; x.fillRect(0, 0, W, H);
+      }
       x.globalAlpha = 1; x.imageSmoothingEnabled = false;
     } else drawScene(x, W, H);
     if (view.fadeOut) { // a picture just taken away fades out over whatever is now behind it
@@ -345,7 +368,9 @@
       if (e.hp <= 0) { const a = (e.fadeAt - t) / 600; if (a <= 0) return; x.globalAlpha = Math.min(1, a); }
       x.fillStyle = '#0008'; x.beginPath(); x.ellipse(e.x, base + 2, w * 0.35, e.boss ? 7 : 5, 0, 0, 7); x.fill();
       if (e.aura && e.hp > 0) drawAura(x, e.x, ey + h * 0.45, h * 1.15, t, x.globalAlpha);
+      if (e.miasma && e.hp > 0) drawMiasma(x, e.x, ey + h * 0.5, Math.max(w, h * 0.6) * 1.9, h * 1.4, t, x.globalAlpha, 14);
       blit(x, im, ex, ey, sc);
+      if (e.miasma && e.hp > 0) drawMiasma(x, e.x, ey + h * 0.75, w * 1.4, h * 0.7, t + 2600, x.globalAlpha * 0.55, 5);
       if (fx.flash > t) { x.globalAlpha = 0.85; blit(x, A.white(im), ex, ey, sc); }
       x.globalAlpha = 1;
       e.box = { x: e.x, y: ey };
@@ -494,12 +519,12 @@
   }
   // places with a painting: one to talk (or just linger) in front of, and one to fight in
   const DRIZZLE = new Set(['cityday', 'lantern', 'door', 'farewell', 'busstop', 'avenue']); // daytime pictures: drizzle, not storm
-  const INDOOR = new Set(['parlour', 'lesson', 'hug', 'blanche', 'clinic', 'house', 'hinside', 'photo', 'cellar', 'cellar_dark', 'shed', 'cereal', 'missions', 'kaz', 'kazbus', 'purrsec', 'purrshop']);
+  const INDOOR = new Set(['parlour', 'lesson', 'hug', 'blanche', 'clinic', 'house', 'hinside', 'photo', 'cellar', 'cellar_dark', 'shed', 'cereal', 'missions', 'kaz', 'kazbus', 'purrsec', 'purrshop', 'bar', 'barmad', 'barbg', 'jukebox', 'truedaemon']);
   const WHOLE = new Set(['photo', 'trapdoor']); // pictures shown whole, on black, however wide the screen
   const DRY = new Set(['site', 'scaffold', 'meet']); // the rain has stopped (puddles, sun)
   const SPLASH = new Set(['splash', 'isabella', 'kazsplash']); // splash art behind the gear and skill menus
   const ART_Y = { hug: 0.05, busstop: 0.1 }; // where a cropped picture keeps its view (0 = top, default the middle)
-  const PLACE_ART = { hollin: 'leave', alley: 'street', parlour: 'parlour', site: 'site', avenue: 'avenue', clinic: 'clinic', house: 'hinside', yard: 'yard', cellar: 'shed' }, FIGHT_ART = { alley: 'fight', site: 'site', house: 'hinside', yard: 'yard', cellar: 'shed' };
+  const PLACE_ART = { hollin: 'leave', alley: 'street', parlour: 'parlour', site: 'site', avenue: 'avenue', clinic: 'clinic', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg' }, FIGHT_ART = { alley: 'fight', site: 'site', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg' };
   requestAnimationFrame(frame);
 
   // copy a sprite into a canvas `cssH` CSS px tall, sized in CSS to match exactly. Plain art
@@ -644,7 +669,7 @@
     c.getContext('2d').drawImage(im, Math.round(cx - side / 2), Math.round(cy - side / 2), side, side, 0, 0, side, side);
     return (doorFace_ = c);
   }
-  const isChar = (who) => who === 'hero' || who === 'sayu' || who === 'grenkov' || who === 'isabella' || who === 'blanche' || who === 'oldman' || who === 'kaz' || who === 'purrsec' || who.startsWith('e:');
+  const isChar = (who) => who === 'hero' || who === 'sayu' || who === 'grenkov' || who === 'isabella' || who === 'blanche' || who === 'oldman' || who === 'kaz' || who === 'purrsec' || who === 'daemon' || who.startsWith('e:');
   function vnPic(who, mood) {
     if (who === 'hero') return A.face(mood || 'stern', 'hero');
     if (who === 'sayu') return A.flip(A.face(mood || 'smile', 'aoife')); // on the right, facing him
@@ -654,6 +679,7 @@
     if (who === 'oldman') return A.flip(A.face(mood || 'smile', 'oldman'));
     if (who === 'kaz') return A.flip(A.face(mood || 'calm', 'kaz'));
     if (who === 'purrsec') return A.flip(A.face(mood || 'bored', 'purrsec'));
+    if (who === 'daemon') return A.flip(A.face(mood || 'calm', 'daemon'));
     return enemyBust(who.split(':')[1]);
   }
   // Blanche's faces are cut from her painted art, so they scale smoothly
@@ -718,6 +744,7 @@
         else if (who === 'oldman') { pixelCanvas(cv, A.face(mood || 'smile', 'oldman'), PF); h.textContent = 'Old man'; }
         else if (who === 'kaz') { pixelCanvas(cv, A.face(mood || 'calm', 'kaz'), PF); h.textContent = 'Kaz'; }
         else if (who === 'purrsec') { pixelCanvas(cv, A.face(mood || 'bored', 'purrsec'), PF); h.textContent = S.metPurr ? 'Purrsec' : '???'; }
+        else if (who === 'daemon') { pixelCanvas(cv, A.face(mood || 'calm', 'daemon'), PF); h.textContent = S.metMvd ? 'Mindless Violence Daemon' : '???'; }
         else if (parts[0] === 'e') { pixelCanvas(cv, enemyHead(parts[1]), PF); h.textContent = parts[2] || D.ENEMIES[parts[1]].name; }
         else h.textContent = who === 'tip' ? 'Tip' : '';
         full = typeof text === 'function' ? text() : text; n = 0; p.textContent = '';
@@ -853,16 +880,16 @@
     ['Prologue', [['city', 'Raincourt, at night'], ['walk', 'Fifth Street, after midnight'], ['reach', 'A hand up'], ['ghosts', 'Something tears loose'], ['sit', 'On the wet stones, with Sayu'], ['home', 'Home, at last']]],
     ['Chapter 1', [['morning', 'The morning after'], ['cityday', 'Raincourt by day'], ['lantern', 'Lantern Row'], ['door', 'The green door at number 9'], ['parlour', 'Mr. Grenkov\'s parlour'], ['lesson', 'The lesson'], ['site', 'The Chainer Street site'], ['meet', 'Isabella'], ['scaffold', 'On the scaffold'], ['farewell', 'Goodbye, for now']]],
     ['Chapter 2', [['busstop', 'Isabella at the bus stop'], ['avenue', 'The commercial district'], ['hug', 'Blanche'], ['blanche', 'Blanche\'s shop'], ['nightcity', 'That night'], ['hhouse', 'The house on Hollin Road'], ['hinside', 'Inside the house'], ['photo', 'The photograph'], ['yard', 'The backyard'], ['trapdoor', 'The trapdoor'], ['cellar', 'Down the steps'], ['cellar_dark', 'Something breathing'], ['shed', 'The cellar floor'], ['leave', 'Out into the rain']]],
-    ['Chapter 3', [['cereal', 'Cereal, and cheap clothes'], ['missions', 'Mr. Grenkov\'s missions'], ['kaz', 'Kaz, and the new teapot'], ['kazbus', 'The bus downtown'], ['purrsec', 'Purrsec'], ['purrshop', 'Purrsec\'s store']]],
+    ['Chapter 3', [['cereal', 'Cereal, and cheap clothes'], ['missions', 'Mr. Grenkov\'s missions'], ['kaz', 'Kaz, and the new teapot'], ['kazbus', 'The bus downtown'], ['purrsec', 'Purrsec'], ['purrshop', 'Purrsec\'s store'], ['bar', 'The Drowned Rat'], ['barmad', 'Every head turns'], ['jukebox', 'By the jukebox'], ['truedaemon', 'Her true form']]],
     ['Splash art', [['splash', 'The apprentice'], ['isabella', 'Isabella De Torquemada'], ['kazsplash', 'Kaz Hirano']]],
-    ['Places', [['street', 'The back alleys'], ['fight', 'Where the fights happen'], ['clinic', 'Blanche\'s office']]],
+    ['Places', [['street', 'The back alleys'], ['fight', 'Where the fights happen'], ['clinic', 'Blanche\'s office'], ['barbg', 'The dive bar']]],
   ];
   // how far a save is, step by step (chapter × 100 + step), and when each picture has surely been seen
-  const STEPS = { 1: [null, 'inside', 'offer', 'site', 'foreman', 'mission', 'return'], 2: [null, 'blanche', 'night', 'house', 'spawn', 'yard', 'cellar', 'after'], 3: [null, 'grenkov', 'town', 'partner', 'kaz', 'dealer', 'teran'] };
+  const STEPS = { 1: [null, 'inside', 'offer', 'site', 'foreman', 'mission', 'return'], 2: [null, 'blanche', 'night', 'house', 'spawn', 'yard', 'cellar', 'after'], 3: [null, 'grenkov', 'town', 'partner', 'kaz', 'dealer', 'teran', 'bar', 'daemon', 'daemon2', 'barDone'] };
   const galProg = (s) => (!s || !s.ch ? 0 : s.ch * 100 + Math.max(0, (STEPS[s.ch] || []).indexOf(s.chStep ?? null)));
   const ART_AT = { city: 100, walk: 100, reach: 100, ghosts: 100, sit: 100, street: 100, fight: 100, splash: 100, morning: 101, cityday: 101, lantern: 101, door: 101, parlour: 101, lesson: 103, home: 104, site: 104, scaffold: 104, meet: 105, isabella: 105, farewell: 200,
     busstop: 202, avenue: 202, hug: 202, blanche: 202, clinic: 202, nightcity: 203, hhouse: 203, hinside: 203, yard: 206, trapdoor: 206, photo: 207, cellar: 207, cellar_dark: 207, shed: 207, leave: 300,
-    cereal: 301, missions: 302, kaz: 304, kazsplash: 304, kazbus: 305, purrsec: 306, purrshop: 306 };
+    cereal: 301, missions: 302, kaz: 304, kazsplash: 304, kazbus: 305, purrsec: 306, purrshop: 306, bar: 308, barmad: 308, barbg: 308, jukebox: 308, truedaemon: 310 };
   const artSeenSet = () => { try { return JSON.parse(localStorage.getItem('pv-art')) || {}; } catch (e) { return {}; } };
   function artSeen(k) { const m = artSeenSet(); if (m[k]) return; m[k] = 1; try { localStorage.setItem('pv-art', JSON.stringify(m)); } catch (e) { /* storage blocked */ } }
   function galleryAll() {
@@ -2316,6 +2343,138 @@
       ['hero', 'grin', `I'll do my best.`],
       ['narr', '', `The bell over the door rings behind you, and the clatter of her keyboard starts up again before it's even shut. Outside, the rain hasn't stopped.`],
     ],
+    // ---- chapter 3: the Drowned Rat, and the daemon by the jukebox
+    barBus: () => [
+      ['narr', '', `The night bus is almost empty. Rain hammers the windows so hard the city outside is nothing but smeared neon.`],
+      ['kaz', 'calm', `So. The job.`],
+      ['kaz', 'calm', `There's a dive bar on the east side. The Drowned Rat. The regulars are the sort of people who start fights for fun. Normally, that's just a Friday.`],
+      ['kaz', 'calm', `Lately it's been a lot worse. Three people in hospital this week. A man bit a bouncer. Somebody set the pool table on fire.`],
+      ['hero', 'stern', `Sounds like a Friday with extra steps.`],
+      ['kaz', 'smile', `That's what I said. But the owner swears they're possessed. Some of the regulars do too.`],
+      ['hero', 'stern', `And are they?`],
+      ['kaz', 'calm', `Maybe. Mr. Grenkov's note says a weak teran. Some of them feed on anger. A bar like that would be a buffet.`],
+      ['kaz', 'calm', `We go in, have a look, and try not to start anything.`],
+      ['hero', 'grin', `You do know who you're talking to.`],
+      ['kaz', 'smile', `I've known you for about a day. I'm being optimistic.`],
+      ['kaz', 'calm', `Oh, and this bus goes past Stillwater Lane before the bar. If you'd like to see Blanche first, now's the time. Once we walk in there, we're in.`],
+    ],
+    barIn: () => [
+      ['narr', '', `The Drowned Rat. Smoke, neon, sticky floors, and a jukebox playing a song nobody picked. Every table is taken.`],
+      ['narr', '', `Bikers along the bar. A man with a mohawk arguing with the dartboard. Two women in leather, laughing too loud. A busy night, by the look of it. Nothing more.`],
+      ['kaz', 'calm', `...Huh.`],
+      ['hero', 'stern', `I don't see anything. No cold, no aura. No smell.`],
+      ['kaz', 'calm', `Me neither. Not one of them is possessed. I'd feel it.`],
+      ['hero', 'stern', `So the owner made it up?`],
+      ['kaz', 'calm', `Or we're early. Let's get a drink and wait. Soft drinks. We're working.`],
+    ],
+    barTurn: () => [
+      ['narr', '', `The jukebox cuts out mid-song.`],
+      ['narr', '', `Every head in the bar turns toward you. All at once, like one animal.`],
+      ['narr', '', `Then the faces change. Teeth bared. Bottles coming up. Chairs scraping back. Somebody snaps a pool cue over his knee.`],
+      ['hero', 'shock', `What did we DO?`],
+      ['kaz', 'shock', `Nothing. And there's still nothing in them. No aura at all. They're just... furious.`],
+      ['narr', '', `"Get them!" somebody screams. "Don't let them out!"`],
+    ],
+    barRules: () => [
+      ['kaz', 'stern', `${S.name}, listen. Leave the weapon alone.`],
+      ['hero', 'shock', `Are you serious? Look at them!`],
+      ['kaz', 'calm', `They're people. Strange ones, right now, but people. A consecrated blade, an oath: they're made to tear something out of a body. With nothing inside, all they do is hurt the person. You could kill someone who's done nothing wrong.`],
+      ['kaz', 'calm', `It isn't worth it. Fists and feet. Knock them down, don't break them. I'll do the same.`],
+      ['tip', '', `Humans: fight bare-handed. Kick always works, and Weapon → Bare hands puts your weapon away for Punch. Weapon attacks and oath skills will be stopped.`],
+    ],
+    humane: (who, oath) => who === 'ally' ? [
+      ['kaz', 'calm', oath ? `No oath. Not on people. I'll use my feet.` : `...Right. Not the bat. I'd never forgive myself.`],
+    ] : [
+      ['kaz', 'stern', oath ? pick([`No oath on people. Not even a little.`, `Hey. Not that. It'd go straight through them.`]) : pick([`Hey. No. Not on people. Fists or feet, please.`, `${S.name}. Put that away. Kick him if you have to.`, `Not with that. You'll kill someone.`])],
+    ],
+    barWave: (k) => [
+      [
+        ['narr', '', `Three of them go down groaning. Three more shove their way through the crowd, eyes wild.`],
+        ['kaz', 'calm', `You okay?`],
+        ['hero', 'grin', `Never better. Is it me, or are they getting angrier?`],
+        ['kaz', 'calm', `It's not you.`],
+      ],
+      [
+        ['narr', '', `More of them. The last three come out of the back, and they're the biggest yet.`],
+        ['hero', 'stern', `How many people fit in this bar?`],
+        ['kaz', 'smile', `Last three, I think. Hang in there.`],
+      ],
+    ][k],
+    barWhat: () => [
+      ['narr', '', `Quiet. The whole bar is down: groaning, out cold, or curled up under the tables. Glass crunches under your shoes.`],
+      ['hero', 'stern', `Okay. What the hell was that?`],
+      ['kaz', 'calm', `I don't know.`],
+      ['kaz', 'calm', `I checked every one of them while we fought. Nothing inside. Not a trace.`],
+      ['hero', 'stern', `Then why did a whole bar want us dead? We walked in. We didn't even get our drinks.`],
+      ['kaz', 'calm', `People don't all snap at the same moment. Not like that, and not for nothing.`],
+      ['hero', 'stern', `Something in the beer?`],
+      ['kaz', 'calm', `Then they'd have gone for each other too. They didn't. Only us.`],
+      ['kaz', 'calm', `Something did this to them. I just can't see what.`],
+      ['narr', '', `Across the room, the jukebox clicks. A new record drops.`],
+      ['narr', '', `Somebody is clapping. Slowly.`],
+    ],
+    mvdSpeech: () => [
+      ['narr', '', `By the jukebox, a woman leans on the glass as if she's been there all night. Leather jacket, a glass of something, not a scratch on her. She looks like someone watching a show she's seen before.`],
+      ['daemon', 'calm', `Bravo. Really. Nine for nine, and nobody died. You two are so careful.`],
+      ['hero', 'shock', `Who are you?`],
+      ['daemon', 'calm', `Hm? Just a girl who likes a good bar fight.`],
+      ['daemon', 'calm', `You want to know what got into them. Nothing did. That's the funny part. It's always simple with humans.`],
+      ['daemon', 'calm', `Everybody's afraid of something. Find out what, and you can make them do anything you like. Hit their friends. Their family. Strangers. Each other.`],
+      ['daemon', 'calm', `Well. That, and the power to make them see things. That helps too, of course.`],
+      ['daemon', 'calm', `When you two walked in, they didn't see a couple of boys in wet hoodies. They saw two demons. Horns, claws, teeth. The thing under the bed, walking through the door.`],
+      ['daemon', 'calm', `And themselves? Holy warriors. Look at them. Tattoos, broken noses, knuckle-dusters. And deep down, that's what every single one of them wanted to be. Someone brave. Someone good, saving the world from monsters.`],
+      ['daemon', 'calm', `Odd, isn't it? Of all the things to want.`],
+      ['daemon', 'calm', `They'd have torn you apart, gone home, and slept like heroes.`],
+      ['daemon', 'calm', `I don't even get anything out of it. I'm not hungry. It's just that nothing makes my day like a good dose of mindless violence.`],
+      ['kaz', 'stern', `...You're not human.`],
+      ['daemon', 'calm', `Poor things. They really thought they were fighting demons.`],
+      ['daemon', 'calm', `Little did they know the demon was right beside them all along. Buying the next round.`],
+      ['narr', '', `She sets the glass down. The air around her bends, like heat over a road in summer.`],
+      ['kaz', 'stern', `A daemon. That's why I couldn't feel anything. She's been hiding it.`],
+      ['daemon', 'calm', `Call me Mindless Violence. Everyone does, eventually.`, () => { S.metMvd = 1; }],
+    ],
+    mvdTips: () => [
+      ['kaz', 'stern', `She isn't human. The rules are off: use everything you have.`],
+      ['kaz', 'calm', `One thing. I can't read her principle. Something is blocking the view. No advantages, for either of us.`],
+      ['kaz', 'calm', `This is what my Void Burst is for. Say the word and I'll put everything into it, right now. It should take most of her down in one go. After that, though, I'm done for the night.`],
+      ['tip', '', `Kaz's Void Burst (his Oath Skills) will take three quarters of her HP at once. Use it now, or save it: your call.`],
+    ],
+    mvdHurt: (used) => [
+      ['daemon', 'angry', used ? `...Ow. OW.` : `...Ow.`],
+      ['daemon', 'angry', `Okay. That's enough. Do you know how long it took me to find a bar this good?`],
+      ['hero', 'grin', `Should've picked a nicer one.`],
+      ['kaz', 'calm', `It's over. Let these people go, and leave.`],
+      ['daemon', 'angry', `Leave? Oh, sweetheart. No.`],
+      ['daemon', 'angry', `I didn't want to do this here. It's so ugly.`],
+    ],
+    mvdTrue: (used) => [
+      ['narr', '', `The neon tubes pop, one by one, and go dark. Something cold and heavy spills across the floor, thick as smoke.`],
+      ['narr', '', `When your eyes adjust, she isn't standing by the jukebox anymore. Something else is.`],
+      ['daemon', 'grin', `Ugh. Look at me. I hate this form. Do you know how hard it is to find a jacket for four arms?`],
+      ['daemon', 'grin', `Still. It does make things go so much faster. Let's be quick about it.`],
+      ['hero', 'shock', `Kaz. Kaz, what is that?`],
+      ['kaz', 'shock', `Her real body. And that miasma... I can barely breathe in it.`],
+      ['kaz', 'shock', used ? `I spent everything on the Void Burst. I've got nothing left. I can't even hit her properly.` : `My oath won't come. It's choking on that stuff. I should have used it when I had the chance. I can't really fight her like this.`],
+      ['kaz', 'stern', `${S.name}, it's on you. I'll keep you standing as long as I can. Be careful. Please.`],
+      ['tip', '', `She's very strong. Kaz can only block and use items. When she winds up, Block.`],
+    ],
+    barFallen: () => [
+      ['kaz', 'shock', `${S.name}! Hey. Stay with me. Up you get.`],
+    ],
+    mvdFallen: () => [
+      ['daemon', 'grin', `Aw. Done already? Get up. I was just starting to have fun.`],
+    ],
+    mvdEnd: () => [
+      ['narr', '', `She staggers. All four arms go slack. The miasma around her thins, then tears like wet paper.`],
+      ['daemon', 'fury', `No. No, no, no. Not to a pair of BOYS. Not in a place like THIS.`],
+      ['daemon', 'fury', `You think this is over? They'll do it again tomorrow. And the day after. They don't need me. I just make it... prettier.`],
+      ['narr', '', `Her voice comes apart into smoke, and the smoke sinks into the floorboards and is gone.`],
+      ['narr', '', `Somewhere behind the bar, someone groans. A biker sits up, holding his head, and stares at the wreckage like he's never seen it before.`],
+      ['kaz', 'calm', `...Not a teran, then.`],
+      ['hero', 'stern', `Mr. Grenkov's note was off by a lot.`],
+      ['kaz', 'calm', `He'll want to hear about this. All of it.`],
+      ['kaz', 'smile', `You did well. Really. Let's get out of here before somebody calls the police.`],
+    ],
     houseFallen: () => [
       ['isabella', 'angry', `Get UP. We're not done, and I'm not carrying you out of here.`],
     ],
@@ -3011,7 +3170,10 @@
   async function chapter3(under) {
     gameLayout(); vnHide(); menu('', []);
     S.ms = S.ms || { done: [], cur: null };
-    if (S.chStep === 'teran') { wip(); if (under) blackOut(under, 1500, false); return; }
+    if (S.chStep === 'barDone') { wip(); if (under) blackOut(under, 1500, false); return; }
+    if (S.chStep === 'daemon' || S.chStep === 'daemon2') return daemonHub(under || await blackIn(1500));
+    if (S.chStep === 'bar') { barPrep(); if (under) blackOut(under, 1500, false); return; }
+    if (S.chStep === 'teran') return barBus(under || await blackIn(1500));
     if (S.chStep === 'dealer') return toPurrsec(under || await blackIn(1500));
     if (S.chStep === 'kaz') { if (!S.metKaz || S.allyId !== 'kaz') { S.metKaz = 1; setAlly('kaz', { weapon: 'thorn_bat' }); joinAlly(); } return kazBus(under || await blackIn(1500)); }
     if (S.chStep === 'partner') { gameLayout(); if (under) blackOut(under, 1500, false); return meetKaz(); }
@@ -3151,6 +3313,152 @@
     await talk(P.purrBye());
     vnHide(); menu('', []);
     S.chStep = 'teran'; save();
+    barBus(await blackIn(1800));
+  }
+  // ---- chapter 3, night: the bus, one last stop at Blanche's, the Drowned Rat, and the daemon by the jukebox.
+  // S.chStep: 'bar' = before the job, 'daemon' = the bar is down and she's waiting, 'daemon2' = her true form, 'barDone' = it's over
+  async function barBus(dark) {
+    gameLayout(); vnHide(); menu('', []);
+    if (!allyIn()) joinAlly();
+    Object.assign(view, { art: null, focus: null, scene: 'bar', hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false, miasma: null });
+    if (!dark || !stage.wrap.contains(dark)) dark = await blackIn(1);
+    setArt('nightcity', 1); log('Night. Heavy rain.', true);
+    await sleep(700); blackOut(dark, 3200, false); await sleep(2400);
+    await talk(P.barBus());
+    S.chStep = 'bar'; save();
+    barPrep();
+  }
+  // before the job: Blanche's, or straight to the bar
+  function barPrep(msg) {
+    vnHide();
+    if (!$('.log')) gameLayout(); else drawHud();
+    if (!allyIn()) joinAlly();
+    Object.assign(view, { scene: 'bar', hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, underArt: null, pour: false, miasma: null });
+    if (view.art !== 'nightcity') setArt('nightcity', 700);
+    save();
+    log(msg || `The night bus, heading east through the rain. Stillwater Lane is on the way.`, true);
+    menu('Before the job', [
+      { label: "Blanche's", help: 'One last stop: supplies, and free healing. 14 Stillwater Lane.', on: async () => {
+        menu('', []); const d = await blackIn(1000);
+        Object.assign(view, { scene: 'clinic' }); setArt('blanche', 1);
+        log(pick([`Blanche looks up from a stack of files. "${esc(S.name)}! And Kaz! At this hour? Sit, sit. Who's hurt?"`, `"A job tonight? In this rain?" Blanche sighs, and reaches for the bandages anyway.`]), true);
+        blackOut(d, 1200, false);
+        blancheShop(async () => { menu('', []); const e = await blackIn(1000); barPrep(`Back on the night bus. Next stop: the Drowned Rat.`); blackOut(e, 1200, false); });
+      } },
+      { label: 'To the bar', sub: 'mission', help: 'The Drowned Rat, a dive bar on the east side. Once you walk in, there\'s no leaving until the job is done.', on: async () => { menu('', []); toBar(await blackIn(1600)); } },
+    ]);
+    quitOk = true;
+  }
+  // in: a crowded bar, nobody possessed. Then every head turns
+  async function toBar(dark) {
+    vnHide(); menu('', []);
+    S.hp = Math.max(S.hp, 1);
+    Object.assign(view, { scene: 'bar', hero: null, enemies: [], miasma: null });
+    setArt('bar', 1); log('The Drowned Rat, on the east side.', true);
+    await sleep(600); blackOut(dark, 2200, false); await sleep(1800);
+    await talk(P.barIn());
+    menu('', []); await sleep(500);
+    sfx('knock'); setArt('barmad', 500); await sleep(900);
+    await talk(P.barTurn());
+    await talk(P.barRules());
+    barWave(0);
+  }
+  // three rounds of three, back to back. Losing puts you back at the start of that round
+  const BAR_WAVES = [['street_thug', 'gang_member', 'madman'], ['rioter', 'debt_collector', 'assassin'], ['informant', 'club_brawler', 'hitman']];
+  function barWave(k) {
+    const snap = { hp: S.hp, sp: S.sp, ahp: S.ally.hp, asp: S.ally.sp, items: { ...S.items } };
+    const go = () => battle(BAR_WAVES[k], { district: 0, scene: 'bar', story: true, humane: true, hpMul: 1.3,
+      onWin: async () => {
+        if (k < BAR_WAVES.length - 1) { // a breath between rounds
+          S.hp = Math.min(stat('maxHp'), S.hp + Math.round(stat('maxHp') * 0.2)); if (S.ally.hp > 0) S.ally.hp = Math.min(aStat('maxHp'), S.ally.hp + Math.round(aStat('maxHp') * 0.2)); else S.ally.hp = Math.round(aStat('maxHp') * 0.2);
+          drawHud(); log(`You both catch your breath. <b>+20% HP.</b>`);
+          await sleep(500); await talk(P.barWave(k)); return barWave(k + 1); }
+        barAfter();
+      },
+      onLose: () => retryMenu(P.barFallen(), snap, go),
+    });
+    go();
+  }
+  // a checkpoint menu after losing: back to just before the fight (a little patched up), or the title screen
+  async function retryMenu(lines, snap, go) {
+    menu('', []);
+    await talk(lines);
+    menu('You fell', [
+      { label: 'Try again', help: 'Back to just before this fight (a little patched up), for another go.', on: () => {
+        Object.assign(S, { hp: Math.max(snap.hp, Math.ceil(stat('maxHp') * 0.6)), sp: snap.sp, items: { ...snap.items } });
+        S.ally.hp = Math.max(snap.ahp, Math.ceil(aStat('maxHp') * 0.6)); S.ally.sp = snap.asp; drawHud(); gameLayout(); go(); } },
+      { label: 'Title screen', help: 'Your progress is saved from just before this fight.', on: () => { save(); title(); } },
+    ]);
+  }
+  // the bar is down. Then, by the jukebox, the one who did it
+  async function barAfter() {
+    vnHide(); menu('', []);
+    Object.assign(view, { scene: 'bar', hero: null, enemies: [] });
+    setArt(null, 900); await sleep(1000); // the two of them, visual-novel style, in the wrecked bar
+    await talk(P.barWhat());
+    menu('', []);
+    S.hp = stat('maxHp'); S.sp = stat('maxSp'); S.ally.hp = aStat('maxHp'); S.ally.sp = aStat('maxSp'); drawHud(); // a breather
+    setArt('jukebox', 1400); await sleep(1600);
+    await talk(P.mvdSpeech());
+    S.chStep = 'daemon'; save();
+    daemonFight();
+  }
+  // from a save: she's still by the jukebox
+  async function daemonHub(dark) {
+    gameLayout(); vnHide(); menu('', []);
+    if (!allyIn()) joinAlly();
+    Object.assign(view, { art: null, focus: null, scene: 'bar', hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false, miasma: null });
+    const two = S.chStep === 'daemon2';
+    S.hp = stat('maxHp'); S.sp = stat('maxSp'); S.ally.hp = aStat('maxHp'); S.ally.sp = two ? 0 : aStat('maxSp'); drawHud();
+    setArt(two ? 'truedaemon' : 'jukebox', 1); if (two) view.miasma = 'truedaemon';
+    log(two ? 'The Drowned Rat. The lights are out, and something with four arms is waiting in the dark.' : 'The Drowned Rat, wrecked. By the jukebox, the woman is waiting.', true);
+    if (dark) blackOut(dark, 1500, false);
+    menu(two ? 'Her true form' : 'By the jukebox', [{ label: 'Face her', sub: 'boss', help: two ? 'The Mindless Violence Daemon, in her true form. Very strong.' : 'The Mindless Violence Daemon.', on: () => { menu('', []); two ? daemonTrueFight(S.mvSpent) : daemonFight(); } }]);
+    quitOk = true;
+  }
+  // phase one: Kaz's Void Burst takes three quarters of her; at a quarter left, she drops the act
+  function daemonFight() {
+    view.miasma = null;
+    const snap = { hp: S.hp, sp: S.sp, ahp: S.ally.hp, asp: S.ally.sp, items: { ...S.items } };
+    const go = () => battle(['mv_daemon'], { district: 0, scene: 'bar', story: true, boss: true, bossSub: 'Boss · The Drowned Rat', floor: true, voidPct: 0.75, breakAt: 0.25,
+      tips: { 1: P.mvdTips() },
+      breakTalk: (st) => P.mvdHurt(st.spent),
+      onBreak: (st) => daemonTrue(st.spent),
+      onWin: () => daemonTrue(true), // (never: she can't go down before the break)
+      onLose: () => retryMenu(P.mvdFallen(), snap, go),
+    });
+    go();
+  }
+  // a dark screen, then slowly, what she really is
+  async function daemonTrue(spent) {
+    vnHide(); menu('', []);
+    const d = await blackIn(1600);
+    S.chStep = 'daemon2'; S.mvSpent = spent ? 1 : 0; metFoe('mv_daemon').won += 1;
+    S.hp = Math.max(S.hp, stat('maxHp')); S.ally.hp = Math.max(S.ally.hp, aStat('maxHp')); S.sp = stat('maxSp'); drawHud(); save(); // a moment, in the dark
+    Object.assign(view, { scene: 'bar', hero: null, enemies: [], hold: false });
+    view.miasma = 'truedaemon'; setArt('truedaemon', 1);
+    log('The Drowned Rat. The lights go out.', true);
+    await sleep(1200); blackOut(d, 4000, false); await sleep(3600);
+    await talk(P.mvdTrue(spent));
+    daemonTrueFight(spent);
+  }
+  // phase two: she's very strong, and Kaz can't really fight anymore
+  function daemonTrueFight() {
+    const snap = { hp: S.hp, sp: S.sp, ahp: S.ally.hp, asp: S.ally.sp, items: { ...S.items } };
+    const go = () => { view.miasma = null; battle(['mv_true'], { district: 0, scene: 'bar', story: true, boss: true, bossSub: 'Boss · Her true form', allySpent: true,
+      onWin: barEnd,
+      onLose: () => retryMenu(P.mvdFallen(), snap, go),
+    }); };
+    go();
+  }
+  // she comes apart; the bar wakes up
+  async function barEnd() {
+    vnHide(); menu('', []);
+    await sleep(700);
+    Object.assign(view, { scene: 'bar', hero: null, enemies: [], miasma: null });
+    setArt(null, 900); await sleep(1000);
+    await talk(P.mvdEnd());
+    S.chStep = 'barDone'; S.mvSpent = 0; save();
     const d = await blackIn(1800);
     wip(); blackOut(d, 1800, false);
   }
@@ -3307,7 +3615,7 @@
     ]);
     quitOk = true;
   }
-    const chapter3Wip = () => `<b>Work in progress.</b> Chapter 3 continues soon: the teran job, with Kaz. Until then, you can drop in at Blanche's or Purrsec's, or keep your edge sharp in the back streets.`;
+    const chapter3Wip = () => `<b>Work in progress.</b> Chapter 3 continues soon, after the Drowned Rat. Until then, you can drop in at Blanche's or Purrsec's, or keep your edge sharp in the back streets.`;
     const chapter2Wip = () => S.chStep === 'night' ? `<b>Work in progress.</b> Chapter 2 continues soon: tonight, the haunted house. Until then, you can drop in at Blanche's, or keep your edge sharp in the back streets.` : `<b>Work in progress.</b> Chapter 2 continues soon, at Blanche's (${BLANCHE}). Until then, you and Isabella can keep your edge sharp in the back streets.`;
 
   // ------------------------------------------------------------------ after the prologue: work in progress
@@ -3380,6 +3688,7 @@
     B = { opt, round: 0, guard: {}, ps: {}, foes: ids.map((id, k) => newFoe(id, xs[k], opt.hpMul)) };
     nameFoes(); B.foes.forEach((f) => metFoe(f.id));
     B.as = {}; // the companion's status effects
+    if (opt.allySpent) B.as.spent = 999; // Kaz, with nothing left (or choked by her miasma)
     if (opt.blessed) B.ps.blessed = 1; // Sayu's blue light: hits harder, takes less, for the whole fight
     // solo: the companion fights alone while the hero watches (opt.solo)
     Object.assign(view, { art: null, scene: opt.scene || D.DISTRICTS[opt.district].scene, hero: 'back', ally: allyUp() ? 'back' : null, solo: !!opt.solo, front: opt.solo ? 'ally' : 'hero', fk: opt.solo ? 1 : 0, enemies: B.foes, base: 166, heroFx: {}, allyFx: {}, swings: [], throws: [] });
@@ -3443,7 +3752,7 @@
       const sts = Object.keys(f.st).filter((k) => f.st[k] > 0).join(' ');
       const kn = known(f), weak = Object.keys(kn).filter((t) => kn[t] > 1.05);
       f.tag.className = 'tag' + (f.hp <= 0 ? ' dead' : '') + (B.aim === f ? ' pick' : '');
-      const html = `${prIcon(f.pr)}${esc(f.label)}${bar(Math.max(0, f.hp), f.maxHp, 'var(--hp)')}<div class="st">${esc(sts)}${weak.length ? ` <span class="wk">weak: ${weak.join('/')}</span>` : ''}</div>`;
+      const html = `${f.hidePr ? '<span class="pri q" title="Principle hidden">?</span>' : prIcon(f.pr)}${esc(f.label)}${bar(Math.max(0, f.hp), f.maxHp, 'var(--hp)')}<div class="st">${esc(sts)}${weak.length ? ` <span class="wk">weak: ${weak.join('/')}</span>` : ''}</div>`;
       if (f.tag._h !== html) { f.tag.innerHTML = html; f.tag._h = html; }
       if (f.hp <= 0 && f.fadeAt < performance.now()) f.tag.remove();
     });
@@ -3481,6 +3790,7 @@
 
   async function playerTurn() {
     vnHide();
+    if (await breakCheck()) return;
     B.round++; B.guard = {}; B.taunt = false; B.aim = null; B.moved = {}; view.front = 'hero';
     drawHud();
     const tip = B.opt.tips && B.opt.tips[B.round];
@@ -3598,6 +3908,7 @@
   function damage(f, amt, crit) {
     amt = Math.max(1, Math.round(amt));
     f.hp -= amt;
+    if (B && B.opt.floor && f.boss && !B.broke) f.hp = Math.max(1, f.hp); // she can't go down yet: the story breaks in first
     const now = performance.now();
     f.fx.flash = now + 160; f.fx.shake = now + 260; f.fx.hit = now + 480;
     floatAt(f.x, 70, (crit ? amt + '!' : amt), crit ? 'crit' : 'hurt');
@@ -3634,6 +3945,7 @@
     // principles: each is strong against two others and weak against two
     const apr = (m.armed && F.w && F.w.pr) || prOfWho(F.who), pm = D.principleMul(apr, t.pr);
     dmg *= pm;
+    if (m.voidPct && t.boss) dmg = t.maxHp * m.voidPct; // the story's big blast: a fixed share of her HP
     if (t.id === 'bloated_mass' && !S.seen.principles && !B.princTalk) {
       if (F.who === 'ally' && pm < 1) B.princTalk = 'isa';
       else if (hero && pm > 1) B.princTalk = 'hero';
@@ -3665,6 +3977,10 @@
   }
 
   async function act(m, f, who = 'hero') {
+    // against ordinary people: no consecrated weapons, no oaths. Kaz stops you (the turn isn't spent)
+    if (B.opt.humane && (m.armed || m.oath || m.sp > 0 || m.allSp)) {
+      menu('', []); await talk(P.humane(who, !m.armed)); return turnMenu(who);
+    }
     B.moved[who] = 1;
     const ally = who === 'ally', F = fighter(who), prefix = ally ? AL().name + ': ' : '';
     menu('', []); B.turn = null;
@@ -3672,7 +3988,7 @@
     if (m.allSp) { // everything he has, into one blast: the more SP, the harder it hits
       const all = ally ? S.ally.sp : S.sp;
       if (ally) { S.ally.sp = 0; B.as.spent = 999; if (S.allyId === 'kaz') ach('void'); } else S.sp = 0;
-      m = { ...m, pow: m.pow * all };
+      m = { ...m, pow: m.pow * all, voidPct: B.opt.voidPct };
       log(`${ally ? AL().name : 'You'} pours every last drop of SP into it. The air goes dark and cold.`);
     }
     drawHud();
@@ -3755,13 +4071,27 @@
     await talk(P.principles(B.princTalk));
     drawHud();
   }
+  // a boss at the breaking point (opt.breakAt): the fight stops for the story (opt.onBreak)
+  async function breakCheck() {
+    if (!B || !B.opt.breakAt || B.broke) return false;
+    const f = B.foes.find((g) => g.boss && g.hp > 0 && g.hp <= g.maxHp * B.opt.breakAt);
+    if (!f) return false;
+    B.broke = true; menu('', []); await sleep(700);
+    const opt = B.opt, st = { spent: B.as.spent > 0 };
+    if (opt.breakTalk) { await talk(opt.breakTalk(st)); vnHide(); }
+    view.enemies = []; view.swings = []; stage.ov.innerHTML = ''; B = null; drawHud();
+    opt.onBreak(st);
+    return true;
+  }
   async function heroDone() {
+    if (await breakCheck()) return;
     if (await allDown()) return;
     await princCheck();
     if (allyUp()) return allyTurn();
     enemyPhase();
   }
   async function afterAlly() {
+    if (await breakCheck()) return;
     if (await allDown()) return;
     await princCheck();
     enemyPhase();
@@ -4188,7 +4518,11 @@
     const p = prog();
     if (S.ch >= 3) {
       const ms = S.ms || { done: [], cur: null }, m = ms.cur && MISSIONS.find((x) => x.id === ms.cur.id);
-      if (S.chStep === 'teran') return ['To be continued', 'Geared up at Purrsec\'s. Next: the teran job, with Kaz. Chapter 3 continues soon.'];
+      if (S.chStep === 'barDone') return ['To be continued', 'The daemon in the Drowned Rat is gone. Chapter 3 continues soon.'];
+      if (S.chStep === 'daemon2') return ['Her true form', 'The daemon in the Drowned Rat dropped her human shape. Put her down.'];
+      if (S.chStep === 'daemon') return ['Mindless Violence', 'The woman by the jukebox set the whole bar on you. She\'s a daemon. Put her down.'];
+      if (S.chStep === 'bar') return ['The dive bar', 'A dive bar on the east side, where the regulars have been far more violent than usual. Some say they\'re possessed. Drop in at Blanche\'s first if you need to.'];
+      if (S.chStep === 'teran') return ['The dive bar', 'Geared up at Purrsec\'s. Next: the job, with Kaz.'];
       if (S.chStep === 'dealer') return ['The arms dealer', 'Kaz is taking you to his arms dealer downtown, before the teran job.'];
       if (S.chStep === 'kaz') return ['Downtown with Kaz', 'On the bus, with Mr. Grenkov\'s other student.'];
       if (S.chStep === 'partner') return ['Not alone', 'Mr. Grenkov wants you to take another exorcist along for the third mission.'];
@@ -4289,7 +4623,7 @@
     const drop = D.BOSS_LOOT[id] && itemOf(D.BOSS_LOOT[id]);
     det.innerHTML = `<div class="foe"><div class="fig${e.aura ? ' aura' : ''}"><canvas width="1" height="1"></canvas></div><div class="fx">
       <small class="kick">${esc(CX.ENEMIES[id][0])}</small><h2>${esc(foeName(id))}${prIcon(e.pr, 'big')}</h2><p class="lore">${esc(CX.ENEMIES[id][1])}</p>
-      ${e.pr ? prLine(e.pr) : ''}
+      ${e.pr ? prLine(e.pr) : e.hidePr ? '<p class="note">Principle: <b>unknown</b>. Something blocks the view.</p>' : ''}
       <p class="note">${won ? `Beaten ${d.won} time${d.won > 1 ? 's' : ''}.` : id === 'possessed' ? 'Not beaten. Not that night.' : 'Not beaten yet: win a fight against one to learn more.'}</p></div></div>
       ${won ? `<h4>Stats</h4><div class="stats">${[['HP', e.hp], ['ATK', e.atk], ['DEF', e.def], ['AGI', e.agi], ['XP', e.xp], ['Cash', e.cash[1] ? `$${e.cash[0]}–${e.cash[1]}` : '—']].map(([l, v]) => `<div><small>${l}</small><b>${v}</b></div>`).join('')}</div>` : ''}
       <h4>Takes</h4><div class="stats takes">${takes}</div>

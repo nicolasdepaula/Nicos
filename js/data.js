@@ -121,7 +121,7 @@ PV.data = (() => {
     last: { branch: 'Survival', name: 'Last Stand', lvl: 5, req: 'skin', passive: { last: 0.35 }, txt: 'Below 35% HP you hit 35% harder.' },
   };
 
-  // the companions (one at a time): punch, kick and block like you, plus their own skills.
+  // the companions (up to two beside you): punch, kick and block like you, plus their own skills.
   // sheet: their sprite folder. faces: the HUD face out of a fight, in one, and when hurt
   const ALLIES = {
     sayu: { name: 'Sayu', sheet: 'aoife', skills: ['taunt', 'patch', 'streak'], faces: ['smile', 'stern', 'hurt'], role: 'Streetwise friend',
@@ -295,31 +295,31 @@ PV.data = (() => {
       walk: 'Another night shift at the Oakfield care home. Mrs. Pell asked for her husband again. You told her he\'s on his way. You always do.' },
   };
   // the oath skills: one attack and one support move for each principle (the hero's, once he swears).
-  // oathbuff: buff = statuses on whoever it covers (both: him and his partner), heal = share of max HP, cleanse = statuses cleared
+  // oathbuff: buff = statuses on whoever it covers (both: the whole party), heal = share of max HP, cleanse = statuses cleared
   const OATH_SKILLS = {
     kratos: [
       { id: 'verdict', name: 'Iron Verdict', sp: 6, pow: 2.4, acc: 95, oath: true, pose: 'special', txt: 'One blow with the weight of a war behind it.' },
-      { id: 'hymn', name: 'War Hymn', sp: 5, self: true, kind: 'oathbuff', both: true, buff: { fury: 3 }, pose: 'special', say: 'A war hymn rings out of nowhere. Your blood runs hot.', txt: 'You and your partner hit 50% harder for 3 rounds.' },
+      { id: 'hymn', name: 'War Hymn', sp: 5, self: true, kind: 'oathbuff', both: true, buff: { fury: 3 }, pose: 'special', say: 'A war hymn rings out of nowhere. Your blood runs hot.', txt: 'The whole party hits 50% harder for 3 rounds.' },
     ],
     harmonia: [
       { id: 'star', name: 'Judgement Star', sp: 6, pow: 2.0, sure: true, stun: 45, oath: true, pose: 'special', txt: 'A falling star of perfect order. Never misses, often dazes.' },
-      { id: 'aegis', name: 'Aegis', sp: 5, self: true, kind: 'oathbuff', both: true, buff: { aegis: 3 }, pose: 'special', say: 'A golden shield folds out of the air over you both.', txt: 'A shield of light over you both: 60% less damage for 3 rounds.' },
+      { id: 'aegis', name: 'Aegis', sp: 5, self: true, kind: 'oathbuff', both: true, buff: { aegis: 3 }, pose: 'special', say: 'A golden shield folds out of the air over all of you.', txt: 'A shield of light over the whole party: 60% less damage for 3 rounds.' },
     ],
     genesis: [
       { id: 'thorns', name: 'Thornburst', sp: 6, pow: 1.9, acc: 95, bleedFx: true, oath: true, pose: 'special', txt: 'Thorns burst up through the floor. Always makes them bleed.' },
-      { id: 'bloom', name: 'Bloom', sp: 6, self: true, kind: 'oathbuff', both: true, heal: 0.45, cleanse: ['bleed'], pose: 'special', say: 'Green light blooms around you both, warm as spring.', txt: 'Heals you both by 45% of max HP and stops bleeding.' },
+      { id: 'bloom', name: 'Bloom', sp: 6, self: true, kind: 'oathbuff', both: true, heal: 0.45, cleanse: ['bleed'], pose: 'special', say: 'Green light blooms around all of you, warm as spring.', txt: 'Heals the whole party by 45% of max HP and stops bleeding.' },
     ],
     gnosis: [
       { id: 'lance', name: 'Truth Lance', sp: 6, pow: 1.6, sure: true, critAlways: true, oath: true, pose: 'special', txt: 'You see exactly where it hurts. Never misses, always a critical hit.' },
-      { id: 'mirage', name: 'Mirage', sp: 5, self: true, kind: 'oathbuff', both: true, buff: { mirage: 3 }, pose: 'special', say: 'Three of you. Three of Kaz. Which ones are real?', txt: 'Illusions of you both: enemies miss far more often for 3 rounds.' },
+      { id: 'mirage', name: 'Mirage', sp: 5, self: true, kind: 'oathbuff', both: true, buff: { mirage: 3 }, pose: 'special', say: 'Three of you. Three of everyone. Which ones are real?', txt: 'Illusions of the whole party: enemies miss far more often for 3 rounds.' },
     ],
     apeiron: [
       { id: 'blink', name: 'Blink Strike', sp: 6, pow: 0.85, hits: 3, sure: true, oath: true, pose: 'special', txt: 'Three hits from three places at once. Never misses.' },
-      { id: 'between', name: 'Step Between', sp: 5, self: true, kind: 'oathbuff', both: true, buff: { phase: 1 }, pose: 'special', say: 'You both slip into the space between places.', txt: 'You and your partner slip out of reach: nothing touches either of you this round.' },
+      { id: 'between', name: 'Step Between', sp: 5, self: true, kind: 'oathbuff', both: true, buff: { phase: 1 }, pose: 'special', say: 'You all slip into the space between places.', txt: 'The whole party slips out of reach: nothing touches any of you this round.' },
     ],
     metanoia: [
       { id: 'turn', name: 'Turnabout', sp: 6, pow: 1.4, rage: 2.2, acc: 95, oath: true, pose: 'special', txt: 'Turns your wounds into force: the more hurt you are, the harder it hits (up to about triple).' },
-      { id: 'transmute', name: 'Transmute', sp: 5, self: true, kind: 'oathbuff', both: true, heal: 0.25, cleanse: ['bleed', 'fear', 'weaken', 'blind', 'stun'], buff: { fury: 2 }, pose: 'special', say: 'Pain turns into something else: heat, and nerve.', txt: 'Pain into strength: heals you both 25%, clears every bad status, and you both hit 50% harder for 2 rounds.' },
+      { id: 'transmute', name: 'Transmute', sp: 5, self: true, kind: 'oathbuff', both: true, heal: 0.25, cleanse: ['bleed', 'fear', 'weaken', 'blind', 'stun'], buff: { fury: 2 }, pose: 'special', say: 'Pain turns into something else: heat, and nerve.', txt: 'Pain into strength: heals the whole party 25%, clears every bad status, and everyone hits 50% harder for 2 rounds.' },
     ],
   };
 

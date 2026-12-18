@@ -475,6 +475,10 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .meter b{font:600 14px 'Pixelify Sans',sans-serif;color:#fff}.meter b small{color:#8a8396;font-size:11px}
 /* party cards */
 .deck .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.deck .cards.three{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.deck .cards.three .pcard{gap:10px;padding:10px}
+.deck .cards.three .pcard .pic{width:84px}.deck .cards.three .pcard .pic canvas{width:84px!important}
+.deck .cards.three .pcard h3{font-size:26px}
 .pcard{position:relative;display:flex;gap:14px;align-items:stretch;text-align:left;padding:12px;border-radius:18px;border:1px solid var(--edge);
   background:linear-gradient(135deg,rgba(255,255,255,.06),rgba(255,255,255,.015));transition:transform .15s,border-color .15s,box-shadow .15s}
 .pcard:hover,.pcard:focus-visible{transform:translateY(-2px);border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 10px 30px rgba(242,193,78,.18);outline:none}
@@ -565,6 +569,9 @@ button.row2[disabled]{opacity:.55;cursor:default}
   .mem .plate h2{font-size:30px}.mem .plate{padding:24px 10px 8px}
   .pcard .pic{width:84px}.pcard .pic canvas{width:84px!important}
   .pcard h3{font-size:26px}
+  .deck .cards.three .pcard .pic{width:58px}.deck .cards.three .pcard .pic canvas{width:58px!important}
+  .deck .cards.three .pcard h3{font-size:21px}.deck .cards.three .pcard .info>small{font-size:13px}
+  .deck .cards.three .meter{gap:4px}
 }
 @media(max-width:560px) and (orientation:portrait){
   .mem{grid-template-columns:1fr;grid-template-rows:180px auto;height:auto}

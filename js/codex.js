@@ -91,7 +91,7 @@ PV.codex = (() => {
         [2, `That's the sight: rare, and not something you can give back. Mr. Grenkov offered to teach him. He said yes.`],
         [6, `Survived his first job at the Chainer Street site with a borrowed knife and a lot of bruises.`],
         [(S) => prog(S) >= 6 && !S.oath, `No angel has come calling yet.`],
-        [(S) => !!S.oath, (S) => `In the Drowned Rat, with Kaz down and nothing in his hands, he stepped in front of a daemon anyway. An angel of ${PV.data.PRINCIPLES[S.oath].name} answered, and he swore his oath on the spot.`],
+        [(S) => !!S.oath, (S) => `In the Drowned Rat, with Kaz down and nothing in his hands, he stepped in front of a daemon anyway. ${{ kratos: 'Menadel', metanoia: 'Aniel', gnosis: 'Haamiah', harmonia: 'Rehael', genesis: 'Ieiazel', apeiron: 'Hahahel' }[S.oath]}, an angel of ${PV.data.PRINCIPLES[S.oath].name}, answered, and he swore his oath on the spot.`],
       ] },
     { id: 'sayu', sheet: 'aoife', at: 1, role: () => 'Exorcist · healer', oath: '???',
       facts: [['Full name', 'Sayu Hirano']],

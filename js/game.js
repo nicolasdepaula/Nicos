@@ -351,6 +351,12 @@
       }
       x.globalAlpha = 1; x.imageSmoothingEnabled = false;
     } else drawScene(x, W, H);
+    if (view.fightMiasma && !art) { // her true form, before the oath: the miasma fills the whole bar
+      drawMiasma(x, W * 0.62, H * 0.6, W * 1.1, H * 1.25, t, 0.95, 16);
+      const v = x.createRadialGradient(W / 2, H / 2, H * 0.25, W / 2, H / 2, W * 0.7);
+      v.addColorStop(0, 'rgba(20,0,25,0)'); v.addColorStop(1, `rgba(20,0,25,${0.6 + 0.1 * Math.sin(t / 700)})`);
+      x.fillStyle = v; x.fillRect(0, 0, W, H);
+    }
     if (view.fadeOut) { // a picture just taken away fades out over whatever is now behind it
       const f = view.fadeOut, k = (t - f.t0) / 420;
       if (k >= 1 || view.art === f.key) view.fadeOut = null;
@@ -363,12 +369,12 @@
       // standing, recoiling for a moment after a hit, or down on the ground once beaten
       const state = e.hp <= 0 ? (e.fled ? '' : '_down') : e.fx.hit > t ? '_hit' : '';
       const im = A.enemy(e.id, state); if (!im) return;
-      const base = footY(e), fx = e.fx, sc = scaleOf(im, e.boss ? BOSS_SC : 2), w = im.width * sc, h = im.height * sc;
+      const base = footY(e), fx = e.fx, sc = scaleOf(im, bigFoe(e) ? BOSS_SC : 2), w = im.width * sc, h = im.height * sc;
       let ex = e.x - w / 2, ey = base - h + Math.round(Math.sin(t / 380 + i) * 1.2);
       if (fx.shake > t) ex += Math.sin(t / 20) * 4;
       if (fx.lunge > t) { const k = (fx.lunge - t) / 300; ey += Math.sin(k * Math.PI) * 14; }
       if (e.hp <= 0) { const a = (e.fadeAt - t) / 600; if (a <= 0) return; x.globalAlpha = Math.min(1, a); }
-      x.fillStyle = '#0008'; x.beginPath(); x.ellipse(e.x, base + 2, w * 0.35, e.boss ? 7 : 5, 0, 0, 7); x.fill();
+      x.fillStyle = '#0008'; x.beginPath(); x.ellipse(e.x, base + 2, w * 0.35, bigFoe(e) ? 7 : 5, 0, 0, 7); x.fill();
       if (e.aura && e.hp > 0) drawAura(x, e.x, ey + h * 0.45, h * 1.15, t, x.globalAlpha);
       if (e.miasma && e.hp > 0) drawMiasma(x, e.x, ey + h * 0.5, Math.max(w, h * 0.6) * 1.9, h * 1.4, t, x.globalAlpha, 14);
       blit(x, im, ex, ey, sc);
@@ -746,7 +752,7 @@
         else if (who === 'oldman') { pixelCanvas(cv, A.face(mood || 'smile', 'oldman'), PF); h.textContent = 'Old man'; }
         else if (who === 'kaz') { pixelCanvas(cv, A.face(mood || 'calm', 'kaz'), PF); h.textContent = 'Kaz'; }
         else if (who === 'purrsec') { pixelCanvas(cv, A.face(mood || 'bored', 'purrsec'), PF); h.textContent = S.metPurr ? 'Purrsec' : '???'; }
-        else if (who === 'angel') { if (angelIm) pixelCanvas(cv, angelIm, PF); h.textContent = angelName(view.oathPr || 'kratos'); }
+        else if (who === 'angel') { if (angelFace) pixelCanvas(cv, angelFace, PF); h.textContent = angelName(view.oathPr || 'kratos'); }
         else if (who === 'daemon') { pixelCanvas(cv, A.face(mood || 'calm', 'daemon'), PF); h.textContent = S.metMvd ? 'Mindless Violence Daemon' : '???'; }
         else if (parts[0] === 'e') { pixelCanvas(cv, enemyHead(parts[1]), PF); h.textContent = parts[2] || D.ENEMIES[parts[1]].name; }
         else h.textContent = who === 'tip' ? 'Tip' : '';
@@ -2483,59 +2489,69 @@
       ['daemon', 'grin', `Oh, that's adorable. Brave little human. They always are, right before.`],
       ['narr', '', `She lunges. And the world stops.`],
     ],
-    // each angel: where you are, what he says, the vow
-    angel: (pr) => ({
-      kratos: [
-        ['narr', '', `No bar. No rain. A red horizon under a sky like hammered iron, and someone standing in it: tall, armoured in light, a sword of fire planted point-down at his feet.`],
-        ['angel', '', `You stepped forward with nothing in your hands. No oath. No blade worth the name. You stepped forward anyway.`],
-        ['hero', 'shock', `...Am I dead?`],
-        ['angel', '', `Not yet. Time waits while we speak. It owes me that much.`],
-        ['angel', '', `I am an angel of Kratos. Strength, and war. I have watched ten thousand battles, and I only answer those who stand when standing is foolish.`],
-        ['angel', '', `Your arms are strong. Strong from carrying what nobody else would carry. Swear to me, and that strength is no longer only yours.`],
-      ],
-      harmonia: [
-        ['narr', '', `No bar. No rain. A still golden plain under a sky full of slow stars, every one of them exactly where it should be. In the middle of it, someone waits, hands folded, a star turning above his head.`],
-        ['angel', '', `Be calm. Nothing can reach you here. Not her, not the rain, not the clock.`],
-        ['hero', 'shock', `Who... what are you?`],
-        ['angel', '', `An angel of Harmonia. Order, and balance. The wall between what is safe and what is not.`],
-        ['angel', '', `You stood between your friend and the dark, and you did not move. That is all a wall is, really. Something that does not move.`],
-        ['angel', '', `Swear to me, and you will not have to stand there alone.`],
-      ],
-      genesis: [
-        ['narr', '', `No bar. No rain. Warm earth under your hands, and a forest so green it hurts to look at. A great tree stands in the middle of it, and someone leans against it, as if he has been waiting a while.`],
-        ['angel', '', `There you are. Breathe. Go on, it's allowed here.`],
-        ['hero', 'shock', `Where am I?`],
-        ['angel', '', `Somewhere between one heartbeat and the next. I am an angel of Genesis. Life, and everything that grows back.`],
-        ['angel', '', `You have been hurt and kept going for years, haven't you? No one to patch you up. You just healed, and went back to work.`],
-        ['angel', '', `Swear to me, and you can heal more than yourself.`],
-      ],
-      gnosis: [
-        ['narr', '', `No bar. No rain. A violet dark full of eyes, thousands of them, opening and closing like slow stars. One of them is not an eye. It is someone, sitting cross-legged in the air, watching you with great interest.`],
-        ['angel', '', `Ah. You noticed me. Most don't, at first.`],
-        ['hero', 'shock', `What is this place?`],
-        ['angel', '', `The inside of a single moment. I am an angel of Gnosis. Sight, and knowing. I see what is there, and what is only pretending to be.`],
-        ['angel', '', `She hides her principle. She hides her face. She made a whole bar see monsters. You saw through some of it, didn't you? You always notice things.`],
-        ['angel', '', `Swear to me, and nothing will be hidden from you again.`],
-      ],
-      apeiron: [
-        ['narr', '', `No bar. No rain. No floor. Blue, in every direction, forever, and a ring of light hanging in it like a gate. Someone sits on the edge of the ring, swinging his feet over nothing.`],
-        ['angel', '', `Don't look down. There isn't one. It's fine.`],
-        ['hero', 'shock', `Where... is this?`],
-        ['angel', '', `Nowhere. Everywhere. The space between one place and the next. I am an angel of Apeiron, the boundless.`],
-        ['angel', '', `You move like someone who's always late for the next thing. Always running, always just out of reach. I like that.`],
-        ['angel', '', `Swear to me, and distance will mean nothing to you.`],
-      ],
-      metanoia: [
-        ['narr', '', `No bar. No rain. A sky the colour of embers, and a storm of orange butterflies, thousands of them, turning and turning. When they settle, someone is standing where they were.`],
-        ['angel', '', `Don't be afraid. Everything changes. Even this.`],
-        ['hero', 'shock', `What's happening to me?`],
-        ['angel', '', `Something new. I am an angel of Metanoia. Change: one thing turning into another.`],
-        ['angel', '', `You have been changed so many times. Lost your family, lost your school, your sleep, your plans. And every time, you turned into someone who kept going.`],
-        ['angel', '', `Swear to me, and you will be the one who does the changing.`],
-      ],
-    })[pr],
+    // each angel: where you are, what they say (in the old tongue), the vow. named: their name goes up once they give it
+    angel: (pr) => {
+      const named = () => { view.angelNamed = 1; };
+      return ({
+        kratos: [
+          ['narr', '', `No bar. No rain. A red sky like the inside of a forge, and in it, standing on a sphere of light, a warrior with wings: sword raised, a shield on his arm. He burns so bright you can barely look at him.`],
+          ['angel', '', `Lo, thou that standest unarmed before the devourer, and turnest not thy back. Fear not; for I have beheld thee, and thy going forth.`],
+          ['hero', 'shock', `...What?`],
+          ['angel', '', `I am Menadel, of the host of Kratos, whose portion is the sword and the strength of the arm.`, named],
+          ['angel', '', `Ten thousand times ten thousand have I seen go down unto the battle, and few there be that stand when to stand is folly. Yet thou stoodest.`],
+          ['angel', '', `Thine arms were made strong by burdens which none would bear for thee. Wherefore then should that strength be thine alone?`],
+          ['angel', '', `Swear unto me, and gird thy loins; and thy strength shall be as my strength, and the hosts of Kratos shall go up before thee.`],
+          ['hero', 'stern', `I didn't get half of that. But yes. Whatever you're offering: yes.`],
+        ],
+        harmonia: [
+          ['narr', '', `No bar. No rain. A golden stillness, and a field of slow stars, each exactly where it ought to be. On a rock in the middle of it, a winged knight leans on a sword driven into the stone, eyes closed, shining so brightly the light seems to hum.`],
+          ['angel', '', `Peace be unto thee. Be still; for here neither tooth nor claw nor the hour itself shall prevail against thee.`],
+          ['hero', 'shock', `Who are you?`],
+          ['angel', '', `I am Rehael, of Harmonia, keeper of the measure and of the balance; and my name is as the wall that is not moved.`, named],
+          ['angel', '', `Thou didst set thyself betwixt thy brother and the darkness, and wast not moved. Verily I say unto thee, this is the whole of a wall: that it be not moved.`],
+          ['angel', '', `Wilt thou bind thyself unto me by an oath, that thou stand not alone in the breach?`],
+          ['hero', 'stern', `Yes. I will.`],
+        ],
+        genesis: [
+          ['narr', '', `No bar. No rain. Warm earth, a forest so green it hurts the eyes, and above it a winged man with a sword in one hand and a cup in the other, blazing with green-gold light.`],
+          ['angel', '', `Arise, thou that art smitten, and drink not of fear; for behold, the cup is set before thee.`],
+          ['hero', 'shock', `Sorry, what cup?`],
+          ['angel', '', `I am Ieiazel, of Genesis, by whom the bruised reed is not broken, and the hewn tree putteth forth her branches again.`, named],
+          ['angel', '', `Many seasons hast thou been wounded, and there was none to bind thee up; yet thou wast healed of thyself, and didst return unto thy labour.`],
+          ['angel', '', `Swear unto me, and thou shalt bind up not thine own wounds only, but the wounds of them that go with thee.`],
+          ['hero', 'stern', `Okay. Yes. I swear.`],
+        ],
+        gnosis: [
+          ['narr', '', `No bar. No rain. A violet dark full of eyes that open and close like slow stars. A winged figure stands among them with a sword of fire and a tall staff, a crown of thorns blazing behind his head, too bright to look at.`],
+          ['angel', '', `Thou hast seen me. Few there be that see, though their eyes be many.`],
+          ['hero', 'shock', `Where am I?`],
+          ['angel', '', `In the midst of a moment, and it is narrow. I am Haamiah, of Gnosis, unto whom the hidden thing is uncovered, and the false face is as glass.`, named],
+          ['angel', '', `She hath darkened the counsel of the many, and made them to see devils where none were. Yet didst not thou mark somewhat amiss? For thou markest always.`],
+          ['angel', '', `Covenant thou with me, and there shall be nothing covered that shall not be revealed unto thee.`],
+          ['hero', 'stern', `...I think that's a yes from me.`],
+        ],
+        apeiron: [
+          ['narr', '', `No bar. No rain. No floor. Blue in every direction, forever. A hooded woman with wings rests her cheek on her hand, a great lion lying at her feet beside a broken wheel, and the light pouring off her is blinding.`],
+          ['angel', '', `Look not downward, for there is no downward here. Thou art in the midst of the deep, betwixt the one place and the other.`],
+          ['hero', 'shock', `Who are you?`],
+          ['angel', '', `I am Hahahel, of Apeiron, the boundless, whose dwelling is the way between; and the far country is unto me as the near.`, named],
+          ['angel', '', `Thou runnest ever, and art ever late, and the distance is thine adversary. It pleaseth me well.`],
+          ['angel', '', `Swear unto me, and the uttermost parts of the earth shall be unto thee as a single step.`],
+          ['hero', 'stern', `Yes. Absolutely, yes.`],
+        ],
+        metanoia: [
+          ['narr', '', `No bar. No rain. An ember-coloured sky and a storm of orange butterflies. When they settle, a winged woman hangs in the air where they were, a sword in each hand, her robes turning around her like smoke, too bright to see clearly.`],
+          ['angel', '', `Be not afraid. All flesh is as grass, and all things are turned; and so art thou.`],
+          ['hero', 'shock', `What's happening to me?`],
+          ['angel', '', `I am Aniel, of Metanoia, by whom the one thing is made another, and mourning is turned unto dancing.`, named],
+          ['angel', '', `Thou wast bereft of thy kin, and of thy schooling, and of thy rest; and as oft as thou wast changed, so oft didst thou become one that endureth.`],
+          ['angel', '', `Swear unto me, and it shall be thou that doest the changing.`],
+          ['hero', 'stern', `I swear. Whatever you need.`],
+        ],
+      })[pr];
+    },
     angelVow: (pr) => [
-      ['angel', '', `Then say it.`],
+      ['angel', '', `Speak then, and let thy words be sure.`],
       ['hero', 'stern', ({
         kratos: `I'll stand when standing's stupid. I'll fight for whoever's behind me. I swear it.`,
         harmonia: `I'll be the wall. Whatever's coming, it goes through me first. I swear it.`,
@@ -2545,12 +2561,12 @@
         metanoia: `Whatever happens to me, I'll turn it into something that helps. I swear it.`,
       })[pr]],
       ['angel', '', ({
-        kratos: `Sworn. Now stand up, and fight.`,
-        harmonia: `Sworn. Go back. Hold the line.`,
-        genesis: `Sworn. Go on. Your friend needs you.`,
-        gnosis: `Sworn. Open your eyes.`,
-        apeiron: `Sworn. Off you go. Try to keep up with yourself.`,
-        metanoia: `Sworn. Now go and change something.`,
+        kratos: `It is sworn. Arise, gird thee, and fight.`,
+        harmonia: `It is sworn. Return thou, and hold fast the breach.`,
+        genesis: `It is sworn. Go thy way; for thy brother hath need of thee.`,
+        gnosis: `It is sworn. Open thine eyes.`,
+        apeiron: `It is sworn. Go forth, and outrun thyself.`,
+        metanoia: `It is sworn. Go, and be thou the turning.`,
       })[pr]],
     ],
     oathAfter: (pr, dpr) => [
@@ -3549,7 +3565,7 @@
   // phase two: she's very strong, and Kaz can't really fight anymore
   function daemonTrueFight() {
     const snap = { hp: S.hp, sp: S.sp, ahp: S.ally.hp, asp: S.ally.sp, items: { ...S.items } };
-    const go = () => { view.miasma = null; battle(['mv_true'], { district: 0, scene: 'bar', story: true, boss: true, bossSub: 'Boss · Her true form', allySpent: true,
+    const go = () => { view.miasma = null; view.fightMiasma = !S.oath; battle(['mv_true'], { district: 0, scene: 'bar', story: true, boss: true, bossSub: 'Boss · Her true form', allySpent: true,
       oath: !S.oath, floor: !S.oath, protect: !S.oath, foePr: S.oath ? D.BEATS[S.oath][0] : null,
       onWin: barEnd,
       onLose: () => retryMenu(P.mvdFallen(), snap, go),
@@ -3560,7 +3576,7 @@
   async function barEnd() {
     vnHide(); menu('', []);
     await sleep(700);
-    Object.assign(view, { scene: 'bar', hero: null, enemies: [], miasma: null });
+    Object.assign(view, { scene: 'bar', hero: null, enemies: [], miasma: null, fightMiasma: false });
     setArt(null, 900); await sleep(1000);
     await talk(P.mvdEnd());
     S.chStep = 'barDone'; S.mvSpent = 0; save();
@@ -3578,16 +3594,18 @@
     const best = keys.reduce((b, k) => (pureAttr(k) > pureAttr(b) ? k : b), keys[0]);
     return D.ATTRS.find((a) => a[0] === best)[2];
   }
-  const ANGEL_NAMES = { kratos: '', harmonia: '', genesis: '', gnosis: '', apeiron: '', metanoia: '' }; // to be named
-  const angelName = (pr) => ANGEL_NAMES[pr] || `Angel of ${D.PRINCIPLES[pr].name}`;
-  let angelIm = null;
+  // the angel who answers for each principle (art: assets/angels, cut by tools/build_angels.py)
+  const ANGELS = { kratos: ['menadel', 'Menadel'], metanoia: ['aniel', 'Aniel'], gnosis: ['haamiah', 'Haamiah'], harmonia: ['rehael', 'Rehael'], genesis: ['ieiazel', 'Ieiazel'], apeiron: ['hahahel', 'Hahahel'] };
+  const angelName = (pr) => (view.angelNamed ? ANGELS[pr][1] : '???');
+  let angelIm = null, angelFace = null, angelSign = null;
   const loadImg = (src) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
   // mid-fight: he steps in front of Kaz, the world stops, and an angel answers
   async function oathScene() {
     const pr = S.oathPr || (S.oathPr = oathOf()), dpr = D.BEATS[pr][0], P1 = D.PRINCIPLES[pr].name;
     menu('', []); B.turn = null; drawHud();
     await talk(P.oathDire()); vnHide(); menu('', []);
-    angelIm = await loadImg(`assets/principles/${pr}.png`);
+    [angelIm, angelFace, angelSign] = await Promise.all([`assets/angels/${ANGELS[pr][0]}.png`, `assets/angels/${ANGELS[pr][0]}_face.png`, `assets/principles/${pr}.png`].map(loadImg));
+    view.angelNamed = 0;
     if (!A.img.art_oath) { const c = document.createElement('canvas'); c.width = 16; c.height = 9; A.img.art_oath = c; }
     stage.ov.style.visibility = 'hidden'; const lg = $('.log'); if (lg) lg.style.visibility = 'hidden';
     view.oathPr = pr; sfx('crit'); setArt('oath', 2200); await sleep(2600);
@@ -3598,8 +3616,8 @@
     const at = D.ATTRS.find((a) => a[2] === pr), sk = D.OATH_SKILLS[pr];
     menu('', []);
     await popup({ kicker: 'Oath sworn', title: `${P1}`,
-      html: `Your strongest attribute, ${at[1]}, called an angel of ${P1}. <b>+${D.OATH_BONUS} ${at[1]}</b> for good, and you're back on your feet: full HP and SP.<br><br><b>Oath Skills</b> (and your skill tree's moves, from now on)<br>${sk.map((k) => `<b>${esc(k.name)}</b> (${k.sp} SP): ${esc(k.txt)}`).join('<br>')}` });
-    setArt(null, 1200); await sleep(1300);
+      html: `Your strongest attribute, ${at[1]}, called ${ANGELS[pr][1]}, an angel of ${P1}. <b>+${D.OATH_BONUS} ${at[1]}</b> for good, and you're back on your feet: full HP and SP.<br><br><b>Oath Skills</b> (and your skill tree's moves, from now on)<br>${sk.map((k) => `<b>${esc(k.name)}</b> (${k.sp} SP): ${esc(k.txt)}`).join('<br>')}` });
+    setArt(null, 1200); view.fightMiasma = false; await sleep(1300);
     stage.ov.style.visibility = ''; if (lg) lg.style.visibility = '';
     B.foes.forEach((f) => { if (f.boss) { f.pr = dpr; f.hidePr = false; f.tag._h = null; } });
     Object.assign(B.opt, { floor: false, protect: false, foePr: dpr });
@@ -3630,33 +3648,20 @@
     gr.addColorStop(0, 'rgba(255,255,255,0.85)'); gr.addColorStop(0.18, `rgba(${sh(1)},0.55)`); gr.addColorStop(1, `rgba(${sh(1)},0)`);
     x.fillStyle = gr; x.fillRect(0, 0, W, H);
     // the sign, huge and faint
+    if (angelSign && angelSign.width) {
+      const s2 = H * 0.86 * (1 + 0.02 * Math.sin(t / 900));
+      x.globalAlpha = 0.2 + 0.06 * Math.sin(t / 1300); x.imageSmoothingEnabled = true;
+      x.drawImage(angelSign, cx - s2 / 2, cy - s2 / 2, s2, s2); x.globalAlpha = 1;
+    }
+    // the angel: too bright to really see. Fades up out of the light, drifting a little
     if (angelIm && angelIm.width) {
-      const s = H * 0.86 * (1 + 0.02 * Math.sin(t / 900));
-      x.globalAlpha = 0.22 + 0.06 * Math.sin(t / 1300); x.imageSmoothingEnabled = true;
-      x.drawImage(angelIm, cx - s / 2, cy - s / 2, s, s); x.globalAlpha = 1;
+      const k = clamp((dt - 600) / 1800, 0, 1), fh = H * 1.02, fw = fh * angelIm.width / angelIm.height;
+      const ax = cx - fw / 2, ay = H * 0.02 + Math.sin(t / 1400) * H * 0.012;
+      x.imageSmoothingEnabled = true; x.globalCompositeOperation = 'source-over';
+      x.globalAlpha = k; x.drawImage(angelIm, ax, ay, fw, fh);
+      x.globalCompositeOperation = 'lighter'; x.globalAlpha = k * (0.45 + 0.12 * Math.sin(t / 800)); x.drawImage(angelIm, ax, ay, fw, fh);
+      x.globalAlpha = 1;
     }
-    // wings
-    x.globalCompositeOperation = 'source-over';
-    const h = H * 0.62, fy = cy + h * 0.06, flap = Math.sin(t / 1100) * 0.05;
-    x.lineCap = 'round'; x.shadowColor = `rgba(${sh(1)},1)`; x.shadowBlur = 18;
-    for (const side of [-1, 1]) for (let j = 0; j < 9; j++) {
-      const a = -1.05 + j * 0.2 + flap * (1 + j * 0.1), L = h * (0.62 - j * 0.035);
-      const sx = cx + side * h * 0.05, sy = fy - h * 0.3;
-      const ex = sx + side * Math.cos(a) * L, ey = sy + Math.sin(a) * L + h * 0.08;
-      const mx = sx + side * Math.cos(a - 0.35) * L * 0.55, my = sy + Math.sin(a - 0.35) * L * 0.55;
-      x.strokeStyle = `rgba(255,255,255,${0.75 - j * 0.04})`; x.lineWidth = h * (0.05 - j * 0.0035);
-      x.beginPath(); x.moveTo(sx, sy); x.quadraticCurveTo(mx, my, ex, ey); x.stroke();
-    }
-    // robe and head
-    gr = x.createLinearGradient(0, fy - h * 0.45, 0, fy + h * 0.35);
-    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, `rgba(${sh(1)},0.25)`);
-    x.fillStyle = gr; x.shadowBlur = 30;
-    x.beginPath(); x.moveTo(cx - h * 0.06, fy - h * 0.32); x.quadraticCurveTo(cx - h * 0.09, fy, cx - h * 0.17, fy + h * 0.34);
-    x.lineTo(cx + h * 0.17, fy + h * 0.34); x.quadraticCurveTo(cx + h * 0.09, fy, cx + h * 0.06, fy - h * 0.32); x.closePath(); x.fill();
-    x.fillStyle = '#fff'; x.beginPath(); x.arc(cx, fy - h * 0.39, h * 0.055, 0, 7); x.fill();
-    x.shadowBlur = 0;
-    x.strokeStyle = `rgba(${sh(1)},0.95)`; x.lineWidth = h * 0.012; x.shadowColor = '#fff'; x.shadowBlur = 14;
-    x.beginPath(); x.ellipse(cx, fy - h * 0.48, h * 0.075, h * 0.022, 0, 0, 7); x.stroke(); x.shadowBlur = 0;
     // motes drifting up
     x.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 46; i++) {
@@ -3884,7 +3889,8 @@
   // enemies stand right of the heroes; a boss stands a step closer and bigger
   const BOSS_SC = 2.5;
   const slots = () => ({ 1: [262], 2: [205, 300], 3: [178, 262, 345] });
-  const footY = (e) => view.base + (e.boss ? 22 : 0);
+  const bigFoe = (e) => e.boss && !e.small; // bosses stand bigger, unless they're keeping up appearances
+  const footY = (e) => view.base + (bigFoe(e) ? 22 : 0);
   // where each hero's floating numbers appear: over whoever is in front, or the one behind
   const posX = (who) => (!(view.ally && allyUp()) || view.solo ? 60 : view.front === who ? 110 : 40);
   const newFoe = (id, x, hpMul = 1) => { const e = D.ENEMIES[id], hp = Math.round(e.hp * hpMul); return { id, ...e, hp, maxHp: hp, x, st: {}, fx: {} }; };
@@ -3939,7 +3945,7 @@
   function stageTap(e) {
     if (!B || deck || document.querySelector('.popup, .talk')) return;
     const r = stage.cv.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * SW - OX, y = ((e.clientY - r.top) / r.height) * A.H;
-    const hitF = alive().find((f) => { const im = A.enemy(f.id), sc = scaleOf(im, f.boss ? BOSS_SC : 2), w = im.width * sc, h = im.height * sc;
+    const hitF = alive().find((f) => { const im = A.enemy(f.id), sc = scaleOf(im, bigFoe(f) ? BOSS_SC : 2), w = im.width * sc, h = im.height * sc;
       return Math.abs(x - f.x) < w / 2 && y > footY(f) - h && y < footY(f) + 6; });
     if (hitF) tapFoe(hitF);
   }
@@ -3949,7 +3955,7 @@
     if (!B || view.hero !== 'back') return;
     B.foes.forEach((f) => {
       if (!f.tag) return;
-      const im = A.enemy(f.id), sc = scaleOf(im, f.boss ? BOSS_SC : 2);
+      const im = A.enemy(f.id), sc = scaleOf(im, bigFoe(f) ? BOSS_SC : 2);
       let top = Math.max(A.H * 0.16, footY(f) - im.height * sc - 4);
       // keep the tag clear of the battle log box at the top of the screen
       const lg = $('.log'), sr = stage.cv.getBoundingClientRect(), lr = lg && lg.getBoundingClientRect(), tx = sr.left + ((f.x + OX) / SW) * sr.width;
@@ -4130,7 +4136,7 @@
   // the weapon's swing frame flashes over the target as the hit lands
   function swingAt(wid, f) {
     const im = wid && A.weapon(wid, true); if (!im) return;
-    view.swings.push({ im, x: f.x, y: footY(f) - 70 - (f.boss ? 20 : 0), t0: performance.now(), dur: 380 });
+    view.swings.push({ im, x: f.x, y: footY(f) - 70 - (bigFoe(f) ? 20 : 0), t0: performance.now(), dur: 380 });
   }
   const setPose = (who, name, ms) => { const po = { name, until: performance.now() + ms }; if (who === 'ally') view.allyPose = po; else view.heroPose = po; };
 

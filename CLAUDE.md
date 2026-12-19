@@ -10,8 +10,9 @@ Read README.md first (how to run, lint and test; where everything is). This file
 - Always use the user's supplied art. Never draw stand-ins over art they've given.
 
 ## The shared state
-- `S`: the save (`newState()` makes one, `readSave()` brings old ones up to date, `save()` writes it).
-  A new field needs a default in `newState()` and, if old saves lack it, a line in `readSave()`.
+- `S`: the save (`newState()` makes one, `readSave()` reads one, `save()` writes it). A new field needs
+  a default in `newState()` and, if old saves lack it, a line in `readSave()` (or raise `SAVE_V`).
+- localStorage keys all come from `STORE` (core.js). Don't write a key anywhere else.
 - `B`: the battle in progress (null outside fights). `view`: what the stage draws. `D`, `A`, `P`: data,
   art, dialogue. `FREE`: set during free battle (nothing is saved then).
 - Who: `'hero'`, `'ally'` (companion slot 1: `S.allyId`, `S.ally`, `S.eq.ally`, `B.as`) and `'ally2'`
@@ -37,4 +38,3 @@ Read README.md first (how to run, lint and test; where everything is). This file
 - Comments say what something is for, in plain words. Match the surrounding density: long lines are fine.
 - `report(msg)` for a bug the game can survive (logged as an error; tests fail on it). Throw for a
   real mistake (an unknown enemy id). Uncaught errors show the player a reload notice.
-- The save keys still say `pixel-vigilante` (the old working title). Leave them: renaming loses saves.

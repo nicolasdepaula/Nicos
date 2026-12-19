@@ -38,7 +38,7 @@ to `tests/out/FAIL_<name>.png`.
 | `js/codex.js` | `PV.codex`: the codex (terms, people, enemy notes) and what unlocks each entry |
 | `js/art.js` | `PV.art` (`A`): loads every image; sprites, faces, scenes, weapon icons |
 | `js/music.js` | `PV.music`: the soundtrack |
-| `js/game/core.js` | Shared helpers, options, sound, safeguards, the save (and its migrations), everyone's stats |
+| `js/game/core.js` | Shared helpers, options, sound, safeguards, the save and the storage keys, everyone's stats |
 | `js/game/stage.js` | The canvas and render loop: scenes, story pictures, fighters, effects |
 | `js/game/ui.js` | Layout, the log, menus, dialogue (`talk`, `ask`, `choose`), cut-ins, picture staging |
 | `js/game/screens.js` | Title, achievements, gallery, loading screens, free battle, new game, the hub, popups |
@@ -63,8 +63,9 @@ changing a sheet, e.g. `python3 tools/build_angels.py`. They need Python 3 with 
 
 ### Saves
 
-Saves live in the browser's localStorage, three slots: `pixel-vigilante-v1` (slot 1), `-s2`, `-s3`,
-each with a `-bak` copy of the save before it. Options are in `pixel-vigilante-options`. The
-names are from the game's old working title; they stay, so existing saves keep loading. When the
-shape of the save changes, add a line to `readSave()` in `js/game/core.js` that brings older saves up
-to date, and check it with `npm test oldsave`.
+Everything lives in the browser's localStorage, under the keys in `STORE` (`js/game/core.js`), all
+starting `downtown-exorcist-`: three save slots (`-save-1` to `-save-3`, each with a `-bak` copy of
+the save before it), the slot in use, options, achievements and the gallery. `SAVE_V` is the save's
+format. When the save's shape changes, either add a line to `readSave()` that brings older saves up
+to date, or raise `SAVE_V` (older saves then stop loading). Keys from the old working title
+(`pixel-vigilante-*`, `pv-*`) are removed on load; `npm test storage` checks that and the backup.

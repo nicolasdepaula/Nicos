@@ -1,6 +1,6 @@
 // Smoke tests: the game played by a bot in a headless browser, looking for errors and dead ends.
 //   npm test              every test (the long ones take a few minutes each)
-//   npm test quick        just the fast ones (boot, steps, oldsave, free)
+//   npm test quick        just the fast ones (boot, steps, storage, free)
 //   npm test bar steps    only the tests named
 //   SHOTS=1 npm test ...  also save screenshots to tests/out/
 // Needs Playwright and its Chromium (npm i -D playwright && npx playwright install chromium);
@@ -15,7 +15,7 @@ function playwright() {
 }
 
 const OUT = path.join(__dirname, 'out');
-const KEY = 'pixel-vigilante-v1', OPTS = 'pixel-vigilante-options'; // the save keys (from the game's old working title)
+const KEY = 'downtown-exorcist-save-1', OPTS = 'downtown-exorcist-options'; // slot 1 and the options (STORE in core.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ------------------------------------------------------------------ a page, and a bot to drive it
@@ -113,16 +113,31 @@ const TESTS = {
     }
   },
 
-  // a save from long ago (no gear, no attributes, no second companion slot) still loads and plays
-  async oldsave(bot) {
-    await bot.p.evaluate((k) => localStorage.setItem(k, JSON.stringify({ v: 1, name: 'Marshall', tut: 0, seen: {}, lvl: 4, xp: 10, cash: 40, night: 3, time: 5,
-      justice: 5, kos: 12, base: { maxHp: 62, maxSp: 15, str: 10, def: 7, agi: 9 }, items: { bandage: 2 }, owned: ['bat'], hp: 50, sp: 12,
-      ch: 1, chStep: 'offer', allyId: 'sayu', ally: { hp: 20, sp: 5 } })), KEY);
+  // the keys from the old working title are cleared out (options carried over), and a save that
+  // can't be read falls back to the copy kept before it
+  async storage(bot) {
+    await bot.p.evaluate(() => {
+      localStorage.setItem('pixel-vigilante-v1', JSON.stringify({ v: 1, name: 'Old' }));
+      localStorage.setItem('pv-ach', '{"a":1}');
+      localStorage.setItem('pixel-vigilante-options', localStorage.getItem('downtown-exorcist-options'));
+      localStorage.removeItem('downtown-exorcist-options');
+    });
     await bot.p.reload(); await bot.p.waitForSelector('.menu button', { timeout: 20000 });
-    await bot.click(/^Continue/);
-    if (!(await playUntil(bot, async (h3) => !!h3, { ms: 25000, policy: async () => true }))) throw new Error('old save: nothing to click');
-    const st = await bot.p.evaluate(() => ({ eq: !!S.eq.ally2, vit: S.base.vit, club: S.inv.club }));
-    if (!st.eq || st.vit !== 2 || st.club !== 1) throw new Error('old save not brought up to date: ' + JSON.stringify(st));
+    const keys = await bot.p.evaluate(() => Object.keys(localStorage).sort());
+    if (keys.some((k) => !k.startsWith('downtown-exorcist-'))) throw new Error('old keys left: ' + keys);
+    if (!keys.includes('downtown-exorcist-options') || (await bot.p.evaluate(() => OPT.speed)) !== 5) throw new Error('options not carried over: ' + keys);
+    if ((await bot.buttons()).some((b) => /^Continue/.test(b.t) && !b.d)) throw new Error('a wiped save can still be continued');
+    // two saves in a row, so there's a backup; then the main one gets mangled
+    await bot.seed((s) => Object.assign(s, { ch: 1, chStep: 'offer' }));
+    await bot.p.evaluate(() => { if (!S) S = loadSave(); save(); });
+    const ks = await bot.p.evaluate(() => Object.keys(localStorage).join(','));
+    if (!ks.includes('-bak')) throw new Error('no backup kept: ' + ks);
+    await bot.p.evaluate((k) => localStorage.setItem(k, '{not json'), KEY);
+    await bot.p.reload(); await bot.p.waitForSelector('.menu button', { timeout: 20000 });
+    if (!(await bot.click(/^Continue/))) throw new Error('no backup to continue from');
+    if (!(await playUntil(bot, async (h3) => !!h3, { ms: 25000, policy: async () => true }))) throw new Error('backup: nothing to click');
+    if ((await bot.p.evaluate(() => S.chStep)) !== 'offer') throw new Error('the backup was not loaded');
+    bot.errors.length = 0; // the unreadable save is reported, as it should be
   },
 
   // free battle with two partners: three fighters, turns in order, and the save left alone
@@ -177,7 +192,7 @@ const TESTS = {
     if (!ok || s.step !== 'barDone' || !s.oath) throw new Error('the bar chapter stopped at ' + JSON.stringify(s));
   },
 };
-const QUICK = ['boot', 'steps', 'oldsave', 'free'];
+const QUICK = ['boot', 'steps', 'storage', 'free'];
 
 // ------------------------------------------------------------------ run them
 (async () => {

@@ -50,10 +50,10 @@ const ACH = [
   ['refund', 'No refunds', 'Ask Sayu if you can return your ticket.', null, { hidden: 1 }],
   ['maam', 'Don\'t call me that', 'Call Isabella "ma\'am".', null, { hidden: 1 }],
 ];
-const achGot = () => { try { return JSON.parse(localStorage.getItem('pv-ach')) || {}; } catch (e) { return {}; } };
+const achGot = () => { try { return JSON.parse(localStorage.getItem(STORE.achievements)) || {}; } catch (e) { return {}; } };
 function ach(id) {
   const got = achGot(); if (got[id]) return;
-  got[id] = Date.now(); try { localStorage.setItem('pv-ach', JSON.stringify(got)); } catch (e) { /* storage blocked */ }
+  got[id] = Date.now(); try { localStorage.setItem(STORE.achievements, JSON.stringify(got)); } catch (e) { /* storage blocked */ }
   const a = ACH.find((x) => x[0] === id); if (!a) return;
   achNew.push(a); clearTimeout(achT); achT = setTimeout(achShow, 600);
 }
@@ -97,8 +97,8 @@ const galProg = (s) => (!s || !s.ch ? 0 : s.ch * 100 + Math.max(0, (STEPS[s.ch] 
 const ART_AT = { city: 100, walk: 100, reach: 100, ghosts: 100, sit: 100, street: 100, fight: 100, splash: 100, morning: 101, cityday: 101, lantern: 101, door: 101, parlour: 101, lesson: 103, home: 104, site: 104, scaffold: 104, meet: 105, isabella: 105, farewell: 200,
   busstop: 202, avenue: 202, hug: 202, blanche: 202, clinic: 202, nightcity: 203, hhouse: 203, hinside: 203, yard: 206, trapdoor: 206, photo: 207, cellar: 207, cellar_dark: 207, shed: 207, leave: 300,
   cereal: 301, missions: 302, kaz: 304, kazsplash: 304, kazbus: 305, purrsec: 306, purrshop: 306, bar: 308, barmad: 308, barbg: 308, jukebox: 308, truedaemon: 310 };
-const artSeenSet = () => { try { return JSON.parse(localStorage.getItem('pv-art')) || {}; } catch (e) { return {}; } };
-function artSeen(k) { const m = artSeenSet(); if (m[k]) return; m[k] = 1; try { localStorage.setItem('pv-art', JSON.stringify(m)); } catch (e) { /* storage blocked */ } }
+const artSeenSet = () => { try { return JSON.parse(localStorage.getItem(STORE.gallery)) || {}; } catch (e) { return {}; } };
+function artSeen(k) { const m = artSeenSet(); if (m[k]) return; m[k] = 1; try { localStorage.setItem(STORE.gallery, JSON.stringify(m)); } catch (e) { /* storage blocked */ } }
 function galleryAll() {
   const seen = artSeenSet(), far = Math.max(0, ...slotList().filter((x) => x.s).map((x) => galProg(x.s))), got = achGot();
   const secret = Object.fromEntries(ACH.filter((a) => a[4] && a[4].reward).map((a) => [a[4].reward, a[0]]));

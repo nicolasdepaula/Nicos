@@ -44,8 +44,8 @@ document.addEventListener('contextmenu', (e) => { if (e.target.closest('.stage, 
 const rot = document.createElement('div');
 rot.className = 'rotate';
 rot.innerHTML = '<div><div class="ph"></div><p>Turn your phone sideways<br><small>The game is made for landscape.</small></p><button class="btn">Play upright anyway</button></div>';
-rot.querySelector('button').onclick = () => { try { localStorage.setItem('pv-upright', '1'); } catch (e) { /* ok */ } document.body.classList.add('upright-ok'); };
-try { if (localStorage.getItem('pv-upright')) document.body.classList.add('upright-ok'); } catch (e) { /* ok */ }
+rot.querySelector('button').onclick = () => { try { localStorage.setItem(STORE.upright, '1'); } catch (e) { /* ok */ } document.body.classList.add('upright-ok'); };
+try { if (localStorage.getItem(STORE.upright)) document.body.classList.add('upright-ok'); } catch (e) { /* ok */ }
 document.body.append(rot);
 
 

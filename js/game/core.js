@@ -7,20 +7,34 @@ const D = PV.data, A = PV.art;
 const $ = (s, el = document) => el.querySelector(s);
 const scr = $('#screen'), hud = $('#hud');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// ------------------------------------------------------------------ what the game keeps in the browser
+// localStorage keys, all under one prefix. Each save slot also keeps its previous save as <key>-bak
+const STORE = {
+  save: (n) => 'downtown-exorcist-save-' + n, // slots 1 to 3
+  slot: 'downtown-exorcist-slot', // the slot in use
+  options: 'downtown-exorcist-options',
+  achievements: 'downtown-exorcist-achievements', // kept across every save
+  gallery: 'downtown-exorcist-gallery', // the story pictures seen, across every save
+  upright: 'downtown-exorcist-upright', // "play upright anyway" on a phone held upright
+};
+// the keys from the game's old working title: the saves, achievements and gallery under them are
+// gone for good (a fresh start); the options and the upright choice carry over
+try {
+  const old = Object.keys(localStorage).filter((k) => k.startsWith('pixel-vigilante') || k.startsWith('pv-'));
+  const keep = { 'pixel-vigilante-options': STORE.options, 'pv-upright': STORE.upright };
+  old.forEach((k) => { if (keep[k] && localStorage.getItem(keep[k]) === null) localStorage.setItem(keep[k], localStorage.getItem(k)); localStorage.removeItem(k); });
+} catch (e) { /* storage may be blocked */ }
 // ------------------------------------------------------------------ options (kept apart from the save)
-const OKEY = 'pixel-vigilante-options';
-const OPT = Object.assign({ sound: true, music: 0.6, haptics: true, text: 1, speed: 1 }, (() => { try { return JSON.parse(localStorage.getItem(OKEY)) || {}; } catch (e) { return {}; } })());
-const saveOpt = () => { try { localStorage.setItem(OKEY, JSON.stringify(OPT)); } catch (e) { /* storage may be blocked */ } };
+const OPT = Object.assign({ sound: true, music: 0.6, haptics: true, text: 1, speed: 1 }, (() => { try { return JSON.parse(localStorage.getItem(STORE.options)) || {}; } catch (e) { return {}; } })());
+const saveOpt = () => { try { localStorage.setItem(STORE.options, JSON.stringify(OPT)); } catch (e) { /* storage may be blocked */ } };
 // every pause in the game goes through here, so battle speed shortens them all
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms / OPT.speed));
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const KEY = 'pixel-vigilante-v1';
-// save slots: slot 1 keeps the original key (older saves land there), 2 and 3 get their own
-const SLOTS = 3, slotKey = (n) => (n === 1 ? KEY : KEY + '-s' + n);
-let SLOT = (() => { try { return Math.min(SLOTS, Math.max(1, +localStorage.getItem('pv-slot') || 1)); } catch (e) { return 1; } })();
-const setSlot = (n) => { SLOT = n; try { localStorage.setItem('pv-slot', String(n)); } catch (e) { /* ok */ } };
+const SLOTS = 3, slotKey = STORE.save;
+let SLOT = (() => { try { return Math.min(SLOTS, Math.max(1, +localStorage.getItem(STORE.slot) || 1)); } catch (e) { return 1; } })();
+const setSlot = (n) => { SLOT = n; try { localStorage.setItem(STORE.slot, String(n)); } catch (e) { /* ok */ } };
 
 let S = null; // save state
 
@@ -100,9 +114,10 @@ function sfx(kind) {
 }
 
 // ------------------------------------------------------------------ save / stats
+const SAVE_V = 2;
 function newState(name, skipTutorial, job) {
   const s = {
-    v: 1, name, tut: skipTutorial ? 0 : 1, seen: {}, lvl: 1, xp: 0, cash: 15, night: 1, time: 5, justice: 0, kos: 0,
+    v: SAVE_V, name, tut: skipTutorial ? 0 : 1, seen: {}, lvl: 1, xp: 0, cash: 15, justice: 0, kos: 0,
     base: { maxHp: 38, maxSp: 9, str: 7, def: 4, agi: 6, vit: 2, ins: 2, wil: 2 }, apts: 0,
     items: { bandage: 2, energy: 1 },
     // gear: what each of you wears (ids from WEAPONS / GEAR), and the spare pieces you carry
@@ -195,34 +210,13 @@ function loadSave(n = SLOT) {
   report(`the save in slot ${n} couldn't be read; loading the one before it`);
   return readSave(k + '-bak');
 }
-// a save from storage, brought up to date with the current game: null if it's missing or unreadable.
-// Every change to the save's shape gets a line here, so old saves keep loading
+// a save from storage: null if it's missing or unreadable. SAVE_V is the save's format: when its
+// shape changes, either bring older saves up to date here (a line per change) or raise SAVE_V
+// (older saves then stop loading)
 function readSave(key) {
   try {
     const s = JSON.parse(localStorage.getItem(key));
-    if (!s || s.v !== 1 || !s.base) return null;
-    delete s.look; // saves from the character-creator days
-    s.seen = s.seen || {};
-    // the healing skills are gone (no healing but items and Blanche): a learned one gives its point back
-    if (s.skills && s.skills.wind) { delete s.skills.wind; s.pts = (s.pts || 0) + 1; }
-    Object.values(s.askills || {}).forEach((a) => delete a.vigil);
-    s.dex = s.dex || {}; s.cdx = s.cdx || {}; s.play = s.play || 0; s.wins = s.wins || 0; // saves from before the codex
-    if (s.tut > 1) s.tut = 0; // saves from the old phone tutorial
-    if (!s.eq) { // saves from before equipment and the skill tree
-      s.eq = { hero: noGear(), ally: noGear() }; s.inv = {}; s.skills = {}; s.known = {}; s.pts = Math.max(0, s.lvl - 1);
-      const old = { knuckles: 'knuckles', bat: 'club', tonfa: 'club', pipe: 'club' };
-      (s.owned || []).forEach((k) => { if (old[k]) s.inv[old[k]] = (s.inv[old[k]] || 0) + 1; });
-      delete s.weapon; delete s.owned;
-    }
-    // the six attributes (saves from before Vitality, Insight and Will): same HP and SP as before
-    if (s.base && s.base.vit === undefined) { Object.assign(s.base, { vit: 2, ins: 2, wil: 2 }); s.base.maxHp -= 8; s.base.maxSp -= 4; }
-    s.apts = s.apts || 0;
-    s.eq.ally2 = s.eq.ally2 || noGear(); // saves from before the second companion slot
-    // Kaz carries his Genesis bat (saves from before he had it)
-    if (s.metKaz) {
-      const kg = s.allyId === 'kaz' ? s.eq.ally : (s.gear = s.gear || {}, s.gear.kaz = s.gear.kaz || noGear());
-      if (kg && !kg.weapon && !(s.inv || {}).thorn_bat) kg.weapon = 'thorn_bat';
-    }
+    if (!s || s.v !== SAVE_V || !s.base || !s.eq) return null;
     return s;
   } catch (e) { return null; }
 }

@@ -196,8 +196,47 @@ async function visitShop3(who) {
     purrShop(() => spend(1));
   }
 }
+// affection: each time together is a heart. The one that brings you to 5 is their first
+// affection event, which opens the hearts up to 10
+const AFF_EVENT = 5;
+const affMax = (who) => (S.affEv[who] ? 10 : AFF_EVENT);
+const affNext = (who) => (S.aff[who] || 0) === AFF_EVENT - 1 && !S.affEv[who];
+const AFF_WHERE = { grenkov: 'a china shop in Old Town', isabella: 'the park', blanche: 'a café on Stillwater Lane', kaz: 'a comedy club downtown', purrsec: 'her basement' };
+// play an event's parts: lines, choices, and the search
+async function playParts(parts) {
+  for (const p of parts) {
+    if (Array.isArray(p)) await talk(p);
+    else if (p.ask) await ask(p.ask, p.opts);
+    else if (p.search) {
+      let left = p.spots.filter((s) => !s[2]), misses = 0;
+      for (;;) {
+        const opts = left.concat(misses >= 2 ? p.spots.filter((s) => s[2]) : []);
+        const s = opts[await choose(p.search, opts.map((o) => o[0]))];
+        await talk(s[1]);
+        if (s[2]) break;
+        left = left.filter((o) => o !== s); misses++;
+        if (misses === 1) await talk(p.miss);
+        if (misses === 2) await talk(p.late);
+      }
+    }
+  }
+}
+async function affEvent(who) {
+  const name = MATE_NAME[who];
+  menu('', []);
+  const d = await blackIn(1200); mapOff();
+  clearStage('room', { art: null }); setArt(null, 1); log(`With ${name}, at ${AFF_WHERE[who]}.`, true);
+  blackOut(d, 1400, false); await sleep(900);
+  await playParts(P.affEv[who]());
+  vnHide(); menu('', []);
+  S.day.mate.done = 1; S.affEv[who] = 1; S.aff[who] = AFF_EVENT; save();
+  await popup({ kicker: 'Closer', title: name, html: `${hearts(who)}<br>A side of ${esc(name)} you hadn't seen. You can grow closer still: up to ten hearts now.`, stamp: '♥' });
+  spend(1);
+}
+const hearts = (who) => { const a = S.aff[who] || 0, mx = affMax(who); return `<span class="hearts">${'♥'.repeat(Math.min(mx, a))}${'♡'.repeat(Math.max(0, mx - a))}</span>`; };
 async function hangout() {
   const m = S.day.mate, sp = MAP_SPOTS[m.spot], night = S.day.t === 2, name = MATE_NAME[m.who];
+  if (affNext(m.who)) return affEvent(m.who);
   menu('', []);
   const d = await blackIn(1200); mapOff();
   clearStage('avenue', { art: null }); setArt(night ? sp[4] : sp[3], 1);
@@ -207,9 +246,9 @@ async function hangout() {
   S.hang[m.who] = k;
   await talk([['narr', '', `You find ${name} at ${sp[2]}.`], ...scenes[k]()]);
   vnHide(); menu('', []);
-  m.done = 1; S.aff[m.who] = (S.aff[m.who] || 0) + 1; save();
-  const a = S.aff[m.who];
-  await popup({ kicker: 'Time together', title: name, html: `<span class="hearts">${'♥'.repeat(Math.min(5, a))}${'♡'.repeat(Math.max(0, 5 - a))}</span><br>You and ${esc(name)} are a little closer.`, stamp: '♥' });
+  m.done = 1; S.aff[m.who] = Math.min(affMax(m.who), (S.aff[m.who] || 0) + 1); save();
+  const a = S.aff[m.who], top = a >= affMax(m.who);
+  await popup({ kicker: 'Time together', title: name, html: `${hearts(m.who)}<br>${top ? `You and ${esc(name)} are as close as you can be, for now.` : affNext(m.who) ? `You and ${esc(name)} are a little closer. Next time, ${MATE_HIM[m.who] === 'him' ? 'he' : 'she'} has something in mind.` : `You and ${esc(name)} are a little closer.`}`, stamp: '♥' });
   spend(1);
 }
 async function homeVisit() {
@@ -287,7 +326,7 @@ function drawMap() {
   el.querySelectorAll('.pin').forEach((b) => {
     const k = b.dataset.k, ic = b.querySelector('.ic');
     if (k === 'mate') { const cv = document.createElement('canvas'); ic.append(cv); pixelCanvas(cv, A.face(m.who === 'purrsec' ? 'calm' : m.who === 'grenkov' ? 'calm' : 'smile', m.who), size * 0.92); ic.classList.add('face');
-      const a = S.aff[m.who] || 0; if (a) b.querySelector('.ico').insertAdjacentHTML('beforeend', `<i class="bd love">♥${a}</i>`); return; }
+      const a = S.aff[m.who] || 0; if (affNext(m.who)) b.querySelector('.ico').insertAdjacentHTML('beforeend', '<i class="bd gold">♥!</i>'); else if (a) b.querySelector('.ico').insertAdjacentHTML('beforeend', `<i class="bd love">♥${a}</i>`); return; }
     const [key, fx, fy, z] = k === 'job' ? [JOB_PLACES[j.pl].art, 0.5, 0.5, 1.5] : PIN_CROP[k === 'home' && night ? 'homeN' : k];
     const im = A.img['art_' + key]; if (!im || !im.width) return;
     const h = size * z, w = (h * im.width) / im.height;
@@ -315,7 +354,7 @@ async function mapGo(k) {
   if (k === 'blanche') return ask('Blanche\'s office', `14 Stillwater Lane. Supplies, holy water, and free patching up. Takes the ${per}.`, () => visitShop3('blanche'));
   if (k === 'purrsec') return ask('Purrsec\'s', `Downtown, next to the bus stop. Weapons and gear, no questions. Takes the ${per}.`, () => visitShop3('purrsec'));
   if (k === 'job') return ask(S.task.name, `${JOB_PLACES[S.task.pl].where}. ${S.task.txt} ${S.task.n ? `${S.task.n}/${S.task.goal} done. ` : ''}Takes ${jobCost()}. Once you're there, no leaving until it's done.`, goJob3, 'Take the job');
-  if (k === 'mate') { const m = S.day.mate; return ask(MATE_NAME[m.who], `${MATE_NAME[m.who]} is at ${MAP_SPOTS[m.spot][2]}, and has a little time. Spend the ${per} with ${MATE_HIM[m.who]}?`, hangout, 'Spend time'); }
+  if (k === 'mate') { const m = S.day.mate; return ask(MATE_NAME[m.who], affNext(m.who) ? `${MATE_NAME[m.who]} has something in mind today, and wants you along. A special one. Spend the ${per} with ${MATE_HIM[m.who]}?` : `${MATE_NAME[m.who]} is at ${MAP_SPOTS[m.spot][2]}, and has a little time. Spend the ${per} with ${MATE_HIM[m.who]}?`, hangout, 'Spend time'); }
 }
 
 // ------------------------------------------------------------------ the party: you and up to two exorcists

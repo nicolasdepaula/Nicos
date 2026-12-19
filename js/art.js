@@ -37,13 +37,29 @@ PV.art = (() => {
   // faces: stern, smile, grin, hurt, shock, happy
   const sprites = {};
   const CRES = 2.3; // the combat sheet draws the figures ~12% smaller than the reference sheets
+  // the hero's oath outfits (assets/outfits/<principle>/, from tools/build_protagonist.py): loaded
+  // when first worn. Until one is loaded and worn, 'hero' means his first clothes
+  let outfit = null;
+  const worn = {};
+  function dress(o) {
+    if (!o || !window.PV_OUTFITS[o]) { outfit = null; return Promise.resolve(); }
+    if (worn[o]) { outfit = o; return Promise.resolve(); }
+    worn[o] = Promise.all(Object.keys(window.PV_OUTFITS[o]).map((k) => new Promise((res) => {
+      const im = new Image();
+      im.onload = im.onerror = (e) => { if (e.type === 'error') console.error('[Downtown Exorcist] missing image: ' + im.src); img[`hero_${o}_${k}`] = im; res(); };
+      im.src = `assets/outfits/${o}/${k}.png`;
+    })));
+    return worn[o].then(() => { outfit = o; });
+  }
+  const heroSheet = () => (outfit ? 'hero_' + outfit : 'hero');
   function hero(pose, who = 'hero') {
+    if (who === 'hero') who = heroSheet();
     const k = who + '_' + pose;
     if (!sprites[k]) {
       const im = img[k];
       const [c, x] = canvas(im.width, im.height);
       x.drawImage(im, 0, 0);
-      c.res = pose.startsWith('c_') && who === 'hero' ? CRES : RES; // Sayu's combat poses share her reference sheet's scale
+      c.res = pose.startsWith('c_') && who === 'hero' ? CRES : RES; // his first clothes' combat poses come from the combat sheet; everyone else's share their reference sheet's scale
       sprites[k] = c;
     }
     return sprites[k];
@@ -190,5 +206,5 @@ PV.art = (() => {
   // weapon icon (menus) and its swing frame (drawn over the target when it lands)
   // (a weapon with .sprite borrows another's pictures: the blessed blades)
   const weapon = (id, swing) => img['w_' + ((D.WEAPONS[id] && D.WEAPONS[id].sprite) || id) + (swing ? '_swing' : '')];
-  return { load, hero, face, flip, enemy, white, tint, scene, weapon, img, W, H };
+  return { load, hero, face, flip, enemy, white, tint, scene, weapon, img, W, H, dress, heroSheet };
 })();

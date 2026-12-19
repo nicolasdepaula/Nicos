@@ -22,7 +22,7 @@ async function toggleFull() {
 // their status, gear and skills), the backpack, the options. It never touches the game's
 // own menu, so the story waits underneath. Mid-fight it only looks: no gear or skill changes.
 const party = () => ['hero'].concat(matesIn());
-const sheetOf = (who) => (isMate(who) ? AL(who).sheet : 'hero');
+const sheetOf = (who) => (isMate(who) ? AL(who).sheet : A.heroSheet());
 const hpOf = (who) => mate(who).hp;
 const spNow = (who) => mate(who).sp;
 const roleOf = (who) => (isMate(who) ? AL(who).role || 'Companion' : rank());
@@ -250,9 +250,9 @@ const hms = (t) => `${Math.floor(t / 3600)}:${String(Math.floor(t / 60) % 60).pa
 
 function objective() {
   const p = prog();
+  if (S.ch >= 3) return S.chStep === 'out' ? ['To be continued', 'Mr. Grenkov has missions waiting for you at 9 Lantern Row. Chapter 3 continues soon.'] : ['Answer the phone', 'Kaz is calling.'];
   if (S.ch >= 2) {
     const ms = S.ms || { done: [], cur: null }, m = ms.cur && MISSIONS.find((x) => x.id === ms.cur.id);
-    if (S.chStep === 'end') return ['To be continued', 'The daemon in the Drowned Rat is gone, and you\'re sworn. Blanche says: a few days of rest. Chapter 3 begins soon.'];
     if (S.chStep === 'after') return ['After the Drowned Rat', 'She\'s gone. You and Kaz are still on the floor of the bar.'];
     if (S.chStep === 'daemon2') return ['Her true form', 'The daemon in the Drowned Rat dropped her human shape. Put her down.'];
     if (S.chStep === 'daemon') return ['Mindless Violence', 'The woman by the jukebox set the whole bar on you. She\'s a daemon. Put her down.'];
@@ -287,7 +287,7 @@ function objective() {
   ][Math.max(0, p - 1 + (S.chStep ? 1 : 0))] || ['Find Mr. Grenkov', '9 Lantern Row, in Old Town.'];
   return ['Get home', 'It\'s a little after midnight, and it\'s raining. Just get home.'];
 }
-const CHAPTERS = [['Prologue', 'The Messenger'], ['Chapter 1', 'Principles'], ['Chapter 2', 'Bound by an Oath'], ['Chapter 3', '· · ·']];
+const CHAPTERS = [['Prologue', 'The Messenger'], ['Chapter 1', 'Principles'], ['Chapter 2', 'Bound by an Oath'], ['Chapter 3', 'Fool\'s Errand']];
 function journalView(body) {
   const [goal, more] = objective(), ch = S.ch || 0;
   const rec = [['Play time', hms(S.play || 0)], ['Level', S.lvl], ['Fights won', S.wins || 0], ['Taken down', S.kos], ['Rank', rank()], ['Codex', `${termsOn().length}/${CX.TERMS.length} terms · ${foesOn().length} enemies`]];

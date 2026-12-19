@@ -17,7 +17,7 @@ function title() {
   // Continue: the slot played most recently
   const last = lastSave();
   menu('', [
-    { label: 'Continue', sub: last ? `${last.s.name} · ${chapterOf(last.s)}` : '', disabled: !last, help: last ? `Slot ${last.n}: ${slotLine(last.s)}` : '', on: async () => { await loading(); setSlot(last.n); S = loadSave(last.n); hub(); } },
+    { label: 'Continue', sub: last ? `${last.s.name} · ${chapterOf(last.s)}` : '', disabled: !last, help: last ? `Slot ${last.n}: ${slotLine(last.s)}` : '', on: async () => { await loading(); setSlot(last.n); S = loadSave(last.n); await A.dress(S.outfit); hub(); } },
     { label: 'Load game', disabled: !last, help: 'Pick one of your save slots.', on: () => slotMenu('load') },
     { label: 'New game', help: 'Start over in a save slot of your choice.', on: () => slotMenu('new') },
     { label: 'Extras', help: 'The gallery, achievements, and free battle.', on: extras },
@@ -40,7 +40,7 @@ const ACH = [
   ['prologue', 'Some of them are real', 'Finish the prologue.', (s) => s.ch >= 1],
   ['apprentice', 'Apprentice', 'Finish the job on Chainer Street.', (s) => s.ch >= 2 || (s.ch === 1 && STEPS[1].indexOf(s.chStep) >= STEPS[1].indexOf('call'))],
   ['ch1', 'Laid to rest', 'Finish Chapter 1.', (s) => s.ch >= 2],
-  ['ch2', 'Sworn', 'Finish Chapter 2.', (s) => s.ch >= 3 || (s.ch === 2 && s.chStep === 'end')],
+  ['ch2', 'Sworn', 'Finish Chapter 2.', (s) => s.ch >= 3],
   ['partners', 'Partners', 'Kaz joins the party.', (s) => !!s.metKaz],
   ['dealer', 'Every good exorcist has one', 'Meet the arms dealer downtown.', (s) => !!s.metPurr],
   ['firstwin', 'First blood', 'Win a fight.', (s) => s.wins >= 1],
@@ -92,7 +92,7 @@ const GALLERY = [
   ['Places', [['street', 'The back alleys'], ['fight', 'Where the fights happen'], ['clinic', 'Blanche\'s office'], ['barbg', 'The dive bar']]],
 ];
 // how far a save is, step by step (chapter × 100 + step), and when each picture has surely been seen
-const STEPS = { 1: [null, 'inside', 'offer', 'site', 'foreman', 'mission', 'return', 'call', 'blanche', 'night', 'house', 'spawn', 'yard', 'cellar', 'after'], 2: [null, 'grenkov', 'town', 'partner', 'kaz', 'dealer', 'teran', 'bar', 'daemon', 'daemon2', 'after', 'end'] };
+const STEPS = { 1: [null, 'inside', 'offer', 'site', 'foreman', 'mission', 'return', 'call', 'blanche', 'night', 'house', 'spawn', 'yard', 'cellar', 'after'], 2: [null, 'grenkov', 'town', 'partner', 'kaz', 'dealer', 'teran', 'bar', 'daemon', 'daemon2', 'after'], 3: [null, 'out'] };
 const galProg = (s) => (!s || !s.ch ? 0 : s.ch * 100 + Math.max(0, (STEPS[s.ch] || []).indexOf(s.chStep ?? null)));
 const ART_AT = { city: 100, walk: 100, reach: 100, ghosts: 100, sit: 100, street: 100, fight: 100, splash: 100, morning: 101, cityday: 101, lantern: 101, door: 101, parlour: 101, lesson: 103, home: 104, site: 104, scaffold: 104, meet: 105, isabella: 105, farewell: 107,
   busstop: 109, avenue: 109, hug: 109, blanche: 109, clinic: 109, nightcity: 110, hhouse: 110, hinside: 110, yard: 113, trapdoor: 113, photo: 114, cellar: 114, cellar_dark: 114, shed: 114, leave: 200,
@@ -240,6 +240,7 @@ function freeReset() {
   if (FREE.ally) { setAlly(FREE.ally, FREE_ALLY[FREE.ally]); joinAlly(); } else S.ally = null;
   if (FREE.ally && FREE.ally2) { S.allyId2 = null; setAlly(FREE.ally2, FREE_ALLY[FREE.ally2], 'ally2'); joinAlly('ally2'); }
   S.hp = stat('maxHp'); S.sp = stat('maxSp');
+  A.dress(S.outfit); // in his latest save's clothes
 }
 function freeMenu(msg) {
   if (!$('.log') || !document.body.classList.contains('play')) gameLayout();
@@ -284,7 +285,7 @@ function slotMenu(mode) {
     label: s ? `${n} · ${s.name}` : `${n} · Empty`, sub: s ? `${chapterOf(s)} · Lv ${s.lvl}` : mode === 'new' ? 'free' : '',
     disabled: mode === 'load' && !s, help: s ? slotLine(s) : 'An empty slot.',
     on: async () => {
-      if (mode === 'load') { await loading(); setSlot(n); S = loadSave(n); return hub(); }
+      if (mode === 'load') { await loading(); setSlot(n); S = loadSave(n); await A.dress(S.outfit); return hub(); }
       if (s && !(await popup({ kicker: `Slot ${n}`, title: 'Start over here?', body: `This replaces ${s.name}'s game (${slotLine(s)}).`,
         buttons: [{ label: 'Replace it', primary: true, value: true }, { label: 'Keep it', value: false }] }))) return slotMenu(mode);
       setSlot(n); newHero();
@@ -328,8 +329,10 @@ function newHero() {
 async function intro() {
   gameLayout();
   if (S.tut === 1) return prologue();
+  await A.dress(S.outfit);
   if (!S.ch || S.ch === 1) return chapter1();
-  return chapter2();
+  if (S.ch === 2) return chapter2();
+  return chapter3();
 }
 
 // where the story is: every way back into the game (Continue, a lost fight, quitting the
@@ -338,8 +341,10 @@ function hub() {
   if (S && !FREE) achSync(S);
   vnHide();
   if (S.tut === 1) return intro(); // quit during the prologue: it starts over
+  A.dress(S.outfit); // his clothes (an oath outfit, once he has one); loaded already by now, as a rule
   if (!S.ch || S.ch === 1) return chapter1(); // and chapter 1 the same
-  return chapter2();
+  if (S.ch === 2) return chapter2();
+  return chapter3();
 }
 
 // ------------------------------------------------------------------ gear, skills, status

@@ -7,7 +7,7 @@
 // a fresh stage for a new place: nobody on it, nothing left over from the scene before.
 // extra: anything else to set (art: null drops the story picture, hero: 'front' puts him on stage...)
 function clearStage(scene, extra = {}) {
-  Object.assign(view, { scene, hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false, hush: false }, extra);
+  Object.assign(view, { scene, hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false, hush: false, over: false }, extra);
 }
 let stage = null; // {cv, ctx, ov, view}
 const view = { scene: 'title', hero: null, enemies: [], fx: {}, pose: {} };
@@ -98,6 +98,7 @@ const HANDS = {
   aoife: { back: [118, 131], punch: [126, 62], kick: [80, 74], special: [125, 88] },
   isabella: {}, // her sabre is drawn into her own sprites (on her hip, or in the swing)
   kaz: { back: [124, 58], punch: [142, 36], kick: [88, 47], special: [134, 72] }, // his bat sits in his right fist
+  outfit: { back: [123, -130], punch: [127, -185], kick: [84, -165], special: [125, -158] }, // the hero's oath outfits: y from the feet up (the special's swirl changes the top)
 };
 // small blades sit in the fist: smaller, drawn under the hand so the fingers close over the grip.
 // k: size against a normal weapon; ax, ay: where the grip is in the picture
@@ -241,7 +242,8 @@ function frame(t) {
         x.fillStyle = g; x.fillRect(cx - r, cy - r, r * 2, r * 2);
       }
       // the weapon in the right hand (not while using an item); a knife goes under the fist
-      const wid = S && S.eq && (S.eq[who] || {}).weapon, hand = HANDS[sheetOf(who)][pose];
+      const sh = sheetOf(who), hands = HANDS[sh] || (sh.startsWith('hero_') ? HANDS.outfit : {}), h0 = hands[pose], hand = h0 && [h0[0], h0[1] < 0 ? im.height + h0[1] : h0[1]];
+      const wid = S && S.eq && (S.eq[who] || {}).weapon;
       const wi = wid && hand && A.weapon(wid), grip = GRIP[wid];
       const drawWeapon = () => {
         if (!(wi && wi.width)) return;
@@ -261,7 +263,7 @@ function frame(t) {
       if (!grip) drawWeapon();
     };
     team.slice().sort((a, b) => view.pk[a].sc - view.pk[b].sc).forEach(drawOne); // the ones behind first
-  } else if (view.hero === 'front' && !art) {
+  } else if (view.hero === 'front' && (!art || view.over)) { // view.over: him standing in front of a painted place
     const im = A.hero('standard'), sc = scaleOf(im, 1.45);
     const by = (allyIn() || view.sayu ? ['ally'] : []).concat(allyIn('ally2') ? ['ally2'] : []);
     by.forEach((w, i) => {

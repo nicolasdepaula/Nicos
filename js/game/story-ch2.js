@@ -1,5 +1,5 @@
 // Downtown Exorcist · js/game/story-ch2.js
-// Chapter 2: Bound by an Oath. Kaz, Purrsec, Grenkov's missions, the Drowned Rat and the oath; then the work-in-progress hub.
+// Chapter 2: Bound by an Oath. Kaz, Purrsec, Grenkov's missions, the Drowned Rat and the oath; and the work-in-progress hub.
 // The game's scripts share one global scope, loaded in order by index.html (see README).
 'use strict';
 
@@ -27,7 +27,6 @@ const nextJob = () => MISSIONS.find((m) => !S.ms.done.includes(m.id));
 async function chapter2(under) {
   gameLayout(); vnHide(); menu('', []);
   S.ms = S.ms || { done: [], cur: null };
-  if (S.chStep === 'end') { wip(); if (under) blackOut(under, 1500, false); return; }
   if (S.chStep === 'after') return chapter2End(under || await blackIn(1500));
   if (S.chStep === 'daemon' || S.chStep === 'daemon2') return daemonHub(under || await blackIn(1500));
   if (S.chStep === 'bar') { barPrep(); if (under) blackOut(under, 1500, false); return; }
@@ -174,7 +173,7 @@ async function toPurrsec(dark) {
   barBus(await blackIn(1800));
 }
 // ---- chapter 2, night: the bus, one last stop at Blanche's, the Drowned Rat, and the daemon by the jukebox.
-// S.chStep: 'bar' = before the job, 'daemon' = the bar is down and she's waiting, 'daemon2' = her true form, 'after' = she's down (the end of the chapter)
+// S.chStep: 'bar' = before the job, 'daemon' = the bar is down and she's waiting, 'daemon2' = her true form, 'after' = she's down (the end of the chapter, then chapter 3)
 async function barBus(dark) {
   gameLayout(); vnHide(); menu('', []);
   if (!allyIn()) joinAlly();
@@ -320,7 +319,7 @@ async function barEnd() {
   chapter2End();
 }
 // the end of chapter 2: on the floor of the Drowned Rat with Kaz, eyes closing; then waking up at
-// Blanche's, an exorcist now, and told to rest. S.chStep 'after' plays it (from the top), 'end' = it's over
+// Blanche's, an exorcist now, and told to rest. S.chStep 'after' plays it (from the top)
 async function chapter2End(under) {
   gameLayout(); vnHide(); menu('', []);
   const pr = S.oath || S.oathPr || 'kratos';
@@ -343,9 +342,9 @@ async function chapter2End(under) {
   await talk(P.sleepOn(pr)); vnHide(); menu('', []);
   const card = await titleCard('Chapter 2 · Bound by an Oath', 'End', { fadeIn: 1, hold: 3000, keep: true });
   eyesGone(dark);
-  S.chStep = 'end'; save();
+  S.ch = 3; S.chStep = null; save();
   await sleep(1400);
-  chapter2(card);
+  chapter3(card);
 }
 // ---- the oath. Which principle answers him: the attribute he has grown most on his own
 // (his job's bonus and the points he put in; not the levels' even growth, gear or weapons).
@@ -573,8 +572,8 @@ function cellarHub() {
   quitOk = true;
 }
 // what the work-in-progress hub says: where the story has got to
-const wipNote = () => (S.ch === 2 && S.chStep === 'end'
-  ? `<b>End of Chapter 2.</b> Chapter 3 begins soon. Until then, Blanche says rest; you can drop in at hers or Purrsec's, or (don't tell her) keep your edge sharp in the back streets.`
+const wipNote = () => (S.ch === 3 && S.chStep === 'out'
+  ? `<b>Work in progress.</b> Chapter 3 continues soon, with Mr. Grenkov's missions. Until then: Blanche's, Purrsec's, or the back streets.`
   : `<b>Work in progress.</b> The story continues soon. Until then, you can keep your fists sharp in the back streets.`);
 
 // ------------------------------------------------------------------ after the prologue: work in progress

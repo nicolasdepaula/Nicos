@@ -189,7 +189,7 @@ const TESTS = {
       return false;
     } });
     const s = await bot.state();
-    if (!ok || s.step !== 'end' || !s.oath) throw new Error('the bar chapter stopped at ' + JSON.stringify(s));
+    if (!ok || s.step !== 'out' || !s.oath) throw new Error('the bar chapter stopped at ' + JSON.stringify(s));
   },
 };
 const QUICK = ['boot', 'steps', 'storage', 'free'];

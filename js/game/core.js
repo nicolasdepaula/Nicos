@@ -117,7 +117,7 @@ function sfx(kind) {
 const SAVE_V = 3;
 function newState(name, skipTutorial, job) {
   const s = {
-    v: SAVE_V, name, tut: skipTutorial ? 0 : 1, seen: {}, lvl: 1, xp: 0, cash: 15, justice: 0, kos: 0,
+    v: SAVE_V, name, outfit: null, tut: skipTutorial ? 0 : 1, seen: {}, lvl: 1, xp: 0, cash: 15, justice: 0, kos: 0,
     base: { maxHp: 38, maxSp: 9, str: 7, def: 4, agi: 6, vit: 2, ins: 2, wil: 2 }, apts: 0,
     items: { bandage: 2, energy: 1 },
     // gear: what each of you wears (ids from WEAPONS / GEAR), and the spare pieces you carry
@@ -217,6 +217,7 @@ function readSave(key) {
   try {
     const s = JSON.parse(localStorage.getItem(key));
     if (s && s.v === 2) { s.v = 3; if (s.ch === 2) { s.ch = 1; s.chStep = s.chStep || 'call'; } else if (s.ch >= 3) s.ch -= 1; } // chapters 1 and 2 became one
+    if (s && s.ch === 2 && s.chStep === 'end') { s.ch = 3; s.chStep = null; } // chapter 2's last step became chapter 3's start
     if (!s || s.v !== SAVE_V || !s.base || !s.eq) return null;
     return s;
   } catch (e) { return null; }

@@ -283,30 +283,33 @@ PV.data = (() => {
   };
   // the oath skills: one attack and one support move for each principle (the hero's, once he swears).
   // oathbuff: buff = statuses on whoever it covers (both: the whole party), heal = share of max HP, cleanse = statuses cleared
+  // the hero's oath skills: each principle lends him the power of something from a church.
+  // Kratos: the church grim. Metanoia: the gargoyle. Harmonia: the bells. Genesis: the churchyard yew.
+  // Gnosis: stained glass. Apeiron: the pilgrim. Two each for now (more come with levels, later)
   const OATH_SKILLS = {
     kratos: [
-      { id: 'verdict', name: 'Iron Verdict', sp: 6, pow: 2.4, acc: 95, oath: true, pose: 'special', txt: 'One blow with the weight of a war behind it.' },
-      { id: 'hymn', name: 'War Hymn', sp: 5, self: true, kind: 'oathbuff', both: true, buff: { fury: 3 }, pose: 'special', say: 'A war hymn rings out of nowhere. Your blood runs hot.', txt: 'The whole party hits 50% harder for 3 rounds.' },
-    ],
-    harmonia: [
-      { id: 'star', name: 'Judgement Star', sp: 6, pow: 2.0, sure: true, stun: 45, oath: true, pose: 'special', txt: 'A falling star of perfect order. Never misses, often dazes.' },
-      { id: 'aegis', name: 'Aegis', sp: 5, self: true, kind: 'oathbuff', both: true, buff: { aegis: 3 }, pose: 'special', say: 'A golden shield folds out of the air over all of you.', txt: 'A shield of light over the whole party: 60% less damage for 3 rounds.' },
-    ],
-    genesis: [
-      { id: 'thorns', name: 'Thornburst', sp: 6, pow: 1.9, acc: 95, bleedFx: true, oath: true, pose: 'special', txt: 'Thorns burst up through the floor. Always makes them bleed.' },
-      { id: 'bloom', name: 'Bloom', sp: 6, self: true, kind: 'oathbuff', both: true, heal: 0.45, cleanse: ['bleed'], pose: 'special', say: 'Green light blooms around all of you, warm as spring.', txt: 'Heals the whole party by 45% of max HP and stops bleeding.' },
-    ],
-    gnosis: [
-      { id: 'lance', name: 'Truth Lance', sp: 6, pow: 1.6, sure: true, critAlways: true, oath: true, pose: 'special', txt: 'You see exactly where it hurts. Never misses, always a critical hit.' },
-      { id: 'mirage', name: 'Mirage', sp: 5, self: true, kind: 'oathbuff', both: true, buff: { mirage: 3 }, pose: 'special', say: 'Three of you. Three of everyone. Which ones are real?', txt: 'Illusions of the whole party: enemies miss far more often for 3 rounds.' },
-    ],
-    apeiron: [
-      { id: 'blink', name: 'Blink Strike', sp: 6, pow: 0.85, hits: 3, sure: true, oath: true, pose: 'special', txt: 'Three hits from three places at once. Never misses.' },
-      { id: 'between', name: 'Step Between', sp: 5, self: true, kind: 'oathbuff', both: true, buff: { phase: 1 }, pose: 'special', say: 'You all slip into the space between places.', txt: 'The whole party slips out of reach: nothing touches any of you this round.' },
+      { id: 'hound', name: 'Black Hound', sp: 6, pow: 1.6, hunt: 1.3, acc: 95, oath: true, pose: 'special', txt: 'The churchyard grim lunges with you. Hits harder the more hurt the target is: up to about double, on one that\'s nearly finished.' },
+      { id: 'omen', name: 'Death Omen', sp: 4, kind: 'omen', pose: 'special', txt: 'The grim fixes its eyes on one enemy for 3 rounds. Its principle and weak spots are revealed, the whole party lands critical hits on it far more often, and it\'s afraid: its hits do 25% less.' },
     ],
     metanoia: [
-      { id: 'turn', name: 'Turnabout', sp: 6, pow: 1.4, rage: 2.2, acc: 95, oath: true, pose: 'special', txt: 'Turns your wounds into force: the more hurt you are, the harder it hits (up to about triple).' },
-      { id: 'transmute', name: 'Transmute', sp: 5, self: true, kind: 'oathbuff', both: true, heal: 0.25, cleanse: ['bleed', 'fear', 'weaken', 'blind', 'stun'], buff: { fury: 2 }, pose: 'special', say: 'Pain turns into something else: heat, and nerve.', txt: 'Pain into strength: heals the whole party 25%, clears every bad status, and everyone hits 50% harder for 2 rounds.' },
+      { id: 'stone', name: 'Stone Skin', sp: 4, self: true, kind: 'stone', pose: 'special', txt: 'You turn to stone for this round and the next, like the gargoyles on the roof. Hits do 65% less, nothing makes you bleed or stuns you, and the pain turns into SP.' },
+      { id: 'spout', name: 'Waterspout', sp: 6, pow: 2.0, acc: 95, knock: 40, holy: 1.5, oath: true, pose: 'special', txt: 'Rain pours through you, the way it pours through a gargoyle\'s mouth, and comes out blessed. A heavy blast at one enemy that can knock it down; spirits take 50% more.' },
+    ],
+    harmonia: [
+      { id: 'toll', name: 'Toll', sp: 6, pow: 0.95, all: true, sure: true, stun: 35, holy: 1.5, oath: true, pose: 'special', txt: 'One deep stroke of a bell nobody can see. Hits every enemy and never misses (you can\'t dodge a sound); often dazes. Spirits take 50% more: bells drive them off.' },
+      { id: 'angelus', name: 'Angelus', sp: 5, self: true, kind: 'oathbuff', both: true, buff: { aegis: 2 }, cleanse: ['fear', 'weaken', 'blind', 'stun'], pose: 'special', say: 'The Angelus rings out, and the air goes still and golden around all of you.', txt: 'The bell that calls everyone home. The whole party takes 60% less damage for 2 rounds, and shakes off fear, weakness, blindness and stuns.' },
+    ],
+    genesis: [
+      { id: 'bough', name: 'Yew Bough', sp: 6, self: true, kind: 'oathbuff', both: true, heal: 0.2, regen: 3, cleanse: ['bleed'], pose: 'special', say: 'Dark green boughs close over all of you, old as the churchyard. The bleeding stops.', txt: 'The thousand-year-old yew shelters the whole party: heals 20% of max HP now, and 10% more at the end of each of the next 3 rounds. Stops bleeding.' },
+      { id: 'berries', name: 'Yew Berries', sp: 5, pow: 0.9, acc: 95, poison: true, oath: true, pose: 'special', txt: 'Everything about the yew is poison. A hit that poisons: it loses HP at the end of every round for 4 rounds. Stacks up to three times.' },
+    ],
+    gnosis: [
+      { id: 'rose', name: 'Rose Window', sp: 5, all: true, kind: 'window', pose: 'special', txt: 'Light pours through a great round window of coloured glass. For 2 rounds every enemy stands in it: their weak spots are revealed, everyone\'s hits on them do 30% more, and each may be blinded.' },
+      { id: 'shatter', name: 'Shatterglass', sp: 6, pow: 0.5, hits: 4, acc: 90, critOpen: true, oath: true, pose: 'special', txt: 'The window breaks over one enemy: four shards. Always critical hits on an enemy that\'s in the light or exposed.' },
+    ],
+    apeiron: [
+      { id: 'road', name: 'The Long Road', sp: 6, pow: 1.5, road: 0.2, roadMax: 1, sure: true, oath: true, pose: 'special', txt: 'Every mile you\'ve walked behind one blow. Never misses, and hits harder the longer the fight has gone on: up to double, from the sixth round.' },
+      { id: 'shell', name: 'Scallop Shell', sp: 5, self: true, kind: 'oathbuff', both: true, buff: { mirage: 3 }, cleanse: ['fear', 'blind'], pose: 'special', say: 'A pilgrim\'s shell glows at your collar: safe passage, for all of you.', txt: 'The pilgrim\'s badge, and the safe passage it promises. For 3 rounds enemies miss the whole party far more often. Clears fear and blindness.' },
     ],
   };
 

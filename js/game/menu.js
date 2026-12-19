@@ -91,7 +91,7 @@ function partyView(body) {
   on(body, '.pcard', (b) => { sfx('blip'); openMenu('party', b.dataset.who, apPending(b.dataset.who) ? 'status' : pending(b.dataset.who) ? 'skills' : 'status'); });
 }
 // where to centre a splash in the tall frame, when he isn't in the middle of it
-const SPLASH_POS = { splash_apeiron: '74% 30%' };
+const SPLASH_POS = { splash_apeiron: '74% 30%', isabella: '36% 20%', grenkovsplash: '40% 20%' };
 // one of you: their picture, and Status / Gear / Skills beside it
 function memberView(body) {
   const who = DK.who, pt = party(), other = pt.length > 1 ? pt[(pt.indexOf(who) + 1) % pt.length] : null;

@@ -152,12 +152,12 @@ PV.data = (() => {
       base: { maxHp: 32, maxSp: 10, str: 7, def: 3, agi: 8, vit: 2, ins: 3, wil: 4 },
       grow: { maxHp: 6, maxSp: 2, str: 1, def: 1, agi: 1 } },
     // Grenkov: Harmonia. He turns whatever is around into a wall: slow, sturdy, the party's shield
-    grenkov: { name: 'Grenkov', sheet: 'grenkov', skills: ['bulwark', 'ram'], faces: ['calm', 'stern', 'shock'], his: 'his', role: 'Exorcist (retired, mostly)', pr: 'harmonia',
+    grenkov: { name: 'Grenkov', sheet: 'grenkov', skills: ['bulwark', 'ram'], faces: ['calm', 'stern', 'shock'], splash: 'grenkovsplash', his: 'his', role: 'Exorcist (retired, mostly)', pr: 'harmonia',
       tree: ['shoulder', 'plaster', 'keystone'],
       base: { maxHp: 44, maxSp: 10, str: 7, def: 5, agi: 5, vit: 3, ins: 4, wil: 4 },
       grow: { maxHp: 8, maxSp: 2, str: 1, def: 1, agi: 1 } },
     // Blanche: Gnosis. A doctor: she mends the party, and what is done to her comes back
-    blanche: { name: 'Blanche', sheet: 'blanche', skills: ['mend', 'mirror'], faces: ['smile', 'stern', 'gasp'], role: 'Exorcist, and a doctor', pr: 'gnosis',
+    blanche: { name: 'Blanche', sheet: 'blanche', skills: ['mend', 'mirror'], faces: ['smile', 'stern', 'gasp'], splash: 'blanchesplash', role: 'Exorcist, and a doctor', pr: 'gnosis',
       tree: ['scalpel', 'bedside', 'triage'],
       base: { maxHp: 30, maxSp: 12, str: 6, def: 3, agi: 7, vit: 3, ins: 5, wil: 5 },
       grow: { maxHp: 5, maxSp: 3, str: 1, def: 1, agi: 1 } },

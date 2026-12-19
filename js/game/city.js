@@ -126,15 +126,9 @@ async function training() {
   await popup({ kicker: 'Main story', title: 'Exorcist training', body: 'Mr. Grenkov is ready to train you properly. This is where Chapter 3 goes on, and it\'s coming soon. Until then, the city is yours.' });
   board3();
 }
-// whoever sat the mission out comes back (if there's still room)
-function unbench(j) { if (j.bench && partyNow().length < 2 && !partyNow().includes(j.bench)) applyParty(partyNow().concat(j.bench)); j.bench = null; }
 // on the job: no leaving until it's done (or you are)
 async function goJob3() {
   menu('', []);
-  if (S.day.t === 2 && partyNow().includes('grenkov')) { // he's in bed: he sits this one out, and is back after
-    await popup({ kicker: 'Night', title: 'Lights out at number 9', body: 'Mr. Grenkov is asleep. He sits this one out, and he\'ll be back with you after.' });
-    S.task.bench = 'grenkov'; applyParty(partyNow().filter((id) => id !== 'grenkov'));
-  }
   const d = await blackIn(1400); mapOff();
   S.task.at = 1; save();
   jobHub3(JOB_PLACES[S.task.pl].arrive); blackOut(d, 1600, false);
@@ -174,13 +168,13 @@ async function explore3() {
       if (j.n >= j.goal) return jobDone3();
       jobHub3(`${n > 1 ? 'They fade' : 'It fades'} into cold smoke. <b>${j.n}/${j.goal}</b> laid to rest.`);
     },
-    onLose: () => { unbench(j); j.at = 0; S.hp = Math.ceil(stat('maxHp') / 2); S.sp = stat('maxSp'); save(); spend(2, `<em>You come to on a bench, soaked through, hours later. The job is still waiting.</em>`); },
+    onLose: () => { j.at = 0; S.hp = Math.ceil(stat('maxHp') / 2); S.sp = stat('maxSp'); save(); spend(2, `<em>You come to on a bench, soaked through, hours later. The job is still waiting.</em>`); },
     onFlee: () => jobHub3(`You back off and catch your breath. The cold doesn't follow. Not yet.`),
   });
 }
 async function jobDone3() {
   const j = S.task;
-  unbench(j); S.task = null; S.cash += j.reward; S.jobs3 = (S.jobs3 || 0) + 1; sfx('up'); save();
+  S.task = null; S.cash += j.reward; S.jobs3 = (S.jobs3 || 0) + 1; sfx('up'); save();
   await popup({ kicker: 'Mission complete', title: j.name, body: `The place is quiet again. Mr. Grenkov's reward: $${j.reward}, and the experience: ${j.xp} XP.`, foot: `$${S.cash} in your pocket.` });
   gainXp(j.xp); drawHud(); save();
   spend(2, `Job done. <b>+$${j.reward}</b>, <b>+${j.xp} XP</b>.`);
@@ -358,14 +352,14 @@ function partyVerdict(ids) {
 }
 function partyPick(back) {
   let sel = partyNow().filter((id) => PARTY_IDS.includes(id));
-  const night = S.day && S.day.t === 2, me = S.oath, rec = STARTER[me] || [];
+  const me = S.oath, rec = STARTER[me] || [];
   const card = (id) => {
     const a = D.ALLIES[id], same = a.pr === me, helps = me && D.weakTo(me).some((w) => D.BEATS[a.pr].includes(w));
     const note = same ? `<em>Same principle as you: what beats you beats ${a.his === 'his' ? 'him' : 'her'} too.</em>` : helps ? `<b>Beats what beats you.</b>` : '';
     const skills = a.skills.map((k) => D.ALLY_SKILLS[k].name).join(' · ');
     return `<span role="button" class="pm${sel.includes(id) ? ' on' : ''}${rec.includes(id) ? ' rec' : ''}" data-id="${id}"><canvas></canvas><span class="nm">${a.name}${rec.includes(id) ? ' <i>★</i>' : ''}</span><span class="pr">${prIcon(a.pr)} ${prName(a.pr)}</span><span class="skl">${skills}</span><span class="nt">${note}</span></span>`;
   };
-  const html = `<span class="ppick">${PARTY_IDS.map(card).join('')}</span><span class="pverd"></span>${me ? `<span class="prec">★ For a ${prIcon(me)} ${prName(me)} oath: <b>${rec.map((id) => D.ALLIES[id].name).join(' and ')}</b>.</span>` : ''}${night ? '<span class="prec">Mr. Grenkov is in bed by nightfall: he sits out night missions.</span>' : ''}`;
+  const html = `<span class="ppick">${PARTY_IDS.map(card).join('')}</span><span class="pverd"></span>${me ? `<span class="prec">★ For a ${prIcon(me)} ${prName(me)} oath: <b>${rec.map((id) => D.ALLIES[id].name).join(' and ')}</b>.</span>` : ''}`;
   const p = popup({ kicker: 'You and up to two more', title: 'Your party', html, buttons: [{ label: 'Done', primary: true, value: 'done' }].concat(rec.length ? [{ label: '★ Recommended', value: 'rec' }] : []).concat([{ label: 'Cancel', value: null }]) });
   const el = [...document.querySelectorAll('.popup')].pop(); el.classList.add('wide');
   const verdict = () => { el.querySelector('.pverd').innerHTML = sel.length ? `<b>${['You'].concat(sel.map((id) => D.ALLIES[id].name)).join(', ')}.</b> ${partyVerdict(sel)}` : 'Just you. Pick up to two.'; };
@@ -390,7 +384,7 @@ function partyPick(back) {
 const GUIDE = [
   [null, 'The city is yours', 'No more waiting on the next job. Tap a place on the map to go there: the round pictures are who and what is around right now.'],
   ['.clock', 'Your day', 'Every day has a <b>morning</b>, an <b>afternoon</b> and a <b>night</b>: the corner shows which. Most things take one of them. When all three are gone, you go home to sleep.'],
-  ['[data-k="grenkov"]', 'Mr. Grenkov', 'Missions. Looking at his board <b>costs no time</b>. Doing a mission takes <b>two</b> periods, and you see it through once you\'re there. He\'s in bed by nightfall: a mission taken at night eats the night <b>and</b> the next morning.'],
+  ['[data-k="grenkov"]', 'Mr. Grenkov', 'Missions. Looking at his board <b>costs no time</b>. Doing a mission takes <b>two</b> periods, and you see it through once you\'re there. His door shuts at nightfall (no board, no visits), but a mission you already have can still be done at night: it eats the night <b>and</b> the next morning, and he comes along if he\'s in your party.'],
   ['[data-k="blanche"]', 'Blanche\'s office', 'One period. Free patching up, and new stock now you\'ve sworn: <b>holy water blessed in each principle</b> (it burns spirits its principle beats), stronger salves and tonics.'],
   ['[data-k="purrsec"]', 'Purrsec\'s', 'One period. New stock for sworn exorcists: <b>principle weapons</b> and a <b>warded</b> set of gear. Dearer, and worth it.'],
   ['[data-k="mate"]', 'Friends', 'Some days, one of the others has a little free time: a pink pin. Spending a period with them brings you closer <span class="hearts">♥</span>. Something happens when you\'re close enough.'],

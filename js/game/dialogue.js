@@ -5,18 +5,27 @@
 'use strict';
 
 const P = {
+  // the very start: he tells you about Raincourt, and about the night he can't remember. A flash
+  // of lightning turns the skyline red while he tries (memory()), and another turns it back
   city: () => [
-    ['narr', '', 'Raincourt. Three million people, eleven bridges, and rain that never quite stops. It has fallen here, on and off, for as long as anyone can remember.'],
-    ['narr', '', 'A hundred years ago this was the workshop of the whole country. Foundries and cotton mills lined the river Vell, shipyards hammered day and night, and a thousand chimneys smoked into the clouds.'],
-    ['narr', '', 'The mills closed, one by one. The money stayed, and moved downtown: glass towers, banks, cranes that never seem to finish anything, and a skyline that changes every spring.'],
-    ['narr', '', `But cross the river into the Old Town and the century hasn't quite turned. Gas lamps on iron brackets. Brick terraces, cobbled lanes, the great dome of St. Aldric's over the rooftops. Victorian, and stubborn about it.`],
-    ['narr', '', 'It is a good city, mostly. Good pubs, terrible buses, a crime rate the council would rather you did not ask about, and people who look out for their own street.'],
-    ['narr', '', 'Most of them stop hearing the rain. Most stop looking up. And most never notice what moves in the dark between the streetlights.'],
+    ['hero', 'stern', `Raincourt. Three million people, eleven bridges, and rain that never quite stops.`],
+    ['hero', 'stern', `A hundred years ago, it was the workshop of the whole country. Mills and foundries all along the Vell, shipyards hammering day and night, a thousand chimneys.`],
+    ['hero', 'smile', `Now it's glass towers and cranes that never finish anything. More people every year, more money every year. "Booming", the news says. Must be nice.`],
+    ['hero', 'stern', `I've lived here for as long as I can remember. Which isn't saying much.`],
+    ['hero', 'stern', `There was a time when I wasn't completely alone in the world. I know that much. I just... barely remember any of it.`],
+    ['hero', 'stern', `Especially since that night.`],
+    ['hero', 'hurt', `...That night. I try. Every time, I try. A door. A sound. Something red.`, () => memory(true)],
+    ['hero', 'hurt', `Nothing. It's like reaching for a step in the dark that isn't there.`],
+    ['hero', 'stern', `After, there was a house. Some money, for a while. Then the money ran out, and I dropped out of school to work. Rent doesn't pay itself.`],
+    ['hero', 'stern', `Since then, the streets have felt busier. The air, heavier. Like the whole city's breathing down my neck.`, () => memory(false)],
+    ['hero', 'smile', `So a rainy night was always a relief, in a way. Empty streets, clean air. Just me and the walk home after a shift.`],
+    ['hero', 'stern', `And a worry. Because rain doesn't keep everyone indoors.`],
+    ['hero', 'stern', `There's always some lowlife around to ruin it.`],
   ],
   open: () => [
     ['narr', '', 'Fifth Street, a little after midnight. The rain has stopped pretending to be light. You walk home alone, hood up, head down.', () => setArt('walk', 2200)],
     ['narr', '', S.job && D.JOBS[S.job] ? D.JOBS[S.job].walk : 'Another late shift, done.'],
-    ['narr', '', `Nobody waits up for you. Nobody has in years. When the money ran out, you left school, because the rent wasn't going to pay itself and there was nobody else to pay it. You've been working ever since.`],
+    ['narr', '', `Nobody waits up for you. Nobody has in years.`],
     ['narr', '', 'Your phone buzzes. 3% battery, and a coupon for a pizza place that closed in March. At least the universe is consistent.'],
     ['hero', 'stern', `Two more blocks. Don't look at anyone. Don't stop. Don't be interesting.`],
     ['narr', '', 'Three shapes peel off the laundromat wall and fall into step around you. One of them is very, very big.', () => setArt(null)],
@@ -1330,8 +1339,8 @@ const P = {
     ['kazphone', 'calm', `He doesn't trust the things. He trusts people who carry them. Anyway. I'm calling for him, and I have three things. I wrote them down, sorry.`],
     ['kazphone', 'smile', `One. Mr. Grenkov is... excited. About the oath. I've never seen him excited. He made tea twice and forgot to drink both.`],
     ['kazphone', 'calm', `He's waiting at his place with new missions for you. Small ones, around the city. Places you already know.`],
-    ['kazphone', 'calm', `And when you've got a bit more experience behind you, he wants to start your training. Properly. As an exorcist, I mean. Not just a guy who hits things.`],
-    ['tip', '', `Mr. Grenkov's missions are back at 9 Lantern Row, and they change from day to day. Reach level 12 and a new story mission opens: your exorcist training.`],
+    ['kazphone', 'calm', `And he's giving you seven days. To heal properly, practise, take his missions. Then he wants to start your training. Properly. As an exorcist, I mean. Not just a guy who hits things.`],
+    ['tip', '', `Mr. Grenkov's missions are back at 9 Lantern Row, and they change from day to day. In seven days, your exorcist training begins: the countdown is always on the city map.`],
     ['hero', 'stern', `"A guy who hits things." Thanks, Kaz.`],
     ['kazphone', 'smile', `You're welcome. Two. You've sworn an oath, so you're a neophyte now. It's the lowest rank there is, but it's a rank.`],
     ['kazphone', 'calm', `It means the other exorcists can take you along on their jobs. The more interesting ones. Ask around. Most of us like the company.`],
@@ -1373,8 +1382,8 @@ const P = {
     ['grenkov', 'grin', `Kaz told me. An oath. Good. Very good. I made tea twice this morning. You will not tell anyone this.`],
     ['hero', 'grin', `My lips are sealed.`],
     ['grenkov', 'stern', `Now. Work. Small missions, around the city, in places you have been. I have more of them than I have students, so take them.`],
-    ['grenkov', 'calm', `Get stronger. When you are ready, we begin your real training. I will know when you are ready. You will not.`],
-    ['tip', '', `Mr. Grenkov has new missions every day. Each one takes two periods of the day, and pays in cash and experience. At level 12, your training begins.`],
+    ['grenkov', 'calm', `Seven days, neophyte. Heal. Practise. Work. On the eighth, we begin your real training, ready or not. Do not waste them.`],
+    ['tip', '', `Mr. Grenkov has new missions every day. Each one takes two periods of the day, and pays in cash and experience. On day ${TRAIN_DAY}, your training begins.`],
   ],
   // the day's over: home, and asleep
   dayEnd: () => pick([
@@ -1423,7 +1432,7 @@ const P = {
       ['grenkov', 'calm', `...Thank you, neophyte. I mean it.`],
     ]],
     isabella: () => [[
-      ['narr', '', `Isabella's message is one line long: "The park. Six o'clock. Wear shoes you can run in."`],
+      ['narr', '', `Isabella's message is one line long: "The park. Six o'clock. In the morning. Wear shoes you can run in."`],
       ['narr', '', `You find her by a bench at the bottom of the hill, already warmed up, retying a lace that didn't need retying.`, () => setArt('aff_isabella', 900)],
       ['isabella', 'calm', `You came. Good. Three laps. Then we'll see.`],
       ['narr', '', `Three laps become five. Somewhere in the fourth, you stop being able to feel your legs. Isabella barely seems to breathe.`],
@@ -1480,7 +1489,7 @@ const P = {
       ['kaz', 'smile', `Same time next month? I'll get the tickets. ...Sorry. I'm still laughing.`],
     ]],
     purrsec: () => [[
-      ['narr', '', `Your phone buzzes. A number with no name: "BASEMENT. NOW. NOT A REQUEST."`],
+      ['narr', '', `Past midnight, your phone buzzes. A number with no name: "BASEMENT. NOW. NOT A REQUEST."`],
       ['narr', '', `You've never seen Purrsec's basement like this. Every drawer is open. Every box is upside down. The lucky cat on the desk keeps waving, unbothered.`, () => setArt('aff_purrsec', 900)],
       ['purrsec', 'yell', `Don't just stand there! Help me look!`],
       ['hero', 'shock', `Look for what?`],

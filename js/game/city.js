@@ -12,6 +12,11 @@
 // What things cost: Grenkov's board nothing (but he's asleep at night); Blanche's, Purrsec's, time with
 // a colleague or a rest at home one period; a mission two (started at night: the night and the next morning).
 // Three periods and the day is over: home, to sleep, and the next day starts.
+// Grenkov gives you seven days after the oath; on the eighth, your training starts
+const TRAIN_DAY = 8;
+const trainLeft = () => TRAIN_DAY - ((S.day && S.day.n) || 1);
+const trainReady = () => trainLeft() <= 0;
+const trainWhen = () => (trainReady() ? 'Training: today' : trainLeft() === 1 ? 'Training: tomorrow' : `Training in ${trainLeft()} days`);
 const PERIODS = [['morning', 'Morning'], ['afternoon', 'Afternoon'], ['night', 'Night']];
 const MATES3 = ['kaz', 'isabella', 'grenkov', 'blanche', 'purrsec'];
 const MATE_NAME = { kaz: 'Kaz', isabella: 'Isabella', grenkov: 'Mr. Grenkov', blanche: 'Blanche', purrsec: 'Purrsec' };
@@ -108,8 +113,8 @@ function board3() {
     on: () => take3(j) }));
   if (!list.length) list.push({ label: 'Nothing left today', disabled: true, help: 'Come back tomorrow: he\'ll have new ones.' });
   if (S.task) list.unshift({ label: S.task.name, sub: 'yours', disabled: true, help: `${JOB_PLACES[S.task.pl].where}. ${S.task.txt} It's on your map.` });
-  list.push({ label: 'Exorcist training', sub: S.lvl >= 12 ? 'ready' : 'Lv 12', disabled: S.lvl < 12,
-    help: S.lvl >= 12 ? 'Mr. Grenkov is ready to start your training as an exorcist.' : `Mr. Grenkov will start your training once you're level 12. You're level ${S.lvl}.`, on: training });
+  list.push({ label: 'Exorcist training', sub: trainReady() ? 'ready' : trainLeft() === 1 ? 'tomorrow' : `in ${trainLeft()} days`, disabled: !trainReady(),
+    help: trainReady() ? 'Mr. Grenkov is ready to start your training as an exorcist.' : `Mr. Grenkov starts your training on day ${TRAIN_DAY}. Today is day ${S.day.n}: rest, practise, take missions.`, on: training });
   list.push({ label: 'Leave', back: true, help: 'Back out into the city. Seeing Grenkov takes no time at all.', on: async () => { menu('', []); const e = await blackIn(1000); cityMap(); blackOut(e, 1200, false); } });
   menu(`Missions · $${S.cash}`, list);
   $('.menu').classList.add('list', 'left');
@@ -199,8 +204,11 @@ async function visitShop3(who) {
 // affection: each time together is a heart. The one that brings you to 5 is their first
 // affection event, which opens the hearts up to 10
 const AFF_EVENT = 5;
-const affMax = (who) => (S.affEv[who] ? 10 : AFF_EVENT);
-const affNext = (who) => (S.aff[who] || 0) === AFF_EVENT - 1 && !S.affEv[who];
+const affMax = (who) => (S.affEv[who] ? 10 : AFF_EVENT - 1); // time together stops at 4 until the event
+const affNext = (who) => (S.aff[who] || 0) === AFF_EVENT - 1 && !S.affEv[who]; // their event is next...
+const affNow = (who) => affNext(who) && S.day.t === AFF_T[who]; // ...and this is its time of day
+// when each event happens: Isabella runs at dawn, Grenkov and Blanche in the afternoon, Kaz and Purrsec at night
+const AFF_T = { isabella: 0, grenkov: 1, blanche: 1, kaz: 2, purrsec: 2 };
 const AFF_WHERE = { grenkov: 'a china shop in Old Town', isabella: 'the park', blanche: 'a café on Stillwater Lane', kaz: 'a comedy club downtown', purrsec: 'her basement' };
 // play an event's parts: lines, choices, and the search
 async function playParts(parts) {
@@ -236,7 +244,7 @@ async function affEvent(who) {
 const hearts = (who) => { const a = S.aff[who] || 0, mx = affMax(who); return `<span class="hearts">${'♥'.repeat(Math.min(mx, a))}${'♡'.repeat(Math.max(0, mx - a))}</span>`; };
 async function hangout() {
   const m = S.day.mate, sp = MAP_SPOTS[m.spot], night = S.day.t === 2, name = MATE_NAME[m.who];
-  if (affNext(m.who)) return affEvent(m.who);
+  if (affNow(m.who)) return affEvent(m.who);
   menu('', []);
   const d = await blackIn(1200); mapOff();
   clearStage('avenue', { art: null }); setArt(night ? sp[4] : sp[3], 1);
@@ -248,7 +256,7 @@ async function hangout() {
   vnHide(); menu('', []);
   m.done = 1; S.aff[m.who] = Math.min(affMax(m.who), (S.aff[m.who] || 0) + 1); save();
   const a = S.aff[m.who], top = a >= affMax(m.who);
-  await popup({ kicker: 'Time together', title: name, html: `${hearts(m.who)}<br>${top ? `You and ${esc(name)} are as close as you can be, for now.` : affNext(m.who) ? `You and ${esc(name)} are a little closer. Next time, ${MATE_HIM[m.who] === 'him' ? 'he' : 'she'} has something in mind.` : `You and ${esc(name)} are a little closer.`}`, stamp: '♥' });
+  await popup({ kicker: 'Time together', title: name, html: `${hearts(m.who)}<br>${top ? `You and ${esc(name)} are as close as you can be, for now.` : affNext(m.who) ? `You and ${esc(name)} are a little closer. ${cap(MATE_HIM[m.who] === 'him' ? 'he' : 'she')} has something in mind for the two of you: find ${MATE_HIM[m.who]} in the <b>${PERIODS[AFF_T[m.who]][0]}</b>.` : `You and ${esc(name)} are a little closer.`}`, stamp: '♥' });
   spend(1);
 }
 async function homeVisit() {
@@ -277,6 +285,7 @@ async function wakeUp3(dark) {
   const art = pick(['morning', 'cereal']); setArt(art, 1);
   log(`<b>Day ${S.day.n} · ${PERIODS[S.day.t][1]}.</b>`, true);
   if (dark) { blackOut(dark, 1800, false); await sleep(1500); await talk(P.wake3(art, S.day.t)); vnHide(); }
+  if (trainReady() && !S.seen.train) { S.seen.train = 1; save(); await popup({ kicker: `Day ${S.day.n}`, title: 'Seven days are up', body: 'Mr. Grenkov is waiting at 9 Lantern Row to start your training as an exorcist.', stamp: '!' }); }
   menu('Home', [{ label: 'Head out', help: 'Out into Raincourt.', on: async () => { menu('', []); S.day.home = 0; save(); const e = await blackIn(1000); cityMap(); blackOut(e, 1200, false); } }]);
   quitOk = true;
 }
@@ -311,7 +320,7 @@ function drawMap() {
     mapPin('home', MAP_FIXED.home, 'Home', '#7ddc6a'),
     mapPin('blanche', MAP_FIXED.blanche, 'Blanche\'s', '#6fb4ff'),
     mapPin('purrsec', MAP_FIXED.purrsec, 'Purrsec\'s', '#b48cff'),
-    mapPin('grenkov', MAP_FIXED.grenkov, sleepy ? 'Asleep' : 'Mr. Grenkov', '#f2c14e', (sleepy ? ' off' : '') + (S.lvl >= 12 && !sleepy ? ' hot' : '')),
+    mapPin('grenkov', MAP_FIXED.grenkov, sleepy ? 'Asleep' : 'Mr. Grenkov', '#f2c14e', (sleepy ? ' off' : '') + (trainReady() && !sleepy ? ' hot' : '')),
   ];
   if (j) pins.push(mapPin('job', MAP_SPOTS[j.spot], 'Mission', '#ff6a5a', ' hot'));
   if (m && !m.done && !(night && m.who === 'grenkov')) pins.push(mapPin('mate', MAP_SPOTS[m.spot], MATE_NAME[m.who], '#ff8fc8', ' hot'));
@@ -319,21 +328,21 @@ function drawMap() {
   el.className = 'cmap ' + PERIODS[t][0];
   el.innerHTML = `<div class="board"><img src="${(A.img[night ? 'art_map_night' : 'art_map_day'] || {}).src || ''}" alt="The map of Raincourt">${pins.join('')}</div>
     <button class="pbtn" title="Your party"><span class="pfs"></span><b>Party</b></button><button class="qbtn" title="How the map works">?</button>
-    <div class="clock"><img src="${A.img['ic_' + PERIODS[t][0]].src}" alt=""><div><b>${PERIODS[t][1]}</b><small>Day ${S.day.n}</small></div></div>`;
+    <div class="clock"><img src="${A.img['ic_' + PERIODS[t][0]].src}" alt=""><div><b>${PERIODS[t][1]}</b><small>Day ${S.day.n}</small><em class="${trainReady() ? 'now' : ''}">${trainWhen()}</em></div></div>`;
   stage.wrap.append(el);
   // the pictures in the pins, once they have a size
   const size = el.querySelector('.ic').clientWidth || 48;
   el.querySelectorAll('.pin').forEach((b) => {
     const k = b.dataset.k, ic = b.querySelector('.ic');
     if (k === 'mate') { const cv = document.createElement('canvas'); ic.append(cv); pixelCanvas(cv, A.face(m.who === 'purrsec' ? 'calm' : m.who === 'grenkov' ? 'calm' : 'smile', m.who), size * 0.92); ic.classList.add('face');
-      const a = S.aff[m.who] || 0; if (affNext(m.who)) b.querySelector('.ico').insertAdjacentHTML('beforeend', '<i class="bd gold">♥!</i>'); else if (a) b.querySelector('.ico').insertAdjacentHTML('beforeend', `<i class="bd love">♥${a}</i>`); return; }
+      const a = S.aff[m.who] || 0; if (affNow(m.who)) b.querySelector('.ico').insertAdjacentHTML('beforeend', '<i class="bd gold">♥!</i>'); else if (a) b.querySelector('.ico').insertAdjacentHTML('beforeend', `<i class="bd love">♥${a}</i>`); return; }
     const [key, fx, fy, z] = k === 'job' ? [JOB_PLACES[j.pl].art, 0.5, 0.5, 1.5] : PIN_CROP[k === 'home' && night ? 'homeN' : k];
     const im = A.img['art_' + key]; if (!im || !im.width) return;
     const h = size * z, w = (h * im.width) / im.height;
     Object.assign(ic.style, { backgroundImage: `url("${im.src}")`, backgroundSize: `${w}px ${h}px`, backgroundPosition: `${clamp(size / 2 - fx * w, size - w, 0)}px ${clamp(size / 2 - fy * h, size - h, 0)}px` }); // never past the picture's edge
     if (k === 'job') b.querySelector('.ico').insertAdjacentHTML('beforeend', '<i class="bd">!</i>');
     if (k === 'grenkov' && sleepy) b.querySelector('.ico').insertAdjacentHTML('beforeend', '<i class="bd zz">z</i>');
-    if (k === 'grenkov' && !sleepy && S.lvl >= 12) b.querySelector('.ico').insertAdjacentHTML('beforeend', '<i class="bd gold">!</i>');
+    if (k === 'grenkov' && !sleepy && trainReady()) b.querySelector('.ico').insertAdjacentHTML('beforeend', '<i class="bd gold">!</i>');
   });
   el.querySelectorAll('.pin').forEach((b) => b.addEventListener('click', () => { sfx('blip'); mapGo(b.dataset.k); }));
   // the party button: your face and theirs
@@ -354,7 +363,7 @@ async function mapGo(k) {
   if (k === 'blanche') return ask('Blanche\'s office', `14 Stillwater Lane. Supplies, holy water, and free patching up. Takes the ${per}.`, () => visitShop3('blanche'));
   if (k === 'purrsec') return ask('Purrsec\'s', `Downtown, next to the bus stop. Weapons and gear, no questions. Takes the ${per}.`, () => visitShop3('purrsec'));
   if (k === 'job') return ask(S.task.name, `${JOB_PLACES[S.task.pl].where}. ${S.task.txt} ${S.task.n ? `${S.task.n}/${S.task.goal} done. ` : ''}Takes ${jobCost()}. Once you're there, no leaving until it's done.`, goJob3, 'Take the job');
-  if (k === 'mate') { const m = S.day.mate; return ask(MATE_NAME[m.who], affNext(m.who) ? `${MATE_NAME[m.who]} has something in mind today, and wants you along. A special one. Spend the ${per} with ${MATE_HIM[m.who]}?` : `${MATE_NAME[m.who]} is at ${MAP_SPOTS[m.spot][2]}, and has a little time. Spend the ${per} with ${MATE_HIM[m.who]}?`, hangout, 'Spend time'); }
+  if (k === 'mate') { const m = S.day.mate; return ask(MATE_NAME[m.who], affNow(m.who) ? `${MATE_NAME[m.who]} has something in mind today, and wants you along. A special one. Spend the ${per} with ${MATE_HIM[m.who]}?` : affNext(m.who) ? `${MATE_NAME[m.who]} is at ${MAP_SPOTS[m.spot][2]}. ${cap(MATE_HIM[m.who] === 'him' ? 'he' : 'she')} has something in mind for the two of you, but it's for the ${PERIODS[AFF_T[m.who]][0]}. Spend the ${per} with ${MATE_HIM[m.who]} anyway? (No heart this time.)` : `${MATE_NAME[m.who]} is at ${MAP_SPOTS[m.spot][2]}, and has a little time. Spend the ${per} with ${MATE_HIM[m.who]}?`, hangout, 'Spend time'); }
 }
 
 // ------------------------------------------------------------------ the party: you and up to two exorcists

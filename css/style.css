@@ -821,3 +821,15 @@ button.row2[disabled]{opacity:.55;cursor:default}
 .popup.guide.right{place-items:center end;padding-right:max(24px,4vw)}
 .popup .pverd em{color:#ff9a86;font-style:normal}
 @media (max-height:500px){ .popup.guide .card{padding:10px 14px} .popup.guide h2{font-size:30px;margin:0 0 4px} .popup.guide p{font-size:17px} }
+.cmap .clock em{display:block;margin-top:5px;font:600 clamp(11px,2.3vh,16px)/1 'Pixelify Sans',sans-serif;font-style:normal;color:#ffd77a;letter-spacing:.04em}
+.cmap .clock em.now{color:#fff;background:linear-gradient(180deg,#e55a4c,#a8302a);padding:3px 8px;border-radius:999px;animation:pinPulse 1.8s ease-in-out infinite}
+/* the Bonds tab: hearts with each of the others */
+.bonds{display:flex;flex-direction:column;gap:8px;overflow:auto;max-height:100%;padding:2px}
+.bonds .lead{margin:0 0 2px;color:var(--dim);font-size:17px}
+.bond{display:flex;gap:12px;align-items:center;padding:8px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03)}
+.bond canvas{flex:none;border-radius:50%;background:#2b2338}
+.bond h3{margin:0;font:600 19px 'Pixelify Sans',sans-serif;color:#fff}
+.bond .hearts{font-size:20px;letter-spacing:2px;color:#ff8fc8}
+.bond p{margin:2px 0 0;font-size:16px;line-height:1.15}
+.bond p b{color:var(--gold)}
+.bond small{color:#ff8fc8;font-size:14px}

@@ -7,7 +7,7 @@
 // a fresh stage for a new place: nobody on it, nothing left over from the scene before.
 // extra: anything else to set (art: null drops the story picture, hero: 'front' puts him on stage...)
 function clearStage(scene, extra = {}) {
-  Object.assign(view, { scene, hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false, hush: false, over: false }, extra);
+  Object.assign(view, { scene, hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false, hush: false, over: false, memory: false }, extra);
 }
 let stage = null; // {cv, ctx, ov, view}
 const view = { scene: 'title', hero: null, enemies: [], fx: {}, pose: {} };
@@ -326,6 +326,16 @@ function frame(t) {
   }
   // rain
   x.setTransform(DPU, 0, 0, DPU, 0, 0);
+  if (view.memory) { // the night he can't remember: a red miasma over everything, slowly churning
+    x.save(); x.globalCompositeOperation = 'multiply'; x.fillStyle = 'rgb(205,70,80)'; x.fillRect(0, 0, W, H);
+    x.globalCompositeOperation = 'screen';
+    for (let i = 0; i < 4; i++) {
+      const cx = W * (0.5 + 0.42 * Math.sin(t / 5200 + i * 1.7)), cy = H * (0.55 + 0.3 * Math.cos(t / 6100 + i * 2.3)), r = W * (0.35 + 0.08 * Math.sin(t / 3000 + i));
+      const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, 'rgba(170,20,40,0.32)'); g.addColorStop(1, 'rgba(170,20,40,0)');
+      x.fillStyle = g; x.fillRect(0, 0, W, H);
+    }
+    x.restore();
+  }
   const drizzle = DRIZZLE.has(artKey);
   const outdoors = artKey !== 'home' && !SPLASH.has(artKey) && !INDOOR.has(artKey) && !INDOOR.has(view.scene) && !DRY.has(artKey) && !DRY.has(view.scene) && (view.scene !== 'room' || drizzle);
   if (drizzle) { // daytime: a thin, light drizzle, no storm (view.pour: proper daytime rain)
@@ -349,6 +359,8 @@ function frame(t) {
   if (view.flash > t) { x.fillStyle = '#c8423c55'; x.fillRect(0, 0, W, H); }
   updateTags();
 }
+// a flash of lightning, and the picture turns red (a memory) or back
+function memory(on) { view.bolt = performance.now(); view.nextBolt = view.bolt + 12000; sfx('thunder'); view.memory = on; }
 // the place itself, drawn to cover the stage however wide it is
 function drawScene(x, W, H) {
   if (FIGHT_ART[view.scene]) { // a painting: drawn smoothly

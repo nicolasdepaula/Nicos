@@ -61,7 +61,7 @@ function renderDeck() {
   if (!deck) return;
   const keep = DK.focus || (document.activeElement && document.activeElement.dataset && document.activeElement.dataset.k);
   DK.focus = null;
-  const tabs = S ? [['party', 'Party'], ['items', 'Items'], ['journal', 'Journal'], ['codex', 'Codex'], ['options', 'Options']] : [['options', 'Options']];
+  const tabs = S ? [['party', 'Party'], ['items', 'Items']].concat(S.ch >= 3 && !FREE ? [['bonds', 'Bonds']] : []).concat([['journal', 'Journal'], ['codex', 'Codex'], ['options', 'Options']]) : [['options', 'Options']];
   clearInterval(spin);
   deck.innerHTML = `<div class="dk"><header><nav class="tabs">${tabs.map(([k, l]) => `<button data-tab="${k}" data-k="t-${k}" class="${DK.tab === k ? 'on' : ''}">${l}${(k === 'party' && pendingAll()) || (k === 'codex' && unread().length) ? '<i class="dot"></i>' : ''}</button>`).join('')}</nav>
     ${S ? `<span class="cash">$${S.cash}</span>` : ''}<button class="x" data-k="close" aria-label="Close">✕</button></header><section class="body"></section></div>`;
@@ -71,6 +71,7 @@ function renderDeck() {
   if (DK.tab === 'party') (DK.who ? memberView : partyView)(body);
   else if (DK.tab === 'items') itemsView(body);
   else if (DK.tab === 'journal') journalView(body);
+  else if (DK.tab === 'bonds') bondsView(body);
   else if (DK.tab === 'codex') codexView(body);
   else optionsView(body);
   const f = (keep && deck.querySelector(`[data-k="${keep}"]:not([disabled])`)) || deck.querySelector('.body button:not([disabled])') || deck.querySelector('.x');
@@ -255,8 +256,8 @@ function objective() {
   if (S.ch >= 3) {
     if (S.chStep !== 'out') return ['Answer the phone', 'Kaz is calling.'];
     if (S.task) return [S.task.name, `${JOB_PLACES[S.task.pl].where}. ${S.task.txt} ${S.task.n}/${S.task.goal} so far. Reward: $${S.task.reward}. It's on your map.`];
-    if (S.lvl >= 12) return ['Exorcist training', 'You\'re level 12. Mr. Grenkov is ready to start your training (coming soon).'];
-    return ['Get stronger', `Take Mr. Grenkov's missions at 9 Lantern Row. At level 12 (you're ${S.lvl}), he'll start your training.`];
+    if (trainReady()) return ['Exorcist training', 'Your seven days are up. Mr. Grenkov is ready to start your training at 9 Lantern Row (coming soon).'];
+    return ['Seven days', `Mr. Grenkov starts your training on day ${TRAIN_DAY} (${trainWhen().toLowerCase()}). Until then: rest, practise, take his missions at 9 Lantern Row.`];
   }
   if (S.ch >= 2) {
     const ms = S.ms || { done: [], cur: null }, m = ms.cur && MISSIONS.find((x) => x.id === ms.cur.id);
@@ -295,6 +296,19 @@ function objective() {
   return ['Get home', 'It\'s a little after midnight, and it\'s raining. Just get home.'];
 }
 const CHAPTERS = [['Prologue', 'The Messenger'], ['Chapter 1', 'Principles'], ['Chapter 2', 'Bound by an Oath'], ['Chapter 3', 'Fool\'s Errand']];
+// how close you are to each of the others: hearts, and what comes next
+function bondsView(body) {
+  const row = (who) => {
+    const a = S.aff[who] || 0, ev = !!S.affEv[who], slots = ev ? 10 : AFF_EVENT, name = MATE_NAME[who];
+    const next = ev ? (a >= 10 ? 'As close as you can be, for now.' : `Spend time together to grow closer: ${10 - a} more to go.`)
+      : affNext(who) ? `<b>Ready:</b> ${esc(name)} has something in mind for the two of you. Find ${MATE_HIM[who]} on the map in the <b>${PERIODS[AFF_T[who]][0]}</b>.`
+        : `${AFF_EVENT - 1 - a} more time${AFF_EVENT - 1 - a === 1 ? '' : 's'} together, then something special happens.`;
+    return `<div class="bond"><canvas data-w="${who}"></canvas><div><h3>${esc(name)}</h3><span class="hearts">${'♥'.repeat(Math.min(slots, a))}${'♡'.repeat(Math.max(0, slots - a))}</span><p>${next}</p>${ev ? `<small>Seen: ${esc(D_AFF_TITLE[who])}</small>` : ''}</div></div>`;
+  };
+  body.innerHTML = `<div class="bonds"><p class="lead">When one of the others has some free time, they turn up on the city map. Each time together is a heart.</p>${MATES3.map(row).join('')}</div>`;
+  body.querySelectorAll('.bond canvas').forEach((c) => { const w = c.dataset.w; pixelCanvas(c, A.face(w === 'purrsec' || w === 'grenkov' ? 'calm' : 'smile', w), 64); });
+}
+const D_AFF_TITLE = { grenkov: 'A teaset for Mr. Grenkov', isabella: 'Laps with Isabella', blanche: 'Lemon tart with Blanche', kaz: 'The comedy club queue', purrsec: 'The lost flash drive' };
 function journalView(body) {
   const [goal, more] = objective(), ch = S.ch || 0;
   const rec = [['Play time', hms(S.play || 0)], ['Level', S.lvl], ['Fights won', S.wins || 0], ['Taken down', S.kos], ['Rank', rank()], ['Codex', `${termsOn().length}/${CX.TERMS.length} terms · ${foesOn().length} enemies`]];

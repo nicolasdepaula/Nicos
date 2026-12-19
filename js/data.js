@@ -1,8 +1,6 @@
 // Game data: character options, moves, items, enemies, districts.
 window.PV = window.PV || {};
 PV.data = (() => {
-  // the protagonist is fixed (assets/protagonist); the player only picks his name
-  const CHAR = {};
 
   // ---------------------------------------------------------------- damage types
   // slash: can make them bleed. blunt: can daze them. pierce: goes through half their DEF
@@ -232,22 +230,11 @@ PV.data = (() => {
   const BOSS_LOOT = { gang_leader: 'chain', yakuza_enforcer: 'katana', chemist: 'gas_mask', serial_killer: 'axe', executive: 'kevlar' };
 
   const DISTRICTS = [
-    { id: 'alley', name: 'Back Alleys', scene: 'alley', pool: ['street_thug', 'gang_member', 'rioter', 'madman'], boss: 'gang_leader', lead: 'The thugs all answer to the same guy. He holds court behind the laundromat.' },
-    { id: 'neon', name: 'Neon Strip', scene: 'neon', pool: ['club_brawler', 'debt_collector', 'informant', 'hacker'], boss: 'yakuza_enforcer', lead: 'The clubs pay protection to a quiet man with a short sword.' },
-    { id: 'docks', name: 'The Docks', scene: 'docks', pool: ['private_security', 'fanatic_cultist', 'hitman', 'madman'], boss: 'chemist', lead: 'The stuff poisoning the city is cooked in container 7.' },
-    { id: 'oldtown', name: 'Old Town', scene: 'oldtown', pool: ['corrupt_cop', 'assassin', 'sniper', 'informant'], boss: 'serial_killer', lead: 'People keep vanishing near the old butcher shop. The cops look away.' },
-    { id: 'tower', name: 'Spire Tower', scene: 'tower', pool: ['private_security', 'hitman', 'sniper', 'assassin'], boss: 'executive', lead: 'All the money flows up to the 40th floor.', final: 'masked_boss' },
-  ];
-
-  const EVENTS = [
-    { t: 'You find a wallet in a puddle. No ID, just cash.', cash: [5, 18] },
-    { t: 'A shopkeeper waves you over: "You\'re the one, right? Take this."', item: 'bandage', just: 1 },
-    { t: 'Someone dropped a can of pepper spray. Finders keepers.', item: 'spray' },
-    { t: 'A vending machine is busted open. You take a drink and leave a coin.', item: 'energy' },
-    { t: 'An old man thanks you for "cleaning the block". He insists you take his painkillers.', item: 'painkillers', just: 1 },
-    { t: 'Kids have spray-painted a crude hooded figure on the wall. Under it: OUR HERO.', just: 2 },
-    { t: 'Rain hammers the street. Nothing moves. You catch your breath.', sp: 4 },
-    { t: 'A box of leftover fireworks behind a corner store.', item: 'firecracker' },
+    { id: 'alley', name: 'Back Alleys', scene: 'alley', pool: ['street_thug', 'gang_member', 'rioter', 'madman'] },
+    { id: 'neon', name: 'Neon Strip', scene: 'neon', pool: ['club_brawler', 'debt_collector', 'informant', 'hacker'] },
+    { id: 'docks', name: 'The Docks', scene: 'docks', pool: ['private_security', 'fanatic_cultist', 'hitman', 'madman'] },
+    { id: 'oldtown', name: 'Old Town', scene: 'oldtown', pool: ['corrupt_cop', 'assassin', 'sniper', 'informant'] },
+    { id: 'tower', name: 'Spire Tower', scene: 'tower', pool: ['private_security', 'hitman', 'sniper', 'assassin'] },
   ];
 
   // ---- principles: every eidolon, teran and daemon has one, and an exorcist gets one with their oath.
@@ -325,5 +312,5 @@ PV.data = (() => {
 
   const RANKS = [[0, 'Nobody'], [8, 'Rumour'], [25, 'Street Myth'], [60, 'Urban Legend'], [120, 'The Vigilante']];
 
-  return { CHAR, TYPES, BASIC, WEAPONS, SWEEP, GEAR, SLOTS, SKILLS, ALLIES, ALLY_SKILLS, ITEMS, ENEMIES, ATK_TYPE, LOOT, BOSS_LOOT, DISTRICTS, EVENTS, RANKS, PRINCIPLES, RING, BEATS, principleMul, weakTo, ATTRS, PR_ATTR, OATH_BONUS, WEAPON_BONUS, JOBS, OATH_SKILLS };
+  return { TYPES, BASIC, WEAPONS, SWEEP, GEAR, SLOTS, SKILLS, ALLIES, ALLY_SKILLS, ITEMS, ENEMIES, ATK_TYPE, LOOT, BOSS_LOOT, DISTRICTS, RANKS, PRINCIPLES, RING, BEATS, principleMul, weakTo, ATTRS, PR_ATTR, OATH_BONUS, WEAPON_BONUS, JOBS, OATH_SKILLS };
 })();

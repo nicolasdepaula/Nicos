@@ -1,0 +1,456 @@
+// Downtown Exorcist · js/game/menu.js
+// The ☰ menu: options, the party (status, gear, skills), items, the journal and the codex.
+// The game's scripts share one global scope, loaded in order by index.html (see README).
+'use strict';
+
+// ------------------------------------------------------------------ options sheet
+// an overlay over whatever is on screen: it never touches the game's own menu
+const canFull = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+async function toggleFull() {
+  try {
+    if (isFull()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else {
+      const el = document.documentElement;
+      await (el.requestFullscreen || el.webkitRequestFullscreen).call(el, { navigationUI: 'hide' });
+      if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+    }
+  } catch (e) { /* the browser said no */ }
+}
+// ------------------------------------------------------------------ the party menu
+// One button, top right, opens it over whatever is going on: the party (tap someone for
+// their status, gear and skills), the backpack, the options. It never touches the game's
+// own menu, so the story waits underneath. Mid-fight it only looks: no gear or skill changes.
+const party = () => ['hero'].concat(matesIn());
+const sheetOf = (who) => (isMate(who) ? AL(who).sheet : 'hero');
+const hpOf = (who) => mate(who).hp;
+const spNow = (who) => mate(who).sp;
+const roleOf = (who) => (isMate(who) ? AL(who).role || 'Companion' : rank());
+const pct = (v, max) => clamp((v / max) * 100, 0, 100);
+const meter = (label, v, max, c) => `<div class="meter"><span>${label}</span><div class="bar" style="--v:${pct(v, max)}%;--c:${c}"><i></i></div><b>${v}<small>/${max}</small></b></div>`;
+let deck = null, quitOk = false;
+const DK = { tab: 'party', who: null, sub: 'status', slot: null, focus: null };
+function openMenu(tab = 'party', who = null, sub = 'status', sel = null) {
+  if (!S) tab = 'options';
+  if (isMate(who) && !allyIn(who)) who = 'hero';
+  Object.assign(DK, { tab, who, sub, slot: null, sel: sel || (tab === DK.tab && tab === 'codex' && sub === DK.sub ? DK.sel : null) });
+  if (!deck) {
+    deck = document.createElement('div'); deck.className = 'deck';
+    deck.prev = document.activeElement;
+    deck.addEventListener('click', (e) => { if (e.target === deck) closeMenu(); });
+    document.body.append(deck); sfx('blip');
+  }
+  renderDeck();
+}
+function closeMenu() {
+  if (!deck) return;
+  clearInterval(spin); if (S && !B) save(); const d = deck; deck = null; d.classList.add('out'); setTimeout(() => d.remove(), 200);
+  drawHud(); sfx('blip');
+  const p = d.prev && document.contains(d.prev) ? d.prev : $('.menu button:not([disabled])');
+  p && p.focus && p.focus({ preventScroll: true });
+}
+const options = () => openMenu('options');
+// Escape / Back: one step out at a time
+function deckBack() {
+  if (DK.tab === 'party' && DK.slot) DK.slot = null;
+  else if (DK.tab === 'party' && DK.who) DK.who = null;
+  else return closeMenu();
+  sfx('blip'); renderDeck();
+}
+function renderDeck() {
+  if (!deck) return;
+  const keep = DK.focus || (document.activeElement && document.activeElement.dataset && document.activeElement.dataset.k);
+  DK.focus = null;
+  const tabs = S ? [['party', 'Party'], ['items', 'Items'], ['journal', 'Journal'], ['codex', 'Codex'], ['options', 'Options']] : [['options', 'Options']];
+  clearInterval(spin);
+  deck.innerHTML = `<div class="dk"><header><nav class="tabs">${tabs.map(([k, l]) => `<button data-tab="${k}" data-k="t-${k}" class="${DK.tab === k ? 'on' : ''}">${l}${(k === 'party' && pendingAll()) || (k === 'codex' && unread().length) ? '<i class="dot"></i>' : ''}</button>`).join('')}</nav>
+    ${S ? `<span class="cash">$${S.cash}</span>` : ''}<button class="x" data-k="close" aria-label="Close">✕</button></header><section class="body"></section></div>`;
+  deck.querySelector('.x').onclick = closeMenu;
+  deck.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { sfx('blip'); openMenu(b.dataset.tab); }));
+  const body = deck.querySelector('.body');
+  if (DK.tab === 'party') (DK.who ? memberView : partyView)(body);
+  else if (DK.tab === 'items') itemsView(body);
+  else if (DK.tab === 'journal') journalView(body);
+  else if (DK.tab === 'codex') codexView(body);
+  else optionsView(body);
+  const f = (keep && deck.querySelector(`[data-k="${keep}"]:not([disabled])`)) || deck.querySelector('.body button:not([disabled])') || deck.querySelector('.x');
+  f && f.focus({ preventScroll: true });
+}
+const on = (root, sel, fn) => root.querySelectorAll(sel).forEach((b) => b.addEventListener('click', () => { if (b.disabled) return; DK.focus = b.dataset.k; fn(b); }));
+
+// the party: a card each
+function partyView(body) {
+  body.innerHTML = `<div class="cards${party().length > 2 ? ' three' : ''}">${party().map((who) => `<button class="pcard${hpOf(who) <= 0 ? ' down' : ''}" data-who="${who}" data-k="p-${who}">
+      <div class="pic"><canvas width="1" height="1"></canvas></div>
+      <div class="info"><h3>${esc(whoName(who))}${prIcon(prOfWho(who))}</h3><small>Lv ${S.lvl} · ${esc(roleOf(who))}</small>
+      ${meter('HP', hpOf(who), statOf(who, 'maxHp'), 'var(--hp)')}${meter('SP', spNow(who), statOf(who, 'maxSp'), 'var(--sp)')}
+      ${who === 'hero' ? meter('XP', S.xp, xpNext(), 'var(--gold)') : ''}</div>
+      ${apPending(who) ? '<i class="flag">Attribute point!</i>' : pending(who) ? '<i class="flag">Skill point!</i>' : ''}</button>`).join('')}</div>
+    <p class="hint">Tap someone for their status, gear and skills.</p>`;
+  body.querySelectorAll('.pcard').forEach((b) => pixelCanvas(b.querySelector('canvas'), A.hero('portrait', sheetOf(b.dataset.who)), 150));
+  on(body, '.pcard', (b) => { sfx('blip'); openMenu('party', b.dataset.who, apPending(b.dataset.who) ? 'status' : pending(b.dataset.who) ? 'skills' : 'status'); });
+}
+// one of you: their picture, and Status / Gear / Skills beside it
+function memberView(body) {
+  const who = DK.who, pt = party(), other = pt.length > 1 ? pt[(pt.indexOf(who) + 1) % pt.length] : null;
+  const spl = isMate(who) ? AL(who).splash : 'splash', im = spl && A.img['art_' + spl];
+  const subs = [['status', 'Status'], ['gear', 'Gear'], ['skills', 'Skills']];
+  body.innerHTML = `<div class="mem${im ? '' : ' nosplash'}">
+    <div class="art">${im ? `<img src="${im.src}" alt="">` : '<canvas width="1" height="1"></canvas>'}
+      <div class="plate"><h2>${esc(whoName(who))}</h2><small>Lv ${S.lvl} · ${esc(roleOf(who))}</small></div></div>
+    <div class="side"><nav class="subs"><button class="back" data-k="back" aria-label="Back to the party">‹</button>${subs.map(([k, l]) => `<button data-sub="${k}" data-k="s-${k}" class="${DK.sub === k ? 'on' : ''}">${l}${k === 'skills' && pending(who) ? '<i class="dot"></i>' : ''}</button>`).join('')}
+      ${other ? `<button class="swap" data-k="swap" title="Switch to ${esc(whoName(other))}">⇄ <span>${esc(whoName(other))}</span></button>` : ''}</nav>
+    <div class="pane"></div></div></div>`;
+  if (!im) pixelCanvas(body.querySelector('.art canvas'), A.hero('portrait', sheetOf(who)), 260);
+  on(body, '.back', deckBack);
+  on(body, '[data-sub]', (b) => { sfx('blip'); DK.sub = b.dataset.sub; DK.slot = null; renderDeck(); });
+  on(body, '.swap', () => { sfx('blip'); DK.who = other; DK.slot = null; DK.focus = 'swap'; renderDeck(); });
+  const pane = body.querySelector('.pane');
+  ({ status: statusPane, gear: gearPane, skills: skillsPane })[DK.sub](pane, who);
+}
+function statusPane(pane, who) {
+  const st = (k) => statOf(who, k), w = weaponOf(who);
+  const res = ['slash', 'blunt', 'pierce'].map((t) => [t, resOf(who, t)]).filter(([, v]) => v > 0).map(([t, v]) => `${t} ${Math.round(v * 100)}%`).join(', ');
+  const sk = mySkills(who), moves = attacks(who).concat([D.BASIC.block], sk);
+  const locked = who === 'hero' && skillsLocked();
+  pane.innerHTML = `${meter('HP', hpOf(who), st('maxHp'), 'var(--hp)')}${meter('SP', spNow(who), st('maxSp'), 'var(--sp)')}${who === 'hero' ? meter('XP', S.xp, xpNext(), 'var(--gold)') : ''}
+    ${who === 'hero' && S.apts > 0 ? `<p class="apts"><b>${S.apts}</b> attribute point${S.apts > 1 ? 's' : ''} to place${B ? ' after the fight' : ': tap + on any attribute'}.</p>` : ''}
+    <div class="stats attrs">${D.ATTRS.map(([k, l, pr, txt]) => `<div title="${esc(txt)}" data-ah="${k}"><small>${prIcon(pr)}${l}</small><b>${st(k)}</b>${who === 'hero' && S.apts > 0 && !B ? `<button class="plus" data-attr="${k}" data-k="a-${k}" aria-label="Raise ${l}">+</button>` : ''}<p>${esc(txt)}</p></div>`).join('')}
+      <div class="wide"><small>Weapon</small><b>${w ? esc(itemOf(w).name) : 'Bare hands'}</b>${w && D.WEAPONS[w].pr ? `<em>${prIcon(D.WEAPONS[w].pr)} +${D.WEAPON_BONUS} ${attrName(D.PR_ATTR[D.WEAPONS[w].pr])}</em>` : ''}</div>
+      ${prOfWho(who) ? `<div class="wide"><small>Oath</small><b>${prIcon(prOfWho(who))} ${prName(prOfWho(who))}</b><em>+${D.OATH_BONUS} ${attrName(D.PR_ATTR[prOfWho(who)])}</em></div>` : ''}</div>
+    <p class="note attrhelp">Tap an attribute to see what it does.</p>
+    ${res ? `<p class="note">Resists ${res}.</p>` : ''}${who === 'hero' ? `<p class="note">Justice ${S.justice} · ${S.kos} taken down</p>` : ''}
+    <h4>Moves</h4><div class="moves">${moves.map((m) => `<div class="mv${locked && sk.includes(m) ? ' off' : ''}"><b>${esc(m.name)}</b><small>${m.allSp ? 'all SP' : m.sp > 0 ? `${m.sp} SP` : m.sp < 0 ? `+${-m.sp} SP` : m.type ? typeTag(m.type) : 'free'}</small>
+      <p>${esc(m.txt || `${D.TYPES[m.type].name} damage, ${D.TYPES[m.type].txt}.`)}</p></div>`).join('')}</div>`;
+  pane.querySelectorAll('[data-ah]').forEach((el) => (el.onclick = (e) => { if (e.target.closest('.plus')) return;
+    const [, l, pr, txt] = D.ATTRS.find((a) => a[0] === el.dataset.ah); pane.querySelector('.attrhelp').innerHTML = `<b>${esc(l)}</b> (${prIcon(pr)} ${prName(pr)}): ${esc(txt)}`; }));
+  on(pane, '[data-attr]', (b) => {
+    const k = b.dataset.attr; if (!(S.apts > 0) || B) return;
+    S.apts--; S.base[k]++; if (k === 'vit') S.hp += 4; if (k === 'wil') S.sp += 2;
+    sfx('up'); toast(`<b>+1 ${esc(attrName(k))}</b><span>${esc(D.ATTRS.find((a) => a[0] === k)[3])}</span>`, 2400);
+    save(); DK.focus = S.apts > 0 ? 'a-' + k : null; renderDeck();
+  });
+}
+const attrName = (k) => (D.ATTRS.find((a) => a[0] === k) || [k, k.toUpperCase()])[1];
+function gearPane(pane, who) {
+  if (DK.slot) return gearPick(pane, who);
+  const lock = !!B;
+  pane.innerHTML = `<div class="rows">${D.SLOTS.map(([slot, label]) => {
+    const id = S.eq[who][slot], spare = Object.keys(S.inv).filter((k) => S.inv[k] > 0 && slotOf(k) === slot).length, ic = id && iconOf(id);
+    return `<button class="row2" data-slot="${slot}" data-k="g-${slot}" ${lock ? 'disabled' : ''}><span class="ic">${ic ? `<img src="${ic}" alt="">` : ''}</span>
+      <span class="tx"><small>${esc(label)}</small><b>${id ? esc(itemOf(id).name) : '—'}</b>${id ? `<em>${esc(statLine(id))}</em>` : ''}</span>${spare ? `<i class="pill new">${spare} spare</i>` : ''}</button>`;
+  }).join('')}</div>${lock ? '<p class="note">No changing gear in the middle of a fight. Weapons are the exception: pick Weapon in the battle menu. It takes the whole turn.</p>' : ''}`;
+  on(pane, '[data-slot]', (b) => { sfx('blip'); DK.slot = b.dataset.slot; renderDeck(); });
+}
+// what swapping one piece for another would change: +2 DEF, -1 AGI...
+const DIFF = [['atk', 'ATK'], ['str', 'Might'], ['def', 'Guard'], ['vit', 'Vitality'], ['ins', 'Insight'], ['agi', 'Agility'], ['wil', 'Will'], ['maxHp', 'HP'], ['maxSp', 'SP'], ['crit', 'crit %'], ['acc', 'acc %']];
+function diffLine(id, cur) {
+  const a = itemOf(id), b = cur ? itemOf(cur) : {};
+  const ch = DIFF.map(([k, l]) => [l, (a[k] || 0) - (b[k] || 0)]).filter(([, v]) => v);
+  ['slash', 'blunt', 'pierce'].forEach((t) => { const v = Math.round((((a.res || {})[t] || 0) - ((b.res || {})[t] || 0)) * 100); if (v) ch.push([`${t} res %`, v]); });
+  if ((a.kick || 0) !== (b.kick || 0)) ch.push(['kick %', Math.round(((a.kick || 0) - (b.kick || 0)) * 100)]);
+  return `<span class="diff">${ch.length ? ch.map(([l, v]) => `<i class="${v > 0 ? 'up' : 'dn'}">${v > 0 ? '▲' : '▼'}${Math.abs(v)} ${l}</i>`).join('') : '<i>no change in stats</i>'}</span>`;
+}
+function gearPick(pane, who) {
+  const slot = DK.slot, cur = S.eq[who][slot], label = D.SLOTS.find(([k]) => k === slot)[1];
+  const ids = Object.keys(S.inv).filter((k) => S.inv[k] > 0 && slotOf(k) === slot);
+  const row = (id, act) => { const ic = iconOf(id); return `<button class="row2" data-k="${act}-${id}" data-act="${act}" data-id="${id}"><span class="ic">${ic ? `<img src="${ic}" alt="">` : ''}</span>
+    <span class="tx"><small>${act === 'off' ? 'Take off' : 'Equip'}</small><b>${esc(itemOf(id).name)}</b><em>${esc(statLine(id))}</em>${act === 'on' ? `${diffLine(id, cur)}<p>${esc(itemOf(id).txt)}</p>` : ''}</span>${S.inv[id] > 1 && act === 'on' ? `<i class="pill">x${S.inv[id]}</i>` : ''}</button>`; };
+  pane.innerHTML = `<h4><button class="mini" data-k="gb" data-act="back">‹ ${esc(label)}</button></h4><div class="rows">${cur ? row(cur, 'off') : ''}${ids.map((id) => row(id, 'on')).join('')}</div>
+    ${ids.length ? '' : '<p class="note">Nothing spare for this slot yet. Shops, fights and the streets have more.</p>'}`;
+  on(pane, '[data-act]', (b) => {
+    if (b.dataset.act === 'on') { equip(who, slot, b.dataset.id); sfx('up'); toast(`${esc(whoName(who))} equips the <b>${esc(itemOf(b.dataset.id).name)}</b>.`, 2200); }
+    else if (b.dataset.act === 'off') { equip(who, slot, null); sfx('blip'); }
+    else sfx('blip');
+    DK.slot = null; DK.focus = 'g-' + slot; renderDeck();
+  });
+}
+function skillsPane(pane, who) {
+  const L = learned(who), defs = skillDefs(who), pts = ptsOf(who), can = pending(who);
+  const tile = (id, sig) => {
+    const k = defs[id], have = sig || L[id], open = !have && canLearn(id, who);
+    const state = have ? 'have' : open ? (pts && !B ? 'can' : 'open') : 'locked';
+    const need = sig ? 'Sworn' : have ? 'Learned' : open ? (pts ? 'Learn' : 'No points') : S.lvl < k.lvl ? `Lv ${k.lvl}` : `Needs ${k.req ? defs[k.req].name : 'a Weapons skill'}`;
+    return `<button class="sk ${state}" data-id="${id}" data-k="k-${id}"><b>${esc(k.name)}</b><small>${k.passive ? 'Passive' : k.allSp ? `all SP · min ${k.min}` : `${k.sp} SP`}</small><i>${need}</i></button>`;
+  };
+  let html = `<div class="pts${can ? ' on' : ''}"><b>${pts}</b><span>skill point${pts === 1 ? '' : 's'}<small>${can ? (B ? 'Spend them after the fight.' : 'Tap a glowing skill to learn it.') : pts ? 'Nothing new to learn at this level.' : 'One more every level.'}</small></span></div>`;
+  if (who === 'hero' && skillsLocked()) html += '<p class="note">Your oath skills stay locked until you swear an oath. Passive skills work right away.</p>';
+  if (isMate(who)) html += `<h4>Oath skills</h4><div class="sks">${AL(who).skills.map((id) => tile(id, true)).join('')}</div>`;
+  let branch = null;
+  treeOf(who).forEach((id) => {
+    const b = defs[id].branch;
+    if (b !== branch) { html += `${branch ? '</div>' : ''}<h4>${esc(b)}</h4><div class="sks">`; branch = b; }
+    html += tile(id);
+  });
+  pane.innerHTML = html + (branch ? '</div>' : '');
+  on(pane, '.sk', (b) => skillCard(b.dataset.id, who));
+}
+// a card about one skill: what it does and what it takes, before anything else happens
+async function skillCard(id, who = 'hero') {
+  const k = skillDefs(who)[id], sig = isMate(who) && AL(who).skills.includes(id), have = sig || learned(who)[id], pts = ptsOf(who);
+  const open = !have && canLearn(id, who), can = open && pts > 0 && !B, defs = skillDefs(who);
+  const need = S.lvl < k.lvl ? `reach level ${k.lvl}` : `learn ${k.req ? defs[k.req].name : 'a Weapons skill'} first`;
+  const r = await popup({
+    kicker: `${whoName(who)} · ${sig ? 'Oath skill' : k.branch} · ${k.passive ? 'Passive' : k.allSp ? 'Active · all SP' : 'Active · ' + k.sp + ' SP'}`, title: k.name, body: k.txt,
+    foot: have ? `${isMate(who) ? AL(who).name + ' knows' : 'You know'} this one.` : can ? `Costs 1 skill point. ${pts === 1 ? 'It\'s the only one you have.' : `You have ${pts}.`}` : open && B ? 'Not in the middle of a fight.' : open ? 'No skill points right now. You earn one every level.' : `Locked: ${need}.`,
+    buttons: [can ? { label: 'Learn', primary: true, value: 'learn' } : null, { label: can ? 'Not now' : 'Close', value: null }].filter(Boolean),
+    stamp: can ? 'Learned!' : null,
+  });
+  if (r === 'learn') {
+    if (isMate(who)) { const a = idOf(who); S.askills = S.askills || {}; (S.askills[a] = S.askills[a] || {})[id] = 1; if (k.passive && k.passive.maxHp) S[who].hp += k.passive.maxHp; }
+    else { S.skills[id] = 1; S.pts--; if (k.passive && k.passive.maxHp) S.hp += k.passive.maxHp; }
+    sfx('up'); drawHud(); save();
+  }
+  DK.focus = 'k-' + id; renderDeck();
+}
+// the backpack: the party's bars on top, so you see what an item did
+function itemsView(body) {
+  const its = Object.entries(S.items).filter(([, n]) => n > 0);
+  const useless = (u, who) => (!u.hp || hpOf(who) >= statOf(who, 'maxHp')) && (!u.sp || spNow(who) >= statOf(who, 'maxSp'));
+  body.innerHTML = `<div class="mini-party">${party().map((who) => `<div><b>${esc(whoName(who))}</b>${meter('HP', hpOf(who), statOf(who, 'maxHp'), 'var(--hp)')}${meter('SP', spNow(who), statOf(who, 'maxSp'), 'var(--sp)')}</div>`).join('')}</div>
+    <div class="rows">${its.map(([k, n]) => { const it = D.ITEMS[k], ok = !it.battle && !B; return `<div class="row2 item"><span class="tx"><b>${esc(it.name)} <i class="pill">x${n}</i></b><p>${esc(it.txt)}</p></span>
+      <span class="use">${ok ? party().map((w) => `<button data-item="${k}" data-who="${w}" data-k="u-${k}-${w}" ${useless(it.use, w) ? 'disabled' : ''}>${party().length > 1 ? esc(whoName(w)) : 'Use'}</button>`).join('') : `<em>${it.battle ? 'In fights' : 'From the fight menu'}</em>`}</span></div>`; }).join('') || '<p class="note">The backpack is empty.</p>'}</div>`;
+  on(body, '[data-item]', (b) => useItem(b.dataset.item, b.dataset.who));
+}
+function useItem(k, who = 'hero') {
+  const u = D.ITEMS[k].use, me = mate(who);
+  S.items[k]--;
+  if (u.hp) me.hp = Math.min(statOf(who, 'maxHp'), me.hp + healed(who, u.hp));
+  if (u.sp) me.sp = Math.min(statOf(who, 'maxSp'), me.sp + u.sp);
+  sfx('up'); drawHud(); save(); renderDeck();
+}
+// ------------------------------------------------------------------ journal and codex
+// what to do next, the chapters so far, and the numbers; then the codex: terms, enemy
+// notes and people, each unlocked when the story gets there (js/codex.js)
+const CX = PV.codex, prog = () => CX.prog(S);
+function metFoe(id) { const d = (S.dex[id] = S.dex[id] || { won: 0 }); return d; }
+const termsOn = () => CX.TERMS.filter((t) => CX.reached(S, t[3]));
+const peopleOn = () => CX.PEOPLE.filter((p) => CX.reached(S, p.at));
+const foesOn = () => Object.keys(CX.ENEMIES).filter((id) => S.dex[id]);
+const cxKeys = () => termsOn().map((t) => 't:' + t[0]).concat(peopleOn().map((p) => 'p:' + p.id), foesOn().map((id) => 'e:' + id));
+const unread = () => cxKeys().filter((k) => !S.cdx[k]);
+// a note when something new is in the codex (not for saves from before it: those start quietly)
+function codexCheck() {
+  if (!S || !S.dex) return;
+  const keys = cxKeys();
+  if (!S.cdxAnn) { S.cdxAnn = {}; keys.forEach((k) => (S.cdxAnn[k] = 1)); return; }
+  const fresh = keys.filter((k) => !S.cdxAnn[k] && !k.startsWith('e:'));
+  if (!fresh.length) return;
+  fresh.forEach((k) => (S.cdxAnn[k] = 1));
+  const names = fresh.map((k) => (k.startsWith('t:') ? CX.TERMS.find((t) => 't:' + t[0] === k)[2] : personName(CX.PEOPLE.find((p) => 'p:' + p.id === k))));
+  const people = fresh.some((k) => k.startsWith('p:'));
+  setTimeout(() => toast(`<b>📖 Codex updated</b><span>${esc(names.slice(0, 4).join(', '))}${names.length > 4 ? ` and ${names.length - 4} more` : ''}</span>`, 4600,
+    () => openMenu('codex', null, people && fresh.every((k) => k.startsWith('p:')) ? 'people' : 'terms')), 400);
+}
+const personName = (p) => (p.id === 'hero' ? S.name : p.id === 'sayu' ? 'Sayu' : p.id === 'grenkov' ? 'Mr. Grenkov' : p.id === 'isabella' ? 'Isabella' : p.id === 'kaz' ? 'Kaz' : p.id === 'purrsec' ? 'Purrsec' : 'Blanche');
+const val = (v) => (typeof v === 'function' ? v(S) : v);
+// play time: counted while the game is on screen
+setInterval(() => { if (S && document.visibilityState === 'visible') S.play = (S.play || 0) + 1; }, 1000);
+const hms = (t) => `${Math.floor(t / 3600)}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+
+function objective() {
+  const p = prog();
+  if (S.ch >= 3) {
+    const ms = S.ms || { done: [], cur: null }, m = ms.cur && MISSIONS.find((x) => x.id === ms.cur.id);
+    if (S.chStep === 'barDone') return ['To be continued', 'The daemon in the Drowned Rat is gone. Chapter 3 continues soon.'];
+    if (S.chStep === 'daemon2') return ['Her true form', 'The daemon in the Drowned Rat dropped her human shape. Put her down.'];
+    if (S.chStep === 'daemon') return ['Mindless Violence', 'The woman by the jukebox set the whole bar on you. She\'s a daemon. Put her down.'];
+    if (S.chStep === 'bar') return ['The dive bar', 'A dive bar on the east side, where the regulars have been far more violent than usual. Some say they\'re possessed. Drop in at Blanche\'s first if you need to.'];
+    if (S.chStep === 'teran') return ['The dive bar', 'Geared up at Purrsec\'s. Next: the job, with Kaz.'];
+    if (S.chStep === 'dealer') return ['The arms dealer', 'Kaz is taking you to his arms dealer downtown, before the teran job.'];
+    if (S.chStep === 'kaz') return ['Downtown with Kaz', 'On the bus, with Mr. Grenkov\'s other student.'];
+    if (S.chStep === 'partner') return ['Not alone', 'Mr. Grenkov wants you to take another exorcist along for the third mission.'];
+    if (m) return [m.name, `${m.txt} ${ms.cur.n}/${m.goal} so far. Reward: $${m.reward}.`];
+    if (S.chStep === 'town') return ['Visit Mr. Grenkov', 'He has missions for you at 9 Lantern Row. No phone: go and ask.'];
+    if (S.chStep === 'grenkov') return ['Go to Lantern Row', 'Mr. Grenkov has missions for you.'];
+    return ['Breakfast', 'Cereal, and cheap clothes.'];
+  }
+  if (S.ch === 2) {
+    if (S.chStep === 'after') return ['Get out of there', 'The Bloated Mass is down, and the house is quiet. Time to go.'];
+    if (S.chStep === 'cellar') return ['The Bloated Mass', 'A teran made of the dead, in a cellar under the backyard. Put it down.'];
+    if (S.chStep === 'yard') return ['The backyard', 'The cold leads out here. Search the yard.'];
+    if (S.chStep === 'spawn') return ['Where do they come from?', 'Two children lived in this house, but its eidolons keep coming. Follow the cold, and find the place they\'re tied to.'];
+    if (S.chStep === 'house') { const h = S.hh || { kills: 0, clues: {} }; return ['Investigate the house', `How many eidolons, what kind, and why they're here. ${h.kills} laid to rest, ${Object.keys(h.clues).length} clues so far. No leaving until the job is done.`]; }
+    if (S.chStep === 'night') return ['Tonight: the haunted house', 'Cross the city with Isabella to the abandoned house on Hollin Road.'];
+    if (S.chStep === 'blanche') return ['Meet Isabella at Blanche\'s', '14 Stillwater Lane, in the commercial district. Take the bus.'];
+    return ['Answer the phone', 'Someone is calling.'];
+  }
+  if (S.ch === 1) return [
+    ['Find Mr. Grenkov', '9 Lantern Row, in Old Town. Big green door; ring twice. Tell him "Sayu Hirano sent you."'],
+    ['Hear Mr. Grenkov out', 'He has a lot to say about what you saw last night.'],
+    ['Hear Mr. Grenkov out', 'He has a lot to say about what you saw last night.'],
+    ['Chainer Street', 'Find the exorcist working the haunted site and introduce yourself as Mr. Grenkov\'s apprentice.'],
+    ['Help Isabella', 'Something is holding the eidolons at the site. Take it down together.'],
+    [`Clear the site (${S.mission || 0}/6)`, 'Six eidolons are still drifting around Chainer Street. Explore and put them to rest.'],
+    ['Report back', 'Go back to 9 Lantern Row with Isabella.'],
+  ][Math.max(0, p - 1 + (S.chStep ? 1 : 0))] || ['Find Mr. Grenkov', '9 Lantern Row, in Old Town.'];
+  return ['Get home', 'It\'s a little after midnight, and it\'s raining. Just get home.'];
+}
+const CHAPTERS = [['Prologue', 'The Messenger'], ['Chapter 1', 'Bound by an Oath'], ['Chapter 2', 'Principles'], ['Chapter 3', '· · ·']];
+function journalView(body) {
+  const [goal, more] = objective(), ch = S.ch || 0;
+  const rec = [['Play time', hms(S.play || 0)], ['Level', S.lvl], ['Fights won', S.wins || 0], ['Taken down', S.kos], ['Rank', rank()], ['Codex', `${termsOn().length}/${CX.TERMS.length} terms · ${foesOn().length} enemies`]];
+  body.innerHTML = `<div class="jr">
+    <div class="goal"><small>Current objective</small><h3>${esc(goal)}</h3><p>${esc(more)}</p></div>
+    <h4>Story</h4><div class="chs">${CHAPTERS.map(([n, t], i) => i > ch ? '' : `<div class="chp${i === ch ? ' now' : ''}"><small>${n}</small><b>${t}</b><i>${i < ch ? 'Complete' : 'In progress'}</i></div>`).join('')}</div>
+    <h4>Records</h4><div class="stats recs">${rec.map(([l, v]) => `<div><small>${l}</small><b>${esc(v)}</b></div>`).join('')}</div></div>`;
+}
+
+let spin = null; // the turning figure in a profile
+function codexView(body) {
+  const sub = DK.sub in { terms: 1, enemies: 1, people: 1 } ? DK.sub : 'terms';
+  const un = unread();
+  const subs = [['terms', 'Terms', 't:'], ['enemies', 'Enemies', 'e:'], ['people', 'People', 'p:']];
+  body.innerHTML = `<div class="cx"><nav class="subs">${subs.map(([k, l, pre]) => `<button data-cx="${k}" data-k="c-${k}" class="${sub === k ? 'on' : ''}">${l}${un.some((u) => u.startsWith(pre)) ? '<i class="dot"></i>' : ''}</button>`).join('')}</nav>
+    <div class="cxb"><div class="list"></div><div class="detail"></div></div></div>`;
+  on(body, '[data-cx]', (b) => { sfx('blip'); DK.sub = b.dataset.cx; DK.sel = null; renderDeck(); });
+  const list = body.querySelector('.list'), det = body.querySelector('.detail');
+  let items = [];
+  if (sub === 'terms') {
+    let g = null, html = '';
+    termsOn().forEach(([id, group, name]) => {
+      if (group !== g) { html += `<h4>${esc(group)}</h4>`; g = group; }
+      html += `<button class="row2 ce" data-sel="${id}" data-k="ce-${id}"><span class="tx"><b>${esc(name)}</b></span>${S.cdx['t:' + id] ? '' : '<i class="pill new">new</i>'}</button>`;
+    });
+    list.innerHTML = html; items = termsOn().map((t) => t[0]);
+  } else if (sub === 'enemies') {
+    const ids = foesOn();
+    list.innerHTML = `<p class="note">${ids.length} recorded</p>` + ids.map((id) => `<button class="row2 ce" data-sel="${id}" data-k="ce-${id}"><span class="ic"><canvas width="1" height="1"></canvas></span><span class="tx"><b>${esc(foeName(id))}${prIcon(D.ENEMIES[id].pr)}</b><small>${esc(CX.ENEMIES[id][0])}</small></span>${S.cdx['e:' + id] ? '' : '<i class="pill new">new</i>'}</button>`).join('');
+    list.querySelectorAll('[data-sel]').forEach((b) => pixelCanvas(b.querySelector('canvas'), enemyHead(b.dataset.sel), 34));
+    items = ids;
+  } else {
+    list.innerHTML = peopleOn().map((p) => `<button class="row2 ce" data-sel="${p.id}" data-k="ce-${p.id}"><span class="ic face"><canvas width="1" height="1"></canvas></span><span class="tx"><b>${esc(personName(p))}${prIcon(val(p.pr))}</b><small>${esc(val(p.role))}</small></span>${S.cdx['p:' + p.id] ? '' : '<i class="pill new">new</i>'}</button>`).join('');
+    list.querySelectorAll('[data-sel]').forEach((b) => pixelCanvas(b.querySelector('canvas'), A.face(faceOf(b.dataset.sel), sheetFor(b.dataset.sel)), 34));
+    items = peopleOn().map((p) => p.id);
+  }
+  if (!items.includes(DK.sel)) DK.sel = items[0] || null;
+  list.querySelectorAll('[data-sel]').forEach((b) => b.classList.toggle('on', b.dataset.sel === DK.sel));
+  if (DK.lscroll != null) { list.scrollTop = DK.lscroll; DK.lscroll = null; }
+  on(list, '[data-sel]', (b) => { sfx('blip'); DK.sel = b.dataset.sel; DK.lscroll = list.scrollTop; renderDeck(); });
+  if (!DK.sel) { det.innerHTML = '<p class="note">Nothing here yet.</p>'; return; }
+  const pre = { terms: 't:', enemies: 'e:', people: 'p:' }[sub];
+  S.cdx[pre + DK.sel] = 1;
+  ({ terms: termCard, enemies: foeCard, people: personCard })[sub](det, DK.sel);
+}
+function termCard(det, id) {
+  const [, group, name, , txt] = CX.TERMS.find((t) => t[0] === id);
+  det.innerHTML = `<small class="kick">${esc(group)}</small><h2>${esc(name)}</h2><p class="lore">${esc(txt)}</p>${id === 'principles' ? prChart() : ''}`;
+}
+// a principle, and (once Isabella has explained them) what it beats and what beats it
+function prLine(p) {
+  if (!S.seen.principles) return `<p class="note prl">${prIcon(p)} <b>${prName(p)}</b></p>`;
+  const list = (ps) => ps.map((q) => `${prIcon(q)} ${prName(q)}`).join(', ');
+  return `<p class="note prl">${prIcon(p)} <b>${prName(p)}</b> · strong against ${list(D.BEATS[p])} · weak against ${list(D.weakTo(p))}</p>`;
+}
+function prChart() {
+  return `<h4>The six principles</h4><div class="prchart">${D.RING.map((p) => `<div class="prc" style="--pc:${D.PRINCIPLES[p].color}">${prIcon(p, 'big')}<div><b>${prName(p)}</b><small>${esc(D.PRINCIPLES[p].txt)}</small>
+    <small>Strong against <b>${D.BEATS[p].map(prName).join(', ')}</b> · weak against <b>${D.weakTo(p).map(prName).join(', ')}</b></small></div></div>`).join('')}</div>
+    <p class="note">Strong: ${Math.round(D.principleMul('kratos', 'genesis') * 100)}% damage. Weak: ${Math.round(D.principleMul('genesis', 'kratos') * 100)}%. It works both ways: what your principle is weak against hits you harder, too.</p>`;
+}
+const foeName = (id) => CX.NAMES[id] || D.ENEMIES[id].name;
+function foeCard(det, id) {
+  const e = D.ENEMIES[id], d = S.dex[id], won = d.won > 0, kn = S.known[id] || {};
+  const takes = ['slash', 'blunt', 'pierce'].map((t) => {
+    const m = kn[t], v = m === undefined ? '?' : m > 1.05 ? 'Weak' : m < 0.95 ? 'Resists' : 'Normal';
+    return `<div class="${v === 'Weak' ? 'wk' : v === 'Resists' ? 'rs' : ''}"><small>${D.TYPES[t].name}</small><b>${v}</b></div>`;
+  }).join('');
+  const drop = D.BOSS_LOOT[id] && itemOf(D.BOSS_LOOT[id]);
+  det.innerHTML = `<div class="foe"><div class="fig${e.aura ? ' aura' : ''}"><canvas width="1" height="1"></canvas></div><div class="fx">
+    <small class="kick">${esc(CX.ENEMIES[id][0])}</small><h2>${esc(foeName(id))}${prIcon(e.pr, 'big')}</h2><p class="lore">${esc(CX.ENEMIES[id][1])}</p>
+    ${e.pr ? prLine(e.pr) : e.hidePr ? '<p class="note">Principle: <b>unknown</b>. Something blocks the view.</p>' : ''}
+    <p class="note">${won ? `Beaten ${d.won} time${d.won > 1 ? 's' : ''}.` : id === 'possessed' ? 'Not beaten. Not that night.' : 'Not beaten yet: win a fight against one to learn more.'}</p></div></div>
+    ${won ? `<h4>Stats</h4><div class="stats">${[['HP', e.hp], ['ATK', e.atk], ['DEF', e.def], ['AGI', e.agi], ['XP', e.xp], ['Cash', e.cash[1] ? `$${e.cash[0]}–${e.cash[1]}` : '—']].map(([l, v]) => `<div><small>${l}</small><b>${v}</b></div>`).join('')}</div>` : ''}
+    <h4>Takes</h4><div class="stats takes">${takes}</div>
+    ${e.spirit ? `<p class="note">A spirit: fists and ordinary weapons do ${Math.round(e.spirit * 100)}% damage. Consecrated steel and holy water do full.</p>` : ''}
+    ${won ? `<h4>Moves</h4><div class="moves">${e.a.map(([n]) => `<div class="mv"><b>${esc(n)}</b></div>`).concat(e.big ? [`<div class="mv"><b>${esc(e.big[0])}</b><small>after a wind-up</small></div>`] : []).join('')}</div>
+    ${drop ? `<p class="note">Drops: <b>${esc(drop.name)}</b></p>` : ''}` : ''}`;
+  pixelCanvas(det.querySelector('.fig canvas'), A.enemy(id), 230);
+}
+const PSHEET = { hero: 'hero', sayu: 'aoife', grenkov: 'grenkov', isabella: 'isabella', blanche: 'blanche', kaz: 'kaz', purrsec: 'purrsec' };
+const sheetFor = (id) => PSHEET[id];
+const faceOf = (id) => ({ hero: 'smile', sayu: 'smile', grenkov: 'grin', isabella: 'calm', blanche: 'smile', kaz: 'grin', purrsec: 'grin' })[id];
+const facesOf = (sheet) => Object.keys(A.img).filter((k) => k.startsWith(sheet + '_face_')).map((k) => k.slice(sheet.length + 6));
+// the figure turning in place: front, three-quarter, side, back, and the mirror of each on the way round
+function turnFrames(sheet) {
+  const g = (p) => A.hero(p, sheet);
+  return [g('front'), g('standard'), g('side'), g('back'), A.flip(g('side')), A.flip(g('standard'))];
+}
+function personCard(det, id) {
+  const p = CX.PEOPLE.find((q) => q.id === id), sh = sheetFor(id), pr = prog();
+  const facts = [['Role', val(p.role)], ...p.facts.map(([l, v]) => [l, val(v)]), ['Oath', val(p.oath)]], ppr = val(p.pr);
+  det.innerHTML = `<div class="who"><div class="por"><canvas width="1" height="1"></canvas></div>
+      <div class="turn"><canvas width="1" height="1"></canvas><div class="spin"><button data-k="sp-l" data-d="-1" aria-label="Turn left">‹</button><button data-k="sp-r" data-d="1" aria-label="Turn right">›</button></div></div></div>
+    <h2>${esc(personName(p))}${prIcon(ppr, 'big')}</h2><div class="facts">${facts.map(([l, v]) => `<div><small>${esc(l)}</small><b>${esc(v)}</b></div>`).join('')}${ppr ? `<div><small>Principle</small><b>${prIcon(ppr)} ${prName(ppr)}</b></div>` : id === 'hero' && S.seen.principles ? `<div><small>Principle</small><b>None: no oath yet</b></div>` : ''}</div>
+    ${p.bio.filter(([at]) => (typeof at === 'function' ? at(S) : pr >= at)).map(([, t]) => `<p class="lore">${esc(val(t))}</p>`).join('')}
+    <h4>Expressions</h4><div class="faces">${facesOf(sh).map(() => '<canvas width="1" height="1"></canvas>').join('')}</div>`;
+  const H = window.innerHeight < 520 ? 150 : 210; // short phone screens get a smaller figure
+  det.querySelectorAll('.faces canvas').forEach((c, i) => pixelCanvas(c, A.face(facesOf(sh)[i], sh), 64));
+  if (!A.img[sh + '_portrait']) { // faces only (Purrsec): one big face, nothing to turn
+    pixelCanvas(det.querySelector('.por canvas'), A.face(faceOf(id), sh), Math.round(H * 0.8));
+    det.querySelector('.turn').remove(); return;
+  }
+  pixelCanvas(det.querySelector('.por canvas'), A.hero('portrait', sh), H);
+  det.querySelector('.turn').style.height = H + 16 + 'px';
+  const fr = turnFrames(sh), cv = det.querySelector('.turn canvas');
+  const dpr = window.devicePixelRatio || 1, mh = Math.max(...fr.map((f) => f.height)), mw = Math.max(...fr.map((f) => f.width));
+  const k = (H * dpr) / mh;
+  cv.width = Math.round(mw * k); cv.height = Math.round(H * dpr); cv.style.width = cv.width / dpr + 'px'; cv.style.height = H + 'px';
+  let i = 0, auto = true;
+  const draw = () => {
+    const f = fr[((i % 6) + 6) % 6], x = cv.getContext('2d');
+    x.clearRect(0, 0, cv.width, cv.height); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    x.drawImage(f, (cv.width - f.width * k) / 2, cv.height - f.height * k, f.width * k, f.height * k);
+  };
+  draw();
+  spin = setInterval(() => { if (auto && document.contains(cv)) { i++; draw(); } }, 600);
+  det.querySelectorAll('.spin button').forEach((b) => b.addEventListener('click', () => { auto = false; i += +b.dataset.d; sfx('blip'); draw(); }));
+  cv.addEventListener('click', () => { auto = !auto; });
+}
+
+// options: sound, speed, fullscreen; and the way out
+const MUSIC = [[0, 'Off'], [0.35, 'Low'], [0.6, 'Medium'], [1, 'High']];
+const SPEEDS = [[1, 'Normal'], [1.5, 'Fast'], [2.5, 'Fastest']], TEXTS = [[1, 'Normal'], [2, 'Fast'], [3, 'Instant']];
+const cyc = (list, v) => list[(list.findIndex(([x]) => x === v) + 1) % list.length][0];
+const optName = (list, v) => (list.find(([x]) => x === v) || list[0])[1];
+const optRows = () => [
+  ['sound', 'Sound', OPT.sound ? 'On' : 'Off', () => (OPT.sound = !OPT.sound)],
+  ['music', 'Music', optName(MUSIC, OPT.music), () => { OPT.music = cyc(MUSIC, OPT.music); PV.music.volume(OPT.music); musicTick(); }],
+  ['haptics', 'Vibration', OPT.haptics ? 'On' : 'Off', () => { OPT.haptics = !OPT.haptics; buzz('up'); }, !navigator.vibrate],
+  ['text', 'Text speed', optName(TEXTS, OPT.text), () => (OPT.text = cyc(TEXTS, OPT.text))],
+  ['speed', 'Battle speed', optName(SPEEDS, OPT.speed), () => (OPT.speed = cyc(SPEEDS, OPT.speed))],
+  ['full', 'Fullscreen', isFull() ? 'On' : 'Off', toggleFull, !canFull()],
+];
+function optionsView(body) {
+  const qok = quitOk && !B;
+  body.innerHTML = `<div class="rows">${optRows().filter((r) => !r[4]).map(([k, l, v]) => `<button class="row2 opt" data-opt="${k}" data-k="o-${k}"><span class="tx"><b>${l}</b></span><i class="pill">${v}</i></button>`).join('')}
+    ${S ? `<button class="row2 quit" data-k="quit" ${qok ? '' : 'disabled'}><span class="tx"><b>${FREE ? 'Quit' : 'Save & quit'}</b><p>${FREE ? 'Back to the title screen. Free battle saves nothing.' : qok ? `Back to the title screen. Your progress is saved in slot ${SLOT}.` : 'Only from a safe spot, not in the middle of a scene or a fight.'}</p></span></button>` : ''}</div>`;
+  on(body, '[data-opt]', async (b) => { const r = optRows().find(([k]) => k === b.dataset.opt); await r[3](); saveOpt(); sfx('blip'); renderDeck(); });
+  on(body, '.quit', () => { closeMenu(); if (!FREE) save(); FREE = null; S = null; title(); });
+}
+// a short note sliding down from the top: tap it to open the menu
+function toast(html, ms = 4200, go2 = null) {
+  let box = $('.toasts');
+  if (!box) { box = document.createElement('div'); box.className = 'toasts'; document.body.append(box); }
+  const t = document.createElement('button'); t.className = 'toast'; t.innerHTML = html;
+  box.append(t); requestAnimationFrame(() => t.classList.add('on'));
+  const go = () => { t.classList.remove('on'); setTimeout(() => t.remove(), 350); };
+  t.onclick = () => { go(); if (go2) go2(); else if (S) openMenu('party', null); };
+  setTimeout(go, ms);
+}
+const skillToast = () => {
+  const who = party().filter(pending).map(whoName);
+  if (who.length) toast(`<b>★ Skill point${who.length > 1 ? 's' : ''} to spend</b><span>${esc(who.join(' & '))} can learn something new. Tap here, or ☰ → Party.</span>`, 5600);
+};
+document.addEventListener('fullscreenchange', () => { if (deck && DK.tab === 'options') renderDeck(); });
+// keyboard in the menu: arrows move, Escape steps back, nothing reaches the game behind it.
+// M opens it from anywhere
+document.addEventListener('keydown', (e) => {
+  if (document.querySelector('.popup') || e.target.tagName === 'INPUT') return;
+  if (!deck) { if ((e.key === 'm' || e.key === 'M') && S && $('#hud .mbtn')) { e.preventDefault(); e.stopImmediatePropagation(); openMenu(); } return; }
+  e.stopImmediatePropagation();
+  const bs = [...deck.querySelectorAll('button:not([disabled])')], i = bs.indexOf(document.activeElement);
+  if (e.key === 'Escape' || e.key === 'x' || e.key === 'Backspace') { e.preventDefault(); deckBack(); }
+  else if (e.key === 'm' || e.key === 'M') { e.preventDefault(); closeMenu(); }
+  else if (e.key.startsWith('Arrow')) { e.preventDefault(); const d = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1; bs[(i + d + bs.length) % bs.length].focus(); }
+  else if (e.key === 'z' && i >= 0) { e.preventDefault(); bs[i].click(); }
+}, true);

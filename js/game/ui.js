@@ -1,0 +1,313 @@
+// Downtown Exorcist · js/game/ui.js
+// Screen layout, the log, menus, popups, dialogue (talk / ask / choose), cut-ins, and staging helpers.
+// The game's scripts share one global scope, loaded in order by index.html (see README).
+'use strict';
+
+// ------------------------------------------------------------------ layout helpers
+function gameLayout() {
+  document.body.classList.add('play'); document.body.classList.remove('full');
+  scr.innerHTML = '';
+  scr.append(makeStage());
+  const p = document.createElement('div');
+  p.className = 'panel';
+  p.innerHTML = '<div class="log box" title="Tap to read more"></div><div class="menu box"></div>';
+  p.querySelector('.log').addEventListener('click', (e) => { const l = e.currentTarget; l.classList.toggle('open'); l.scrollTop = l.scrollHeight; });
+  scr.append(p);
+  drawHud();
+}
+function log(html, clear) {
+  const el = $('.log'); if (!el) return;
+  if (clear) el.innerHTML = '';
+  el.insertAdjacentHTML('beforeend', `<p>${html}</p>`);
+  while (el.children.length > 40) el.firstChild.remove();
+  el.scrollTop = el.scrollHeight;
+}
+// items: [{label, sub, on, disabled, help, back}]
+// menus: a short one is a bar along the bottom of the picture, a long one (gear, skills,
+// shop) a panel down the right side, a story choice a column of full sentences
+function menu(title, items, kind) {
+  quitOk = false; // the hubs say so again right after their menu: Save & quit only from a safe spot
+  const el = $('.menu');
+  el.classList.toggle('list', !kind && (items.length > 7 || items.some((it) => it.head)));
+  el.classList.toggle('choice', kind === 'choice');
+  el.classList.remove('left');
+  el.classList.toggle('empty', !items.length);
+  const key = (kind || '') + '|' + title + '|' + el.classList.contains('list');
+  if (items.length && (key !== el.dataset.key || el.dataset.was === '0')) { el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); }
+  el.dataset.key = key; el.dataset.was = items.length ? '1' : '0';
+  el.style.setProperty('--n', items.filter((it) => !it.head).length);
+  el.innerHTML = (title ? `<h3>${esc(title)}</h3>` : '') + items.map((it, i) =>
+    `<button style="--i:${Math.min(i, 12)}" data-i="${i}" ${it.disabled ? 'disabled' : ''} ${it.back ? 'data-back' : ''}${it.head ? ' class="head"' : ''}>${it.icon ? `<img class="ic" src="${it.icon}" alt="">` : ''}<span>${esc(it.label)}</span>${it.sub !== undefined ? `<small>${esc(it.sub)}</small>` : ''}</button>`).join('') + '<div class="help"></div>';
+  const help = el.querySelector('.help');
+  el.querySelectorAll('button').forEach((b) => {
+    const it = items[+b.dataset.i];
+    const show = () => { help.textContent = it.help || ''; it.hover && it.hover(); };
+    b.addEventListener('focus', show); b.addEventListener('mouseenter', show);
+    b.addEventListener('click', () => { if (it.disabled) return; sfx('blip'); it.on(); });
+  });
+  const first = el.querySelector('button:not([disabled])');
+  first && first.focus({ preventScroll: true });
+}
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT') return;
+  if (talking) { if (['Enter', ' ', 'z', 'ArrowDown', 'ArrowRight'].includes(e.key)) { e.preventDefault(); talking(); } return; }
+  const btns = [...document.querySelectorAll('.menu button:not([disabled])')];
+  if (!btns.length) return;
+  const i = btns.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    const n = i < 0 ? 0 : (i + (e.key === 'ArrowDown' ? 1 : -1) + btns.length) % btns.length;
+    btns[n].focus();
+  } else if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'x') {
+    const b = document.querySelector('.menu button[data-back]'); if (b) { e.preventDefault(); b.click(); }
+  } else if ((e.key === 'z') && i >= 0) btns[i].click();
+});
+
+function bar(v, max, c) { return `<div class="bar" style="--v:${clamp((v / max) * 100, 0, 100)}%;--c:${c}"><i></i></div>`; }
+// the HUD: just the party's bars (tap one for their page), and the menu button
+function drawHud() {
+  if (!S) { hud.hidden = true; return; }
+  hud.hidden = false; hud.className = '';
+  const turn = B && B.turn;
+  hud.innerHTML = `<div class="party">${party().map((who) => {
+    const hp = hpOf(who), mx = statOf(who, 'maxHp');
+    return `<button class="chip${hp <= 0 ? ' down' : hp < mx * 0.35 ? ' low' : ''}${turn === who ? ' turn' : ''}" data-who="${who}" title="${esc(whoName(who))}" aria-label="${esc(whoName(who))}: ${hp} of ${mx} HP">
+      <canvas width="1" height="1"></canvas><span class="bars"><span class="hpb" style="--v:${pct(hp, mx)}%"><i></i><b>${hp}</b></span><span class="spb" style="--v:${pct(spNow(who), statOf(who, 'maxSp'))}%"><i></i></span></span></button>`;
+  }).join('')}</div>
+    <button class="mbtn" aria-label="Menu" title="Menu (M)"><span></span><span></span><span></span>${pendingAll() ? '<i class="badge">!</i>' : ''}</button>`;
+  hud.querySelector('.mbtn').onclick = () => (deck ? closeMenu() : openMenu());
+  hud.querySelectorAll('.chip').forEach((b) => (b.onclick = () => openMenu('party', b.dataset.who, apPending(b.dataset.who) ? 'status' : pending(b.dataset.who) ? 'skills' : 'status')));
+  const cvs = hud.querySelectorAll('canvas');
+  pixelCanvas(cvs[0], A.face(heroMood()), 40);
+  matesIn().forEach((w, i) => { const fc = AL(w).faces, hp = S[w].hp;
+    pixelCanvas(cvs[i + 1], A.face(hp <= 0 || hp < aStat('maxHp', w) * 0.35 ? fc[2] : B ? fc[1] : fc[0], AL(w).sheet), 40); });
+}
+// the HUD face: a passing expression (hit, win) or his state
+let mood = null;
+function heroMood() {
+  if (mood && mood.until > performance.now()) return mood.name;
+  if (S.hp < stat('maxHp') * 0.35) return 'hurt';
+  return B ? 'stern' : 'smile';
+}
+function setMood(name, ms) {
+  mood = { name, until: performance.now() + ms };
+  drawHud();
+  setTimeout(() => { if (S) drawHud(); }, ms + 20);
+}
+
+// ------------------------------------------------------------------ dialogue
+// lines: [speaker, mood, text]. speaker: 'sayu', 'phone' (Sayu calling), 'hero', 'narr'
+// (no portrait), 'tip', or 'e:<enemy id>[:<name>]' (portrait cut from their sprite's head).
+// Resolves when every line has been read; tap, click, Enter, Z or Space moves on.
+const heads = new Map();
+function enemyHead(id) {
+  if (heads.has(id)) return heads.get(id);
+  const im = A.enemy(id), w = im.width, h = im.height, d = im.getContext('2d').getImageData(0, 0, w, Math.round(h * 0.14)).data;
+  let x0 = w, x1 = 0;
+  for (let y = 0; y < Math.round(h * 0.14); y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 40) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
+  const side = Math.round(h * 0.27), cx = (x0 + x1) / 2;
+  const c = document.createElement('canvas'); c.width = side; c.height = side; c.res = im.res;
+  c.getContext('2d').drawImage(im, Math.round(cx - side / 2), 0, side, side, 0, 0, side, side);
+  heads.set(id, c); return c;
+}
+// ---- visual-novel stand-ins: when characters talk with no artwork behind them, each shows
+// up big on their own side (the hero on the left, whoever he's talking to on the right). The
+// speaker is lit and steps forward; the listener dims. Their face changes with their mood,
+// and the mood moves them: a jolt for shock, a shake for hurt, a hop for a grin.
+const busts = new Map();
+function enemyBust(id) { // an enemy's head and shoulders, cut from their sprite
+  if (busts.has(id)) return busts.get(id);
+  const im = A.enemy(id), h = Math.round(im.height * 0.46);
+  const c = document.createElement('canvas'); c.width = im.width; c.height = h; c.res = im.res;
+  c.getContext('2d').drawImage(im, 0, 0);
+  busts.set(id, c); return c;
+}
+// the man at 9 Lantern Row: his face, cut from the picture of him at the door
+let doorFace_ = null;
+function doorFace() {
+  const im = A.img.art_door;
+  if (doorFace_ || !im || !im.width) return doorFace_ || A.face('stern', 'hero');
+  const side = Math.round(im.height * 0.21), cx = im.width * 0.615, cy = im.height * 0.385;
+  const c = document.createElement('canvas'); c.width = c.height = side; c.res = 2;
+  c.getContext('2d').drawImage(im, Math.round(cx - side / 2), Math.round(cy - side / 2), side, side, 0, 0, side, side);
+  return (doorFace_ = c);
+}
+const isChar = (who) => who === 'hero' || who === 'sayu' || who === 'grenkov' || who === 'isabella' || who === 'blanche' || who === 'oldman' || who === 'kaz' || who === 'purrsec' || who === 'daemon' || who.startsWith('e:');
+function vnPic(who, mood) {
+  if (who === 'hero') return A.face(mood || 'stern', 'hero');
+  if (who === 'sayu') return A.flip(A.face(mood || 'smile', 'aoife')); // on the right, facing him
+  if (who === 'grenkov') return A.flip(A.face(mood || 'stern', 'grenkov'));
+  if (who === 'isabella') return A.flip(A.face(mood || 'calm', 'isabella'));
+  if (who === 'blanche') return A.flip(A.face(mood || 'smile', 'blanche'));
+  if (who === 'oldman') return A.flip(A.face(mood || 'smile', 'oldman'));
+  if (who === 'kaz') return A.flip(A.face(mood || 'calm', 'kaz'));
+  if (who === 'purrsec') return A.flip(A.face(mood || 'bored', 'purrsec'));
+  if (who === 'daemon') return A.flip(A.face(mood || 'calm', 'daemon'));
+  return enemyBust(who.split(':')[1]);
+}
+// Blanche's faces are cut from her painted art, so they scale smoothly
+// (her laughing face comes from the hug, Isabella's cheek and all: only while that picture is up)
+let vnEl = null;
+function vnHide() { if (vnEl) { const el = vnEl; vnEl = null; el.classList.add('out'); setTimeout(() => el.remove(), 300); } }
+function vnSay(who, mood) {
+  if (!stage) return;
+  if (!vnEl || !stage.wrap.contains(vnEl)) {
+    vnEl = document.createElement('div'); vnEl.className = 'vn';
+    vnEl.innerHTML = '<div class="card l"><canvas width="1" height="1"></canvas></div><div class="card r"><canvas width="1" height="1"></canvas></div>';
+    stage.wrap.append(vnEl);
+  }
+  const cards = { l: vnEl.querySelector('.l'), r: vnEl.querySelector('.r') };
+  if (!isChar(who)) { cards.l.classList.remove('speak'); cards.r.classList.remove('speak'); return; } // narration: both listen
+  const side = who === 'hero' ? 'l' : 'r', card = cards[side], other = cards[side === 'l' ? 'r' : 'l'];
+  const key = who + '|' + mood, h = Math.round(stage.wrap.clientHeight * 0.5);
+  if (card.dataset.key !== key || card.dataset.h !== String(h)) {
+    const swap = card.dataset.who && card.dataset.who !== who; // someone else steps in on that side
+    pixelCanvas(card.querySelector('canvas'), vnPic(who, mood), h);
+    card.dataset.key = key; card.dataset.who = who; card.dataset.h = h;
+    card.classList.toggle('e', who.startsWith('e:'));
+    if (swap) { card.classList.remove('swap'); void card.offsetWidth; card.classList.add('swap'); }
+  }
+  card.classList.add('on', 'speak'); other.classList.remove('speak');
+  card.classList.remove('shock', 'hurt', 'hop'); void card.offsetWidth;
+  const fx = { shock: 'shock', hurt: 'hurt', grin: 'hop', happy: 'hop', laugh: 'hop' }[mood];
+  if (fx) card.classList.add(fx);
+}
+let talking = null;
+function talk(lines) {
+  if (!lines || !lines.length || !stage) return Promise.resolve();
+  // a big Next button where the thumb already is (the menu); tapping the stage works too
+  menu('', [{ label: 'Next', help: 'Tap anywhere on the picture, or here.', on: () => talking && talking() }]);
+  return new Promise((done) => {
+    const box = document.createElement('div');
+    box.className = 'talk';
+    box.innerHTML = '<div class="pf"><canvas width="1" height="1"></canvas></div><div class="tx"><h4></h4><p></p></div><i>▼</i><button class="skipall" title="Skip the rest of this talk">Skip ▸▸</button>';
+    stage.wrap.append(box);
+    document.body.classList.add('talking');
+    // stand-ins for this talk: outside fights, or in one when two people have words
+    const chars = new Set(lines.map((l) => l[0]).filter(isChar)), vnOk = !B || chars.size >= 2;
+    const cv = box.querySelector('canvas'), h = box.querySelector('h4'), p = box.querySelector('p');
+    let i = 0, full = '', n = 0, timer = null;
+    function show() {
+      if (i >= lines.length) { box.remove(); talking = null; document.body.classList.remove('talking'); done(); return; }
+      const [who, mood, text, cue] = lines[i], parts = who.split(':');
+      if (cue) cue();
+      const vn = vnOk && !view.art && (isChar(who) || vnEl);
+      if (vn) vnSay(who, mood); else vnHide();
+      box.className = 'talk ' + parts[0] + (vn && isChar(who) ? ' staged' : '');
+      // whoever speaks shows up in the profile window beside their words
+      const PF = 112;
+      if (who === 'door') { pixelCanvas(cv, doorFace(), PF); h.textContent = '???'; }
+      else if (who === 'grenkov') { pixelCanvas(cv, A.face(mood || 'stern', 'grenkov'), PF); h.textContent = S.metG ? 'Grenkov' : '???'; }
+      else if (who === 'blanche' || who === 'bintercom') { pixelCanvas(cv, A.face(mood || 'smile', 'blanche'), PF); h.textContent = who === 'bintercom' ? 'Blanche · intercom' : 'Blanche'; }
+      else if (who === 'isaphone' || who === 'isatext') { pixelCanvas(cv, A.face(mood || 'calm', 'isabella'), PF); h.textContent = who === 'isatext' ? 'Isabella · message' : 'Isabella · phone'; }
+      else if (who === 'blaphone') { pixelCanvas(cv, A.face(mood || 'smile', 'blanche'), PF); h.textContent = 'Blanche · phone'; }
+      else if (who === 'sayu' || who === 'phone' || who === 'memory') { pixelCanvas(cv, A.face(mood || 'smile', 'aoife'), PF); h.textContent = who === 'phone' ? 'Sayu · phone' : who === 'memory' ? 'Sayu · memory' : 'Sayu'; }
+      else if (who === 'hero') { pixelCanvas(cv, A.face(mood || 'stern', 'hero'), PF); h.textContent = S.name; }
+      else if (who === 'isabella') { pixelCanvas(cv, A.face(mood || 'calm', 'isabella'), PF); h.textContent = 'Isabella'; }
+      else if (who === 'oldman') { pixelCanvas(cv, A.face(mood || 'smile', 'oldman'), PF); h.textContent = 'Old man'; }
+      else if (who === 'kaz') { pixelCanvas(cv, A.face(mood || 'calm', 'kaz'), PF); h.textContent = 'Kaz'; }
+      else if (who === 'purrsec') { pixelCanvas(cv, A.face(mood || 'bored', 'purrsec'), PF); h.textContent = S.metPurr ? 'Purrsec' : '???'; }
+      else if (who === 'angel') { if (angelFace) pixelCanvas(cv, angelFace, PF); h.textContent = angelName(view.oathPr || 'kratos'); }
+      else if (who === 'daemon') { pixelCanvas(cv, A.face(mood || 'calm', 'daemon'), PF); h.textContent = S.metMvd ? 'Mindless Violence Daemon' : '???'; }
+      else if (parts[0] === 'e') { pixelCanvas(cv, enemyHead(parts[1]), PF); h.textContent = parts[2] || D.ENEMIES[parts[1]].name; }
+      else h.textContent = who === 'tip' ? 'Tip' : '';
+      full = typeof text === 'function' ? text() : text; n = 0; p.textContent = '';
+      if (OPT.text >= 3) { p.textContent = full; return; }
+      timer = setInterval(() => { n += 2 * OPT.text; p.textContent = full.slice(0, n); if (n >= full.length) { clearInterval(timer); timer = null; } }, 20);
+    }
+    function next() {
+      if (timer) { clearInterval(timer); timer = null; p.textContent = full; return; }
+      i++; sfx('blip'); show();
+    }
+    box.querySelector('.skipall').addEventListener('click', (e) => { e.stopPropagation(); if (timer) clearInterval(timer); timer = null; i = lines.length; sfx('blip'); show(); });
+    // tap anywhere on the stage (not just the box) to move on
+    const tapStage = (e) => { if (talking === next && !box.contains(e.target)) next(); };
+    stage.wrap.addEventListener('click', tapStage);
+    const end = done; done = () => { stage.wrap.removeEventListener('click', tapStage); end(); };
+    box.addEventListener('click', next);
+    talking = next;
+    show();
+  });
+}
+
+// a story choice: resolves with the index picked
+function choose(title, options) {
+  return new Promise((res) => menu(title, options.map((o, i) => ({ label: o, on: () => res(i) })), 'choice'));
+}
+// a faux choice: whatever you pick, the story goes on the same way. You say it, they answer
+// it. Options: [label, your mood, their reply, {ach}]; a label in (brackets) is something you do.
+async function ask(title, opts) {
+  const i = await choose(title, opts.map((o) => o[0]));
+  const [label, mood, reply, tag = {}] = opts[i];
+  if (tag.ach) ach(tag.ach);
+  await talk([...(label.startsWith('(') ? [] : [['hero', mood, label]]), ...reply]);
+  return i;
+}
+// Sayu's healing light: a soft blue glow washing over the picture
+function glow(ms = 1600) {
+  if (!stage) return;
+  const el = document.createElement('div'); el.className = 'healglow'; el.style.setProperty('--d', ms / OPT.speed + 'ms');
+  stage.wrap.append(el); sfx('up'); setTimeout(() => el.remove(), ms / OPT.speed);
+}
+
+// ------------------------------------------------------------------ cut-ins (specials, bosses)
+// a slanted band sweeps across the stage: a hero's serious portrait for a special move, or
+// the boss's own sprite when a boss fight starts
+const urls = {};
+const urlOf = (key, src) => (urls[key] = urls[key] || src.toDataURL());
+function cutIn(kind, opt) {
+  if (!stage) return Promise.resolve();
+  vnHide();
+  const el = document.createElement('div');
+  el.className = 'cutin ' + kind;
+  const dur = kind === 'chapter' ? 2.6 : kind === 'boss' ? 1.5 : 1.05;
+  el.style.setProperty('--d', dur / OPT.speed + 's');
+  const pic = kind === 'chapter' ? '' : kind === 'boss' ? urlOf('boss_' + opt.id, A.enemy(opt.id)) : urlOf('por_' + sheetOf(opt.who || 'hero'), A.hero('portrait', sheetOf(opt.who || 'hero')));
+  el.innerHTML = `<div class="band">${pic ? `<div class="pic" style="background-image:url(${pic})"></div>` : ''}<div class="txt"><small>${esc(opt.sub)}</small><b>${esc(opt.name)}</b></div></div>`;
+  stage.wrap.append(el);
+  sfx(kind === 'boss' ? 'crit' : 'up');
+  return sleep(dur * 1000).then(() => el.remove());
+}
+
+
+// ------------------------------------------------------------------ staging: story pictures, focus, fades, chapter cards
+// show a story artwork over the whole picture (null: back to the scene and sprites)
+// ease the current picture's view to a spot (x, y as fractions of the picture), z times bigger
+function focusArt(x = 0.5, y = 0.5, z = 1) {
+  const o = view.focus || { x: 0.5, y: 0.5, z: 1, t0: 0, px: 0.5, py: 0.5, pz: 1 };
+  const k = clamp((performance.now() - o.t0) / 1400, 0, 1), e = k * k * (3 - 2 * k);
+  view.focus = { x, y, z, t0: performance.now(), px: o.px + (o.x - o.px) * e, py: o.py + (o.y - o.py) * e, pz: o.pz + (o.z - o.pz) * e };
+}
+const setArt = (k, ms = 900) => {
+  if (k && k !== 'oath' && !(A.img['art_' + k] || {}).width) report(`no story picture called "${k}" (assets/scenes/${k}.jpg, listed in js/art.js)`);
+  if (k && S && !FREE) artSeen(k);
+  if (k) vnHide();
+  Object.assign(view, { artPrev: view.art, artPrevT0: view.artT0, art: k, artT0: performance.now(), artMs: ms / OPT.speed });
+};
+// fades to and from black, slow enough to land: blackIn resolves once the screen is black
+async function blackIn(ms) {
+  if (!stage) return null;
+  const el = document.createElement('div');
+  el.className = 'titlecard gone'; el.style.setProperty('--out', ms / OPT.speed + 'ms');
+  stage.wrap.append(el); void el.offsetWidth; el.classList.remove('gone');
+  await sleep(ms); return el;
+}
+async function blackOut(el, ms, wait = true) {
+  if (!el) return;
+  el.style.setProperty('--out', ms / OPT.speed + 'ms'); el.classList.add('gone');
+  setTimeout(() => el.remove(), ms / OPT.speed + 50);
+  if (wait) await sleep(ms);
+}
+// a chapter card: (fading to) black, the words fading up and away, then (unless keep) the
+// black lifting to reveal whatever is behind it. With keep, resolves with the card still up
+async function titleCard(sub, name, { fadeIn = 0, hold = 2800, out = 4200, keep = false } = {}) {
+  const el = fadeIn ? await blackIn(fadeIn) : await blackIn(1);
+  if (!el) return null;
+  el.innerHTML = `<div><small>${esc(sub)}</small><b>${esc(name)}</b></div>`;
+  await sleep(400); el.classList.add('on'); // the words fade up
+  await sleep(2200 + hold);
+  el.classList.add('off'); // the words fade out first
+  await sleep(1500);
+  if (keep) return el;
+  await blackOut(el, out); return null;
+}

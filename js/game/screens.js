@@ -1,0 +1,407 @@
+// Downtown Exorcist · js/game/screens.js
+// Title, achievements, gallery, loading screens, free battle, new game, the hub, item and stat lines.
+// The game's scripts share one global scope, loaded in order by index.html (see README).
+'use strict';
+
+// ------------------------------------------------------------------ title
+function title() {
+  document.body.classList.remove('play'); document.body.classList.add('full');
+  S = null; drawHud();
+  scr.innerHTML = '';
+  const st = makeStage('title');
+  st.insertAdjacentHTML('beforeend', `<div class="logo"><h1>Downtown Exorcist</h1><p>Some of the monsters in this city are real.</p></div><div class="menu box"></div>`);
+  scr.append(st);
+  FREE = null;
+  Object.assign(view, { art: pick(TITLE_BG), artT0: 0, scene: 'title', hero: null, enemies: [] });
+  titleBg();
+  // Continue: the slot played most recently
+  const last = lastSave();
+  menu('', [
+    { label: 'Continue', sub: last ? `${last.s.name} · ${chapterOf(last.s)}` : '', disabled: !last, help: last ? `Slot ${last.n}: ${slotLine(last.s)}` : '', on: async () => { await loading(); setSlot(last.n); S = loadSave(last.n); hub(); } },
+    { label: 'Load game', disabled: !last, help: 'Pick one of your save slots.', on: () => slotMenu('load') },
+    { label: 'New game', help: 'Start over in a save slot of your choice.', on: () => slotMenu('new') },
+    { label: 'Extras', help: 'The gallery, achievements, and free battle.', on: extras },
+    { label: 'Options', help: 'Sound, music, vibration, text and battle speed, fullscreen.', on: () => options() },
+  ]);
+}
+function extras() {
+  const g = galleryAll(), got = g.filter((a) => a.open).length, a = achAll(), done = a.filter((x) => x.done).length;
+  menu('Extras', [
+    { label: 'Gallery', sub: `${got}/${g.filter((x) => !x.secret || x.open).length}`, help: 'The story\'s pictures, chapter by chapter. A picture unlocks once one of your saves has reached it.', on: gallery },
+    { label: 'Achievements', sub: `${done}/${a.length}`, help: 'What you\'ve done, across all your saves. Some are hidden, and some unlock secrets.', on: achievements },
+    { label: 'Free battle', help: 'Pick your team and fight random enemies, just for practice. No XP, no money, and nothing is saved.', on: freeBattle },
+    { label: 'Back', back: true, help: 'Back to the title screen.', on: title },
+  ]);
+}
+// ------------------------------------------------------------------ achievements: kept across every save (localStorage pv-ach)
+// [id, name, how, check (a save, every time it's saved), extra]. hidden: name and how stay ??? until earned.
+// reward: what it unlocks (gallery: a secret picture's key)
+const ACH = [
+  ['prologue', 'Some of them are real', 'Finish the prologue.', (s) => s.ch >= 1],
+  ['ch1', 'Apprentice', 'Finish Chapter 1.', (s) => s.ch >= 2],
+  ['ch2', 'Laid to rest', 'Finish Chapter 2.', (s) => s.ch >= 3],
+  ['partners', 'Partners', 'Kaz joins the party.', (s) => !!s.metKaz],
+  ['dealer', 'Every good exorcist has one', 'Meet the arms dealer downtown.', (s) => !!s.metPurr],
+  ['firstwin', 'First blood', 'Win a fight.', (s) => s.wins >= 1],
+  ['kos50', 'Fifty down', 'Beat 50 enemies in one game.', (s) => s.kos >= 50],
+  ['strong', 'Strong!', 'Hit an enemy with the principle that beats theirs.'],
+  ['void', 'Every last drop', 'Kaz unleashes his Void Burst.'],
+  ['sparring', 'Sparring partner', 'Win a free battle.'],
+  ['refund', 'No refunds', 'Ask Sayu if you can return your ticket.', null, { hidden: 1 }],
+  ['maam', 'Don\'t call me that', 'Call Isabella "ma\'am".', null, { hidden: 1 }],
+];
+const achGot = () => { try { return JSON.parse(localStorage.getItem('pv-ach')) || {}; } catch (e) { return {}; } };
+function ach(id) {
+  const got = achGot(); if (got[id]) return;
+  got[id] = Date.now(); try { localStorage.setItem('pv-ach', JSON.stringify(got)); } catch (e) { /* storage blocked */ }
+  const a = ACH.find((x) => x[0] === id); if (!a) return;
+  achNew.push(a); clearTimeout(achT); achT = setTimeout(achShow, 600);
+}
+// a few at once (an old save catching up) share one toast; a secret always gets its own
+let achNew = [], achT = 0;
+function achShow() {
+  const list = achNew; achNew = []; sfx('up');
+  const plain = list.filter((a) => !(a[4] && (a[4].hidden || a[4].rewardTxt)));
+  if (plain.length > 1) toast(`<b>🏆 ${plain.length} achievements</b><span>${plain.map((a) => esc(a[1])).join(' · ')}</span>`, 6500, achievements);
+  list.filter((a) => plain.length < 2 || !plain.includes(a)).forEach((a) => { const ex = a[4] || {};
+    toast(`<b>🏆 ${ex.hidden ? 'Secret achievement' : 'Achievement'}</b><span>${esc(a[1])}${ex.rewardTxt ? `. Unlocked: ${esc(ex.rewardTxt)}!` : ''}</span>`, 6500, achievements); });
+}
+function achSync(s) { if (s) ACH.forEach(([id, , , ok]) => { if (ok && ok(s)) ach(id); }); }
+const achAll = () => { const got = achGot(); return ACH.map(([id, name, how, , ex = {}]) => ({ id, name, how, ...ex, done: got[id] })); };
+function achievements() {
+  sfx('blip');
+  const all = achAll(), done = all.filter((a) => a.done).length;
+  const el = document.createElement('div'); el.className = 'gallery achs';
+  el.innerHTML = `<div class="ghead"><h2>Achievements</h2><small>${done} of ${all.length}</small><button class="btn gx" aria-label="Close">✕</button></div>
+    <div class="gbody"><div class="alist">${all.map((a) => { const show = a.done || !a.hidden; return `<div class="ach${a.done ? ' done' : ''}${a.hidden ? ' secret' : ''}">
+      <span class="trophy">${a.done ? '🏆' : a.hidden ? '?' : '🔒'}</span><span class="tx"><b>${esc(show ? a.name : 'Hidden achievement')}</b><small>${esc(show ? a.how : 'Keep playing. Some things are only found by doing them.')}</small>
+      ${a.done && a.rewardTxt ? `<em>Unlocked: ${esc(a.rewardTxt)}</em>` : ''}</span>${a.done ? `<i>${new Date(a.done).toLocaleDateString()}</i>` : ''}</div>`; }).join('')}</div></div>`;
+  document.body.append(el);
+  const close = () => { document.removeEventListener('keydown', key, true); el.classList.add('out'); setTimeout(() => el.remove(), 250); sfx('blip'); };
+  const key = (e) => { e.stopPropagation(); if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'x') { e.preventDefault(); close(); } };
+  document.addEventListener('keydown', key, true);
+  el.querySelector('.gx').addEventListener('click', close);
+}
+// ------------------------------------------------------------------ the gallery: every story picture so far, in order
+const GALLERY = [
+  ['Prologue', [['city', 'Raincourt, at night'], ['walk', 'Fifth Street, after midnight'], ['reach', 'A hand up'], ['ghosts', 'Something tears loose'], ['sit', 'On the wet stones, with Sayu'], ['home', 'Home, at last']]],
+  ['Chapter 1', [['morning', 'The morning after'], ['cityday', 'Raincourt by day'], ['lantern', 'Lantern Row'], ['door', 'The green door at number 9'], ['parlour', 'Mr. Grenkov\'s parlour'], ['lesson', 'The lesson'], ['site', 'The Chainer Street site'], ['meet', 'Isabella'], ['scaffold', 'On the scaffold'], ['farewell', 'Goodbye, for now']]],
+  ['Chapter 2', [['busstop', 'Isabella at the bus stop'], ['avenue', 'The commercial district'], ['hug', 'Blanche'], ['blanche', 'Blanche\'s shop'], ['nightcity', 'That night'], ['hhouse', 'The house on Hollin Road'], ['hinside', 'Inside the house'], ['photo', 'The photograph'], ['yard', 'The backyard'], ['trapdoor', 'The trapdoor'], ['cellar', 'Down the steps'], ['cellar_dark', 'Something breathing'], ['shed', 'The cellar floor'], ['leave', 'Out into the rain']]],
+  ['Chapter 3', [['cereal', 'Cereal, and cheap clothes'], ['missions', 'Mr. Grenkov\'s missions'], ['kaz', 'Kaz, and the new teapot'], ['kazbus', 'The bus downtown'], ['purrsec', 'Purrsec'], ['purrshop', 'Purrsec\'s store'], ['bar', 'The Drowned Rat'], ['barmad', 'Every head turns'], ['jukebox', 'By the jukebox'], ['truedaemon', 'Her true form']]],
+  ['Splash art', [['splash', 'The apprentice'], ['isabella', 'Isabella De Torquemada'], ['kazsplash', 'Kaz Hirano']]],
+  ['Places', [['street', 'The back alleys'], ['fight', 'Where the fights happen'], ['clinic', 'Blanche\'s office'], ['barbg', 'The dive bar']]],
+];
+// how far a save is, step by step (chapter × 100 + step), and when each picture has surely been seen
+const STEPS = { 1: [null, 'inside', 'offer', 'site', 'foreman', 'mission', 'return'], 2: [null, 'blanche', 'night', 'house', 'spawn', 'yard', 'cellar', 'after'], 3: [null, 'grenkov', 'town', 'partner', 'kaz', 'dealer', 'teran', 'bar', 'daemon', 'daemon2', 'barDone'] };
+const galProg = (s) => (!s || !s.ch ? 0 : s.ch * 100 + Math.max(0, (STEPS[s.ch] || []).indexOf(s.chStep ?? null)));
+const ART_AT = { city: 100, walk: 100, reach: 100, ghosts: 100, sit: 100, street: 100, fight: 100, splash: 100, morning: 101, cityday: 101, lantern: 101, door: 101, parlour: 101, lesson: 103, home: 104, site: 104, scaffold: 104, meet: 105, isabella: 105, farewell: 200,
+  busstop: 202, avenue: 202, hug: 202, blanche: 202, clinic: 202, nightcity: 203, hhouse: 203, hinside: 203, yard: 206, trapdoor: 206, photo: 207, cellar: 207, cellar_dark: 207, shed: 207, leave: 300,
+  cereal: 301, missions: 302, kaz: 304, kazsplash: 304, kazbus: 305, purrsec: 306, purrshop: 306, bar: 308, barmad: 308, barbg: 308, jukebox: 308, truedaemon: 310 };
+const artSeenSet = () => { try { return JSON.parse(localStorage.getItem('pv-art')) || {}; } catch (e) { return {}; } };
+function artSeen(k) { const m = artSeenSet(); if (m[k]) return; m[k] = 1; try { localStorage.setItem('pv-art', JSON.stringify(m)); } catch (e) { /* storage blocked */ } }
+function galleryAll() {
+  const seen = artSeenSet(), far = Math.max(0, ...slotList().filter((x) => x.s).map((x) => galProg(x.s))), got = achGot();
+  const secret = Object.fromEntries(ACH.filter((a) => a[4] && a[4].reward).map((a) => [a[4].reward, a[0]]));
+  return GALLERY.flatMap(([ch, list]) => list.map(([k, t]) => ({ k, t, ch, secret: !!secret[k], open: secret[k] ? !!got[secret[k]] : !!seen[k] || (k in ART_AT && far >= ART_AT[k] && slotList().some((x) => x.s)) })));
+}
+function gallery() {
+  sfx('blip');
+  const every = galleryAll().filter((a) => !a.secret || a.open), all = every.filter((a) => a.open);
+  const el = document.createElement('div'); el.className = 'gallery';
+  const groups = [...new Set(every.map((a) => a.ch))];
+  el.innerHTML = `<div class="ghead"><h2>Gallery</h2><small>${all.length} of ${every.length} unlocked</small><button class="btn gx" aria-label="Close">✕</button></div>
+    <div class="gbody">${groups.map((ch) => `<h3>${esc(ch)}</h3><div class="ggrid">${every.filter((a) => a.ch === ch).map((a) => a.open
+      ? `<button class="gth${a.secret ? ' sec' : ''}" data-i="${all.indexOf(a)}"><img loading="lazy" src="assets/scenes/${a.k}.jpg" alt=""><span>${esc(a.t)}</span></button>`
+      : `<button class="gth locked" disabled><b>?</b><span>Locked</span></button>`).join('')}</div>`).join('')}
+      ${all.length ? '' : '<p class="note">Nothing yet. Pictures unlock as your saves reach them.</p>'}</div>
+    <div class="gview" hidden><img alt=""><div class="gcap"><small></small><b></b><i></i></div><button class="gnav gp" aria-label="Previous">‹</button><button class="gnav gn" aria-label="Next">›</button><button class="btn gx2" aria-label="Back to the gallery">✕</button></div>`;
+  document.body.append(el);
+  const view_ = el.querySelector('.gview'), img = view_.querySelector('img');
+  let cur = -1;
+  const show = (i) => {
+    cur = (i + all.length) % all.length; const a = all[cur];
+    img.src = `assets/scenes/${a.k}.jpg`;
+    view_.querySelector('small').textContent = a.ch; view_.querySelector('b').textContent = a.t; view_.querySelector('i').textContent = `${cur + 1} / ${all.length}`;
+    view_.hidden = false; view_.classList.remove('in'); void view_.offsetWidth; view_.classList.add('in');
+  };
+  const back = () => { view_.hidden = true; cur = -1; };
+  const close = () => { document.removeEventListener('keydown', key, true); el.classList.add('out'); setTimeout(() => el.remove(), 250); sfx('blip'); };
+  const key = (e) => {
+    e.stopPropagation();
+    if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'x') { e.preventDefault(); if (cur >= 0) back(); else close(); }
+    else if (cur >= 0 && e.key === 'ArrowLeft') show(cur - 1);
+    else if (cur >= 0 && (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); show(cur + 1); }
+  };
+  document.addEventListener('keydown', key, true);
+  el.querySelectorAll('.gth').forEach((b) => b.addEventListener('click', () => { sfx('blip'); show(+b.dataset.i); }));
+  el.querySelector('.gx').addEventListener('click', close);
+  view_.querySelector('.gx2').addEventListener('click', (e) => { e.stopPropagation(); back(); });
+  view_.querySelector('.gp').addEventListener('click', (e) => { e.stopPropagation(); show(cur - 1); });
+  view_.querySelector('.gn').addEventListener('click', (e) => { e.stopPropagation(); show(cur + 1); });
+  view_.addEventListener('click', () => view_.classList.toggle('bare')); // tap the picture: hide or show the caption and arrows
+  // swipe left and right between pictures
+  let sx = null;
+  view_.addEventListener('pointerdown', (e) => { sx = e.clientX; });
+  view_.addEventListener('pointerup', (e) => { if (sx === null) return; const dx = e.clientX - sx; sx = null; if (Math.abs(dx) > 50) { view_.classList.remove('bare'); show(cur + (dx < 0 ? 1 : -1)); } });
+}
+// the title's backdrop: a street or a skyline from the game, drifting to another now and then
+const TITLE_BG = ['street', 'city', 'cityday', 'nightcity', 'avenue', 'lantern', 'hhouse', 'fight', 'site'];
+let titleTimer = null;
+function titleBg() {
+  clearInterval(titleTimer);
+  titleTimer = setInterval(() => {
+    if (S || view.scene !== 'title' || !document.body.classList.contains('full')) { clearInterval(titleTimer); return; }
+    setArt(pick(TITLE_BG.filter((k) => k !== view.art)), 2400);
+  }, 12000);
+}
+const lastSave = () => slotList().filter((x) => x.s).sort((a, b) => (b.s.saved || 0) - (a.s.saved || 0))[0];
+
+// ------------------------------------------------------------------ loading screens: a tip, and the principles turning
+const TIPS = [
+  [`Tap an enemy, or its name, to read your notes on it: what it's weak to, how it fights.`],
+  [`Slash can make them bleed. Blunt can daze. Pierce goes through armour, and crits more.`],
+  [`Block halves the damage you take that round (more with a high Guard), and gives you 3 SP back.`],
+  [`Changing weapons mid-fight takes your whole turn. Pick the right one before you swing.`],
+  [`Every level gives you an attribute point to place yourself: ☰ → Party → Status.`],
+  [`Each principle has its attribute: Kratos Might, Harmonia Guard, Genesis Vitality, Gnosis Insight, Apeiron Agility, Metanoia Will.`],
+  [`When an enemy winds up for something big, it lands next turn. That's a good moment to block.`],
+  [`Spirits barely feel fists or ordinary steel. Consecrated weapons and holy water hit them in full.`],
+  [`Every eidolon, teran and daemon has a principle. Each principle beats the next two around the ring, and loses to the two before it.`],
+  [`The ring of principles: Harmonia, Kratos, Genesis, Gnosis, Apeiron, Metanoia, and back to Harmonia.`],
+  [`A weapon's principle goes with its attacks, whoever holds it.`],
+  [`Each level gives you and your partner a skill point. Spend them in the ☰ menu, under Party.`],
+  [`Everything you learn about people, enemies and the trade goes in the codex, in the ☰ menu.`],
+  [`Free battle, on the main menu: pick a team and practise against random enemies. Nothing is saved.`],
+  [`Mr. Grenkov doesn't own a phone. The only way to find out about new missions is to visit 9 Lantern Row.`],
+  [`Raincourt: a hundred years ago, the workshop of the whole country. These days, mostly rain.`],
+  [`Blanche patches you up for free, before a mission and after one.`, (p) => p >= 11],
+  [`Kaz's Void Burst spends every last drop of his SP. Save it for when it ends the fight.`, (p) => p >= 20],
+  [`Items work half as well again in Kaz's hands, and he heals whichever of you needs it more.`, (p) => p >= 20],
+  [`Purrsec sells principle-imbued weapons. Pick one that beats what you're about to fight.`, (p) => p >= 20],
+];
+function tipFor() {
+  const l = lastSave(), p = l ? CX.prog(l.s) : 0;
+  return pick(TIPS.filter(([, ok]) => !ok || ok(p)))[0];
+}
+// the six principles in a ring, turning; the one in the middle spins and becomes the next
+function loaderHTML() {
+  return `<div class="loader"><div class="wheel">${D.RING.map((p, i) => `<img class="r" style="--a:${i * 60}deg" src="assets/principles/${p}.png" alt="">`).join('')}<img class="mid" src="assets/principles/${D.RING[0]}.png" alt=""></div>
+    <div class="tipbox"><small>Tip</small><p>${esc(tipFor())}</p></div><p class="pct">Loading the city… <span id="prog">0%</span></p></div>`;
+}
+function spinLoader(el) {
+  let i = 0;
+  const mid = el.querySelector('.mid'), rs = el.querySelectorAll('.r');
+  const step = () => {
+    const p = D.RING[i % 6];
+    mid.src = `assets/principles/${p}.png`; el.style.setProperty('--c', D.PRINCIPLES[p].color);
+    rs.forEach((r, k) => r.classList.toggle('on', k === i % 6));
+    i++;
+  };
+  step();
+  // the swap happens edge-on, halfway through each turn of the spin
+  setTimeout(() => { step(); const t = setInterval(() => { if (!document.contains(el)) clearInterval(t); else step(); }, 1400); }, 700);
+}
+// a short loading screen over everything (into a game), with a tip; tap to skip
+function loading(ms = 1700) {
+  const el = document.createElement('div'); el.className = 'loadscreen'; el.innerHTML = loaderHTML();
+  el.querySelector('.pct').textContent = 'Loading…';
+  document.body.append(el); spinLoader(el.querySelector('.loader'));
+  return new Promise((done) => {
+    let over = false;
+    const end = () => { if (over) return; over = true; el.classList.add('out'); setTimeout(() => el.remove(), 400); done(); };
+    el.addEventListener('click', end); setTimeout(end, ms);
+  });
+}
+
+// ------------------------------------------------------------------ free battle: your team against random enemies, nothing saved
+// FREE: { base (the save it's built from, or a stand-in), ally (partner id or null), foes }
+let FREE = null;
+const FREE_FOES = { mixed: 'Mixed', street: 'Street', spirits: 'Spirits' };
+const FREE_ALLY = { sayu: { torso: 'leather_jacket', feet: 'combat_boots' }, isabella: { weapon: 'oath_sabre' }, kaz: { weapon: 'thorn_bat', hands: 'combat_gloves' } };
+const FREE_IDS = [null, 'sayu', 'isabella', 'kaz'];
+async function freeBattle() {
+  const last = lastSave();
+  let base = last && loadSave(last.n);
+  if (!base) { // no save yet: a stand-in, a few nights into the job
+    base = newState('Marshall', true);
+    Object.assign(base, { lvl: 5, base: { maxHp: 74, maxSp: 21, str: 12, def: 8, agi: 10 }, items: { bandage: 3, holy_water: 3, energy: 2, painkillers: 1 } });
+    base.eq.hero.weapon = 'blessed_knife';
+  }
+  base.items = { ...base.items }; ['bandage', 'holy_water', 'energy'].forEach((k) => (base.items[k] = Math.max(3, base.items[k] || 0)));
+  FREE = { base: JSON.stringify(base), ally: 'kaz', ally2: 'isabella', foes: 'mixed' };
+  await loading(1400);
+  freeMenu(`<b>Free battle.</b> ${esc(base.name)} leads, at level ${base.lvl}, with everything ${last ? 'from your latest save' : 'a few nights on the job gets you'}. Pick up to two partners and who to fight. No XP, no money, nothing saved.`);
+}
+// the next companion in the list for a partner slot, skipping whoever has the other one
+const nextFree = (cur, other) => { let i = FREE_IDS.indexOf(cur); do i = (i + 1) % FREE_IDS.length; while (FREE_IDS[i] && FREE_IDS[i] === other); return FREE_IDS[i]; };
+function freeReset() {
+  S = JSON.parse(FREE.base); S.tut = 0; if (FREE.seenExposed) S.seen.exposed = 1;
+  S.eq.ally2 = S.eq.ally2 || noGear(); S.ally2 = null;
+  if (FREE.ally) { setAlly(FREE.ally, FREE_ALLY[FREE.ally]); joinAlly(); } else S.ally = null;
+  if (FREE.ally && FREE.ally2) { S.allyId2 = null; setAlly(FREE.ally2, FREE_ALLY[FREE.ally2], 'ally2'); joinAlly('ally2'); }
+  S.hp = stat('maxHp'); S.sp = stat('maxSp');
+}
+function freeMenu(msg) {
+  if (!$('.log') || !document.body.classList.contains('play')) gameLayout();
+  freeReset(); drawHud(); vnHide();
+  clearStage('alley', { focus: null });
+  if (!view.art || !TITLE_BG.includes(view.art)) setArt(pick(TITLE_BG), 700);
+  if (msg) log(msg, true);
+  const name = (id) => (id ? D.ALLIES[id].name : 'Nobody');
+  menu('Free battle', [
+    { label: 'Partner', sub: name(FREE.ally), help: `Who fights beside ${S.name}: Sayu, Isabella, Kaz, or nobody. Tap to change.`,
+      on: () => { FREE.ally = nextFree(FREE.ally, FREE.ally2); if (!FREE.ally) FREE.ally2 = null; sfx('blip'); freeMenu(); } },
+    { label: 'Second partner', sub: FREE.ally ? name(FREE.ally2) : '—', disabled: !FREE.ally, help: 'A third fighter: anyone not already picked, or nobody. Tap to change.',
+      on: () => { FREE.ally2 = nextFree(FREE.ally2, FREE.ally); sfx('blip'); freeMenu(); } },
+    { label: 'Enemies', sub: FREE_FOES[FREE.foes], help: 'Street: thugs and worse. Spirits: eidolons (bring consecrated steel, or holy water). Mixed: a bit of both. Tap to change.',
+      on: () => { FREE.foes = { mixed: 'street', street: 'spirits', spirits: 'mixed' }[FREE.foes]; sfx('blip'); freeMenu(); } },
+    { label: 'Fight!', help: 'One to three random enemies. Everyone is back to full afterwards.', on: freeFight },
+    { label: 'Main menu', back: true, help: 'Back to the title.', on: async () => { FREE = null; S = null; title(); } },
+  ]);
+  quitOk = true;
+}
+function freeFight() {
+  const lvl = S.lvl, tier = Math.min(4, Math.max(0, Math.floor((lvl - 1) / 3)));
+  const ghosts = lvl >= 6 ? ['restless_worker', 'child_spirit', 'child_spirit', 'restless_worker'] : ['restless_worker', 'child_spirit'];
+  const street = D.DISTRICTS[tier].pool;
+  let n = pick([1, 2, 2, 3]), ids;
+  if (FREE.foes === 'spirits' && lvl >= 5 && Math.random() < 0.2) ids = [pick(['wailing_woman', 'hanged_man'])]; // one of the big ones, alone
+  else ids = Array.from({ length: n }, () => pick(FREE.foes === 'street' ? street : FREE.foes === 'spirits' ? ghosts : Math.random() < 0.5 ? street : ghosts));
+  const house = ids.some((id) => ['child_spirit', 'wailing_woman', 'hanged_man'].includes(id)), site = ids.includes('restless_worker');
+  const scene = house && !site ? 'house' : site && ids.every((id) => D.ENEMIES[id].spirit) ? 'site' : 'alley';
+  menu('', []);
+  battle(ids, { district: tier, scene, practice: true,
+    onWin: () => (ach('sparring'), freeMenu(`<b>You win.</b> Nobody saw it, nobody paid you, and you learned nothing. Again?`)),
+    onLose: () => freeMenu(`<em>You go down.</em> It's only practice: everyone's back on their feet. Again?`),
+    onFlee: () => freeMenu(`You back off. No shame in it, here. Again?`) });
+}
+// the save slots: what's in each, to load one or to start a new game in it
+const slotList = () => Array.from({ length: SLOTS }, (_, i) => ({ n: i + 1, s: loadSave(i + 1) }));
+const chapterOf = (s) => (!s.ch || s.tut === 1 ? 'Prologue' : `Chapter ${s.ch}`);
+const slotLine = (s) => `${chapterOf(s)} · Lv ${s.lvl} · ${hms(s.play || 0)} played${s.saved ? ` · saved ${new Date(s.saved).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}` : ''}`;
+function slotMenu(mode) {
+  const list = slotList().map(({ n, s }) => ({
+    label: s ? `${n} · ${s.name}` : `${n} · Empty`, sub: s ? `${chapterOf(s)} · Lv ${s.lvl}` : mode === 'new' ? 'free' : '',
+    disabled: mode === 'load' && !s, help: s ? slotLine(s) : 'An empty slot.',
+    on: async () => {
+      if (mode === 'load') { await loading(); setSlot(n); S = loadSave(n); return hub(); }
+      if (s && !(await popup({ kicker: `Slot ${n}`, title: 'Start over here?', body: `This replaces ${s.name}'s game (${slotLine(s)}).`,
+        buttons: [{ label: 'Replace it', primary: true, value: true }, { label: 'Keep it', value: false }] }))) return slotMenu(mode);
+      setSlot(n); newHero();
+    },
+  }));
+  menu(mode === 'load' ? 'Load game' : 'New game: choose a slot', list.concat([{ label: 'Back', back: true, on: title }]));
+}
+
+// ------------------------------------------------------------------ new game: name and reason
+function newHero() {
+  document.body.classList.remove('play', 'full');
+  let name = 'Marshall', job = 'courier';
+  scr.innerHTML = `<div class="cc">
+    <section class="preview box"><h2>Who are you?</h2>
+      <img class="splash" src="assets/scenes/splash.jpg" alt="">
+    </section>
+    <section class="opts box"></section></div>`;
+  const opts = $('.opts');
+  function render() {
+    const J = D.JOBS[job], an = (k) => D.ATTRS.find((a) => a[0] === k)[1];
+    opts.innerHTML = `<div class="row"><label for="nm">Name</label><input id="nm" maxlength="14" value="${esc(name)}"></div>` +
+      `<div class="jobq">No family, and no school since the money ran out. What do you do for a living?</div>` +
+      `<div class="motives jobs">${Object.entries(D.JOBS).map(([id, j]) => `<button data-job="${id}" class="${id === job ? 'on' : ''}"><b>${esc(j.name)}</b>+2 ${esc(an(j.attr))}</button>`).join('')}</div>` +
+      `<p class="jobtxt">${esc(J.txt)} <b>+2 ${esc(an(J.attr))}.</b></p>` +
+      `<label class="skip"><input type="checkbox" id="skip"> Skip the prologue</label>` +
+      `<div class="actions"><button class="btn" id="back">Back</button><button class="btn go" id="go">Hit the streets</button></div>`;
+    const nm = $('#nm'); nm.addEventListener('input', () => (name = nm.value));
+    opts.querySelectorAll('[data-job]').forEach((b) => (b.onclick = () => { job = b.dataset.job; sfx('blip'); render(); }));
+    $('#go').onclick = () => {
+      name = (name || '').trim() || 'Marshall';
+      const skip = $('#skip').checked;
+      S = newState(name.slice(0, 14), skip, job);
+      save(); intro();
+    };
+    $('#back').onclick = title;
+  }
+  render();
+}
+
+// ------------------------------------------------------------------ hub (your room)
+async function intro() {
+  gameLayout();
+  if (S.tut === 1) return prologue();
+  if (!S.ch || S.ch === 1) return chapter1();
+  if (S.ch === 2) return chapter2();
+  return chapter3();
+}
+
+// where the story is: every way back into the game (Continue, a lost fight, quitting the
+// prologue) comes through here and lands on the current chapter's hub
+function hub() {
+  if (S && !FREE) achSync(S);
+  vnHide();
+  if (S.tut === 1) return intro(); // quit during the prologue: it starts over
+  if (!S.ch || S.ch === 1) return chapter1(); // and chapter 1 the same
+  if (S.ch === 2) return chapter2();
+  return chapter3();
+}
+
+// ------------------------------------------------------------------ gear, skills, status
+const sign = (v) => (v > 0 ? '+' : '−') + Math.abs(v);
+const typeTag = (t) => ({ slash: 'slash', blunt: 'blunt', pierce: 'pierce' })[t];
+const iconOf = (id) => (D.WEAPONS[id] && A.weapon(id) ? A.weapon(id).src : null);
+// one-line summary of what a piece does
+// a principle's little icon, beside a name
+const prIcon = (p, cls = '') => (p && D.PRINCIPLES[p] ? `<img class="pri ${cls}" src="assets/principles/${p}.png" alt="${D.PRINCIPLES[p].name}" title="${D.PRINCIPLES[p].name}">` : '');
+const prName = (p) => (p ? D.PRINCIPLES[p].name : '');
+// whose principle an attack carries: an exorcist's own (from the oath); otherwise their weapon's
+const prOfWho = (who) => (isMate(who) ? AL(who).pr || null : (S && S.oath) || null);
+function statLine(id) {
+  const it = itemOf(id), out = [];
+  if (D.WEAPONS[id]) out.push(`ATK +${it.atk}`, [...new Set(it.hits.map((h) => typeTag(h[0])))].join('/'));
+  if (it.pr) out.push(`${prName(it.pr)} (+${D.WEAPON_BONUS} ${D.ATTRS.find((a) => a[2] === it.pr)[1]})`);
+  [['def', 'Guard'], ['str', 'Might'], ['vit', 'Vitality'], ['ins', 'Insight'], ['agi', 'Agility'], ['wil', 'Will'], ['maxHp', 'HP'], ['maxSp', 'SP'], ['crit', 'crit'], ['acc', 'acc']].forEach(([k, n]) => { if (it[k]) out.push(`${n} ${sign(it[k])}${k === 'crit' || k === 'acc' ? '%' : ''}`); });
+  if (it.kick) out.push(`kicks +${Math.round(it.kick * 100)}%`);
+  Object.entries(it.res || {}).forEach(([t, v]) => out.push(`${t} −${Math.round(v * 100)}%`));
+  return out.join(' · ');
+}
+const whoName = (who) => (isMate(who) ? AL(who).name : S.name);
+function equip(who, slot, id, quiet = false) {
+  const cur = S.eq[who][slot];
+  if (cur) S.inv[cur] = (S.inv[cur] || 0) + 1;
+  S.eq[who][slot] = id || null;
+  if (id) S.inv[id]--;
+  S.hp = Math.min(S.hp, stat('maxHp')); S.sp = Math.min(S.sp, stat('maxSp'));
+  matesIn().forEach((w) => { S[w].hp = Math.min(S[w].hp, aStat('maxHp', w)); S[w].sp = Math.min(S[w].sp, aStat('maxSp', w)); });
+  drawHud(); if (!quiet) save();
+}
+// a window over the game: a short card with a few buttons. Resolves with the chosen value
+function popup({ kicker = '', title, body = '', html = '', foot = '', buttons = [{ label: 'OK', primary: true, value: true }], stamp = null }) {
+  return new Promise((done) => {
+    const el = document.createElement('div'); el.className = 'popup';
+    el.innerHTML = `<div class="card box"><small>${esc(kicker)}</small><h2>${esc(title)}</h2><p>${html || esc(body)}</p>${foot ? `<p class="foot">${esc(foot)}</p>` : ''}
+      <div class="acts">${buttons.map((b, i) => `<button class="btn${b.primary ? ' go' : ''}" data-i="${i}">${esc(b.label)}</button>`).join('')}</div></div>`;
+    document.body.append(el); sfx('blip');
+    const close = async (b) => {
+      if (el.dataset.closing) return; el.dataset.closing = '1';
+      document.removeEventListener('keydown', key, true);
+      if (b && b.primary && stamp) { const st = document.createElement('div'); st.className = 'stamp'; st.textContent = stamp; el.querySelector('.card').append(st); await sleep(650); }
+      el.classList.add('out'); await sleep(220); el.remove(); done(b ? b.value : null);
+    };
+    const key = (e) => {
+      e.stopPropagation();
+      if (e.key === 'Escape' || e.key === 'x' || e.key === 'Backspace') { e.preventDefault(); close(null); }
+      else if (e.key === 'Enter' || e.key === 'z' || e.key === ' ') { e.preventDefault(); const f = document.activeElement.closest && document.activeElement.closest('.popup button'); close(buttons[f ? +f.dataset.i : 0]); }
+      else if (e.key.startsWith('Arrow')) { e.preventDefault(); const bs = [...el.querySelectorAll('button')], i = bs.indexOf(document.activeElement); bs[(i + 1) % bs.length].focus(); }
+    };
+    document.addEventListener('keydown', key, true);
+    el.querySelectorAll('button').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); close(buttons[+b.dataset.i]); }));
+    el.addEventListener('click', (e) => { if (e.target === el) close(null); });
+    setTimeout(() => { const b = el.querySelector('button'); b && b.focus({ preventScroll: true }); }, 30);
+  });
+}
+
+function bag(back, inBattle) {
+  const its = Object.entries(S.items).filter(([, n]) => n > 0);
+  const list = its.map(([k, n]) => { const it = D.ITEMS[k]; return { label: it.name, sub: `x${n}`, help: it.txt, disabled: it.battle && !inBattle, on: () => inBattle ? inBattle(k) : useItem(k, back) }; });
+  if (!list.length) log('Your backpack is empty.');
+  menu('Backpack', list.concat([{ label: 'Back', back: true, on: back }]));
+}

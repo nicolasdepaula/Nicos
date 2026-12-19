@@ -1,0 +1,228 @@
+// Downtown Exorcist · js/game/core.js
+// Core: shared helpers, options, sound, the save and everyone's stats (the hero and the companions).
+// The game's scripts share one global scope, loaded in order by index.html (see README).
+'use strict';
+
+const D = PV.data, A = PV.art;
+const $ = (s, el = document) => el.querySelector(s);
+const scr = $('#screen'), hud = $('#hud');
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// ------------------------------------------------------------------ options (kept apart from the save)
+const OKEY = 'pixel-vigilante-options';
+const OPT = Object.assign({ sound: true, music: 0.6, haptics: true, text: 1, speed: 1 }, (() => { try { return JSON.parse(localStorage.getItem(OKEY)) || {}; } catch (e) { return {}; } })());
+const saveOpt = () => { try { localStorage.setItem(OKEY, JSON.stringify(OPT)); } catch (e) { /* storage may be blocked */ } };
+// every pause in the game goes through here, so battle speed shortens them all
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms / OPT.speed));
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const KEY = 'pixel-vigilante-v1';
+// save slots: slot 1 keeps the original key (older saves land there), 2 and 3 get their own
+const SLOTS = 3, slotKey = (n) => (n === 1 ? KEY : KEY + '-s' + n);
+let SLOT = (() => { try { return Math.min(SLOTS, Math.max(1, +localStorage.getItem('pv-slot') || 1)); } catch (e) { return 1; } })();
+const setSlot = (n) => { SLOT = n; try { localStorage.setItem('pv-slot', String(n)); } catch (e) { /* ok */ } };
+
+let S = null; // save state
+
+// ------------------------------------------------------------------ safeguards
+// report(msg): a bug the game can live with (a missing picture, an unreadable save). It goes to the
+// console as an error, once (the tests fail on those), and the game carries on.
+const reported = new Set();
+const report = (msg) => { if (!reported.has(msg)) { reported.add(msg); console.error('[Downtown Exorcist] ' + msg); } }; // each one once
+// An error nobody caught: the player gets a note and a way out (reload, then Continue), instead of a
+// screen that silently stops answering
+let crashAt = -1e9;
+function crashed(err) {
+  if (performance.now() - crashAt < 8000 || typeof toast !== 'function') return;
+  crashAt = performance.now();
+  const msg = String((err && err.message) || err || 'unknown error').slice(0, 140);
+  try { toast(`<b>⚠ Something went wrong</b><span>${esc(msg)}. Tap here to reload, then Continue from your last save.</span>`, 10000, () => location.reload()); } catch (e) { /* no toasts yet */ }
+}
+window.addEventListener('error', (e) => crashed(e.error || e.message));
+window.addEventListener('unhandledrejection', (e) => crashed(e.reason));
+
+// ------------------------------------------------------------------ sound (tiny synth blips)
+let actx = null;
+// a short buzz on phones: a tap, a hit landing on you, a big moment
+const BUZZ = { ring: [180, 90, 180], blip: 6, hit: 18, crit: [30, 40, 50], hurt: [40, 30, 40], up: 20 };
+function buzz(kind) { if (OPT.haptics && navigator.vibrate) try { navigator.vibrate(BUZZ[kind] || 0); } catch (e) { /* not allowed yet */ } }
+function sfx(kind) {
+  buzz(kind);
+  if (!OPT.sound) return;
+  try {
+    if (kind === 'thunder') { // a low rumble of filtered noise (only once sound has started)
+      if (!actx) return;
+      const n = actx.sampleRate * 2.2, buf = actx.createBuffer(1, n, actx.sampleRate), d = buf.getChannelData(0);
+      let v = 0; for (let i = 0; i < n; i++) { v = (v + (Math.random() * 2 - 1) * 0.08) * 0.985; d[i] = v; }
+      const src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain(), t = actx.currentTime;
+      f.type = 'lowpass'; f.frequency.value = 220; src.buffer = buf;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.9, t + 0.15); g.gain.exponentialRampToValueAtTime(0.001, t + 2.2);
+      src.connect(f).connect(g).connect(actx.destination); src.start(t); return;
+    }
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (kind === 'knock') { // knuckles on an old wooden door
+      const t = actx.currentTime;
+      [0, 0.13].forEach((d) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'triangle';
+        o.frequency.setValueAtTime(190, t + d); o.frequency.exponentialRampToValueAtTime(70, t + d + 0.09);
+        g.gain.setValueAtTime(0.5, t + d); g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.11);
+        o.connect(g).connect(actx.destination); o.start(t + d); o.stop(t + d + 0.12); });
+      return;
+    }
+    if (kind === 'hiss' || kind === 'step' || kind === 'keys') { // filtered noise: bus doors, wet footsteps, a keyboard
+      const t = actx.currentTime, len = { hiss: 1.1, step: 0.12, keys: 0.03 }[kind];
+      const shot = (at, vol, freq, type, dur) => {
+        const n = Math.ceil(actx.sampleRate * dur), buf = actx.createBuffer(1, n, actx.sampleRate), d = buf.getChannelData(0);
+        for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+        const src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+        src.buffer = buf; f.type = type; f.frequency.value = freq;
+        g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + Math.min(0.05, dur / 4)); g.gain.exponentialRampToValueAtTime(0.0005, at + dur);
+        src.connect(f).connect(g).connect(actx.destination); src.start(at); src.stop(at + dur + 0.02);
+      };
+      if (kind === 'hiss') shot(t, 0.22, 2600, 'highpass', len);
+      else if (kind === 'step') [0, 0.42, 0.84, 1.26].forEach((d, i) => shot(t + d, 0.3 - i * 0.04, 700, 'lowpass', len));
+      else for (let i = 0; i < 14; i++) shot(t + i * 0.07 + Math.random() * 0.04, 0.08 + Math.random() * 0.05, 3200 + Math.random() * 1800, 'bandpass', len);
+      return;
+    }
+    if (kind === 'chime') { // the little bell over a shop door
+      const t = actx.currentTime;
+      [[1568, 0], [2093, 0.09], [1760, 0.2], [2349, 0.29]].forEach(([fq, d]) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine';
+        o.frequency.setValueAtTime(fq, t + d); g.gain.setValueAtTime(0.06, t + d); g.gain.exponentialRampToValueAtTime(0.0005, t + d + 0.9);
+        o.connect(g).connect(actx.destination); o.start(t + d); o.stop(t + d + 0.95); });
+      return;
+    }
+    const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+    const set = { ring: ['square', 1320, 0.35, 0.04], blip: ['square', 660, 0.04, 0.05], hit: ['sawtooth', 140, 0.12, 0.12], miss: ['triangle', 320, 0.1, 0.06], crit: ['square', 90, 0.2, 0.16], hurt: ['sawtooth', 90, 0.18, 0.14], up: ['square', 520, 0.3, 0.07] }[kind];
+    o.type = set[0]; o.frequency.setValueAtTime(set[1], t);
+    o.frequency.exponentialRampToValueAtTime(kind === 'up' ? set[1] * 2 : set[1] * 0.5, t + set[2]);
+    g.gain.setValueAtTime(set[3], t); g.gain.exponentialRampToValueAtTime(0.001, t + set[2]);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + set[2]);
+  } catch (e) { /* audio is optional */ }
+}
+
+// ------------------------------------------------------------------ save / stats
+function newState(name, skipTutorial, job) {
+  const s = {
+    v: 1, name, tut: skipTutorial ? 0 : 1, seen: {}, lvl: 1, xp: 0, cash: 15, night: 1, time: 5, justice: 0, kos: 0,
+    base: { maxHp: 38, maxSp: 9, str: 7, def: 4, agi: 6, vit: 2, ins: 2, wil: 2 }, apts: 0,
+    items: { bandage: 2, energy: 1 },
+    // gear: what each of you wears (ids from WEAPONS / GEAR), and the spare pieces you carry
+    eq: { hero: { ...noGear(), torso: 'hoodie', legs: 'jeans', feet: 'sneakers' }, ally: { ...noGear(), torso: 'leather_jacket', feet: 'combat_boots' }, ally2: noGear() },
+    inv: {}, skills: {}, pts: 0, known: {}, dex: {}, cdx: {}, play: 0, wins: 0,
+  };
+  if (job && D.JOBS[job]) { s.job = job; s.base[D.JOBS[job].attr] += 2; } // what he does for a living: +2 to one attribute
+  s.hp = s.base.maxHp + 4 * s.base.vit; s.sp = s.base.maxSp + 2 * s.base.wil;
+  return s;
+}
+const noGear = () => Object.fromEntries(D.SLOTS.map(([k]) => [k, null]));
+const itemOf = (id) => D.WEAPONS[id] || D.GEAR[id];
+const slotOf = (id) => (D.WEAPONS[id] ? 'weapon' : D.GEAR[id].slot);
+const worn = (who) => Object.values(S.eq[who]).filter(Boolean).map(itemOf);
+// skills: the hero's (S.skills, S.pts) and each companion's own (S.askills[id]; one point per level-up, like the hero's)
+const skillDefs = (who) => (isMate(who) ? D.ALLY_SKILLS : D.SKILLS);
+const learned = (who) => (isMate(who) ? ((S.askills || {})[idOf(who)] || {}) : S.skills);
+const treeOf = (who) => (isMate(who) ? AL(who).tree || [] : Object.keys(D.SKILLS));
+const ptsOf = (who) => (isMate(who) ? Math.max(0, S.lvl - 1 - Object.keys(learned(who)).length) : S.pts);
+function canLearn(id, who = 'hero') {
+  const k = skillDefs(who)[id], L = learned(who);
+  return !L[id] && S.lvl >= k.lvl && (!k.req || L[k.req]) && (!k.any || k.any.some((x) => L[x]));
+}
+const pending = (who) => !!S && (!isMate(who) || allyIn(who)) && ptsOf(who) > 0 && treeOf(who).some((id) => canLearn(id, who));
+const apPending = (who) => who === 'hero' && !!S && S.apts > 0 && !B;
+const pendingAll = () => !!S && (pending('hero') || MATES.some(pending) || (S.apts > 0 && !B));
+// learned passive skills, whoever's
+const passive = (k, who = 'hero') => Object.keys(learned(who)).reduce((t, id) => t + ((skillDefs(who)[id].passive || {})[k] || 0), 0);
+const bonus = (who, k) => worn(who).reduce((t, g) => t + (g[k] || 0), 0) + passive(k, who);
+// share of a damage type that someone's gear blocks (capped)
+const resOf = (who, type) => Math.min(0.6, worn(who).reduce((t, g) => t + ((g.res || {})[type] || 0), 0));
+// a principle weapon lifts its principle's attribute; an exorcist's oath lifts theirs
+const prBonus = (who, k) => { const w = weaponOf(who), wp = w && D.WEAPONS[w].pr, op = prOfWho(who);
+  return (wp && D.PR_ATTR[wp] === k ? D.WEAPON_BONUS : 0) + (op && D.PR_ATTR[op] === k ? D.OATH_BONUS : 0); };
+const derived = (k, get) => (k === 'maxHp' ? 4 * get('vit') : k === 'maxSp' ? 2 * get('wil') : 0);
+const stat = (k) => (S.base[k] || 0) + bonus('hero', k) + prBonus('hero', k) + derived(k, stat);
+// the companions: two slots beside the hero. 'ally' (S.allyId, S.ally, S.eq.ally) and 'ally2'
+// (S.allyId2, S.ally2, S.eq.ally2). They grow with the hero's level; S.ally / S.ally2 hold their
+// current HP / SP while they're in the party (null when the slot is empty)
+const MATES = ['ally', 'ally2'];
+const isMate = (who) => who === 'ally' || who === 'ally2';
+const idOf = (who) => (who === 'ally2' ? S && S.allyId2 : (S && S.allyId) || 'sayu');
+const AL = (who = 'ally') => D.ALLIES[idOf(who) || 'sayu'];
+const aStat = (k, who = 'ally') => (AL(who).base[k] ?? 2) + (AL(who).grow[k] || 0) * (S.lvl - 1) + bonus(who, k) + prBonus(who, k) + derived(k, (j) => aStat(j, who));
+const statOf = (who, k) => (isMate(who) ? aStat(k, who) : stat(k));
+const mate = (who) => (isMate(who) ? S[who] : S); // whoever's HP / SP
+const she = (who) => (AL(who).his === 'his' ? 'he' : 'she'), her = (who) => AL(who).his || 'her';
+const cap = (t) => t[0].toUpperCase() + t.slice(1);
+const healed = (who, v) => Math.round(v * (1 + 0.03 * statOf(who, 'vit'))); // Vitality: +3% a point
+const willMul = (who) => 1 + 0.04 * statOf(who, 'wil'); // Will: oath skills, +4% a point
+const weaponOf = (who) => (S.eq[who] || {}).weapon;
+const allyIn = (who = 'ally') => !!(S && S[who]);
+const allyUp = (who = 'ally') => allyIn(who) && S[who].hp > 0;
+const matesIn = () => MATES.filter((w) => allyIn(w));
+const matesUp = () => MATES.filter((w) => allyUp(w));
+function joinAlly(who = 'ally') { S[who] = { hp: aStat('maxHp', who), sp: aStat('maxSp', who) }; }
+// a different companion takes a slot; the one before keeps their gear for when they're back
+function setAlly(id, gear, who = 'ally') {
+  const key = who === 'ally2' ? 'allyId2' : 'allyId', was = who === 'ally2' ? S.allyId2 : S.allyId || 'sayu';
+  if (was === id) return;
+  S.gear = S.gear || {}; if (was && S.eq[who]) S.gear[was] = S.eq[who];
+  S[key] = id; S.eq[who] = S.gear[id] || { ...noGear(), ...gear };
+}
+// the second slot empties (they keep their gear for later)
+function dropAlly2() { if (S.allyId2) { S.gear = S.gear || {}; S.gear[S.allyId2] = S.eq.ally2; } S.ally2 = null; S.allyId2 = null; S.eq.ally2 = noGear(); }
+// everyone back to full
+function fullHeal() { S.hp = stat('maxHp'); S.sp = stat('maxSp'); matesIn().forEach((w) => { S[w].hp = aStat('maxHp', w); S[w].sp = aStat('maxSp', w); }); }
+const xpNext = () => Math.round(25 * S.lvl ** 1.6);
+const rank = () => D.RANKS.filter(([n]) => S.justice >= n).pop()[1];
+// The save: one per slot. Each save first copies the one before it to <key>-bak, and a save that
+// can't be read falls back to that copy. Saving never throws (storage can be full or blocked)
+let saveWarned = false;
+function save() {
+  if (FREE || !S) return;
+  codexCheck(); achSync(S); S.saved = Date.now();
+  const k = slotKey(SLOT);
+  try {
+    const prev = localStorage.getItem(k);
+    if (prev) localStorage.setItem(k + '-bak', prev);
+    localStorage.setItem(k, JSON.stringify(S));
+  } catch (e) {
+    if (!saveWarned) { saveWarned = true; toast(`<b>⚠ Couldn't save</b><span>The browser's storage is full or blocked: progress may not be kept.</span>`, 7000); }
+  }
+}
+function loadSave(n = SLOT) {
+  const k = slotKey(n), raw = (() => { try { return localStorage.getItem(k); } catch (e) { return null; } })();
+  if (!raw) return null; // an empty slot
+  const s = readSave(k);
+  if (s) return s;
+  report(`the save in slot ${n} couldn't be read; loading the one before it`);
+  return readSave(k + '-bak');
+}
+// a save from storage, brought up to date with the current game: null if it's missing or unreadable.
+// Every change to the save's shape gets a line here, so old saves keep loading
+function readSave(key) {
+  try {
+    const s = JSON.parse(localStorage.getItem(key));
+    if (!s || s.v !== 1 || !s.base) return null;
+    delete s.look; // saves from the character-creator days
+    s.seen = s.seen || {};
+    // the healing skills are gone (no healing but items and Blanche): a learned one gives its point back
+    if (s.skills && s.skills.wind) { delete s.skills.wind; s.pts = (s.pts || 0) + 1; }
+    Object.values(s.askills || {}).forEach((a) => delete a.vigil);
+    s.dex = s.dex || {}; s.cdx = s.cdx || {}; s.play = s.play || 0; s.wins = s.wins || 0; // saves from before the codex
+    if (s.tut > 1) s.tut = 0; // saves from the old phone tutorial
+    if (!s.eq) { // saves from before equipment and the skill tree
+      s.eq = { hero: noGear(), ally: noGear() }; s.inv = {}; s.skills = {}; s.known = {}; s.pts = Math.max(0, s.lvl - 1);
+      const old = { knuckles: 'knuckles', bat: 'club', tonfa: 'club', pipe: 'club' };
+      (s.owned || []).forEach((k) => { if (old[k]) s.inv[old[k]] = (s.inv[old[k]] || 0) + 1; });
+      delete s.weapon; delete s.owned;
+    }
+    // the six attributes (saves from before Vitality, Insight and Will): same HP and SP as before
+    if (s.base && s.base.vit === undefined) { Object.assign(s.base, { vit: 2, ins: 2, wil: 2 }); s.base.maxHp -= 8; s.base.maxSp -= 4; }
+    s.apts = s.apts || 0;
+    s.eq.ally2 = s.eq.ally2 || noGear(); // saves from before the second companion slot
+    // Kaz carries his Genesis bat (saves from before he had it)
+    if (s.metKaz) {
+      const kg = s.allyId === 'kaz' ? s.eq.ally : (s.gear = s.gear || {}, s.gear.kaz = s.gear.kaz || noGear());
+      if (kg && !kg.weapon && !(s.inv || {}).thorn_bat) kg.weapon = 'thorn_bat';
+    }
+    return s;
+  } catch (e) { return null; }
+}

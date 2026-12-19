@@ -17,7 +17,10 @@ PV.art = (() => {
     let done = 0;
     return Promise.all(names.map(([k, src]) => new Promise((res) => {
       const im = new Image();
-      im.onload = im.onerror = () => { img[k] = im; onProgress && onProgress(++done, names.length); res(); };
+      im.onload = im.onerror = (e) => {
+        if (e.type === 'error') console.error('[Downtown Exorcist] missing image: ' + im.src); // a typo in a path, or a file not added
+        img[k] = im; onProgress && onProgress(++done, names.length); res();
+      };
       im.src = src;
     })));
   }
@@ -27,7 +30,7 @@ PV.art = (() => {
   const cache = new Map();
   const memo = (key, fn) => { if (!cache.has(key)) cache.set(key, fn()); return cache.get(key); };
 
-  // ---------------------------------------------------------------- protagonist and Aoife
+  // ---------------------------------------------------------------- the protagonist and Sayu (her sprites are in assets/aoife)
   // poses: standard, front, side, back, punch, kick, special, item, portrait;
   // combat poses from the battle sheet (drawn a touch denser so they match in height):
   // c_back, c_punch, c_kick, c_special, c_item
@@ -47,7 +50,7 @@ PV.art = (() => {
   }
   const face = (mood, who = 'hero') => hero('face_' + mood, who);
   const flips = new WeakMap();
-  function flip(src) { // mirrored copy (Aoife fights from the right edge)
+  function flip(src) { // mirrored copy
     if (!flips.has(src)) {
       const [c, x] = canvas(src.width, src.height);
       x.translate(src.width, 0); x.scale(-1, 1); x.drawImage(src, 0, 0);

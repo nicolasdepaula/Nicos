@@ -1,0 +1,380 @@
+// Downtown Exorcist · js/game/stage.js
+// The stage: the canvas, the render loop (scenes, story pictures, fighters, effects).
+// The game's scripts share one global scope, loaded in order by index.html (see README).
+'use strict';
+
+// ------------------------------------------------------------------ stage (canvas + render loop)
+// a fresh stage for a new place: nobody on it, nothing left over from the scene before.
+// extra: anything else to set (art: null drops the story picture, hero: 'front' puts him on stage...)
+function clearStage(scene, extra = {}) {
+  Object.assign(view, { scene, hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false }, extra);
+}
+let stage = null; // {cv, ctx, ov, view}
+const view = { scene: 'title', hero: null, enemies: [], fx: {}, pose: {} };
+function makeStage(cls = '') {
+  const wrap = document.createElement('div');
+  wrap.className = 'stage box ' + cls;
+  wrap.innerHTML = `<canvas width="${A.W}" height="${A.H}"></canvas><div class="ov"></div>`;
+  const cv = wrap.querySelector('canvas'), ctx = cv.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  stage = { wrap, cv, ctx, ov: wrap.querySelector('.ov') };
+  cv.addEventListener('click', (e) => stageTap(e));
+  return wrap;
+}
+const rain = Array.from({ length: 140 }, () => [Math.random() * A.W * 1.5, Math.random() * A.H, 3 + Math.random() * 3]);
+// The canvas is rendered at the screen's real (device) resolution. Plain sprites are drawn
+// at a whole number of device pixels per art pixel and at integer positions. Hero composites
+// are finer grids (.res cells per art pixel) and are scaled smoothly to the same size.
+let DPU = 1; // device pixels per logical stage unit
+// On a landscape screen wider than 16:9 the stage widens to fill it: SW logical units wide
+// (always 216 tall). Backdrops and artwork cover the whole width; the fight and the people
+// keep to the 384-wide middle, OX units in from the left edge.
+let SW = A.W, OX = 0;
+const q = (sc) => Math.max(1, Math.round(sc * DPU)) / DPU; // snap a sprite scale to whole device pixels
+const scaleOf = (im, sc) => (im.res > 1 ? sc / im.res : q(sc)); // logical units per image pixel
+function blit(x, im, lx, ly, sc) {
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  if (im.res > 1) {
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    x.drawImage(im, Math.round((lx + OX) * DPU), Math.round(ly * DPU), Math.round(im.width * sc * DPU), Math.round(im.height * sc * DPU));
+    x.imageSmoothingEnabled = false;
+  } else {
+    const P = Math.round(sc * DPU);
+    x.drawImage(im, Math.round((lx + OX) * DPU), Math.round(ly * DPU), im.width * P, im.height * P);
+  }
+  x.setTransform(DPU, 0, 0, DPU, OX * DPU, 0);
+}
+function fitCanvas() {
+  const cv = stage.cv, r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  SW = r.height ? Math.max(A.W, Math.min(A.W * 1.45, Math.round((A.H * r.width) / r.height))) : A.W;
+  OX = (SW - A.W) / 2;
+  const w = Math.max(SW, Math.round(r.width * dpr)), h = Math.round((w * A.H) / SW);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; stage.ctx.imageSmoothingEnabled = false; }
+  DPU = w / SW;
+}
+// the possession aura: the ring slowly turning and breathing behind someone
+function drawAura(x, cx, cy, size, t, alpha = 1, grow = 0) {
+  const im = A.img.fx_aura; if (!im || !im.width) return;
+  const s = size * (1 + 0.04 * Math.sin(t / 260) + grow), r = t / 2400;
+  x.save(); x.imageSmoothingEnabled = true; x.globalCompositeOperation = 'lighter';
+  x.globalAlpha = alpha * (0.75 + 0.2 * Math.sin(t / 330));
+  x.translate(cx, cy); x.rotate(r); x.drawImage(im, -s / 2, -s / 2 * (im.height / im.width), s, s * (im.height / im.width));
+  x.restore();
+}
+// a daemon's miasma: dark violet and crimson smoke welling up and drifting around (cx, cy)
+function drawMiasma(x, cx, cy, rw, rh, t, alpha = 1, n = 10) {
+  x.save(); x.globalCompositeOperation = 'source-over';
+  for (let i = 0; i < n; i++) {
+    const ph = i * 2.39, life = ((t / 5200 + i / n) % 1), a = Math.sin(life * Math.PI) * alpha;
+    const px = cx + Math.sin(t / 1700 + ph) * rw * 0.38 + Math.cos(t / 2600 + ph * 2) * rw * 0.12;
+    const py = cy + rh * 0.5 - life * rh, r = rw * (0.22 + 0.12 * Math.sin(t / 900 + ph)) * (0.7 + life * 0.6);
+    const g = x.createRadialGradient(px, py, 0, px, py, r);
+    const red = i % 3 === 0;
+    g.addColorStop(0, red ? `rgba(130,12,50,${0.6 * a})` : `rgba(60,8,85,${0.68 * a})`);
+    g.addColorStop(0.5, red ? `rgba(85,0,35,${0.32 * a})` : `rgba(40,0,60,${0.38 * a})`);
+    g.addColorStop(1, 'rgba(10,0,15,0)');
+    x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2);
+  }
+  x.restore();
+}
+// the ghost: swaying, breathing, flickering, with two faint smears trailing below it
+function drawGhost(x, cx, cy, size, t, alpha) {
+  const im = A.img.fx_ghost; if (!im || !im.width || alpha <= 0) return;
+  const w = size * (im.width / im.height) * (1 + 0.03 * Math.sin(t / 520)), h = size * (1 + 0.04 * Math.sin(t / 610));
+  const flick = 0.78 + 0.22 * Math.sin(t / 83) * Math.sin(t / 37 + 1);
+  const sway = Math.sin(t / 700) * 6;
+  x.save(); x.imageSmoothingEnabled = true;
+  [[24, 0.12], [12, 0.22]].forEach(([dy, a]) => { // smears
+    x.globalAlpha = alpha * a; x.drawImage(im, cx - w / 2 - sway * 0.6, cy - h / 2 + dy, w, h);
+  });
+  x.translate(cx + sway, cy); x.rotate(Math.sin(t / 900) * 0.05);
+  x.globalAlpha = alpha * 0.8 * flick; x.drawImage(im, -w / 2, -h / 2, w, h);
+  x.globalCompositeOperation = 'lighter'; x.globalAlpha = alpha * 0.18 * flick; x.drawImage(im, -w / 2, -h / 2, w, h);
+  x.restore();
+}
+// where the right hand is in each combat pose (sprite pixels); a held weapon is drawn there
+const HANDS = {
+  hero: { back: [114, 92], punch: [148, 48], kick: [104, 82], special: [140, 82] },
+  aoife: { back: [118, 131], punch: [126, 62], kick: [80, 74], special: [125, 88] },
+  isabella: {}, // her sabre is drawn into her own sprites (on her hip, or in the swing)
+  kaz: { back: [124, 58], punch: [142, 36], kick: [88, 47], special: [134, 72] }, // his bat sits in his right fist
+};
+// small blades sit in the fist: smaller, drawn under the hand so the fingers close over the grip.
+// k: size against a normal weapon; ax, ay: where the grip is in the picture
+const GRIP = { blessed_knife: { k: 0.55, ax: 0.27, ay: 0.73 }, thorn_bat: { k: 0.9, ax: 0.2, ay: 0.82 } };
+const WTILT = { punch: 0.45, special: 0.25 };
+// one story picture, `dt` ms after it was put up
+function drawArt(x, key, dt, W, H) {
+  if (key === 'oath') { drawOath(x, W, H, dt); return true; }
+  const im = A.img['art_' + key]; if (!im || !im.width) return false;
+  const a0 = x.globalAlpha;
+  if (SPLASH.has(key)) {
+    const e = clamp(dt / 750, 0, 1), out = 1 - Math.pow(1 - e, 3);
+    const sc = 1.1 - 0.08 * out + 0.02 * (1 - Math.cos(dt / 2600)) / 2, dx = -26 * (1 - out);
+    const sh = Math.min(im.height, (im.width * H) / W), w = W * sc, h = H * sc;
+    x.drawImage(im, 0, (im.height - sh) / 2, im.width, sh, (W - w) / 2 + dx, (H - h) / 2, w, h);
+    if (dt < 900) { // the light streak
+      const k = dt / 900, cx = -W * 0.3 + k * W * 1.6;
+      const g = x.createLinearGradient(cx - 60, 0, cx + 60, H * 0.4);
+      g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, `rgba(255,240,220,${0.35 * (1 - k)})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+      x.save(); x.globalCompositeOperation = 'lighter'; x.fillStyle = g; x.fillRect(0, 0, W, H); x.restore();
+    }
+    return true;
+  }
+  if (key === view.art && view.focus) { // zoomed in on one spot of the picture, easing there
+    const f = view.focus, k = clamp((performance.now() - f.t0) / 1400, 0, 1), e = k * k * (3 - 2 * k);
+    const z = f.pz + (f.z - f.pz) * e, fx = f.px + (f.x - f.px) * e, fy = f.py + (f.y - f.py) * e;
+    const sh = Math.min(im.height, (im.width * H) / W), oy = (im.height - sh) / 2;
+    const cx = clamp(fx, 0.5 / z, 1 - 0.5 / z), cy = clamp((fy * im.height - oy) / sh, 0.5 / z, 1 - 0.5 / z);
+    const sw = im.width / z, sh2 = sh / z;
+    x.drawImage(im, cx * im.width - sw / 2, oy + cy * sh - sh2 / 2, sw, sh2, 0, 0, W, H);
+    return true;
+  }
+  if (key === 'ghosts') { // a strip of four panels, each quarter appearing in turn
+    x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
+    for (let k = 0; k < 4; k++) {
+      const a = clamp((dt - k * 1500) / 700, 0, 1); if (a <= 0) break;
+      // each panel covers its quarter, cropped top and bottom if the stage is wide
+      const pw = im.width / 4, ph = Math.min(im.height, (pw * H * 4) / W);
+      x.globalAlpha = a0 * a; x.drawImage(im, k * pw, (im.height - ph) / 2, pw, ph, (k * W) / 4, 0, W / 4, H);
+    }
+    x.globalAlpha = a0;
+  } else if (WHOLE.has(key)) { // shown whole, on black, however wide or narrow the screen
+    const k = Math.min(W / im.width, H / im.height), w = im.width * k, h = im.height * k;
+    x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+  } else if (im.width / im.height > W / H + 0.05) { // wider than the stage: a slow pan across it
+    const sw = (im.height * W) / H, e = clamp(dt / 48000, 0, 1), ease = e * e * (3 - 2 * e);
+    x.drawImage(im, (im.width - sw) * ease, 0, sw, im.height, 0, 0, W, H);
+  } else if (im.width / im.height < 1.3) { // much narrower than 16:9: shown whole, on black
+    const w = (im.width * H) / im.height;
+    x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.drawImage(im, (W - w) / 2, 0, w, H);
+  } else { // fills the stage: on a wider screen, cropped a little top and bottom
+    const sh = Math.min(im.height, (im.width * H) / W);
+    x.drawImage(im, 0, (im.height - sh) * (ART_Y[key] ?? 0.5), im.width, sh, 0, 0, W, H);
+  }
+  return true;
+}
+function frame(t) {
+  requestAnimationFrame(frame);
+  if (!stage || !document.body.contains(stage.cv)) return;
+  fitCanvas();
+  const x = stage.ctx, W = SW, H = A.H;
+  x.setTransform(DPU, 0, 0, DPU, 0, 0); x.imageSmoothingEnabled = false;
+  x.globalAlpha = 1;
+  // story artwork fills the picture in place of the scene and the sprites: whatever view.art
+  // names (setArt), or at home, the painting of him on the couch. A new picture fades in
+  // from the one before it (or from black)
+  // while people talk visual-novel style with no picture of their own, the place they're in
+  // fills the screen behind them (fading up as the talk starts)
+  // Outside a fight, the place is shown that way too, rather than him standing there idle.
+  const vnBg = !view.art && (vnEl || !B) && !view.hold && PLACE_ART[view.scene];
+  if (vnBg !== view.vnBg) { view.vnBg = vnBg; view.vnBgT0 = t; }
+  const artKey = view.art || (view.scene === 'room' ? 'home' : vnBg || null), artIm = artKey && A.img['art_' + artKey];
+  const art = artIm && artIm.width ? artIm : null;
+  if (art) {
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    const k = view.art && view.artT0 ? clamp((t - view.artT0) / (view.artMs || 450), 0, 1) : vnBg ? clamp((t - view.vnBgT0) / 600, 0, 1) : 1;
+    if (k < 1 && vnBg) { drawScene(x, W, H); x.globalAlpha = k; }
+    else if (k < 1) {
+      if (!(view.artPrev && drawArt(x, view.artPrev, t - view.artPrevT0, W, H))) { x.fillStyle = '#000'; x.fillRect(0, 0, W, H); }
+      x.globalAlpha = k;
+    }
+    drawArt(x, artKey, t - (view.artT0 || t), W, H);
+    if (view.miasma && view.art === view.miasma) { // her true form: the miasma pours off the picture
+      const k2 = clamp((t - view.artT0) / 2500, 0, 1);
+      drawMiasma(x, W * 0.5, H * 0.55, W * 0.9, H * 1.1, t, k2, 14);
+      const v = x.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.7);
+      v.addColorStop(0, 'rgba(20,0,25,0)'); v.addColorStop(1, `rgba(20,0,25,${(0.55 + 0.1 * Math.sin(t / 700)) * k2})`);
+      x.globalAlpha = 1; x.fillStyle = v; x.fillRect(0, 0, W, H);
+    }
+    x.globalAlpha = 1; x.imageSmoothingEnabled = false;
+  } else drawScene(x, W, H);
+  if (view.fightMiasma && !art) { // her true form, before the oath: the miasma fills the whole bar
+    drawMiasma(x, W * 0.62, H * 0.6, W * 1.1, H * 1.25, t, 0.95, 16);
+    const v = x.createRadialGradient(W / 2, H / 2, H * 0.25, W / 2, H / 2, W * 0.7);
+    v.addColorStop(0, 'rgba(20,0,25,0)'); v.addColorStop(1, `rgba(20,0,25,${0.6 + 0.1 * Math.sin(t / 700)})`);
+    x.fillStyle = v; x.fillRect(0, 0, W, H);
+  }
+  if (view.fadeOut) { // a picture just taken away fades out over whatever is now behind it
+    const f = view.fadeOut, k = (t - f.t0) / 420;
+    if (k >= 1 || view.art === f.key) view.fadeOut = null;
+    else { x.imageSmoothingEnabled = true; x.globalAlpha = 1 - k * k; x.translate(-W * 0.04 * k, 0); drawArt(x, f.key, t - f.from, W, H); x.setTransform(DPU, 0, 0, DPU, 0, 0); x.globalAlpha = 1; x.imageSmoothingEnabled = false; }
+  }
+  x.setTransform(DPU, 0, 0, DPU, OX * DPU, 0); // the people and the fight: in the middle
+  // enemies
+  // bosses stand a step closer (bigger, lower) and are drawn over their guards
+  [...(art ? [] : view.enemies)].sort((a, b) => !!a.boss - !!b.boss).forEach((e, i) => {
+    // standing, recoiling for a moment after a hit, or down on the ground once beaten
+    const state = e.hp <= 0 ? (e.fled ? '' : '_down') : e.fx.hit > t ? '_hit' : '';
+    const im = A.enemy(e.id, state); if (!im) return;
+    const base = footY(e), fx = e.fx, sc = scaleOf(im, bigFoe(e) ? BOSS_SC : 2), w = im.width * sc, h = im.height * sc;
+    let ex = e.x - w / 2, ey = base - h + Math.round(Math.sin(t / 380 + i) * 1.2);
+    if (fx.shake > t) ex += Math.sin(t / 20) * 4;
+    if (fx.lunge > t) { const k = (fx.lunge - t) / 300; ey += Math.sin(k * Math.PI) * 14; }
+    if (e.hp <= 0) { const a = (e.fadeAt - t) / 600; if (a <= 0) return; x.globalAlpha = Math.min(1, a); }
+    x.fillStyle = '#0008'; x.beginPath(); x.ellipse(e.x, base + 2, w * 0.35, bigFoe(e) ? 7 : 5, 0, 0, 7); x.fill();
+    if (e.aura && e.hp > 0) drawAura(x, e.x, ey + h * 0.45, h * 1.15, t, x.globalAlpha);
+    if (e.miasma && e.hp > 0) drawMiasma(x, e.x, ey + h * 0.5, Math.max(w, h * 0.6) * 1.9, h * 1.4, t, x.globalAlpha, 14);
+    blit(x, im, ex, ey, sc);
+    if (e.miasma && e.hp > 0) drawMiasma(x, e.x, ey + h * 0.75, w * 1.4, h * 0.7, t + 2600, x.globalAlpha * 0.55, 5);
+    if (fx.flash > t) { x.globalAlpha = 0.85; blit(x, A.white(im), ex, ey, sc); }
+    x.globalAlpha = 1;
+    e.box = { x: e.x, y: ey };
+  });
+  // heroes: both on the left. The one whose turn it is takes the front slot (bigger, further
+  // right, drawn on top); the other waits a step behind to the left, out of the swing
+  if (!art && view.hero === 'back') {
+    const team = teamOnStage(), L0 = teamSlots(team), dt = Math.min(1, (t - (view.ft || t)) / 120);
+    view.ft = t; view.pk = view.pk || {};
+    team.forEach((w) => { const p = view.pk[w], q = L0[w]; view.pk[w] = p ? { x: p.x + (q.x - p.x) * dt, sc: p.sc + (q.sc - p.sc) * dt, y: p.y + (q.y - p.y) * dt } : { ...q }; });
+    const drawOne = (who) => {
+      const po = (view.pose || {})[who], fx = fxOf(who), L = view.pk[who], bob = { hero: [420, 0], ally: [390, 1], ally2: [405, 2] }[who];
+      const pose = po && po.until > t ? po.name : 'back';
+      const im = A.hero('c_' + pose, sheetOf(who)), sc = scaleOf(im, L.sc);
+      let px = L.x, py = H - im.height * sc + L.y + Math.round(Math.sin(t / bob[0] + bob[1]) * 1.5);
+      if (fx.lunge > t) { const q = Math.sin(((fx.lunge - t) / 320) * Math.PI); px += q * 26; py -= q * 18; }
+      if (fx.shake > t) px += Math.sin(t / 18) * 5;
+      if (who === 'hero' && B && B.ps.blessed) {
+        const cx = px + (im.width * sc) / 2, cy = py + (im.height * sc) * 0.5, r = im.height * sc * (0.62 + Math.sin(t / 300) * 0.04);
+        const g = x.createRadialGradient(cx, cy, r * 0.15, cx, cy, r);
+        g.addColorStop(0, 'rgba(127,208,255,0.32)'); g.addColorStop(1, 'rgba(127,208,255,0)');
+        x.fillStyle = g; x.fillRect(cx - r, cy - r, r * 2, r * 2);
+      }
+      // the weapon in the right hand (not while using an item); a knife goes under the fist
+      const wid = S && S.eq && (S.eq[who] || {}).weapon, hand = HANDS[sheetOf(who)][pose];
+      const wi = wid && hand && A.weapon(wid), grip = GRIP[wid];
+      const drawWeapon = () => {
+        if (!(wi && wi.width)) return;
+        const k = (0.36 * L.sc) / 1.95 * (wid === 'knuckles' ? 0.55 : grip ? grip.k : 1), ww = wi.width * k, wh = wi.height * k;
+        x.save(); x.imageSmoothingEnabled = true;
+        x.translate(px + hand[0] * sc, py + hand[1] * sc); x.rotate(WTILT[pose] || 0);
+        // hold it a little above the pommel (icons point up and to the right)
+        if (wid === 'knuckles') x.drawImage(wi, -ww / 2, -wh / 2, ww, wh);
+        else if (grip) x.drawImage(wi, -ww * grip.ax, -wh * grip.ay, ww, wh);
+        else x.drawImage(wi, -ww * 0.2, -wh * 0.82, ww, wh);
+        x.restore();
+      };
+      if (grip) drawWeapon();
+      blit(x, im, px, py, sc);
+      if (who === 'hero' && B && B.ps.blessed) { x.globalAlpha = 0.16 + Math.sin(t / 300) * 0.06; x.globalCompositeOperation = 'lighter'; blit(x, A.tint(im), px, py, sc); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; }
+      if (fx.flash > t) { x.globalAlpha = 0.7; blit(x, A.white(im), px, py, sc); x.globalAlpha = 1; }
+      if (!grip) drawWeapon();
+    };
+    team.slice().sort((a, b) => view.pk[a].sc - view.pk[b].sc).forEach(drawOne); // the ones behind first
+  } else if (view.hero === 'front' && !art) {
+    const im = A.hero('standard'), sc = scaleOf(im, 1.45);
+    const by = (allyIn() || view.sayu ? ['ally'] : []).concat(allyIn('ally2') ? ['ally2'] : []);
+    by.forEach((w, i) => {
+      const a = A.hero('standard', sheetOf(w)), as = scaleOf(a, 1.4), axc = view.heroX + (i ? -60 : 64), fy = i ? 196 : 198;
+      x.fillStyle = '#0008'; x.beginPath(); x.ellipse(axc, fy, 22, 4, 0, 0, 7); x.fill();
+      blit(x, a, axc - (a.width * as) / 2, fy - a.height * as + Math.round(Math.sin(t / (i ? 510 : 470) + 2 + i)), as);
+    });
+    x.fillStyle = '#0008'; x.beginPath(); x.ellipse(view.heroX, 200, 26, 5, 0, 0, 7); x.fill();
+    blit(x, im, view.heroX - (im.width * sc) / 2, 200 - im.height * sc + Math.round(Math.sin(t / 500)), sc);
+  }
+  // the ghost tearing out of a beaten body: it slips out, then rises slowly, swaying and
+  // flickering, trailing smears of itself, while the street darkens around it
+  if (!art && view.spirits && view.spirits.length) {
+    view.spirits = view.spirits.filter((sp) => t - sp.t0 < sp.dur);
+    view.spirits.forEach((sp) => {
+      const k = (t - sp.t0) / sp.dur; if (k < 0) return;
+      // slips out quickly (first 8%), then drifts up slowly and steadily
+      const ease = Math.min(k / 0.08, 1) * 0.25 + k * 0.75, sc = scaleOf(sp.im, BOSS_SC), h = sp.im.height * sc;
+      const dim = Math.min(1, k * 5, (1 - k) * 4);
+      const g = x.createRadialGradient(sp.x, sp.base - h * 0.6, 20, sp.x, sp.base - h * 0.6, 260);
+      g.addColorStop(0, 'rgba(20,8,30,0)'); g.addColorStop(1, `rgba(10,4,18,${0.55 * dim})`);
+      x.fillStyle = g; x.fillRect(-OX, 0, W, H);
+      drawAura(x, sp.x, sp.base - h * 0.5 - ease * 40, h * (1.05 + k * 0.6), t, Math.max(0, 1 - k * 2.2), k);
+      drawGhost(x, sp.x, sp.base - h * 0.42 - ease * 70, 150 * Math.min(1, 0.55 + k * 4), t,
+        Math.min(1, k * 6) * Math.min(1, (1 - k) * 3.5));
+    });
+  }
+  // remembering it: the ghost hangs faintly over the scene while they talk about it
+  if (view.echo) {
+    const e = view.echo, a = Math.min(1, (t - e.t0) / 1500) * (e.out ? Math.max(0, 1 - (t - e.out) / 1200) : 1);
+    if (a <= 0 && e.out) view.echo = null;
+    else if (art) { // up in the archway, between the two of them (where it sits in the picture)
+      const s = W / A.W, cy = (A.H * s - H) / 2;
+      drawGhost(x, 172 * s - OX, (64 - (t - e.t0) / 700) * s - cy, 72 * s, t, a * 0.55);
+    }
+    else drawGhost(x, 300, 92 - (t - e.t0) / 400, 140, t, a * 0.5);
+  }
+  // weapon swings over whoever got hit: pop in, drift, fade
+  if (view.swings && view.swings.length) {
+    view.swings = view.swings.filter((sw) => t - sw.t0 < sw.dur);
+    x.imageSmoothingEnabled = true;
+    view.swings.forEach((sw) => {
+      const k = (t - sw.t0) / sw.dur, w = 74 * (0.85 + 0.25 * Math.min(1, k * 3)), h = (w * sw.im.height) / sw.im.width;
+      x.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
+      x.drawImage(sw.im, sw.x - w / 2 + k * 10, sw.y - h / 2 - k * 6, w, h);
+    });
+    x.globalAlpha = 1; x.imageSmoothingEnabled = false;
+  }
+  // a thrown blade: out to the target, spinning, and back to the hand
+  if (view.throws && view.throws.length) {
+    view.throws = view.throws.filter((th) => t - th.t0 < th.dur);
+    x.imageSmoothingEnabled = true;
+    view.throws.forEach((th) => {
+      const k = (t - th.t0) / th.dur, e = k < 0.5 ? k * 2 : 2 - k * 2, s = e * e * (3 - 2 * e);
+      const cx = th.x0 + (th.x1 - th.x0) * s, cy = th.y0 + (th.y1 - th.y0) * s - Math.sin(s * Math.PI) * 18, w = 46, h = (w * th.im.height) / th.im.width;
+      x.save(); x.translate(cx, cy); x.rotate(k * Math.PI * 6); x.globalAlpha = 0.25; x.drawImage(th.im, -w / 2, -h / 2 + 6, w, h);
+      x.globalAlpha = 1; x.drawImage(th.im, -w / 2, -h / 2, w, h); x.restore();
+    });
+    x.imageSmoothingEnabled = false;
+  }
+  // rain
+  x.setTransform(DPU, 0, 0, DPU, 0, 0);
+  const drizzle = DRIZZLE.has(artKey);
+  const outdoors = artKey !== 'home' && !SPLASH.has(artKey) && !INDOOR.has(artKey) && !INDOOR.has(view.scene) && !DRY.has(artKey) && !DRY.has(view.scene) && (view.scene !== 'room' || drizzle);
+  if (drizzle) { // daytime: a thin, light drizzle, no storm (view.pour: proper daytime rain)
+    x.strokeStyle = view.pour ? '#e6eeff5c' : '#e6eeff40'; x.lineWidth = 0.6; x.beginPath();
+    rain.forEach((r, i) => { r[1] += r[2] * (view.pour ? 1 : 0.7); r[0] -= r[2] * 0.12; if (r[1] > H) { r[1] = -5; r[0] = Math.random() * (W + 40); } if (view.pour || i % 3 === 0) { x.moveTo(r[0], r[1]); x.lineTo(r[0] + 0.6, r[1] - 4); } });
+    x.stroke();
+  } else if (outdoors) {
+    // a cold wet film over everything, the rain, and lightning from time to time
+    x.fillStyle = 'rgba(30,40,80,0.10)'; x.fillRect(0, 0, W, H);
+    if (!view.nextBolt) view.nextBolt = t + 5000 + Math.random() * 9000;
+    if (t > view.nextBolt) { view.bolt = t; view.nextBolt = t + 9000 + Math.random() * 16000; setTimeout(() => sfx('thunder'), 500 + Math.random() * 900); }
+    const bt = t - (view.bolt || -1e9);
+    if (bt < 900) {
+      const f = bt < 70 ? 0.42 : bt < 140 ? 0.05 : bt < 240 ? 0.3 : 0.3 * (1 - (bt - 240) / 660);
+      x.fillStyle = `rgba(210,222,255,${Math.max(0, f)})`; x.fillRect(0, 0, W, H);
+    }
+    x.strokeStyle = '#9fb4d855'; x.lineWidth = 1; x.beginPath();
+    rain.forEach((r) => { r[1] += r[2]; r[0] -= r[2] * 0.25; if (r[1] > H) { r[1] = -5; r[0] = Math.random() * (W + 40); } x.moveTo(r[0], r[1]); x.lineTo(r[0] + 1.5, r[1] - 6); });
+    x.stroke();
+  }
+  if (view.flash > t) { x.fillStyle = '#c8423c55'; x.fillRect(0, 0, W, H); }
+  updateTags();
+}
+// the place itself, drawn to cover the stage however wide it is
+function drawScene(x, W, H) {
+  if (FIGHT_ART[view.scene]) { // a painting: drawn smoothly
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    const ok = drawArt(x, FIGHT_ART[view.scene], 0, W, H); x.imageSmoothingEnabled = false;
+    if (ok) return;
+  }
+  const sc = A.scene(view.scene), sh = (A.W * H) / W;
+  x.drawImage(sc, 0, (A.H - sh) / 2, A.W, sh, 0, 0, W, H);
+}
+// places with a painting: one to talk (or just linger) in front of, and one to fight in
+const DRIZZLE = new Set(['cityday', 'lantern', 'door', 'farewell', 'busstop', 'avenue']); // daytime pictures: drizzle, not storm
+const INDOOR = new Set(['parlour', 'lesson', 'hug', 'blanche', 'clinic', 'house', 'hinside', 'photo', 'cellar', 'cellar_dark', 'shed', 'cereal', 'missions', 'kaz', 'kazbus', 'purrsec', 'purrshop', 'bar', 'barmad', 'barbg', 'jukebox', 'truedaemon']);
+const WHOLE = new Set(['photo', 'trapdoor']); // pictures shown whole, on black, however wide the screen
+const DRY = new Set(['site', 'scaffold', 'meet']); // the rain has stopped (puddles, sun)
+const SPLASH = new Set(['splash', 'isabella', 'kazsplash']); // splash art behind the gear and skill menus
+const ART_Y = { hug: 0.05, busstop: 0.1 }; // where a cropped picture keeps its view (0 = top, default the middle)
+const PLACE_ART = { hollin: 'leave', alley: 'street', parlour: 'parlour', site: 'site', avenue: 'avenue', clinic: 'clinic', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg' }, FIGHT_ART = { alley: 'fight', site: 'site', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg' };
+
+// copy a sprite into a canvas `cssH` CSS px tall, sized in CSS to match exactly. Plain art
+// gets a whole number of device pixels per art pixel; finer composites (.res) and anything
+// drawn smaller than 1:1 are scaled smoothly.
+function pixelCanvas(c, src, cssH) {
+  const dpr = window.devicePixelRatio || 1;
+  let k = (cssH * dpr) / src.height;
+  const smooth = src.res > 1 || k < 1;
+  if (!smooth) k = Math.max(1, Math.floor(k + 0.2)); // never much past the room given
+  c.width = Math.round(src.width * k); c.height = Math.round(src.height * k);
+  c.style.width = c.width / dpr + 'px'; c.style.height = c.height / dpr + 'px';
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = smooth; x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, c.width, c.height);
+}

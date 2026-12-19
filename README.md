@@ -1,47 +1,70 @@
-# Pixel Vigilante
+# Downtown Exorcist
 
-A menu-driven pixel-art street-justice RPG. You're a disgruntled teen who takes justice into their own hands.
-
-- **Protagonist**: one fixed hero drawn from his reference sheet (`art/hero/protagonist_sheet.png`): street pose in the hideout, back view in fights with punch / kick / special / item poses for the moves, and a HUD face that reacts (stern in fights, startled when hit, hurt when low, grinning on a win). New game asks only for a name and a reason.
-- **Tutorial with Aoife**: from the first night, Aoife coaches you by phone: HUD, patrolling, then three scripted fights in the Back Alleys (moves and aiming, then targets, limbs, items and fleeing). In the third fight she drops in and joins as your companion. You choose her moves too: Snap Kick, Taunt (draws attacks), Patch Up (heals whoever's worse off), Blue Streak (hits everyone). She grows with your level and sits out once knocked down until you sleep. New game has a "Skip the tutorial" option (she joins straight away).
-- **Combat**: Fear & Hunger-style, over-the-shoulder. Your hero's back faces the camera, enemies stand in front. Pick a move, then aim at **head / torso / arms / legs**. Breaking limbs concusses, disarms or cripples.
-- **Adventure**: hideout → city map → 5 districts (Back Alleys, Neon Strip, The Docks, Old Town, Spire Tower), each with a boss, plus the Kingpin. Enemies come from the enemy sprite sheet (standing, hit and defeated states, mirrored to face you); `python3 tools/build_enemies.py` re-cuts them from `art/enemy_sheet.png`.
+A pixel-art RPG about a broke teenager in the rain-soaked city of Raincourt who finds out that some of
+its monsters are real, and ends up apprenticed to the people who put them down. Visual-novel
+story scenes, turn-based fights with a party of up to three, and six principles that beat each other.
+It runs as a static web page: no build step, no server code.
 
 ## Play
-Serve the folder over HTTP (sprites are read into canvases, which `file://` blocks):
+
+The sprites are read into canvases, which `file://` blocks, so serve the folder over HTTP:
 
 ```
-python3 -m http.server 8000   # then open http://localhost:8000
+npm run serve              # http://localhost:8000 (no install needed)
+python3 -m http.server     # works too
 ```
 
-Keys: arrows to move, Enter/Z to choose, Esc/X to go back. Mouse and touch work too.
+Keys: arrows to move, Enter/Z to choose, Esc/X to go back, M for the menu. Mouse and touch work too.
 
-## Rebuilding the protagonist
-```
-python3 tools/build_protagonist.py
-```
-cuts every pose and face out of the reference sheets (the hero's and Aoife's), removes the white grid background, and writes
-`assets/protagonist/` and `assets/aoife/`. The sheet isn't on an exact pixel grid, so sprites stay at sheet resolution
-and are drawn smoothly.
-
-## Rebuilding the old character-creator sprites (not used for now)
-All art comes from the *Super Random Reference* atlas PNGs. `art/src` holds them reduced back
-to native pixel size (each atlas PNG is an exact 4x enlargement, so this is lossless), one file
-per atlas cell. `tools/build_art.py` cuts the layers apart and lines them up without repainting
-anything, then writes the game's `assets/` and `assets/hero/manifest.js` with the anchors:
+## Develop
 
 ```
-python3 tools/build_art.py
+npm install                # once: ESLint, for the checks
+npm run lint               # every script, the game's twelve files checked as the one scope they share
+npm test quick             # the fast smoke tests (about 3 minutes)
+npm test                   # all of them, including a full prologue and the whole bar chapter
+npm test bar               # just the ones named; SHOTS=1 also saves screenshots to tests/out/
 ```
 
-Seven street outfits were clipped at the cell edge in the first atlas. `art/src/recrop` holds the
-matching cells of the *Crop Corrected* pack, and `tools/extend_crops.py` (already run; rerun only
-if `art/src` is replaced) aligns each one to the original crop and copies in just the pixels
-outside the old edge (arms, ponytails), so the original pixels stay untouched.
+The tests drive the real game in headless Chromium (Playwright). A failed test saves a screenshot
+to `tests/out/FAIL_<name>.png`.
 
-Hairstyles are fitted onto the face kit automatically (cover the skull, keep eyes and brows
-clear), and at runtime the face kit's skull is cut away above the hair's edge.
+### Where things are
 
-The hero is composited at runtime in faux-pixel "HD": the 64x64 face kit (base, eyes, mouths)
-with the hairstyle and mask on top makes the portrait and the head of the street figure, and
-the rear combat figure is outfit + hairstyle + mask, each layer at its own pixel density.
+| File | What's in it |
+|---|---|
+| `index.html` | The page. Loads the scripts below, in order |
+| `js/data.js` | `PV.data` (`D`): weapons, gear, skills, companions, items, enemies, principles, jobs, oath skills |
+| `js/codex.js` | `PV.codex`: the codex (terms, people, enemy notes) and what unlocks each entry |
+| `js/art.js` | `PV.art` (`A`): loads every image; sprites, faces, scenes, weapon icons |
+| `js/music.js` | `PV.music`: the soundtrack |
+| `js/game/core.js` | Shared helpers, options, sound, safeguards, the save (and its migrations), everyone's stats |
+| `js/game/stage.js` | The canvas and render loop: scenes, story pictures, fighters, effects |
+| `js/game/ui.js` | Layout, the log, menus, dialogue (`talk`, `ask`, `choose`), cut-ins, picture staging |
+| `js/game/screens.js` | Title, achievements, gallery, loading screens, free battle, new game, the hub, popups |
+| `js/game/dialogue.js` | `P`: every line of dialogue, by scene |
+| `js/game/story-*.js` | The prologue and chapters 1 to 3: the scenes, hubs and story fights |
+| `js/game/combat.js` | Fights: setup (every `battle()` option is listed above it), turns, moves, damage, rewards |
+| `js/game/menu.js` | The ☰ menu: options, party, gear, skills, items, journal, codex |
+| `js/game/boot.js` | Music, phone comforts, and the start-up. Loads last |
+| `css/style.css` | All the styling |
+| `tools/` | Python scripts that cut the reference sheets in `art/` into the sprites in `assets/`; `lint.js` |
+| `tests/` | `run.js` (the smoke tests) and `server.js` (the static server) |
+| `VOICES.md` | How each character talks. Check new dialogue against it |
+
+The files in `js/game/` share one global scope: a function in one can call a function in another.
+Each is in strict mode, so a typo'd name is an error rather than a new global. A new file there must
+be added to `index.html`; `npm run lint` checks for that.
+
+### Rebuilding sprites
+
+Each `tools/build_*.py` cuts one set of reference sheets (`art/...`) into `assets/...`: run it after
+changing a sheet, e.g. `python3 tools/build_angels.py`. They need Python 3 with Pillow, NumPy and SciPy.
+
+### Saves
+
+Saves live in the browser's localStorage, three slots: `pixel-vigilante-v1` (slot 1), `-s2`, `-s3`,
+each with a `-bak` copy of the save before it. Options are in `pixel-vigilante-options`. The
+names are from the game's old working title; they stay, so existing saves keep loading. When the
+shape of the save changes, add a line to `readSave()` in `js/game/core.js` that brings older saves up
+to date, and check it with `npm test oldsave`.

@@ -1,0 +1,40 @@
+# Downtown Exorcist: notes for working on the code
+
+Read README.md first (how to run, lint and test; where everything is). This file is the conventions.
+
+## Before and after a change
+- `npm run lint` must report 0 errors. `npm test quick` must pass; run `npm test` (the long story
+  tests) after touching story flow, combat or the save.
+- Play anything new in the browser (Playwright) at desktop (1280×720) and phone landscape size
+  ("iPhone 14 landscape") and look at screenshots. Text must not be cut off on the phone.
+- Always use the user's supplied art. Never draw stand-ins over art they've given.
+
+## The shared state
+- `S`: the save (`newState()` makes one, `readSave()` brings old ones up to date, `save()` writes it).
+  A new field needs a default in `newState()` and, if old saves lack it, a line in `readSave()`.
+- `B`: the battle in progress (null outside fights). `view`: what the stage draws. `D`, `A`, `P`: data,
+  art, dialogue. `FREE`: set during free battle (nothing is saved then).
+- Who: `'hero'`, `'ally'` (companion slot 1: `S.allyId`, `S.ally`, `S.eq.ally`, `B.as`) and `'ally2'`
+  (slot 2: `S.allyId2`, `S.ally2`, `S.eq.ally2`, `B.as2`). Go through the helpers, which take a who:
+  `AL(who)`, `aStat(k, who)`, `statOf`, `mate(who)` (their HP/SP), `bst(who)` (their statuses in a fight),
+  `allyIn/allyUp(who)`, `matesIn/matesUp()`, `party()`, `joinAlly/setAlly/dropAlly2`, `fullHeal()`.
+
+## Story
+- Chapters move by `S.ch` and `S.chStep`; `STEPS` (screens.js) lists every step, in order, for the
+  gallery and the tests. A new step goes in `STEPS` and in its chapter function's dispatch
+  (`chapter3()` etc.), which is what Continue and `hub()` land on.
+- Dialogue lives in `P` (dialogue.js). A line is `[speaker, mood, text, cue]`: text may be a function,
+  cue runs just before the line shows. Speakers: `hero`, `sayu`, `grenkov`, `isabella`, `blanche`, `kaz`,
+  `purrsec`, `oldman`, `daemon`, `angel`, `narr`, `tip`, or `'e:<enemy id>:<Name>'`.
+- Voices: VOICES.md. The angels speak King James English. Keep the city's crime "high but ordinary".
+- A hub scene starts with `clearStage(place, extra)`; a story picture with `setArt(key)` (images are
+  `assets/scenes/<key>.jpg`, listed in js/art.js: a missing one is reported as an error).
+- Every story `battle()` gets `onWin` and `onLose` (and `onFlee` if running away should be possible).
+  The options are documented above `battle()` in combat.js.
+
+## Code style
+- Plain browser JavaScript, no build step. Strict mode, shared global scope across `js/game/*.js`.
+- Comments say what something is for, in plain words. Match the surrounding density: long lines are fine.
+- `report(msg)` for a bug the game can survive (logged as an error; tests fail on it). Throw for a
+  real mistake (an unknown enemy id). Uncaught errors show the player a reload notice.
+- The save keys still say `pixel-vigilante` (the old working title). Leave them: renaming loses saves.

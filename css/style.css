@@ -71,9 +71,6 @@ img,canvas{image-rendering:pixelated}
 .cc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px}
 .cc h2{font-size:28px;margin-bottom:6px}
 .preview{padding:12px;display:flex;flex-direction:column;gap:10px;background:linear-gradient(#211a2c,#15121d)}
-.figs{display:grid;grid-template-columns:auto auto auto;justify-content:space-evenly;align-items:end;gap:6px;min-height:260px;padding:8px;background:radial-gradient(ellipse at 50% 100%,#3a2f45 0,#1a1622 70%);border:2px solid #000}
-.figs figure{margin:0;text-align:center;color:var(--dim);font-size:16px}
-.figs canvas{display:block;margin:0 auto 4px}
 .cc .portrait{border:3px solid var(--line);background:#3a2f45}
 .opts{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 .row{display:grid;grid-template-columns:94px minmax(0,1fr);gap:8px;align-items:center}
@@ -104,10 +101,9 @@ img,canvas{image-rendering:pixelated}
 .btn:hover,.btn:focus{background:#3d3150;outline:none}
 .btn.go{background:var(--red);color:#fff}
 @media(max-width:760px){.cc{grid-template-columns:1fr}.opts{max-height:none}.row{grid-template-columns:1fr}.motives{grid-template-columns:1fr}}
-.endcard{padding:20px;text-align:center}
 @media(prefers-reduced-motion:reduce){.float{animation-duration:.01s}}
 .strip .none{font-size:22px;color:var(--dim);width:40px;text-align:center}
-/* Aoife: dialogue box over the stage, HUD row, skip option */
+/* the dialogue box over the stage (talk) */
 .talk{position:absolute;left:2%;right:2%;bottom:3%;display:flex;gap:12px;align-items:flex-start;background:#120f19f0;border:3px solid var(--line);box-shadow:0 0 0 3px #000;padding:8px 12px 10px;cursor:pointer;z-index:5;min-height:90px;user-select:none}
 .talk canvas{position:static;inset:auto;flex:none;border:2px solid var(--line);background:#3a2433}
 .talk h4{margin:0 0 2px;font:400 26px/1 'Jacquard 24',serif;color:var(--gold);letter-spacing:.5px}
@@ -181,7 +177,6 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .menu button small{font-size:15px}
   .menu .help{font-size:15px;min-height:0;padding:2px 8px}
   body.full .menu .help{min-height:3.7em} /* the title menu: hold the help box steady so a tap lands where it began */
-  /* compact HUD: face, name + bars on one line, Aoife's row below */
   /* things drawn over a smaller stage */
   .tag{font-size:13px}.tag .bar{width:48px;height:5px}.tag .st{font-size:12px}
   .float{font-size:18px}.float.crit{font-size:22px}
@@ -193,7 +188,6 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .title .logo{top:8%}.title .logo h1{font-size:clamp(30px,7vh,60px)}.title .logo p{font-size:16px}
   .title .menu{bottom:5%}
   .cc{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}
-  .figs{min-height:0}
   .motives{grid-template-columns:repeat(3,minmax(0,1fr))}
   .motives button{min-height:0;font-size:15px}
   .row{grid-template-columns:70px minmax(0,1fr)}

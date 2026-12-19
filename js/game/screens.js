@@ -40,6 +40,7 @@ const ACH = [
   ['prologue', 'Some of them are real', 'Finish the prologue.', (s) => s.ch >= 1],
   ['ch1', 'Apprentice', 'Finish Chapter 1.', (s) => s.ch >= 2],
   ['ch2', 'Laid to rest', 'Finish Chapter 2.', (s) => s.ch >= 3],
+  ['ch3', 'Sworn', 'Finish Chapter 3.', (s) => s.ch >= 4 || (s.ch === 3 && s.chStep === 'end')],
   ['partners', 'Partners', 'Kaz joins the party.', (s) => !!s.metKaz],
   ['dealer', 'Every good exorcist has one', 'Meet the arms dealer downtown.', (s) => !!s.metPurr],
   ['firstwin', 'First blood', 'Win a fight.', (s) => s.wins >= 1],
@@ -87,16 +88,16 @@ const GALLERY = [
   ['Prologue', [['city', 'Raincourt, at night'], ['walk', 'Fifth Street, after midnight'], ['reach', 'A hand up'], ['ghosts', 'Something tears loose'], ['sit', 'On the wet stones, with Sayu'], ['home', 'Home, at last']]],
   ['Chapter 1', [['morning', 'The morning after'], ['cityday', 'Raincourt by day'], ['lantern', 'Lantern Row'], ['door', 'The green door at number 9'], ['parlour', 'Mr. Grenkov\'s parlour'], ['lesson', 'The lesson'], ['site', 'The Chainer Street site'], ['meet', 'Isabella'], ['scaffold', 'On the scaffold'], ['farewell', 'Goodbye, for now']]],
   ['Chapter 2', [['busstop', 'Isabella at the bus stop'], ['avenue', 'The commercial district'], ['hug', 'Blanche'], ['blanche', 'Blanche\'s shop'], ['nightcity', 'That night'], ['hhouse', 'The house on Hollin Road'], ['hinside', 'Inside the house'], ['photo', 'The photograph'], ['yard', 'The backyard'], ['trapdoor', 'The trapdoor'], ['cellar', 'Down the steps'], ['cellar_dark', 'Something breathing'], ['shed', 'The cellar floor'], ['leave', 'Out into the rain']]],
-  ['Chapter 3', [['cereal', 'Cereal, and cheap clothes'], ['missions', 'Mr. Grenkov\'s missions'], ['kaz', 'Kaz, and the new teapot'], ['kazbus', 'The bus downtown'], ['purrsec', 'Purrsec'], ['purrshop', 'Purrsec\'s store'], ['bar', 'The Drowned Rat'], ['barmad', 'Every head turns'], ['jukebox', 'By the jukebox'], ['truedaemon', 'Her true form']]],
+  ['Chapter 3', [['cereal', 'Cereal, and cheap clothes'], ['missions', 'Mr. Grenkov\'s missions'], ['kaz', 'Kaz, and the new teapot'], ['kazbus', 'The bus downtown'], ['purrsec', 'Purrsec'], ['purrshop', 'Purrsec\'s store'], ['bar', 'The Drowned Rat'], ['barmad', 'Every head turns'], ['jukebox', 'By the jukebox'], ['truedaemon', 'Her true form'], ['aftermath', 'On the floor of the Drowned Rat'], ['recovery', 'Waking up at Blanche\'s']]],
   ['Splash art', [['splash', 'The apprentice'], ['isabella', 'Isabella De Torquemada'], ['kazsplash', 'Kaz Hirano']]],
   ['Places', [['street', 'The back alleys'], ['fight', 'Where the fights happen'], ['clinic', 'Blanche\'s office'], ['barbg', 'The dive bar']]],
 ];
 // how far a save is, step by step (chapter × 100 + step), and when each picture has surely been seen
-const STEPS = { 1: [null, 'inside', 'offer', 'site', 'foreman', 'mission', 'return'], 2: [null, 'blanche', 'night', 'house', 'spawn', 'yard', 'cellar', 'after'], 3: [null, 'grenkov', 'town', 'partner', 'kaz', 'dealer', 'teran', 'bar', 'daemon', 'daemon2', 'barDone'] };
+const STEPS = { 1: [null, 'inside', 'offer', 'site', 'foreman', 'mission', 'return'], 2: [null, 'blanche', 'night', 'house', 'spawn', 'yard', 'cellar', 'after'], 3: [null, 'grenkov', 'town', 'partner', 'kaz', 'dealer', 'teran', 'bar', 'daemon', 'daemon2', 'after', 'end'] };
 const galProg = (s) => (!s || !s.ch ? 0 : s.ch * 100 + Math.max(0, (STEPS[s.ch] || []).indexOf(s.chStep ?? null)));
 const ART_AT = { city: 100, walk: 100, reach: 100, ghosts: 100, sit: 100, street: 100, fight: 100, splash: 100, morning: 101, cityday: 101, lantern: 101, door: 101, parlour: 101, lesson: 103, home: 104, site: 104, scaffold: 104, meet: 105, isabella: 105, farewell: 200,
   busstop: 202, avenue: 202, hug: 202, blanche: 202, clinic: 202, nightcity: 203, hhouse: 203, hinside: 203, yard: 206, trapdoor: 206, photo: 207, cellar: 207, cellar_dark: 207, shed: 207, leave: 300,
-  cereal: 301, missions: 302, kaz: 304, kazsplash: 304, kazbus: 305, purrsec: 306, purrshop: 306, bar: 308, barmad: 308, barbg: 308, jukebox: 308, truedaemon: 310 };
+  cereal: 301, missions: 302, kaz: 304, kazsplash: 304, kazbus: 305, purrsec: 306, purrshop: 306, bar: 308, barmad: 308, barbg: 308, jukebox: 308, truedaemon: 310, aftermath: 311, recovery: 311 };
 const artSeenSet = () => { try { return JSON.parse(localStorage.getItem(STORE.gallery)) || {}; } catch (e) { return {}; } };
 function artSeen(k) { const m = artSeenSet(); if (m[k]) return; m[k] = 1; try { localStorage.setItem(STORE.gallery, JSON.stringify(m)); } catch (e) { /* storage blocked */ } }
 function galleryAll() {

@@ -238,6 +238,9 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 @media(orientation:landscape) and (max-height:540px){.talk .pf{margin-top:-36px}.talk .pf canvas{max-height:66px}}
 
 /* chapter cards: black, the words fading up and away, then the black lifting */
+/* eyelids closing over the stage: a soft-edged eye-shaped opening in the black (eyesShut in ui.js) */
+.eyes{position:absolute;inset:0;overflow:hidden;z-index:4;pointer-events:none}
+.eyes i{position:absolute;left:50%;top:50%;width:125%;height:180%;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 200vmax #000,inset 0 0 40px 30px #000}
 .titlecard{position:absolute;inset:0;z-index:9;background:#000;display:grid;place-items:center;text-align:center;opacity:1;transition:opacity var(--out,2600ms) ease-in-out;pointer-events:none}
 .titlecard div{opacity:0;transform:translateY(6px);transition:opacity 2.2s ease,transform 3.2s ease}
 .titlecard.on div{opacity:1;transform:none}

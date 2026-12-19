@@ -27,7 +27,8 @@ const nextJob = () => MISSIONS.find((m) => !S.ms.done.includes(m.id));
 async function chapter3(under) {
   gameLayout(); vnHide(); menu('', []);
   S.ms = S.ms || { done: [], cur: null };
-  if (S.chStep === 'barDone') { wip(); if (under) blackOut(under, 1500, false); return; }
+  if (S.chStep === 'end') { wip(); if (under) blackOut(under, 1500, false); return; }
+  if (S.chStep === 'after') return chapter3End(under || await blackIn(1500));
   if (S.chStep === 'daemon' || S.chStep === 'daemon2') return daemonHub(under || await blackIn(1500));
   if (S.chStep === 'bar') { barPrep(); if (under) blackOut(under, 1500, false); return; }
   if (S.chStep === 'teran') return barBus(under || await blackIn(1500));
@@ -173,7 +174,7 @@ async function toPurrsec(dark) {
   barBus(await blackIn(1800));
 }
 // ---- chapter 3, night: the bus, one last stop at Blanche's, the Drowned Rat, and the daemon by the jukebox.
-// S.chStep: 'bar' = before the job, 'daemon' = the bar is down and she's waiting, 'daemon2' = her true form, 'barDone' = it's over
+// S.chStep: 'bar' = before the job, 'daemon' = the bar is down and she's waiting, 'daemon2' = her true form, 'after' = she's down (the end of the chapter)
 async function barBus(dark) {
   gameLayout(); vnHide(); menu('', []);
   if (!allyIn()) joinAlly();
@@ -314,13 +315,37 @@ function daemonTrueFight() {
 // she comes apart; the bar wakes up
 async function barEnd() {
   vnHide(); menu('', []);
+  S.chStep = 'after'; S.mvSpent = 0; save();
   await sleep(700);
-  Object.assign(view, { scene: 'bar', hero: null, enemies: [], miasma: null, fightMiasma: false });
-  setArt(null, 900); await sleep(1000);
-  await talk(P.mvdEnd());
-  S.chStep = 'barDone'; S.mvSpent = 0; save();
-  const d = await blackIn(1800);
-  wip(); blackOut(d, 1800, false);
+  chapter3End();
+}
+// the end of chapter 3: on the floor of the Drowned Rat with Kaz, eyes closing; then waking up at
+// Blanche's, an exorcist now, and told to rest. S.chStep 'after' plays it (from the top), 'end' = it's over
+async function chapter3End(under) {
+  gameLayout(); vnHide(); menu('', []);
+  const pr = S.oath || S.oathPr || 'kratos';
+  S.hp = Math.max(1, Math.min(S.hp, Math.ceil(stat('maxHp') * 0.1))); S.ally.hp = Math.max(1, Math.min(S.ally.hp, Math.ceil(aStat('maxHp') * 0.15))); drawHud();
+  clearStage('bar', { miasma: null, fightMiasma: false });
+  setArt('aftermath', under ? 1 : 300); log('The Drowned Rat. It\'s over.', true);
+  if (under) blackOut(under, 1500, false);
+  await sleep(under ? 1500 : 500);
+  await talk(P.mvdEnd()); vnHide(); menu('', []);
+  const lids = await eyesShut(5200, 0.18); // almost shut: he can still just see the bar
+  await talk(P.barQuiet()); vnHide(); menu('', []);
+  view.hush = true; // no music, nothing
+  await eyesShut(2600, 0, lids);
+  await sleep(3200);
+  setArt('recovery', 1); log('Blanche\'s, 14 Stillwater Lane. Some time later.', true);
+  view.hush = false; fullHeal(); drawHud();
+  await eyesOpen(lids, 4200);
+  await talk(P.wakeUp(pr)); vnHide(); menu('', []);
+  const dark = await eyesShut(4200, 0);
+  await talk(P.sleepOn(pr)); vnHide(); menu('', []);
+  const card = await titleCard('Chapter 3', 'End', { fadeIn: 1, hold: 3000, keep: true });
+  eyesGone(dark);
+  S.chStep = 'end'; save();
+  await sleep(1400);
+  chapter3(card);
 }
 // ---- the oath. Which principle answers him: the attribute he has grown most on his own
 // (his job's bonus and the points he put in; not the levels' even growth, gear or weapons).
@@ -547,7 +572,7 @@ function cellarHub() {
   menu('The cellar', [{ label: 'Face it', sub: 'boss', help: 'The Bloated Mass, and the children by its side.', on: () => { menu('', []); setArt('shed', 800); massFight(); } }]);
   quitOk = true;
 }
-const chapter3Wip = () => `<b>Work in progress.</b> Chapter 3 continues soon, after the Drowned Rat. Until then, you can drop in at Blanche's or Purrsec's, or keep your edge sharp in the back streets.`;
+const chapter3Wip = () => S.chStep === 'end' ? `<b>End of Chapter 3.</b> Chapter 4 begins soon. Until then, Blanche says rest; you can drop in at hers or Purrsec's, or (don't tell her) keep your edge sharp in the back streets.` : `<b>Work in progress.</b> Chapter 3 continues soon, after the Drowned Rat. Until then, you can drop in at Blanche's or Purrsec's, or keep your edge sharp in the back streets.`;
 const chapter2Wip = () => S.chStep === 'night' ? `<b>Work in progress.</b> Chapter 2 continues soon: tonight, the haunted house. Until then, you can drop in at Blanche's, or keep your edge sharp in the back streets.` : `<b>Work in progress.</b> Chapter 2 continues soon, at Blanche's (${BLANCHE}). Until then, you and Isabella can keep your edge sharp in the back streets.`;
 
 // ------------------------------------------------------------------ after the prologue: work in progress

@@ -252,7 +252,8 @@ function objective() {
   const p = prog();
   if (S.ch >= 3) {
     const ms = S.ms || { done: [], cur: null }, m = ms.cur && MISSIONS.find((x) => x.id === ms.cur.id);
-    if (S.chStep === 'barDone') return ['To be continued', 'The daemon in the Drowned Rat is gone. Chapter 3 continues soon.'];
+    if (S.chStep === 'end') return ['To be continued', 'The daemon in the Drowned Rat is gone, and you\'re sworn. Blanche says: a few days of rest. Chapter 4 begins soon.'];
+    if (S.chStep === 'after') return ['After the Drowned Rat', 'She\'s gone. You and Kaz are still on the floor of the bar.'];
     if (S.chStep === 'daemon2') return ['Her true form', 'The daemon in the Drowned Rat dropped her human shape. Put her down.'];
     if (S.chStep === 'daemon') return ['Mindless Violence', 'The woman by the jukebox set the whole bar on you. She\'s a daemon. Put her down.'];
     if (S.chStep === 'bar') return ['The dive bar', 'A dive bar on the east side, where the regulars have been far more violent than usual. Some say they\'re possessed. Drop in at Blanche\'s first if you need to.'];

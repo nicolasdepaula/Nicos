@@ -9,6 +9,7 @@ const NIGHT_ART = new Set(['street', 'walk', 'reach', 'fight', 'city', 'ghosts',
 const EERIE = new Set(['leave', 'nightcity', 'hhouse', 'hinside', 'photo', 'yard', 'trapdoor', 'cellar', 'cellar_dark', 'shed']);
 function pickTrack() {
   if (!S) return 'title';
+  if (view.hush) return null; // a silence the story asks for
   if (B) return B.foes.some((f) => f.boss && f.hp > 0) ? 'boss' : B.foes.some((f) => f.spirit) ? 'ghost' : 'battle';
   if (['house', 'yard', 'cellar'].includes(view.scene) || EERIE.has(view.art)) return 'eerie';
   if (NIGHT_ART.has(view.art) || !S.ch) return 'title';

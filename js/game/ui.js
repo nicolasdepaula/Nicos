@@ -298,6 +298,29 @@ async function blackOut(el, ms, wait = true) {
   setTimeout(() => el.remove(), ms / OPT.speed + 50);
   if (wait) await sleep(ms);
 }
+// eyelids: the screen closing like eyes too tired to stay open (a heavy blink or two on the way),
+// and opening again. eyesShut(ms, to) closes them to 'to' (0 = shut, 1 = wide open) and resolves
+// with the lids; pass them back in to close further. eyesOpen(lids, ms) opens them and takes them away;
+// eyesGone(lids) just takes them away
+async function eyesShut(ms, to = 0, lids = null) {
+  if (!stage) return null;
+  if (!lids) { lids = document.createElement('div'); lids.className = 'eyes'; lids.innerHTML = '<i></i>'; lids.dataset.at = 1; stage.wrap.append(lids); }
+  const from = +lids.dataset.at, h = (k) => (k * 180).toFixed(1) + '%', mid = (a, b, k) => a + (b - a) * k, d = ms / OPT.speed;
+  const frames = from - to > 0.5 ? [from, mid(from, to, 0.55), mid(from, to, 0.35), mid(from, to, 0.8), mid(from, to, 0.7), to] : [from, to]; // the long ones droop, fight it, and droop again
+  lids.dataset.at = to;
+  stage.cv.animate([{ filter: `blur(${(1 - from) * 3}px)` }, { filter: `blur(${(1 - to) * 3}px)` }], { duration: d, fill: 'forwards' });
+  await lids.firstChild.animate(frames.map((k) => ({ height: h(k) })), { duration: d, easing: 'ease-in-out', fill: 'forwards' }).finished;
+  return lids;
+}
+async function eyesOpen(lids, ms) {
+  if (!lids) return;
+  const d = ms / OPT.speed, h = (k) => (k * 180).toFixed(1) + '%';
+  stage.cv.animate([{ filter: 'blur(3px)' }, { filter: 'blur(0px)' }], { duration: d, fill: 'forwards' });
+  await lids.firstChild.animate([0, 0.2, 0.08, 0.5, 0.4, 1].map((k) => ({ height: h(k) })), { duration: d, easing: 'ease-in-out', fill: 'forwards' }).finished;
+  eyesGone(lids);
+}
+// the lids taken away at once (and the blur with them): under a black screen, say
+function eyesGone(lids) { if (lids) lids.remove(); if (stage) stage.cv.getAnimations().forEach((a) => a.cancel()); }
 // a chapter card: (fading to) black, the words fading up and away, then (unless keep) the
 // black lifting to reveal whatever is behind it. With keep, resolves with the card still up
 async function titleCard(sub, name, { fadeIn = 0, hold = 2800, out = 4200, keep = false } = {}) {

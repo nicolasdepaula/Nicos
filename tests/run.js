@@ -169,7 +169,7 @@ const TESTS = {
     if (!ok) throw new Error('the prologue never finished: ' + JSON.stringify(await bot.state()));
   },
 
-  // the dive bar: the night bus, three humane waves, the daemon, the oath, her true form
+  // the dive bar: the night bus, three humane waves, the daemon, the oath, her true form, and the end of the chapter
   async bar(bot) {
     await bot.seed((s) => {
       Object.assign(s, { ch: 3, chStep: 'teran', lvl: 8, cash: 120, metKaz: 1, purr: 1, blanche: 1, allyId: 'kaz', seen: { principles: 1, tapFoe: 1 } });
@@ -189,7 +189,7 @@ const TESTS = {
       return false;
     } });
     const s = await bot.state();
-    if (!ok || s.step !== 'barDone' || !s.oath) throw new Error('the bar chapter stopped at ' + JSON.stringify(s));
+    if (!ok || s.step !== 'end' || !s.oath) throw new Error('the bar chapter stopped at ' + JSON.stringify(s));
   },
 };
 const QUICK = ['boot', 'steps', 'storage', 'free'];

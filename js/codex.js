@@ -114,7 +114,7 @@ PV.codex = (() => {
         [12, `Blanche changed her diapers, and will tell anyone who stands still long enough.`],
         [13, `The de Torquemada have been exorcists since the medieval age and keep two exorcist weapons: her sabre, and one with her older sister, the head of the house. Her sister is, in Isabella's words, "formidable. Much more than me."`],
       ] },
-    { id: 'blanche', sheet: 'blanche', at: (S) => !!S.blanche || prog(S) >= 12, role: () => 'Healing exorcist · doctor', pr: 'gnosis', oath: '???',
+    { id: 'blanche', sheet: 'blanche', at: (S) => !!S.blanche || prog(S) >= 12, role: () => 'Healing exorcist · doctor', pr: 'genesis', oath: '???',
       facts: [['Full name', 'Dr. Blanche Abelard'], ['Office', '14 Stillwater Lane']],
       bio: [
         [0, `A doctor out front and a healing exorcist in the back room, where she sells whatever an exorcist might need. Hates being called Dr. Abelard. Patches you both up for free, before a mission and after one: "Exorcists who don't come back are terrible for repeat business."`],

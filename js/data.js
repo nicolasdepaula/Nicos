@@ -63,7 +63,7 @@ PV.data = (() => {
     glass_crossbow: W('Rose-window crossbow', 14, [['pierce', 'Bolt', 1.1, 92]], { holy: true, pr: 'gnosis', sprite: 'crossbow', crit: 8, agi: -1, dealer: 480, late: true, txt: 'Bolts tipped with coloured church glass, every one a Gnosis eye. Consecrated. Strong against Apeiron and Metanoia.' }),
     // the companions' own: not for sale
     grenkov_cane: W('Blackthorn cane', 8, [['blunt', 'Rap', 1, 92]], { holy: true, pr: 'harmonia', sprite: 'club', def: 1, txt: 'Mr. Grenkov\'s walking stick. Older than he is, and blessed more often.' }),
-    blanche_scalpel: W('Silver scalpel', 6, [['pierce', 'Incision', 1, 95], ['slash', 'Cut', 0.9, 94]], { holy: true, pr: 'gnosis', sprite: 'dagger', crit: 8, txt: 'Blanche\'s. Sterile, sharp, and blessed by a bishop who owed her a favour.' }),
+    blanche_scalpel: W('Silver scalpel', 6, [['pierce', 'Incision', 1, 95], ['slash', 'Cut', 0.9, 94]], { holy: true, pr: 'genesis', sprite: 'dagger', crit: 8, txt: 'Blanche\'s. Sterile, sharp, and blessed by a bishop who owed her a favour.' }),
     katana: W('Katana', 16, [['slash', 'Iai cut', 1.05, 92], ['pierce', 'Thrust', 0.9, 92]], { crit: 8, txt: 'The Lieutenant\'s blade. Perfectly balanced.' }),
   };
   // weapon attacks that hit everyone (whip, chain, the spear's sweep)
@@ -156,8 +156,8 @@ PV.data = (() => {
       tree: ['shoulder', 'plaster', 'keystone'],
       base: { maxHp: 44, maxSp: 10, str: 7, def: 5, agi: 5, vit: 3, ins: 4, wil: 4 },
       grow: { maxHp: 8, maxSp: 2, str: 1, def: 1, agi: 1 } },
-    // Blanche: Gnosis. A doctor: she mends the party, and what is done to her comes back
-    blanche: { name: 'Blanche', sheet: 'blanche', skills: ['mend', 'mirror'], faces: ['smile', 'stern', 'gasp'], splash: 'blanchesplash', role: 'Exorcist, and a doctor', pr: 'gnosis',
+    // Blanche: Genesis. A doctor: she mends the party, and what is done to her comes back
+    blanche: { name: 'Blanche', sheet: 'blanche', skills: ['mend', 'mirror'], faces: ['smile', 'stern', 'gasp'], splash: 'blanchesplash', role: 'Exorcist, and a doctor', pr: 'genesis',
       tree: ['scalpel', 'bedside', 'triage'],
       base: { maxHp: 30, maxSp: 12, str: 6, def: 3, agi: 7, vit: 3, ins: 5, wil: 5 },
       grow: { maxHp: 5, maxSp: 3, str: 1, def: 1, agi: 1 } },

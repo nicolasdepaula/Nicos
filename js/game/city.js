@@ -322,7 +322,7 @@ async function mapGo(k) {
 const PARTY_IDS = ['isabella', 'kaz', 'grenkov', 'blanche'];
 const ALLY_GEAR = { isabella: { weapon: 'oath_sabre' }, kaz: { weapon: 'thorn_bat' }, grenkov: { weapon: 'grenkov_cane' }, blanche: { weapon: 'blanche_scalpel' } };
 // a good pair for each oath: between the three of you, most principles are beaten, and what beats you, they beat
-const STARTER = { harmonia: ['isabella', 'blanche'], kratos: ['kaz', 'grenkov'], genesis: ['kaz', 'grenkov'], gnosis: ['isabella', 'grenkov'], apeiron: ['isabella', 'blanche'], metanoia: ['isabella', 'blanche'] };
+const STARTER = { harmonia: ['kaz', 'blanche'], kratos: ['kaz', 'blanche'], genesis: ['kaz', 'grenkov'], gnosis: ['isabella', 'grenkov'], apeiron: ['grenkov', 'blanche'], metanoia: ['isabella', 'blanche'] };
 const partyNow = () => matesIn().map(idOf);
 // who stands beside you: their gear is kept for when they're back, and so are their wounds
 function applyParty(ids) {

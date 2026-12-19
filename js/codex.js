@@ -1,6 +1,6 @@
 // The codex: terms, enemy notes and character profiles, unlocked as the story reaches them.
-// at: how far the story has to be (see prog() below: 0 prologue, 1-6 chapter 1,
-// 10-14 chapter 2), or a function of the save. Text: plain, short, spoiler-free up to that point.
+// at: how far the story has to be (see prog() below: 0 prologue, 1-6 chapter 1 up to Chainer Street,
+// 10-17 chapter 1 from the phone call on, 20 chapter 2), or a function of the save. Text: plain, short, spoiler-free up to that point.
 window.PV = window.PV || {};
 PV.codex = (() => {
   // ---------------------------------------------------------------- terms
@@ -135,12 +135,13 @@ PV.codex = (() => {
       ] },
   ];
 
-  // how far the story is: 0 prologue, 1-6 chapter 1, 10-14 chapter 2
-  const CH1 = ['inside', 'offer', 'site', 'foreman', 'mission', 'return'], CH2 = [null, 'blanche', 'night', 'house', 'spawn', 'yard', 'cellar', 'after'];
+  // how far the story is: 0 prologue, 1-6 chapter 1 up to Chainer Street, 10-17 chapter 1 from
+  // the phone call on, 20 chapter 2
+  const CH1 = ['inside', 'offer', 'site', 'foreman', 'mission', 'return'], CH1B = ['call', 'blanche', 'night', 'house', 'spawn', 'yard', 'cellar', 'after'];
   function prog(S) {
     if (!S.ch) return 0;
-    if (S.ch === 1) return 1 + Math.max(0, CH1.indexOf(S.chStep));
-    return 10 + Math.max(0, CH2.indexOf(S.chStep ?? null)) + (S.ch - 2) * 10;
+    if (S.ch >= 2) return 20;
+    return CH1B.includes(S.chStep) ? 10 + CH1B.indexOf(S.chStep) : 1 + Math.max(0, CH1.indexOf(S.chStep));
   }
   const reached = (S, at) => (typeof at === 'function' ? at(S) : prog(S) >= at);
 

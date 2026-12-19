@@ -103,8 +103,8 @@ const TESTS = {
     const all = [[0, null, { tut: 1 }]].concat(...Object.entries(steps).map(([ch, list]) => list.map((st) => [+ch, st])));
     for (const [ch, st, extra] of all) {
       await bot.seed((s, a) => {
-        Object.assign(s, { ch: a.ch || 1, chStep: a.st, tut: 0, lvl: 6, metKaz: a.ch >= 3 ? 1 : 0, purr: a.ch >= 3 ? 1 : 0, blanche: a.ch >= 2 ? 1 : 0 }, a.extra || {});
-        if (a.ch >= 3) { s.allyId = 'kaz'; s.eq.ally = { ...s.eq.ally, weapon: 'thorn_bat' }; }
+        Object.assign(s, { ch: a.ch || 1, chStep: a.st, tut: 0, lvl: 6, metKaz: a.ch >= 2 ? 1 : 0, purr: a.ch >= 2 ? 1 : 0, blanche: a.ch >= 2 || STEPS[1].indexOf(a.st) > STEPS[1].indexOf('blanche') ? 1 : 0 }, a.extra || {});
+        if (a.ch >= 2) { s.allyId = 'kaz'; s.eq.ally = { ...s.eq.ally, weapon: 'thorn_bat' }; }
       }, { ch, st, extra });
       const ok = await playUntil(bot, async (h3) => !!h3, { ms: 25000, policy: async () => true });
       if (!ok) throw new Error(`chapter ${ch} step ${st}: nothing to click after 25s`);
@@ -142,7 +142,7 @@ const TESTS = {
 
   // free battle with two partners: three fighters, turns in order, and the save left alone
   async free(bot) {
-    await bot.seed((s) => Object.assign(s, { ch: 3, chStep: 'teran', lvl: 6, metKaz: 1, allyId: 'kaz', ally: { hp: 40, sp: 18 } }));
+    await bot.seed((s) => Object.assign(s, { ch: 2, chStep: 'teran', lvl: 6, metKaz: 1, allyId: 'kaz', ally: { hp: 40, sp: 18 } }));
     await wait(1500);
     const before = await bot.p.evaluate((k) => localStorage.getItem(k), KEY);
     await bot.p.reload(); await bot.p.waitForSelector('.menu button', { timeout: 20000 });
@@ -172,7 +172,7 @@ const TESTS = {
   // the dive bar: the night bus, three humane waves, the daemon, the oath, her true form, and the end of the chapter
   async bar(bot) {
     await bot.seed((s) => {
-      Object.assign(s, { ch: 3, chStep: 'teran', lvl: 8, cash: 120, metKaz: 1, purr: 1, blanche: 1, allyId: 'kaz', seen: { principles: 1, tapFoe: 1 } });
+      Object.assign(s, { ch: 2, chStep: 'teran', lvl: 8, cash: 120, metKaz: 1, purr: 1, blanche: 1, allyId: 'kaz', seen: { principles: 1, tapFoe: 1 } });
       Object.assign(s.base, { maxHp: 96, maxSp: 27, str: 15, def: 11, agi: 13 }); s.items = { bandage: 4, painkillers: 2, energy: 2 };
       s.eq.hero.weapon = 'gnosis_kunai'; s.eq.ally = { ...s.eq.ally, weapon: 'thorn_bat' };
       s.hp = 999; s.ally = { hp: 999, sp: 99 };

@@ -114,7 +114,7 @@ function sfx(kind) {
 }
 
 // ------------------------------------------------------------------ save / stats
-const SAVE_V = 2;
+const SAVE_V = 3;
 function newState(name, skipTutorial, job) {
   const s = {
     v: SAVE_V, name, tut: skipTutorial ? 0 : 1, seen: {}, lvl: 1, xp: 0, cash: 15, justice: 0, kos: 0,
@@ -216,6 +216,7 @@ function loadSave(n = SLOT) {
 function readSave(key) {
   try {
     const s = JSON.parse(localStorage.getItem(key));
+    if (s && s.v === 2) { s.v = 3; if (s.ch === 2) { s.ch = 1; s.chStep = s.chStep || 'call'; } else if (s.ch >= 3) s.ch -= 1; } // chapters 1 and 2 became one
     if (!s || s.v !== SAVE_V || !s.base || !s.eq) return null;
     return s;
   } catch (e) { return null; }

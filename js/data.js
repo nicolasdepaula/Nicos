@@ -198,14 +198,14 @@ PV.data = (() => {
     // that isn't consecrated (fists, ordinary weapons). charge: a wind-up, then this blow next turn
     restless_worker: E('Restless Worker', 30, 7, 1, 5, 14, [0, 0], [['Cold grasp', 1, 88], ['Lunge', 1.3, 72], ['Wail', 0, 90, 'fear', 0.5]], { pr: 'apeiron', spirit: 0.25 }),
     possessed_worker: E('The Foreman', 175, 13, 3, 5, 70, [20, 30], [['Shovel swing', 1.3, 84, 'stun'], ['Grab and bite', 1, 88, 'bleed'], ['Raises the shovel', 0, 100, 'charge', 0.8], ['Dead man\'s groan', 0, 100, 'fear', 0.4]], { pr: 'kratos', boss: true, aura: true, spirit: 0.5, big: ['Overhead smash', 2.7, 97] }),
-    // Chapter 2, the house on Hollin Road: the children (many), a woman and a man (once each)
+    // Chapter 1, the house on Hollin Road: the children (many), a woman and a man (once each)
     child_spirit: E('Child Spirit', 34, 10, 2, 7, 14, [0, 0], [['Cold little hands', 1, 90], ['Pulls your sleeve', 0.8, 92, 'stun', 0.6], ['Giggles in the dark', 0, 95, 'fear', 0.4]], { pr: 'apeiron', spirit: 0.25 }),
     wailing_woman: E('Wailing Woman', 110, 13, 3, 6, 50, [0, 0], [['Clawing grief', 1.2, 86, 'bleed'], ['Tears like ice', 0.9, 90, 'weaken', 0.7], ['Wail', 0, 95, 'fear', 0.5]], { pr: 'apeiron', spirit: 0.25 }),
     hanged_man: E('Hanged Man', 120, 14, 4, 5, 60, [0, 0], [['Heavy swing', 1.3, 82], ['Noose', 1, 86, 'stun', 0.8], ['The rope creaks', 0, 100, 'charge', 0.6]], { pr: 'kratos', spirit: 0.25, big: ['Drop', 2.4, 95] }),
     // the cellar under the backyard: a teran grown out of the dead (and the children's eidolons keep coming out of it)
     bloated_mass: E('Bloated Mass', 200, 14, 5, 3, 160, [0, 0], [['Crushing bulk', 1.3, 84], ['Bile', 0.8, 92, 'weaken', 0.8], ['Gurgling roar', 0, 95, 'fear', 0.5], ['Feeds', 0, 100, 'heal', 0.25], ['Heaves itself up', 0, 100, 'charge', 0.6], ['Something small crawls out of it', 0, 100, 'summon:child_spirit', 0.3]],
       { boss: true, spirit: 0.25, res: { slash: 1.25, blunt: 0.8 }, pr: 'metanoia', big: ['Collapse', 2.4, 95] }),
-    // Chapter 3, the dive bar: a daemon who sets people on each other. Something blocks the view of her principle
+    // Chapter 2, the dive bar: a daemon who sets people on each other. Something blocks the view of her principle
     mv_daemon: E('Mindless Violence Daemon', 170, 12, 3, 9, 0, [0, 0], [['Backhand', 1.1, 90], ['Bottle to the head', 1.4, 78, 'stun', 0.7], ['Whispers what you fear', 0, 95, 'fear', 0.6], ['Bored sneer', 0.8, 92, 'weaken', 0.6]], { boss: true, small: true, hidePr: true }),
     mv_true: E('Mindless Violence Daemon', 260, 16, 6, 11, 320, [120, 160], [['Raking claws', 1.25, 88, 'bleed'], ['Tail lash', 1.1, 86, 'stun', 0.8], ['Four hands at once', 0.8, 88, 'double'], ['Screams your worst fear', 0, 100, 'fear', 0.5], ['Drinks in the violence', 0, 100, 'heal', 0.25], ['Her miasma swells', 0, 100, 'charge', 0.6]],
       { boss: true, hidePr: true, miasma: true, res: { slash: 0.9, blunt: 0.9, pierce: 0.9 }, big: ['Mindless frenzy', 2.6, 97] }),

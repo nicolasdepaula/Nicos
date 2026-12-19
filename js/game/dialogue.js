@@ -561,7 +561,7 @@ const P = {
     ['isabella', 'smile', `It will be good not to be the youngest one at that table anymore.`],
     ['narr', '', `Then she's off down Lantern Row, sabre and all, before you can think of anything clever to say.`],
   ],
-  // Chapter 2: the phone rings
+  // Chapter 1, a few days later: the phone rings
   call: () => [
     ['narr', '', `Three days later. Sunlight through the window again. You've slept on this couch so often it has a dent shaped like you.`],
     ['narr', '', `Your phone rattles across the coffee table. Unknown number.`, () => ring()],
@@ -653,7 +653,7 @@ const P = {
     ['blanche', 'stern', `A KISS, Isabella.`],
     ['isabella', 'squint', `Goodbye, Blanche.`],
   ],
-  // chapter 2, night: the bus across the city, the house, the rules of a mission
+  // chapter 1, that night: the bus across the city, the house, the rules of a mission
   nightBus: () => [
     ['narr', '', `Night. The last bus west is almost empty. Rain hammers the windows, and the city slides past in smears of gold.`],
     ['narr', '', `Isabella sits by the window with her sabre across her knees, watching the river go by.`],
@@ -847,7 +847,7 @@ const P = {
     ['narr', '', `You leave him there by the gate, under the streetlight, holding his family.`],
     ['narr', '', `You and Isabella keep walking.`],
   ],
-  // Chapter 3: cereal, a message, a call
+  // Chapter 2: cereal, a message, a call
   cereal: () => [
     ['narr', '', `A week later. Rain against the window, a bowl of cereal in your lap, and your phone in your other hand.`],
     ['narr', '', `You're scrolling through the cheapest clothes on the internet. Hollin Road ate your good hoodie, and what the cellar didn't tear, it bled on.`],
@@ -1022,7 +1022,7 @@ const P = {
     ['hero', 'grin', `I'll do my best.`],
     ['narr', '', `The bell over the door rings behind you, and the clatter of her keyboard starts up again before it's even shut. Outside, the rain hasn't stopped.`],
   ],
-  // ---- chapter 3: the Drowned Rat, and the daemon by the jukebox
+  // ---- chapter 2: the Drowned Rat, and the daemon by the jukebox
   barBus: () => [
     ['narr', '', `The night bus is almost empty. Rain hammers the windows so hard the city outside is nothing but smeared neon.`],
     ['kaz', 'calm', `So. The job.`],
@@ -1244,7 +1244,7 @@ const P = {
   mvdFallen: () => [
     ['daemon', 'grin', `Aw. Done already? Get up. I was just starting to have fun.`],
   ],
-  // ---- the end of chapter 3: she's gone, and the two of them are on the floor
+  // ---- the end of chapter 2: she's gone, and the two of them are on the floor
   mvdEnd: () => [
     ['narr', '', `She staggers. All four arms go slack, and she folds, shrinking as she falls, until it's only a woman lying face down on the boards.`],
     ['daemon', 'fury', `No. No, no, no. Not to a pair of BOYS. Not in a place like THIS.`],

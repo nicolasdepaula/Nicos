@@ -23,7 +23,7 @@ Read README.md first (how to run, lint and test; where everything is). This file
 ## Story
 - Chapters move by `S.ch` and `S.chStep`; `STEPS` (screens.js) lists every step, in order, for the
   gallery and the tests. A new step goes in `STEPS` and in its chapter function's dispatch
-  (`chapter3()` etc.), which is what Continue and `hub()` land on.
+  (`chapter1()`, `chapter2()`), which is what Continue and `hub()` land on.
 - Dialogue lives in `P` (dialogue.js). A line is `[speaker, mood, text, cue]`: text may be a function,
   cue runs just before the line shows. Speakers: `hero`, `sayu`, `grenkov`, `isabella`, `blanche`, `kaz`,
   `purrsec`, `oldman`, `daemon`, `angel`, `narr`, `tip`, or `'e:<enemy id>:<Name>'`.

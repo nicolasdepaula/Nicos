@@ -5,7 +5,7 @@
 
 // ------------------------------------------------------------------ music (js/music.js)
 // what's on screen picks the track: fights (bosses, spirits), the haunted house, the city at night, the day
-const NIGHT_ART = new Set(['street', 'walk', 'reach', 'fight', 'city', 'ghosts', 'sit', 'home', 'splash']);
+const NIGHT_ART = new Set(['street', 'walk', 'reach', 'fight', 'city', 'ghosts', 'sit', 'home', 'splash', 'splash_kratos', 'splash_metanoia', 'splash_harmonia', 'splash_genesis', 'splash_gnosis', 'splash_apeiron']);
 const EERIE = new Set(['leave', 'nightcity', 'hhouse', 'hinside', 'photo', 'yard', 'trapdoor', 'cellar', 'cellar_dark', 'shed']);
 function pickTrack() {
   if (!S) return 'title';

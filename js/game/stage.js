@@ -364,7 +364,7 @@ const DRIZZLE = new Set(['cityday', 'lantern', 'door', 'farewell', 'busstop', 'a
 const INDOOR = new Set(['parlour', 'lesson', 'hug', 'blanche', 'clinic', 'house', 'hinside', 'photo', 'cellar', 'cellar_dark', 'shed', 'cereal', 'missions', 'kaz', 'kazbus', 'purrsec', 'purrshop', 'bar', 'barmad', 'barbg', 'jukebox', 'truedaemon']);
 const WHOLE = new Set(['photo', 'trapdoor']); // pictures shown whole, on black, however wide the screen
 const DRY = new Set(['site', 'scaffold', 'meet']); // the rain has stopped (puddles, sun)
-const SPLASH = new Set(['splash', 'isabella', 'kazsplash']); // splash art behind the gear and skill menus
+const SPLASH = new Set(['splash', 'splash_kratos', 'splash_metanoia', 'splash_harmonia', 'splash_genesis', 'splash_gnosis', 'splash_apeiron', 'isabella', 'kazsplash']); // splash art behind the gear and skill menus
 const ART_Y = { hug: 0.05, busstop: 0.1 }; // where a cropped picture keeps its view (0 = top, default the middle)
 const PLACE_ART = { hollin: 'leave', alley: 'street', parlour: 'parlour', site: 'site', avenue: 'avenue', clinic: 'clinic', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg' }, FIGHT_ART = { alley: 'fight', site: 'site', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg' };
 

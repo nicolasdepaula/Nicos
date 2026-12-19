@@ -90,13 +90,15 @@ function partyView(body) {
   body.querySelectorAll('.pcard').forEach((b) => pixelCanvas(b.querySelector('canvas'), A.hero('portrait', sheetOf(b.dataset.who)), 150));
   on(body, '.pcard', (b) => { sfx('blip'); openMenu('party', b.dataset.who, apPending(b.dataset.who) ? 'status' : pending(b.dataset.who) ? 'skills' : 'status'); });
 }
+// where to centre a splash in the tall frame, when he isn't in the middle of it
+const SPLASH_POS = { splash_apeiron: '74% 30%' };
 // one of you: their picture, and Status / Gear / Skills beside it
 function memberView(body) {
   const who = DK.who, pt = party(), other = pt.length > 1 ? pt[(pt.indexOf(who) + 1) % pt.length] : null;
-  const spl = isMate(who) ? AL(who).splash : 'splash', im = spl && A.img['art_' + spl];
+  const spl = isMate(who) ? AL(who).splash : heroSplash(), im = spl && A.img['art_' + spl];
   const subs = [['status', 'Status'], ['gear', 'Gear'], ['skills', 'Skills']];
   body.innerHTML = `<div class="mem${im ? '' : ' nosplash'}">
-    <div class="art">${im ? `<img src="${im.src}" alt="">` : '<canvas width="1" height="1"></canvas>'}
+    <div class="art">${im ? `<img src="${im.src}" alt=""${SPLASH_POS[spl] ? ` style="object-position:${SPLASH_POS[spl]}"` : ''}>` : '<canvas width="1" height="1"></canvas>'}
       <div class="plate"><h2>${esc(whoName(who))}</h2><small>Lv ${S.lvl} · ${esc(roleOf(who))}</small></div></div>
     <div class="side"><nav class="subs"><button class="back" data-k="back" aria-label="Back to the party">‹</button>${subs.map(([k, l]) => `<button data-sub="${k}" data-k="s-${k}" class="${DK.sub === k ? 'on' : ''}">${l}${k === 'skills' && pending(who) ? '<i class="dot"></i>' : ''}</button>`).join('')}
       ${other ? `<button class="swap" data-k="swap" title="Switch to ${esc(whoName(other))}">⇄ <span>${esc(whoName(other))}</span></button>` : ''}</nav>

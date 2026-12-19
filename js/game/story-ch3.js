@@ -8,6 +8,8 @@
 // ready to go (the story stops there for now)
 // the hero's oath outfits (assets/outfits/<principle>/), worn from this chapter on: S.outfit
 const OUTFIT_NAME = { kratos: 'Church Grim', metanoia: 'Gargoyle', harmonia: 'Church Bells', genesis: 'Yew Tree', gnosis: 'Stained Glass', apeiron: 'Pilgrim' };
+// the hero's splash art (the gear and skill menus): his oath outfit's, once he wears one
+const heroSplash = () => (S && S.outfit ? 'splash_' + S.outfit : 'splash');
 async function chapter3(under) {
   gameLayout(); vnHide(); menu('', []);
   if (S.chStep === 'out') { await A.dress(S.outfit); wip(); if (under) blackOut(under, 1500, false); return; }
@@ -31,6 +33,7 @@ async function chapter3(under) {
   setArt(null, 1); clearStage('room', { art: 'street', over: true, focus: null, hero: 'front', heroX: 192 }); // out the door, in the new clothes
   await sleep(500); blackOut(d, 1600, false); await sleep(1500);
   await talk(P.newLook2(pr)); vnHide(); menu('', []);
+  view.hero = null; setArt('splash_' + pr); await sleep(2800); // the new look, full size
   await popup({ kicker: 'New look', title: OUTFIT_NAME[pr], body: `Your ${D.PRINCIPLES[pr].name} oath, worn on your sleeve. This is how you look from now on: in the streets, in fights, everywhere.`,
     buttons: [{ label: 'OK', primary: true, value: true }], stamp: 'Worn' });
   S.chStep = 'out'; save();

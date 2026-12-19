@@ -717,6 +717,11 @@ const P = {
   photo: () => [
     ['narr', '', `Face down under the armchair, curled with damp: a photograph.`, () => setArt('photo', 900)],
     ['narr', '', `A man and a woman, a little boy in a sailor collar, a girl with a ribbon in her hair. All four of them laughing under a tree.`],
+    ['narr', '', `You look at it a moment longer than you mean to. Something about it feels... weirdly nostalgic.`],
+    ['hero', 'shock', `...!`, () => memory(true)],
+    ['hero', 'stern', `(A tree. Somebody laughing. A hand on my head... and it's gone.)`, () => memory(false)],
+    ['isabella', 'stern', `You've gone pale. Are you all right?`],
+    ['hero', 'stern', `Fine. Just déjà vu.`],
     ['isabella', 'calm', `The family who lived here.`],
     ['hero', 'stern', `They look happy.`],
     ['isabella', 'stern', `People usually do, in photographs.`],
@@ -1404,6 +1409,28 @@ const P = {
   // A list of parts: an array is lines to play; {ask, opts} a choice (as in ask()); {search} the
   // flash-drive hunt: spots to try in any order, `miss` after the first wrong one, the last spot
   // only offered once two have failed
+  // the old man from Hollin Road, on a bench by the fountain (once, early in chapter 3)
+  oldMan3: () => [
+    ['narr', '', () => `On a bench by the fountain, his black umbrella hooked over the armrest: the old man from Hollin Road. He's feeding the pigeons, and losing.`],
+    ['oldman', 'smile', `Oh! It's you. The young man from that night.`],
+    ['oldman', 'smile', `I hoped I'd run into you again. I've come here every day this week, just in case. Pigeons are poor company.`],
+    ['hero', 'smile', `You were looking for me?`],
+    ['oldman', 'smile', `I never thanked you properly. You and the young lady. I've slept through every night since. Do you know how long it's been since I could say that?`],
+    ['oldman', 'pray', `I went inside, you know. The first time in years. It's only a house now. Dusty, cold, a terrible draught. Only a house.`],
+    ['hero', 'smile', `That's how it should be.`],
+    ['oldman', 'smile', `I haven't any money worth giving, and you wouldn't take it anyway. I can tell. But I have this.`],
+    ['narr', '', `He unbuttons his worn coat and holds it out to you, folded over his arm.`],
+    ['hero', 'shock', `Your coat? I can't take your coat.`],
+    ['oldman', 'smile', `I bought it the year I bought the house back. Twenty winters it's seen me through. I'm too old for it to be my armour any more, and you look like you need some.`],
+    ['oldman', 'smile', `Please. It would make an old man happy.`],
+    ['narr', '', `Heavy wool, patched at the elbows. It smells of cedar and rain. It fits better than it has any right to.`],
+    ['oldman', 'cry', `There. Look at that. Like it was waiting for you.`],
+    ['oldman', 'smile', `Go on, now. The pigeons and I have business.`],
+  ],
+  // Isabella's run needs a dry morning: on a rainy day, it clears up for her
+  clearsUp: () => [
+    ['narr', '', `It rained all night. At a quarter to six, as if somebody upstairs had been told, it stops. By six, the clouds have pulled apart over the park.`, () => { S.day.w = 'sun'; }],
+  ],
   affEv: {
     grenkov: () => [[
       ['narr', '', `That afternoon, Mr. Grenkov is waiting for you outside a china shop in Old Town. He is wearing his good coat. It looks exactly like his other coat.`],
@@ -1433,6 +1460,7 @@ const P = {
     ]],
     isabella: () => [[
       ['narr', '', `Isabella's message is one line long: "The park. Six o'clock. In the morning. Wear shoes you can run in."`],
+      ...(S.day && wx() === 'rain' ? P.clearsUp() : []), // her run needs a dry morning
       ['narr', '', `You find her by a bench at the bottom of the hill, already warmed up, retying a lace that didn't need retying.`, () => setArt('aff_isabella', 900)],
       ['isabella', 'calm', `You came. Good. Three laps. Then we'll see.`],
       ['narr', '', `Three laps become five. Somewhere in the fourth, you stop being able to feel your legs. Isabella barely seems to breathe.`],

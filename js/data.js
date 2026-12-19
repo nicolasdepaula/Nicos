@@ -105,6 +105,7 @@ PV.data = (() => {
     warded_trousers: G('legs', 'Warded trousers', 210, { def: 3, agi: 1, res: { slash: 0.15 } }, 'Purrsec\'s: reinforced at the knee, warded at the hem.'),
     warded_gloves: G('hands', 'Warded gloves', 230, { str: 2, def: 2, acc: 5 }, 'Purrsec\'s: knuckle plates with a ward under each one.'),
     warded_boots: G('feet', 'Warded boots', 220, { def: 2, agi: 2, kick: 0.3 }, 'Purrsec\'s: light boots, steel toes, a ward pressed into each sole.'),
+    old_coat: G('torso', 'The old man\'s coat', 0, { def: 4, maxHp: 12, maxSp: 4, res: { slash: 0.1, pierce: 0.1 } }, 'A gift from the old man of Hollin Road. Heavy wool, patched elbows, cedar and rain. Fits better than it has any right to.'),
     weighted_gloves: G('hands', 'Weighted gloves', 140, { str: 3, agi: -1 }, 'Sand in the knuckles. Illegal in most rings.'),
     // feet
     sneakers: G('feet', 'Sneakers', 15, { agi: 1 }, 'Quiet on wet concrete.'),

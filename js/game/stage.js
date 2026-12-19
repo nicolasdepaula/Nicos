@@ -338,6 +338,7 @@ function frame(t) {
   }
   const drizzle = DRIZZLE.has(artKey);
   const outdoors = artKey !== 'home' && !SPLASH.has(artKey) && !INDOOR.has(artKey) && !INDOOR.has(view.scene) && !DRY.has(artKey) && !DRY.has(view.scene) && (view.scene !== 'room' || drizzle);
+  view.wet = !artKey ? 0 : drizzle ? 1 : outdoors ? 2 : 0; // for the rain you hear (boot.js)
   if (drizzle) { // daytime: a thin, light drizzle, no storm (view.pour: proper daytime rain)
     x.strokeStyle = view.pour ? '#e6eeff5c' : '#e6eeff40'; x.lineWidth = 0.6; x.beginPath();
     rain.forEach((r, i) => { r[1] += r[2] * (view.pour ? 1 : 0.7); r[0] -= r[2] * 0.12; if (r[1] > H) { r[1] = -5; r[0] = Math.random() * (W + 40); } if (view.pour || i % 3 === 0) { x.moveTo(r[0], r[1]); x.lineTo(r[0] + 0.6, r[1] - 4); } });
@@ -356,11 +357,14 @@ function frame(t) {
     rain.forEach((r) => { r[1] += r[2]; r[0] -= r[2] * 0.25; if (r[1] > H) { r[1] = -5; r[0] = Math.random() * (W + 40); } x.moveTo(r[0], r[1]); x.lineTo(r[0] + 1.5, r[1] - 6); });
     x.stroke();
   }
+  // the flash that starts and ends a memory, indoors as well as out (outdoors the storm's own flash shows it)
+  const mt = t - (view.mflash || -1e9);
+  if (mt < 900 && !outdoors && !drizzle) { const f = mt < 70 ? 0.5 : mt < 140 ? 0.08 : mt < 240 ? 0.35 : 0.35 * (1 - (mt - 240) / 660); x.fillStyle = `rgba(255,236,236,${Math.max(0, f)})`; x.fillRect(0, 0, W, H); }
   if (view.flash > t) { x.fillStyle = '#c8423c55'; x.fillRect(0, 0, W, H); }
   updateTags();
 }
 // a flash of lightning, and the picture turns red (a memory) or back
-function memory(on) { view.bolt = performance.now(); view.nextBolt = view.bolt + 12000; sfx('thunder'); view.memory = on; }
+function memory(on) { view.bolt = view.mflash = performance.now(); view.nextBolt = view.bolt + 12000; sfx('thunder'); view.memory = on; }
 // the place itself, drawn to cover the stage however wide it is
 function drawScene(x, W, H) {
   if (FIGHT_ART[view.scene]) { // a painting: drawn smoothly

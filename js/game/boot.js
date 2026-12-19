@@ -10,6 +10,8 @@ const EERIE = new Set(['leave', 'nightcity', 'hhouse', 'hinside', 'photo', 'yard
 function pickTrack() {
   if (!S) return 'title';
   if (view.hush) return null; // a silence the story asks for
+  if ($('.cmap')) return S.day && S.day.t === 2 ? 'citynight' : 'cityday'; // the city map
+  if (/^aff_/.test(view.art || '')) return 'tender'; // time with one of them
   if (B) return B.foes.some((f) => f.boss && f.hp > 0) ? 'boss' : B.foes.some((f) => f.spirit) ? 'ghost' : 'battle';
   if (['house', 'yard', 'cellar'].includes(view.scene) || EERIE.has(view.art)) return 'eerie';
   if (NIGHT_ART.has(view.art) || !S.ch) return 'title';
@@ -19,6 +21,8 @@ function musicTick() {
   if (!actx || actx.state !== 'running') return;
   PV.music.volume(OPT.music);
   PV.music.play(actx, OPT.music > 0 ? pickTrack() : null);
+  // the rain: what the stage shows, or the weather on the map
+  rainSound(!S || view.hush ? 0 : $('.cmap') ? (typeof wx === 'function' && wx() === 'rain' ? 1 : 0) : view.wet || 0);
 }
 setInterval(musicTick, 500);
 // sound can only start from a tap or a key: the first one wakes it up

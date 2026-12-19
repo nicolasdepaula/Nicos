@@ -58,7 +58,7 @@ window.addEventListener('unhandledrejection', (e) => crashed(e.reason));
 // ------------------------------------------------------------------ sound (tiny synth blips)
 let actx = null;
 // a short buzz on phones: a tap, a hit landing on you, a big moment
-const BUZZ = { ring: [180, 90, 180], blip: 6, hit: 18, crit: [30, 40, 50], hurt: [40, 30, 40], up: 20 };
+const BUZZ = { ring: [180, 90, 180], blip: 6, hit: 18, slash: 18, stab: 16, punch: 18, kick: 22, holy: 20, wall: [30, 20, 30], crit: [30, 40, 50], hurt: [40, 30, 40], up: 20 };
 function buzz(kind) { if (OPT.haptics && navigator.vibrate) try { navigator.vibrate(BUZZ[kind] || 0); } catch (e) { /* not allowed yet */ } }
 function sfx(kind) {
   buzz(kind);
@@ -97,6 +97,9 @@ function sfx(kind) {
       else for (let i = 0; i < 14; i++) shot(t + i * 0.07 + Math.random() * 0.04, 0.08 + Math.random() * 0.05, 3200 + Math.random() * 1800, 'bandpass', len);
       return;
     }
+    // the fight: a sound for each kind of blow (sabre, blade, fist, boot, oath), a swish for a miss,
+    // stone for a wall, glass for a mirror, a soft rise for healing
+    if (FIGHT_SFX[kind]) { FIGHT_SFX[kind](actx.currentTime); return; }
     if (kind === 'chime') { // the little bell over a shop door
       const t = actx.currentTime;
       [[1568, 0], [2093, 0.09], [1760, 0.2], [2349, 0.29]].forEach(([fq, d]) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine';
@@ -113,11 +116,60 @@ function sfx(kind) {
   } catch (e) { /* audio is optional */ }
 }
 
+// the pieces the fight sounds are built from: filtered noise swept between two frequencies, and a swept tone
+function sNoise(at, dur, vol, type, f0, f1 = f0, q = 1) {
+  const n = Math.ceil(actx.sampleRate * dur), buf = actx.createBuffer(1, n, actx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+  src.buffer = buf; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, at); f.frequency.exponentialRampToValueAtTime(f1, at + dur);
+  g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + Math.min(0.02, dur / 5)); g.gain.exponentialRampToValueAtTime(0.0005, at + dur);
+  src.connect(f).connect(g).connect(actx.destination); src.start(at); src.stop(at + dur + 0.02);
+}
+function sTone(at, dur, vol, type, f0, f1 = f0) {
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f1, at + dur);
+  g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(0.0005, at + dur);
+  o.connect(g).connect(actx.destination); o.start(at); o.stop(at + dur + 0.02);
+}
+const FIGHT_SFX = {
+  slash: (t) => { sNoise(t, 0.16, 0.35, 'bandpass', 5200, 900, 2.5); sTone(t + 0.03, 0.35, 0.05, 'sine', 2950, 2900); sTone(t + 0.03, 0.3, 0.03, 'sine', 4410, 4400); sNoise(t + 0.09, 0.1, 0.25, 'lowpass', 900); },
+  stab: (t) => { sNoise(t, 0.07, 0.3, 'highpass', 3000, 1500); sTone(t + 0.04, 0.12, 0.25, 'triangle', 220, 90); },
+  punch: (t) => { sTone(t, 0.14, 0.45, 'sine', 140, 48); sNoise(t, 0.06, 0.3, 'lowpass', 1400, 400); },
+  kick: (t) => { sNoise(t, 0.12, 0.18, 'bandpass', 1500, 400, 1.2); sTone(t + 0.05, 0.2, 0.55, 'sine', 120, 38); sNoise(t + 0.05, 0.08, 0.35, 'lowpass', 900, 300); },
+  holy: (t) => { sNoise(t, 0.4, 0.18, 'bandpass', 600, 4000, 3); [1046, 1318, 1568, 2093].forEach((f, i) => sTone(t + 0.05 + i * 0.04, 0.6, 0.05, 'sine', f, f * 1.01)); sTone(t + 0.1, 0.25, 0.35, 'sine', 160, 60); },
+  swish: (t) => sNoise(t, 0.22, 0.2, 'bandpass', 900, 3500, 1.5),
+  wall: (t) => { sNoise(t, 0.55, 0.45, 'lowpass', 500, 90); sTone(t, 0.5, 0.4, 'sine', 70, 35); [0.12, 0.25, 0.33].forEach((d) => sNoise(t + d, 0.08, 0.2, 'bandpass', 1200, 700, 2)); },
+  mirror: (t) => { [1760, 2637, 3520, 2217].forEach((f, i) => sTone(t + i * 0.06, 0.9, 0.05, 'sine', f, f)); sNoise(t, 0.5, 0.08, 'highpass', 6000, 9000); },
+  heal: (t) => [523, 659, 784, 1046].forEach((f, i) => sTone(t + i * 0.07, 0.5, 0.06, 'sine', f, f * 1.003)),
+};
+
+// ------------------------------------------------------------------ the rain, heard: a loop of noise that swells and fades with what's on screen
+// level: 0 none, 1 drizzle (or the rain outside a window), 2 a storm
+let rainAmb = null;
+function rainSound(level) {
+  if (!actx || actx.state !== 'running') return;
+  const want = OPT.sound ? [0, 0.1, 0.22][level] * (0.5 + OPT.music * 0.6) : 0;
+  if (!rainAmb) {
+    if (!want) return;
+    const n = actx.sampleRate * 4, buf = actx.createBuffer(2, n, actx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); let b = 0;
+      for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; b = 0.97 * b + 0.03 * w; d[i] = b * 3 + w * 0.25 + (Math.random() < 0.0009 ? (Math.random() - 0.5) * 1.6 : 0); } } // a hiss, a rumble, and drops
+    const src = actx.createBufferSource(), lo = actx.createBiquadFilter(), hi = actx.createBiquadFilter(), g = actx.createGain();
+    src.buffer = buf; src.loop = true; lo.type = 'lowpass'; lo.frequency.value = 2600; hi.type = 'highpass'; hi.frequency.value = 140; g.gain.value = 0;
+    src.connect(hi).connect(lo).connect(g).connect(actx.destination); src.start();
+    rainAmb = { g, lo, lvl: -1 };
+  }
+  if (rainAmb.lvl === want) return;
+  rainAmb.lvl = want;
+  const t = actx.currentTime; rainAmb.g.gain.cancelScheduledValues(t); rainAmb.g.gain.setValueAtTime(rainAmb.g.gain.value, t); rainAmb.g.gain.linearRampToValueAtTime(want, t + 1.5);
+  rainAmb.lo.frequency.setTargetAtTime(level === 2 ? 3200 : 1700, t, 0.5);
+}
+
 // ------------------------------------------------------------------ save / stats
 const SAVE_V = 3;
 function newState(name, skipTutorial, job) {
   const s = {
-    v: SAVE_V, name, outfit: null, tut: skipTutorial ? 0 : 1, seen: {}, day: null, task: null, aff: {}, hang: {}, affEv: {}, lvl: 1, xp: 0, cash: 15, justice: 0, kos: 0,
+    v: SAVE_V, name, outfit: null, tut: skipTutorial ? 0 : 1, seen: {}, day: null, task: null, aff: {}, hang: {}, affEv: {}, oldDay: 0, lvl: 1, xp: 0, cash: 15, justice: 0, kos: 0,
     base: { maxHp: 38, maxSp: 9, str: 7, def: 4, agi: 6, vit: 2, ins: 2, wil: 2 }, apts: 0,
     items: { bandage: 2, energy: 1 },
     // gear: what each of you wears (ids from WEAPONS / GEAR), and the spare pieces you carry

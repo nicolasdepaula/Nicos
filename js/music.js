@@ -11,6 +11,7 @@ PV.music = (() => {
     Am: [57, 60, 64], F: [53, 57, 60], C: [48, 55, 60, 64], G: [55, 59, 62], Em: [52, 55, 59], Dm: [50, 53, 57],
     Dm7: [50, 53, 57, 60], Gm7: [55, 58, 62, 65], Bbmaj7: [46, 50, 53, 57], A7: [45, 49, 52, 55], Fmaj7: [53, 57, 60, 64],
     Cmaj7: [48, 52, 55, 59], Bb: [46, 50, 53], Gm: [55, 58, 62], A: [57, 61, 64], E: [52, 56, 59], D: [50, 54, 57], B: [47, 51, 54],
+    Am7: [57, 60, 64, 67], Em7: [52, 55, 59, 62], Gmaj7: [55, 59, 62, 66], Dmaj7: [50, 54, 57, 61], Bm7: [47, 50, 54, 57], Ebmaj7: [51, 55, 58, 62], Abmaj7: [44, 48, 51, 55],
     Cm: [48, 51, 55], Ab: [44, 48, 51], Fm: [53, 56, 60], Ddim: [50, 53, 56], Ebaug: [51, 55, 59],
   };
   const TRACKS = {
@@ -20,6 +21,12 @@ PV.music = (() => {
     calm: { bpm: 84, bars: ['Fmaj7', 'Em', 'Dm7', 'Cmaj7', 'Fmaj7', 'Em', 'Dm7', 'G'], pad: 0.04, bass: [0, 6, 10], arp: [0, 2, 4, 6, 8, 10, 12, 14], arpOct: 12, arpVol: 0.04, bell: 0.25 },
     // the haunted house: a drone, and a music box that's slightly wrong
     eerie: { bpm: 52, bars: ['Dm', 'Ddim', 'Dm', 'Ebaug', 'Dm', 'Bb', 'Gm', 'A'], pad: 0.045, bass: [0], arp: [0, 5, 7, 12], arpOct: 24, arpVol: 0.045, bell: 1, detune: 14 },
+    // the city map by day: unhurried, a soft beat under it, the kind of thing on in a café
+    cityday: { bpm: 88, bars: ['Fmaj7', 'Em7', 'Dm7', 'Cmaj7', 'Fmaj7', 'Em7', 'Am7', 'G'], pad: 0.035, bass: [0, 7, 10], arp: [2, 6, 9, 14], arpOct: 12, arpVol: 0.045, bell: 0.6, kick: [0, 10], hat: [4, 12], drumVol: 0.45 },
+    // the city map at night: slower, darker, the rain doing most of the work
+    citynight: { bpm: 70, bars: ['Am7', 'Fmaj7', 'Cmaj7', 'Em7', 'Am7', 'Fmaj7', 'Dm7', 'E'], pad: 0.04, bass: [0, 10], arp: [0, 6, 11], arpOct: 12, arpVol: 0.04, bell: 0.85, kick: [0], hat: [8], drumVol: 0.3 },
+    // time with one of them: a music box, warm chords
+    tender: { bpm: 72, bars: ['Dmaj7', 'Bm7', 'Gmaj7', 'A', 'Dmaj7', 'Bm7', 'Em7', 'A'], pad: 0.04, bass: [0, 8], arp: [0, 3, 6, 8, 11, 14], arpOct: 24, arpVol: 0.035, bell: 1 },
     // fights
     battle: { bpm: 138, bars: ['Em', 'C', 'D', 'B', 'Em', 'C', 'Am', 'B'], pad: 0.025, bass: [0, 2, 4, 6, 8, 10, 12, 14], bassOct: -12, arp: [0, 3, 6, 8, 11, 14], arpOct: 12, arpVol: 0.035, kick: [0, 6, 8], snare: [4, 12], hat: [2, 6, 10, 14] },
     ghost: { bpm: 124, bars: ['Dm', 'Bb', 'Gm', 'A', 'Dm', 'Bb', 'Ebaug', 'A'], pad: 0.03, bass: [0, 3, 6, 8, 11, 14], bassOct: -12, arp: [0, 4, 8, 12], arpOct: 24, arpVol: 0.04, bell: 0.7, kick: [0, 8, 11], snare: [4, 12], hat: [2, 6, 10, 14], detune: 8 },
@@ -56,16 +63,19 @@ PV.music = (() => {
   function step(tr, k, t) {
     const d = TRACKS[tr.name], sd = 60 / d.bpm / 4, bar = Math.floor(k / 16) % d.bars.length, s = k % 16, ch = C[d.bars[bar]], out = tr.gain;
     if (s === 0) ch.forEach((m, i) => tone(out, N(m), t, sd * 16, 'triangle', d.pad, { attack: sd * 4, cutoff: 1400, detune: (i % 2 ? 1 : -1) * (d.detune || 6) }));
-    if (d.bass.includes(s)) tone(out, N(ch[0] + (d.bassOct ?? -12)), t, sd * (d.kick ? 1.6 : 6), d.kick ? 'sawtooth' : 'sine', d.kick ? 0.07 : 0.09, { cutoff: d.kick ? 600 : 0 });
+    const hard = d.kick && !d.drumVol; // the fights' driving bass; the quiet tracks keep a round one
+    if (d.bass.includes(s)) tone(out, N(ch[0] + (d.bassOct ?? -12)), t, sd * (hard ? 1.6 : 6), hard ? 'sawtooth' : 'sine', hard ? 0.07 : 0.09, { cutoff: hard ? 600 : 0 });
     const ai = d.arp.indexOf(s);
     if (ai >= 0) {
       const m = ch[ai % ch.length] + d.arpOct + (ai >= ch.length ? 12 : 0);
       const bell = d.bell && (d.bell >= 1 || ((k * 7) % 10) / 10 < d.bell);
       tone(out, N(m), t, bell ? sd * 7 : sd * 1.8, bell ? 'sine' : 'square', bell ? d.arpVol * 1.3 : d.arpVol * 0.6, { attack: 0.004, cutoff: bell ? 0 : 2600, detune: d.detune && bell ? d.detune : 0 });
     }
-    if (d.kick && d.kick.includes(s)) hit(out, t, 'kick');
-    if (d.snare && d.snare.includes(s)) hit(out, t, 'snare');
-    if (d.hat && d.hat.includes(s)) hit(out, t, 'hat');
+    const drum = [d.kick, d.snare, d.hat].some((a) => a && a.includes(s));
+    const dr = drum && d.drumVol ? (() => { const g = ctx.createGain(); g.gain.value = d.drumVol; g.connect(out); setTimeout(() => g.disconnect(), 1500); return g; })() : out; // softer drums for the quiet tracks
+    if (d.kick && d.kick.includes(s)) hit(dr, t, 'kick');
+    if (d.snare && d.snare.includes(s)) hit(dr, t, 'snare');
+    if (d.hat && d.hat.includes(s)) hit(dr, t, 'hat');
   }
   function tick() {
     if (!ctx || !cur) return;

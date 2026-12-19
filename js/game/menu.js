@@ -297,16 +297,30 @@ function objective() {
 }
 const CHAPTERS = [['Prologue', 'The Messenger'], ['Chapter 1', 'Principles'], ['Chapter 2', 'Bound by an Oath'], ['Chapter 3', 'Fool\'s Errand']];
 // how close you are to each of the others: hearts, and what comes next
+// the bonds: Marshall's phone, open on his contacts; the one picked shows beside it
+const CONTACT = { kaz: ['Kaz Hirano', 'Exorcist · Apeiron'], isabella: ['Isabella de Torquemada', 'Exorcist · Kratos'], grenkov: ['Mr. Grigori Grenkov', 'No phone. 9 Lantern Row: knock.'],
+  blanche: ['Dr. Blanche Abelard', '14 Stillwater Lane'], purrsec: ['"Purrsec"', 'Text only. Never call.'] };
+const PHONE_TIME = ['08:12', '15:47', '23:31'];
 function bondsView(body) {
-  const row = (who) => {
-    const a = S.aff[who] || 0, ev = !!S.affEv[who], slots = ev ? 10 : AFF_EVENT, name = MATE_NAME[who];
-    const next = ev ? (a >= 10 ? 'As close as you can be, for now.' : `Spend time together to grow closer: ${10 - a} more to go.`)
-      : affNext(who) ? `<b>Ready:</b> ${esc(name)} has something in mind for the two of you. Find ${MATE_HIM[who]} on the map in the <b>${PERIODS[AFF_T[who]][0]}</b>.`
-        : `${AFF_EVENT - 1 - a} more time${AFF_EVENT - 1 - a === 1 ? '' : 's'} together, then something special happens.`;
-    return `<div class="bond"><canvas data-w="${who}"></canvas><div><h3>${esc(name)}</h3><span class="hearts">${'♥'.repeat(Math.min(slots, a))}${'♡'.repeat(Math.max(0, slots - a))}</span><p>${next}</p>${ev ? `<small>Seen: ${esc(D_AFF_TITLE[who])}</small>` : ''}</div></div>`;
-  };
-  body.innerHTML = `<div class="bonds"><p class="lead">When one of the others has some free time, they turn up on the city map. Each time together is a heart.</p>${MATES3.map(row).join('')}</div>`;
-  body.querySelectorAll('.bond canvas').forEach((c) => { const w = c.dataset.w; pixelCanvas(c, A.face(w === 'purrsec' || w === 'grenkov' ? 'calm' : 'smile', w), 64); });
+  const pickd = MATES3.includes(DK.bond) ? DK.bond : MATES3[0];
+  const mini = (who) => { const a = S.aff[who] || 0, ev = !!S.affEv[who]; return affNext(who) ? '<i class="rdy">♥!</i>' : `<i>${'♥'.repeat(Math.min(a, ev ? 10 : AFF_EVENT))}</i>`; };
+  const rows = MATES3.map((who) => `<button class="ct${who === pickd ? ' on' : ''}" data-w="${who}" data-k="b-${who}"><canvas></canvas><span><b>${esc(MATE_NAME[who])}</b><small>${esc(CONTACT[who][1])}</small></span>${mini(who)}</button>`).join('');
+  const who = pickd, a = S.aff[who] || 0, ev = !!S.affEv[who], slots = ev ? 10 : AFF_EVENT, name = MATE_NAME[who];
+  const next = ev ? (a >= 10 ? 'As close as you can be, for now.' : `Spend time together to grow closer: ${10 - a} more to go.`)
+    : affNext(who) ? `<b>Ready:</b> ${esc(name)} has something in mind for the two of you. Find ${MATE_HIM[who]} on the map in the <b>${PERIODS[AFF_T[who]][0]}</b>.`
+      : `${AFF_EVENT - 1 - a} more time${AFF_EVENT - 1 - a === 1 ? '' : 's'} together, then something special happens.`;
+  const day = S.day ? `Day ${S.day.n}` : '', time = S.day ? PHONE_TIME[Math.min(2, S.day.t)] : '--:--';
+  body.innerHTML = `<div class="pbook"><div class="phone"><div class="pbar"><span>${time}</span><span>${day}</span><span class="sig">▂▄▆ ▮</span></div>
+      <h4>Contacts</h4><div class="cts">${rows}</div></div>
+    <div class="ccard"><canvas class="big"></canvas><div class="cinfo"><h3>${esc(CONTACT[who][0])}</h3><p class="sub">${esc(CONTACT[who][1])}</p>
+      <span class="hearts">${'♥'.repeat(Math.min(slots, a))}${'♡'.repeat(Math.max(0, slots - a))}</span>
+      <p>${next}</p>
+      <p class="perk${ev ? '' : ' locked'}">${ev ? `<b>Bond:</b> ${PERK[who]}` : '<b>Bond:</b> ??? Grow closer to find out.'}</p>
+      ${ev ? `<small>Seen: ${esc(D_AFF_TITLE[who])}</small>` : ''}</div></div></div>`;
+  const face = (w) => A.face(w === 'purrsec' || w === 'grenkov' ? 'calm' : 'smile', w);
+  body.querySelectorAll('.ct').forEach((b) => pixelCanvas(b.querySelector('canvas'), face(b.dataset.w), 34));
+  pixelCanvas(body.querySelector('.ccard canvas'), face(who), 120);
+  on(body, '.ct', (b) => { sfx('blip'); DK.bond = b.dataset.w; renderDeck(); });
 }
 const D_AFF_TITLE = { grenkov: 'A teaset for Mr. Grenkov', isabella: 'Laps with Isabella', blanche: 'Lemon tart with Blanche', kaz: 'The comedy club queue', purrsec: 'The lost flash drive' };
 function journalView(body) {

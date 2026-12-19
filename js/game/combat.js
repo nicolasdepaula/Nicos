@@ -126,6 +126,7 @@ function updateTags() {
 function floatAt(xPx, yPx, text, cls) {
   const el = document.createElement('div');
   el.className = 'float ' + cls; el.textContent = text;
+  if (cls === 'heal' && performance.now() - (floatAt.healed || 0) > 200) { floatAt.healed = performance.now(); sfx('heal'); }
   el.style.left = ((xPx + OX) / SW) * 100 + '%'; el.style.top = (yPx / A.H) * 100 + '%';
   stage.ov.append(el); setTimeout(() => el.remove(), 1000);
 }
@@ -304,7 +305,7 @@ const neediest = () => ['hero'].concat(matesUp()).sort((a, b) => hpOf(a) / statO
 const FOLLOW_UP = 1.3; // hits on an exposed enemy, by anyone but the one who exposed it
 // one hit of move m from fighter F on t
 async function strike(m, t, F, prefix) {
-  if (!m.sure && Math.random() * 100 >= hitChance(m, t, F)) { floatAt(t.x, 80, 'miss', 'miss'); sfx('miss'); log(`${prefix}${m.name} on ${esc(t.label)} — miss.`); return; }
+  if (!m.sure && Math.random() * 100 >= hitChance(m, t, F)) { floatAt(t.x, 80, 'miss', 'miss'); sfx('swish'); log(`${prefix}${m.name} on ${esc(t.label)} — miss.`); return; }
   const type = m.type || 'blunt', hero = F.who === 'hero', raw = !!m.oath; // raw: oath energy, no damage type
   const open = t.st.lit > 0 || t.st.exposed > 0;
   const crit = (m.critOpen && open) || Math.random() * 100 < 5 + F.agi / 2 + F.crit + (F.w && m.armed ? F.w.crit || 0 : 0) + (type === 'pierce' ? 5 : 0) + (t.st.omen > 0 ? 30 : 0); // Death Omen: the grim shows you where
@@ -333,7 +334,8 @@ async function strike(m, t, F, prefix) {
     if (isMate(F.who) && pm < 1) B.princTalk = 'isa';
     else if (hero && pm > 1) B.princTalk = 'hero';
   }
-  sfx(crit ? 'crit' : 'hit');
+  sfx(raw || (m.holy && t.spirit) ? 'holy' : type === 'slash' ? 'slash' : type === 'pierce' ? 'stab' : m.kick ? 'kick' : 'punch'); // what the blow sounds like
+  if (crit) sfx('crit');
   if (m.armed && m.wid && !m.throw) swingAt(m.wid, t);
   damage(t, dmg, crit);
   // you learn how they take this kind of hit
@@ -397,12 +399,12 @@ async function act(m, f, who = 'hero') {
     await sleep(450); return done();
   }
   if (m.kind === 'wall') { // Grenkov's Bulwark: the street folds up into a wall in front of everyone
-    ['hero'].concat(matesUp()).forEach((u) => (B.guard[u] = true)); setPose(who, 'back', 900); sfx('hit');
+    ['hero'].concat(matesUp()).forEach((u) => (B.guard[u] = true)); setPose(who, 'back', 900); sfx('wall');
     log(`${nm} lays a palm on the ground. Kerb, railings and brick fold up into a wall in front of ${matesUp().length > 1 ? 'all of you' : 'you both'}. <b>Everyone blocks this round.</b>`);
     await sleep(450); return done();
   }
   if (m.kind === 'mirror') { // Blanche's Mirror: blows on her are halved and the rest goes back; this round they go for her
-    B.taunt = who; bst(who).mirror = 2; setPose(who, m.pose, 900); glow(700);
+    B.taunt = who; bst(who).mirror = 2; setPose(who, m.pose, 900); glow(700); sfx('mirror');
     log(`${nm} draws a pane of light in the air in front of ${her(who) === 'his' ? 'himself' : 'herself'}. <b>Whatever hits ${she(who) === 'he' ? 'him' : 'her'} for two rounds goes halfway back.</b>`);
     await sleep(450); return done();
   }
@@ -700,8 +702,10 @@ async function endBattle(res) {
     mood = { name: 'happy', until: performance.now() + 2500 }; drawHud(); save(); opt.onWin();
   } else if (res === 'win') {
     const beaten = fs.filter((f) => !f.fled);
-    const xp = beaten.reduce((s, f) => s + f.xp, 0) + fs.filter((f) => f.fled).reduce((s, f) => s + Math.round(f.xp / 2), 0);
-    const cash = beaten.reduce((s, f) => s + rnd(...f.cash), 0);
+    let xp = beaten.reduce((s, f) => s + f.xp, 0) + fs.filter((f) => f.fled).reduce((s, f) => s + Math.round(f.xp / 2), 0);
+    let cash = beaten.reduce((s, f) => s + rnd(...f.cash), 0);
+    if (perk('isabella')) xp = Math.round(xp * 1.15); // the bond perks (city.js)
+    if (perk('kaz')) cash = Math.round(cash * 1.15);
     S.cash += cash; S.kos += beaten.length; S.wins++; beaten.forEach((f) => (metFoe(f.id).won += 1)); S.justice += beaten.length + (opt.boss ? 5 : 0);
     log(`<b>Victory.</b> +${xp} XP, +$${cash}.`); mood = { name: 'happy', until: performance.now() + 2500 };
     gainXp(xp);

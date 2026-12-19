@@ -443,7 +443,8 @@ function purrShop(done) {
   if (view.art !== 'purrshop') setArt('purrshop', 700);
   vnHide();
   const late = S.ch >= 3, weapons = Object.keys(D.WEAPONS).filter((k) => D.WEAPONS[k].dealer && (late || !D.WEAPONS[k].late));
-  const row = (k, price, head) => {
+  const row = (k, full, head) => {
+    const price = priceAt('purrsec', full);
     const it = itemOf(k), have = (S.inv[k] || 0) + Object.values(S.eq.hero).filter((x) => x === k).length + Object.values(S.eq.ally || {}).filter((x) => x === k).length;
     return { label: it.name, sub: `$${price}${have ? ' · have' : ''}`, icon: iconOf(k), disabled: S.cash < price,
       help: `${head}${statLine(k)}. ${it.txt}`,

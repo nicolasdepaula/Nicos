@@ -1409,6 +1409,240 @@ const P = {
   // A list of parts: an array is lines to play; {ask, opts} a choice (as in ask()); {search} the
   // flash-drive hunt: spots to try in any order, `miss` after the first wrong one, the last spot
   // only offered once two have failed
+  // the townsfolk (js/game/townsfolk.js): people around Raincourt you run into on the city map.
+  // Each is a list of parts, played in turn: lines, { ask, opts }, { search, spots, miss, late }
+  folk: {
+    // Dez: a Drowned Rat regular, one of the nine Mindless Violence turned on you and Kaz
+    dez: () => [[
+      ['narr', '', `Outside a pub by the docks, a huge bald man in a tank top has been watching you for a while. Now he pushes off the wall and walks over. Slowly. Hands where you can see them.`],
+      ['n:dez:???', 'sad', `You. Hoodie. ...It is you. From the Drowned Rat.`],
+      ['hero', 'shock', `...If this is about the bar fight—`],
+      ['n:dez:???', 'sad', `It is. Not like that. Easy.`],
+      ['n:dez', 'sad', `Name's Dez. I was there that night. Fifth stool from the end. I'm the one who tried to put you through the jukebox.`],
+      ['n:dez', 'sad', `I don't remember deciding to. One minute I'm on my third pint. The next, I look up and you've got horns. Claws. Teeth like a dog. And I'm thinking: finally. Finally, I get to be one of the good guys.`],
+      ['n:dez', 'sad', `Landlord told me after. No horns. Just two lads in wet hoodies, trying very hard not to hurt anybody. And a woman by the jukebox who never paid her tab.`],
+    ], { ask: 'What do you say?', opts: [
+      [`It wasn't you. Something got inside your head.`, 'stern', [['n:dez', 'sad', `Maybe. But they were my fists. And it found plenty in there to work with.`]]],
+      ['(Say nothing.)', '', [['n:dez', 'sad', `...Yeah. I wouldn't know what to say either.`]]],
+    ] }, [
+      ['n:dez', 'happy', `I've stopped going. To the Rat, to any of them. Not one drink since that night. My sister cried when I told her. The good kind.`],
+      ['n:dez', 'happy', `So. I wanted to say thanks. For not hitting back as hard as you could've. And for whatever you did to her.`],
+      ['narr', '', `He pulls something wrapped in a bar towel out of his jacket and presses it into your hands. A set of brass knuckles, worn smooth and warm from his pocket.`],
+      ['n:dez', 'happy', `Had them since I was nineteen. I'm done with them. You're still in the business of hitting monsters, yeah? Real ones?`],
+      ['hero', 'smile', `Real ones.`],
+      ['n:dez', 'happy', `Good. Then they're finally on the right side.`],
+    ]],
+    // Sal: the crew boss at the Chainer Street site, where you and Isabella laid the workers to rest
+    sal: () => [[
+      ['narr', '', `A man in a hi-vis vest is waving both arms at you from across the street, like you're a lorry he's trying to reverse.`],
+      ['n:sal', 'happy', `Oi! You! Yes, you! You're the lad from Chainer Street! Up on the scaffold, with the girl with the sword!`],
+      ['hero', 'shock', `How do you know about that?`],
+      ['n:sal', 'happy', `Night watchman saw the whole thing from his hut. Didn't sleep for a week. Swears blind you were fighting the air, and the air was losing.`],
+      ['n:sal', 'happy', `Name's Sal. I run the crew there. We're back on the job. Nobody's tools go walking any more. Nobody gets handed a spanner by somebody who isn't there.`],
+      ['n:sal', 'sad', `...The foreman. Benny. We found him, after. Well, you know where we found him.`],
+      ['n:sal', 'sad', `Thirty years he worked that trade. I'm glad he's resting now. Properly.`],
+      ['n:sal', 'happy', `Anyway! The lads had a whip-round. And this is off my own head, so mind it. Nothing falls on you in this job without it.`],
+    ]],
+    // Edith, at the bus stop: her handbag, and the young man in the beanie who took it
+    edith: () => [[
+      ['narr', '', `An old lady is sitting in the bus shelter, crying very quietly, the way people do when they don't want a fuss.`],
+      ['hero', 'stern', `Ma'am? Are you all right?`],
+      ['n:edith', 'sad', `Oh, I'm being silly. A young man took my handbag. Just now. In a black hat. Ran off that way.`],
+      ['n:edith', 'sad', `It's not the money. My husband's letters are in there. Forty years of them. He wrote me one every anniversary.`],
+      ['hero', 'stern', `Stay here. Which way did he go?`],
+    ], { search: 'Where did he go?', spots: [
+      ['Down the main road', [['narr', '', `You sprint down the main road, dodging umbrellas. No black hat. Just a lot of people annoyed at you.`]]],
+      ['Through the market', [['narr', '', `The market's packed. You check every stall. Somebody tries to sell you a phone case.`]]],
+      ['Into the back alley', [['narr', '', `The back alley. And there he is, behind the bins, going through an old lady's handbag like he's never been more bored in his life.`], ['n:rook:Young man in a beanie', 'sad', `...Oh, come on.`]], true],
+    ], miss: [['narr', '', `Think. He'll want somewhere quiet, to see what he's got.`]], late: [['narr', '', `Somewhere out of sight. Somewhere with bins.`]] }],
+    edithWon: () => [
+      ['narr', '', `He drops the bag and bolts. You let him. The letters are all still in there, tied up with a blue ribbon.`],
+      ['n:edith', 'happy', `Oh! Oh, you lovely, lovely boy. Look, they're all here. Every one.`],
+      ['n:edith', 'happy', `No, I insist. Take these. I always carry too much. My husband used to say my handbag was a chemist's.`],
+    ],
+    edithLost: () => [
+      ['narr', '', `You come to behind the bins. The young man is long gone. The handbag isn't: he left it, letters and all, when people started shouting.`],
+      ['n:edith', 'happy', `Oh, you poor thing, look at you. But you got them back. Every one. Here, here. Let me give you something for that.`],
+    ],
+    // Tobi, at the skate park: two older boys, and his board
+    tobi: () => [[
+      ['narr', '', `A kid in a beanie is sitting on the kerb, crying with his whole face, trying to look like he isn't.`],
+      ['n:tobi', 'sad', `I'm fine. I'm FINE. It's just... two guys from the high school took my board. Said I could have it back for twenty quid. I don't have twenty quid.`],
+      ['n:tobi', 'sad', `It was my brother's. He's in the army. He said I could have it till he gets back.`],
+      ['hero', 'stern', `Where are they?`],
+      ['n:tobi', 'sad', `...Round the back. But they're really big. Like, almost as big as you.`],
+    ]],
+    tobiWon: () => [
+      ['narr', '', `The two of them find somewhere else to be. One of them leaves a shoe.`],
+      ['n:tobi', 'happy', `NO WAY. You just— they just— NO WAY!`],
+      ['n:tobi', 'happy', `I'm telling EVERYONE. Do you have a name? Like a, like a hero name?`],
+      ['hero', 'grin', () => `It's ${S.name}.`],
+      ['n:tobi', 'happy', `That's not a hero name, that's just a name. I'll think of one for you. Here, have this, it's my emergency one.`],
+    ],
+    // Rosa, at the diner: coffee on the house
+    rosa: () => pick([[
+      ['narr', '', `The diner on the corner smells of bacon and burnt coffee. The waitress takes one look at you and pours a cup before you sit down.`],
+      ['n:rosa', 'happy', `Sit. Drink. You look like you got hit by a bus and then the bus reversed.`],
+      ['hero', 'smile', `I can't pay for this.`],
+      ['n:rosa', 'happy', `Did I ask? On the house. Anybody who comes in here looking that bad gets the first one free. House rule. My rule.`],
+    ], [
+      ['n:rosa', 'happy', `Hey, it's my favourite disaster. The usual? The usual is "whatever's still hot".`],
+      ['n:rosa', 'sad', `You know you can sleep, right? It's allowed. People do it every night.`],
+      ['hero', 'smile', `I've heard of it.`],
+    ], [
+      ['n:rosa', 'happy', `Back again! Sit, sit. Cook made too much hash brown. Cook always makes too much hash brown.`],
+      ['n:rosa', 'happy', `Whatever it is you do at night, you eat first. Doctor's orders. I'm not a doctor. Eat anyway.`],
+    ]]),
+    // Marco, busking at Central Station
+    marco: () => [[
+      ['narr', '', `A busker with a man bun and a battered guitar is playing to nobody on the corner. He's good. Really good.`],
+      ['n:marco', 'happy', `Hey, an audience! Any requests, friend? I take tips, cash, compliments, and sandwiches.`],
+    ], { ask: 'What do you ask for?', opts: [
+      ['Something sad.', 'stern', [['n:marco', 'sad', `For a rainy Raincourt day? Easiest request I've had all week.`], ['narr', '', `He plays something slow and low that you feel in your ribs. A woman stops with her shopping to listen, and doesn't move until it's over.`]]],
+      ['Something loud!', 'grin', [['n:marco', 'happy', `Now we're talking!`], ['narr', '', `He hammers out something fast and stupid and wonderful. A pigeon flees. Two schoolkids start dancing, badly.`]]],
+      ['Something you wrote.', 'smile', [['n:marco', 'happy', `...Nobody ever asks for that. All right. Be nice.`], ['narr', '', `It's a song about a city that never stops raining, and a man who stops minding. It's better than anything on the radio.`]]],
+    ] }, [
+      ['narr', '', `You drop what you can spare in his guitar case. You walk on a little lighter.`],
+    ]],
+    // Jess, filming the old factories for her ghost-hunting channel
+    jess: () => [[
+      ['narr', '', `A girl in a purple cap is filming herself in front of a boarded-up building, whispering at her phone.`],
+      ['n:jess', 'happy', `—and THAT is where the shadow figure was seen in nineteen eighty— oh my god. Oh my GOD. You! You walked out of the Hollin Road house! I've seen the photos on the forum!`],
+      ['n:jess', 'happy', `I'm Jess, I run Raincourt After Dark, eleven thousand subscribers, can I interview you? Please? Just two minutes?`],
+    ], { ask: 'What do you tell her?', opts: [
+      [`I'm an exorcist. Ghosts are real, and you should stay away from them.`, 'stern', [['n:jess', 'happy', `"Stay away from them." Chills. CHILLS. Nobody's going to believe a word of this, it's perfect.`]]],
+      [`I was looking for my cat.`, 'smile', [['n:jess', 'sad', `In a haunted house. At three in the morning. ...Okay, cat guy. Keep your secrets.`]]],
+      ['(Walk out of shot.)', '', [['n:jess', 'sad', `No, wait, the mystery walk-off is even better! Do it again, I wasn't recording!`]]],
+    ] }, [
+      ['n:jess', 'happy', `Here, take these. Official holy water. Certified. Thirty dollars online. ...I have a lot of it. I panic-bought.`],
+    ]],
+    // Abe, at the chess tables in the park
+    abe: () => [[
+      ['narr', '', `At the stone chess tables, an old man with a white beard and a flat cap is beating three students at once, and telling them so.`],
+      ['n:abe', 'happy', `Next! You. Yes, you, with the face. Five dollars a game. If you win, I pay you twenty. Nobody wins.`],
+    ]],
+    abeMove: [
+      ['He opens with his queen\'s pawn. You...', ['Mirror him.', 'Rush your knight out.', 'Push a pawn on the edge.']],
+      ['He threatens your bishop. You...', ['Retreat it.', 'Trade it for his knight.', 'Ignore it and attack.']],
+      ['He leaves his rook hanging. It looks like a trap. You...', ['Take it anyway.', 'Strengthen your king.', 'Check him.']],
+    ],
+    abeWin: () => [
+      ['n:abe', 'sad', `...`],
+      ['n:abe', 'sad', `Again. We play again. No. No, a deal is a deal. Twenty dollars. Take it before I change my mind.`],
+      ['n:abe', 'happy', `Ha! Forty years nobody beats me at this table. Come back. I'll be ready next time.`],
+    ],
+    abeLose: () => [
+      ['n:abe', 'happy', `Checkmate! Ha! Five dollars, please. Don't look so sad: you lasted longer than the students.`],
+    ],
+    // Pip, a bike courier, much too fast
+    pip: () => [[
+      ['narr', '', `A bike comes round the corner at a speed bikes should not have. You jump. It swerves. A boy with goggles on his head goes over the handlebars into a pile of bin bags.`],
+      ['n:pip', 'sad', `...I'm okay. I'm okay! Is the parcel okay? THE PARCEL. ...The parcel's okay.`],
+      ['n:pip', 'sad', `Sorry, mate. Sorry. Did I get you? I nearly got you. I'm Pip. I'm normally much better at this. I'm the fastest courier in the city. I just don't always stop.`],
+      ['hero', 'smile', `You're bleeding a bit.`],
+      ['n:pip', 'happy', `Ha, that's not blood, that's... no, that's blood. That's fine. Here, sorry money. Well, sorry drinks. I always carry spares.`],
+    ]],
+    // Walt, Mr. Grenkov's neighbour on Lantern Row
+    walt: () => [[
+      ['narr', '', `An old man in a plaid shirt is sweeping the steps next door to number 9, very aggressively, as if they've personally wronged him.`],
+      ['n:walt', 'sad', `You going in there? To his? You one of his... whatever they are? Students?`],
+      ['hero', 'stern', `Something like that.`],
+      ['n:walt', 'sad', `Then you tell him from me: I want my ladder back. Lent it him in nineteen eighty-seven. "I cannot own a ladder, Walter. I am only borrowing it." Thirty-eight years he's been borrowing it!`],
+      ['n:walt', 'sad', `And the tea! Every morning, seven sharp, the kettle screams like a banshee. Through the wall. Every morning!`],
+      ['narr', '', `He sweeps in silence for a while. Then a bit slower.`],
+      ['n:walt', 'happy', `...He clears my steps, you know. Every winter. Snow, ice, leaves. Never once asked. When my Joan passed, he sat with me three nights. Didn't say a word. Just sat.`],
+      ['n:walt', 'happy', `Don't you dare tell him I said that.`],
+    ]],
+    // Vex, a card reader in Old Town
+    vex: () => [[
+      ['narr', '', `Under a shop awning, a girl in a deep hood sits behind a little folding table with a deck of cards. A sign: READINGS, $5. THE TRUTH IS EXTRA.`],
+      ['n:vex', 'happy', `Ooh. You've got a busy face. Sit down. First one's five. You'll want the second one, but you won't be able to afford it.`],
+      ['narr', '', `She shuffles without looking, and turns over three cards.`],
+      ['n:vex', 'happy', `The Tower. Something fell down, a long time ago. You were standing very close to it.`],
+      ['n:vex', 'sad', `Three of Swords. That's... huh. That's a lot of swords for someone your age.`],
+      ['n:vex', 'sad', `And the last one. A house. A tree in the garden. A girl with a ribbon in her hair.`, () => memory(true)],
+      ['hero', 'shock', `...What did you say?`, () => memory(false)],
+      ['n:vex', 'happy', `The Star. I said the Star. Hope, after the worst of it. Are you all right? You've gone a very funny colour.`],
+      ['n:vex', 'happy', `Five dollars. And get some sleep. The cards don't like tired people. Too easy.`],
+    ]],
+    // Wren Calloway, a reporter for the Raincourt Courier
+    wren: () => [[
+      ['narr', '', `A woman with her hair up and her glasses on top of it falls into step beside you, notebook already open.`],
+      ['n:wren', 'happy', `Wren Calloway, the Raincourt Courier. Don't worry, you're not in trouble. I just have some questions, and you keep turning up near the answers.`],
+      ['n:wren', 'happy', `The house on Hollin Road, quiet after ninety years. A dive bar where nine grown men picked a fight with two young men in hoodies, and lost, and can't explain why. A building site that stopped being cursed overnight.`],
+      ['n:wren', 'sad', `And every time, someone matching your description. Hoodie, bruises, looks like he hasn't slept since spring.`],
+    ], { ask: 'What do you tell her?', opts: [
+      ['No comment.', 'stern', [['n:wren', 'happy', `That's what they all say. The ones with the good stories.`]]],
+      [`Raincourt's a big city. Lots of guys in hoodies.`, 'grin', [['n:wren', 'happy', `Mm-hm. Lots. And only one of them just checked if I was following him with a cross in his pocket.`]]],
+      [`If you see something cold and wrong, don't go closer. Call somebody.`, 'stern', [['n:wren', 'sad', `...That's the first straight answer anyone's given me in six months.`]]],
+    ] }, [
+      ['n:wren', 'happy', `Here's my card. When you're ready to tell someone what's really going on in this city, I'd like it to be me.`],
+      ['narr', '', `She's gone before you can say anything else. The card says WREN CALLOWAY, and a phone number, and on the back, in pen: "I believe you. Whatever it is."`],
+    ]],
+    // Dani, a face from school: from before you dropped out
+    dani: () => [[
+      ['narr', '', `Somebody grabs your arm in the crowd. A guy your age with a mess of curly hair and a grin from ear to ear.`],
+      ['n:dani', 'happy', () => `${S.name}?! No way. NO WAY. It's Dani! From school! We sat together in maths for two years and you let me copy everything!`],
+      ['hero', 'smile', `...Dani. Wow. Hi.`],
+      ['n:dani', 'sad', `You just stopped coming. One day you were there, then you weren't. Teachers wouldn't say anything. We thought you'd moved, or...`],
+      ['hero', 'stern', `I had to work. Things happened. It's a long story.`],
+      ['n:dani', 'happy', `Yeah. Yeah, no, course. Hey, you know what? I still owe you twenty quid. From that bet. About the fire drill.`],
+      ['hero', 'shock', `That was years ago.`],
+      ['n:dani', 'happy', `A bet's a bet! Here. And come find me sometime, yeah? For real. People asked about you, you know.`],
+    ]],
+    // Carmen and Biscuit, in the park
+    carmen: () => [[
+      ['narr', '', `A woman with big gold hoops is calling the same name over and over into the bushes. "Biscuit! BISCUIT!"`],
+      ['n:carmen', 'sad', `Have you seen a dog? Little, brown, ears like a bat, thinks he's a wolf? He slipped his lead. He's never been off it before.`],
+      ['hero', 'stern', `I'll help you look.`],
+    ], { search: 'Where do you look?', spots: [
+      ['Under the bandstand', [['narr', '', `Under the bandstand: a lot of crisp packets, and a very offended cat.`]]],
+      ['By the duck pond', [['narr', '', `By the pond: ducks. Many ducks. No Biscuit. The ducks are glad about that.`]]],
+      ['The bins by the café', [['narr', '', `Round the back of the café, a small brown dog is standing in a bin bag, eating a whole sausage roll with the face of a dog who regrets nothing.`], ['n:carmen', 'happy', `BISCUIT!`]], true],
+    ], miss: [['n:carmen', 'sad', `He loves food more than he loves me. Honestly, he loves food more than anything.`]], late: [['narr', '', `Food. Where would there be food?`]] }, [
+      ['n:carmen', 'happy', `You bad, bad boy. You bad, beautiful boy. Thank you. Thank you! Please, take something. Get yourself a proper dinner.`],
+    ]],
+    // small ones: a jogger, a lost student, spilled shopping, a skater with gossip, a street magician
+    lena: () => [[
+      ['narr', '', `A woman in a track jacket stops beside you, hands on her knees, completely out of breath.`],
+      ['n:lena', 'sad', `Sorry. Sorry. I just got lapped. Three times. By a girl with a ponytail who didn't even look tired.`],
+      ['hero', 'grin', `...Serious face? Runs like she's angry at the path?`],
+      ['n:lena', 'happy', `YES. You know her? Tell her she's a monster. Respectfully. Here, have my spare drink, I'm clearly not going to need it.`],
+    ]],
+    theo: () => [[
+      ['narr', '', `A teenager with headphones round his neck is turning his phone round and round like the map might start making sense from another angle.`],
+      ['n:theo', 'sad', `Sorry. Sorry, do you know how to get to Central Station? My phone says it's inside the river.`],
+    ], { ask: 'Which way do you send him?', opts: [
+      ['Over the west bridge, then left at the clock.', 'smile', [['n:theo', 'happy', `Bridge, then clock. Bridge, then clock. Thanks! You're a lifesaver!`]]],
+      [`Follow the trams. They all end up there eventually.`, 'grin', [['n:theo', 'happy', `That's... actually really good advice. Thanks!`]]],
+    ] }, [
+      ['n:theo', 'happy', `Oh, hey, careful round the bus station at night. My mate saw a lady standing in the rain there. Didn't get wet. Probably nothing, right?`],
+      ['hero', 'stern', `...Probably.`],
+    ]],
+    mia: () => [[
+      ['narr', '', `A bag splits. Oranges go everywhere, bouncing into the gutter. A girl with braids and a red beanie stares at them in despair.`],
+      ['n:mia', 'sad', `Of course. Of COURSE. Today of all days.`],
+      ['narr', '', `You get down and help. Between you, you save most of them. One orange is lost to a bus.`],
+      ['n:mia', 'happy', `Thank you. Honestly. Everyone else just walked round me. Here: you've earned it. Not the bus one.`],
+    ]],
+    kit: () => [[
+      ['narr', '', `A boy with white hair and a track jacket skids to a stop on his skateboard right in front of you.`],
+      ['n:kit', 'happy', `Hold on. Hold ON. You're him! The guy from the Drowned Rat! Everyone's talking about it. Two of you against nine bikers, and the bar caught fire, and you punched a woman with four arms!`],
+      ['hero', 'stern', `...Who told you that?`],
+      ['n:kit', 'happy', `Everyone! So it's true?! The four arms?!`],
+      ['hero', 'stern', `There was no fire.`],
+      ['n:kit', 'happy', `THAT'S NOT A NO.`],
+    ]],
+    ollie: () => [[
+      ['narr', '', `A guy with blond curls and a hoodie fans a deck of cards in front of your face with a flourish.`],
+      ['n:ollie', 'happy', `Pick a card! Any card! Don't show me!`],
+      ['narr', '', `You pick one. The four of clubs. He shuffles, taps the deck, and pulls out... the jack of hearts.`],
+      ['n:ollie', 'happy', `Is THIS your card?`],
+    ], { ask: 'Is it?', opts: [
+      [`...Yes. Amazing.`, 'grin', [['n:ollie', 'happy', `I KNEW it. You're lying, but I knew it.`]]],
+      [`No. It was the four of clubs.`, 'stern', [['n:ollie', 'sad', `Ugh. Every time. Okay, okay. For the finale, then. Take this, I'm not allowed to light them in the square any more.`]]],
+    ] }],
+  },
   // the old man from Hollin Road, on a bench by the fountain (once, early in chapter 3)
   oldMan3: () => [
     ['narr', '', () => `On a bench by the fountain, his black umbrella hooked over the armrest: the old man from Hollin Road. He's feeding the pigeons, and losing.`],

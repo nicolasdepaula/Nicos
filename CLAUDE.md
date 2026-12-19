@@ -26,7 +26,7 @@ Read README.md first (how to run, lint and test; where everything is). This file
   (`chapter1()`, `chapter2()`), which is what Continue and `hub()` land on.
 - Dialogue lives in `P` (dialogue.js). A line is `[speaker, mood, text, cue]`: text may be a function,
   cue runs just before the line shows. Speakers: `hero`, `sayu`, `grenkov`, `isabella`, `blanche`, `kaz`,
-  `purrsec`, `oldman`, `daemon`, `angel`, `narr`, `tip`, or `'e:<enemy id>:<Name>'`.
+  `purrsec`, `oldman`, `daemon`, `angel`, `narr`, `tip`, `'e:<enemy id>:<Name>'`, or `'n:<townsfolk id>[:<Name>]'` (js/game/townsfolk.js; moods `happy`, `sad`).
 - Voices: VOICES.md. The angels speak King James English. Keep the city's crime "high but ordinary".
 - A hub scene starts with `clearStage(place, extra)`; a story picture with `setArt(key)` (images are
   `assets/scenes/<key>.jpg`, listed in js/art.js: a missing one is reported as an error).

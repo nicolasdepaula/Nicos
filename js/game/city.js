@@ -59,7 +59,8 @@ function newDay(n, t = 0) {
   // now and then one job can't wait: better paid, but gone at the end of the day
   if (Math.random() < 0.35) { const j = pick(offers); j.urgent = n; j.reward = Math.round(j.reward * 1.4); j.name = `Urgent: ${j.name}`; }
   const r = Math.random(), w = r < 0.45 ? 'rain' : r < 0.78 ? 'cloud' : 'sun';
-  return { n, t, home: 0, w, old, mate: who ? { who, spot: spots[0], done: 0, x2 } : null, offers };
+  const folk = rollFolk(spots[offers.length + 1], S.day && S.day.folk && S.day.folk.id, [spots[0], ...offers.map((o) => o.spot), S.task && S.task.spot, old && OLDMAN_SPOT]); // the townsfolk (townsfolk.js)
+  return { n, t, home: 0, w, old, folk, mate: who ? { who, spot: spots[0], done: 0, x2 } : null, offers };
 }
 // spend k periods of the day, then back to the map (or, once the night's gone, home to sleep)
 async function spend(k, msg) {
@@ -413,6 +414,7 @@ function drawMap() {
     mapPin('grenkov', MAP_FIXED.grenkov, sleepy ? 'Asleep' : 'Mr. Grenkov', '#f2c14e', (sleepy ? ' off' : '') + (trainReady() && !sleepy ? ' hot' : '')),
   ];
   if (j) pins.push(mapPin('job', MAP_SPOTS[j.spot], 'Mission', '#ff6a5a', ' hot'));
+  if (folkHere()) { const e = ENCOUNTERS[S.day.folk.id]; pins.push(mapPin('folk', MAP_SPOTS[S.day.folk.spot], encLabel(e), '#d9b98a', ' hot')); }
   if (oldManToday()) pins.push(mapPin('oldman', MAP_SPOTS[OLDMAN_SPOT], 'The old man', '#e8d7b0', ' hot'));
   if (m && !m.done && !(night && m.who === 'grenkov')) pins.push(mapPin('mate', MAP_SPOTS[m.spot], MATE_NAME[m.who], '#ff8fc8', ' hot'));
   const el = document.createElement('div');
@@ -427,6 +429,7 @@ function drawMap() {
     const k = b.dataset.k, ic = b.querySelector('.ic');
     if (k === 'mate') { const cv = document.createElement('canvas'); ic.append(cv); pixelCanvas(cv, A.face(m.who === 'purrsec' ? 'calm' : m.who === 'grenkov' ? 'calm' : 'smile', m.who), size * 0.92); ic.classList.add('face');
       const a = S.aff[m.who] || 0; if (affNow(m.who)) b.querySelector('.ico').insertAdjacentHTML('beforeend', '<i class="bd gold">♥!</i>'); else if (m.x2 && !affNext(m.who)) b.querySelector('.ico').insertAdjacentHTML('beforeend', '<i class="bd love x2">♥×2</i>'); else if (a) b.querySelector('.ico').insertAdjacentHTML('beforeend', `<i class="bd love">♥${a}</i>`); return; }
+    if (k === 'folk') { const e = ENCOUNTERS[S.day.folk.id], cv = document.createElement('canvas'); ic.append(cv); pixelCanvas(cv, A.face(e.mood, 'npc_' + e.who), size * 1.45); ic.classList.add('face', 'folk'); b.querySelector('.ico').insertAdjacentHTML('beforeend', '<i class="bd">?</i>'); return; }
     if (k === 'oldman') { const cv = document.createElement('canvas'); ic.append(cv); pixelCanvas(cv, A.face('smile', 'oldman'), size * 0.92); ic.classList.add('face'); return; }
     const [key, fx, fy, z] = k === 'job' ? [JOB_PLACES[j.pl].art, 0.5, 0.5, 1.5] : PIN_CROP[k === 'home' && night ? 'homeN' : k];
     const im = A.img['art_' + key]; if (!im || !im.width) return;
@@ -456,6 +459,7 @@ async function mapGo(k) {
   if (k === 'blanche') return ask('Blanche\'s office', `14 Stillwater Lane. Supplies, holy water, and free patching up. Takes the ${per}.`, () => visitShop3('blanche'));
   if (k === 'purrsec') return ask('Purrsec\'s', `Downtown, next to the bus stop. Weapons and gear, no questions. Takes the ${per}.`, () => visitShop3('purrsec'));
   if (k === 'job') return ask(S.task.name, `${JOB_PLACES[S.task.pl].where}. ${S.task.txt} ${S.task.n ? `${S.task.n}/${S.task.goal} done. ` : ''}Takes ${jobCost()}. Once you're there, no leaving until it's done.`, goJob3, 'Take the job', `⏱ Takes ${jobCost()}, ${afterK(2)}.   💰 Pays $${S.task.reward} and ${S.task.xp} XP.${S.task.urgent ? '   ⚠ Today only.' : ''}`);
+  if (k === 'folk') return folkGo();
   if (k === 'oldman') return ask('The old man', `By the fountain in the park, on a bench: the old man from Hollin Road. He looks like he's waiting for someone. Spend the ${per} with him?`, oldMan3, 'Go and say hello');
   if (k === 'mate') { const m = S.day.mate; if (m.x2 && !affNext(m.who)) return ask(MATE_NAME[m.who], `${MATE_NAME[m.who]} is at ${MAP_SPOTS[m.spot][2]}, and in a great mood today. Time together counts double today: two hearts instead of one. Spend the ${per} with ${MATE_HIM[m.who]}?`, hangout, 'Spend time'); return ask(MATE_NAME[m.who], affNow(m.who) ? `${MATE_NAME[m.who]} has something in mind today, and wants you along. A special one. Spend the ${per} with ${MATE_HIM[m.who]}?` : affNext(m.who) ? `${MATE_NAME[m.who]} is at ${MAP_SPOTS[m.spot][2]}. ${cap(MATE_HIM[m.who] === 'him' ? 'he' : 'she')} has something in mind for the two of you, but it's for the ${PERIODS[AFF_T[m.who]][0]}. Spend the ${per} with ${MATE_HIM[m.who]} anyway? (No heart this time.)` : `${MATE_NAME[m.who]} is at ${MAP_SPOTS[m.spot][2]}, and has a little time. Spend the ${per} with ${MATE_HIM[m.who]}?`, hangout, 'Spend time'); }
 }

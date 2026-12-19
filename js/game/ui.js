@@ -97,7 +97,8 @@ function setMood(name, ms) {
 
 // ------------------------------------------------------------------ dialogue
 // lines: [speaker, mood, text]. speaker: 'sayu', 'phone' (Sayu calling), 'hero', 'narr'
-// (no portrait), 'tip', or 'e:<enemy id>[:<name>]' (portrait cut from their sprite's head).
+// (no portrait), 'tip', 'e:<enemy id>[:<name>]' (portrait cut from their sprite's head), or
+// 'n:<townsfolk id>[:<name>]' (one of the townsfolk in js/game/townsfolk.js; mood 'happy' or 'sad').
 // Resolves when every line has been read; tap, click, Enter, Z or Space moves on.
 const heads = new Map();
 function enemyHead(id) {
@@ -132,12 +133,13 @@ function doorFace() {
   c.getContext('2d').drawImage(im, Math.round(cx - side / 2), Math.round(cy - side / 2), side, side, 0, 0, side, side);
   return (doorFace_ = c);
 }
-const isChar = (who) => who === 'hero' || who === 'sayu' || who === 'grenkov' || who === 'isabella' || who === 'blanche' || who === 'oldman' || who === 'kaz' || who === 'purrsec' || who === 'daemon' || who.startsWith('e:');
+const isChar = (who) => who === 'hero' || who === 'sayu' || who === 'grenkov' || who === 'isabella' || who === 'blanche' || who === 'oldman' || who === 'kaz' || who === 'purrsec' || who === 'daemon' || who.startsWith('e:') || who.startsWith('n:');
 function vnPic(who, mood) {
   if (who === 'hero') return A.face(mood || 'stern', 'hero');
   if (who === 'sayu') return A.flip(A.face(mood || 'smile', 'aoife')); // on the right, facing him
   if (who === 'grenkov') return A.flip(A.face(mood || 'stern', 'grenkov'));
   if (who === 'isabella') return A.flip(A.face(mood || 'calm', 'isabella'));
+  if (who.startsWith('n:')) return A.face(mood || 'happy', 'npc_' + who.split(':')[1]);
   if (who === 'blanche') return A.flip(A.face(mood || 'smile', 'blanche'));
   if (who === 'oldman') return A.flip(A.face(mood || 'smile', 'oldman'));
   if (who === 'kaz') return A.flip(A.face(mood || 'calm', 'kaz'));
@@ -164,7 +166,7 @@ function vnSay(who, mood) {
     const swap = card.dataset.who && card.dataset.who !== who; // someone else steps in on that side
     pixelCanvas(card.querySelector('canvas'), vnPic(who, mood), h);
     card.dataset.key = key; card.dataset.who = who; card.dataset.h = h;
-    card.classList.toggle('e', who.startsWith('e:'));
+    card.classList.toggle('e', who.startsWith('e:')); card.classList.toggle('n', who.startsWith('n:'));
     if (swap) { card.classList.remove('swap'); void card.offsetWidth; card.classList.add('swap'); }
   }
   card.classList.add('on', 'speak'); other.classList.remove('speak');
@@ -210,6 +212,7 @@ function talk(lines) {
       else if (who === 'purrsec') { pixelCanvas(cv, A.face(mood || 'bored', 'purrsec'), PF); h.textContent = S.metPurr ? 'Purrsec' : '???'; }
       else if (who === 'angel') { if (angelFace) pixelCanvas(cv, angelFace, PF); h.textContent = angelName(view.oathPr || 'kratos'); }
       else if (who === 'daemon') { pixelCanvas(cv, A.face(mood || 'calm', 'daemon'), PF); h.textContent = S.metMvd ? 'Mindless Violence Daemon' : '???'; }
+      else if (parts[0] === 'n') { pixelCanvas(cv, A.face(mood || 'happy', 'npc_' + parts[1]), PF); h.textContent = parts[2] || folkName(parts[1]); }
       else if (parts[0] === 'e') { pixelCanvas(cv, enemyHead(parts[1]), PF); h.textContent = parts[2] || D.ENEMIES[parts[1]].name; }
       else h.textContent = who === 'tip' ? 'Tip' : '';
       full = typeof text === 'function' ? text() : text; n = 0; p.textContent = '';

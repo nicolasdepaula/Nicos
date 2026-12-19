@@ -855,3 +855,8 @@ button.row2[disabled]{opacity:.55;cursor:default}
 .ccard small{display:block;margin-top:6px;color:#ff8fc8;font-size:14px}
 @media (max-height:500px){.pbook{gap:10px}.phone{width:230px;border-radius:22px;padding:6px 6px 8px}.phone h4{font-size:17px;margin:0 8px 4px}.phone .ct{padding:4px 8px}.phone .ct b{font-size:14px}
   .ccard{padding:10px;gap:10px}.ccard canvas{width:72px!important;height:72px!important}.ccard h3{font-size:18px}.ccard p{font-size:14px}.ccard .hearts{font-size:17px}}
+/* the townsfolk: painted faces, backdrop and all */
+.cmap .ic.folk{place-items:start center}
+.talk.n .pf{border-color:#c9a77a}
+.talk.n h4{color:#f0d6a8}
+.vn .card.n{border-color:#c9a77a}

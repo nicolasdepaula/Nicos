@@ -1,7 +1,7 @@
 // Smoke tests: the game played by a bot in a headless browser, looking for errors and dead ends.
 //   npm test              every test (the long ones take a few minutes each)
 //   npm test quick        just the fast ones (boot, steps, storage, free)
-//   npm test bar steps    only the tests named
+//   npm test bar steps    only the tests named (folk: every townsfolk encounter on the city map)
 //   SHOTS=1 npm test ...  also save screenshots to tests/out/
 // Needs Playwright and its Chromium (npm i -D playwright && npx playwright install chromium);
 // a globally installed one is used if the project doesn't have its own.
@@ -171,6 +171,26 @@ const TESTS = {
   },
 
   // the dive bar: the night bus, three humane waves, the daemon, the oath, her true form, and the end of the chapter
+  // the townsfolk on the city map: every encounter, played once from the map and back to it (fights and all)
+  async folk(bot) {
+    const ids = await bot.p.evaluate(() => Object.keys(ENCOUNTERS));
+    await bot.seed((s) => { Object.assign(s, { ch: 3, chStep: 'out', tut: 0, lvl: 9, oath: 'kratos', outfit: 'kratos', cash: 3 }); s.seen.map = 1; s.seen.gren3 = 1; });
+    await playUntil(bot, async (h3) => h3 === 'Map', { ms: 20000, policy: async () => true });
+    for (const id of ids) {
+      await bot.p.evaluate((k) => { closeMenu(); S.day.t = ENCOUNTERS[k].t[0]; S.day.folk = { id: k, spot: 3, done: 0 }; S.day.mate = null; S.day.old = false; cityMap(); }, id);
+      await wait(300);
+      await bot.p.click('.pin[data-k="folk"]', { timeout: 3000 });
+      // choices (asks, searches, chess) take the first option; fights are fought
+      const ok = await playUntil(bot, async (h3) => h3 === 'Map' && (await bot.p.evaluate((k) => (S.folk[k] || 0) > 0, id)), { ms: 90000,
+        policy: async (h3, bs) => { if (/^Round \d|Target| · \d+ HP · /.test(h3)) return false; const i = bs.findIndex((b) => !b.d); if (i < 0) return false; await bot.clickNth(i); return true; } });
+      if (!ok) throw new Error(`the ${id} encounter never got back to the map`);
+    }
+    const st = await bot.p.evaluate(() => ({ knuckles: S.inv.dez_knuckles || (S.eq.hero.hands === 'dez_knuckles' ? 1 : 0), hat: S.inv.hard_hat || (S.eq.hero.head === 'hard_hat' ? 1 : 0), roll: [...Array(40)].map(() => rollFolk(3, null)).filter((f) => f && ENCOUNTERS[f.id].once).length }));
+    if (!st.knuckles || !st.hat) throw new Error('the townsfolk\'s gifts went missing: ' + JSON.stringify(st));
+    if (st.roll > 0) throw new Error('a once-only encounter came round again');
+    await bot.shot('folk');
+  },
+
   async bar(bot) {
     await bot.seed((s) => {
       Object.assign(s, { ch: 2, chStep: 'teran', lvl: 8, cash: 120, metKaz: 1, purr: 1, blanche: 1, allyId: 'kaz', seen: { principles: 1, tapFoe: 1 } });

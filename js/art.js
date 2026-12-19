@@ -12,6 +12,8 @@ PV.art = (() => {
   Object.keys(D.ENEMIES).filter((k) => !D.ENEMIES[k].sprite).forEach((k) => ['', '_hit', '_down'].forEach((st) => names.push(['enemy_' + k + st, `assets/enemies/${k}${st}.png`])));
   Object.keys(D.WEAPONS).filter((k) => !D.WEAPONS[k].sprite).forEach((k) => ['', '_swing'].forEach((st) => names.push(['w_' + k + st, `assets/weapons/${k}${st}.png`])));
   Object.entries(SHEETS).forEach(([who, [dir, list]]) => Object.keys(list).forEach((k) => names.push([who + '_' + k, `assets/${dir}/${k}.png`])));
+  // the townsfolk (js/game/townsfolk.js): two painted faces each, A.face('happy' | 'sad', 'npc_<id>')
+  Object.entries(window.PV_NPCS).forEach(([id, list]) => Object.keys(list).forEach((k) => names.push([`npc_${id}_${k}`, `assets/npcs/${id}/${k}.jpg`])));
 
   function load(onProgress) {
     let done = 0;

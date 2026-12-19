@@ -94,7 +94,12 @@ BLANCHE_BOXES = {
     "front": (452, 158, 560, 438, False),
     "side": (590, 158, 672, 438, False),
     "back": (704, 158, 812, 438, False),
-    # (her back-view combat poses are on the sheet too, but she does not fight: not cut)
+    # her back-view combat poses (she joins the party from chapter 3)
+    "c_punch": (812, 158, 984, 438, False),
+    "c_kick": (962, 158, 1114, 438, False),
+    "c_special": (1098, 158, 1268, 438, False),
+    "c_item": (1256, 158, 1386, 438, False),
+    "c_back": (1378, 158, 1532, 438, False),
     "portrait": (12, 66, 282, 436, True),
 }
 BLANCHE_FACES = ["calm", "stern", "smile", "gasp", "shock", "happy"]
@@ -269,7 +274,7 @@ def main():
             if folder == "blanche":  # her white lab coat: keep its flat whites, everywhere
                 keep = (0, 1, 0, 1)
             img, _ = cut(a, x0, y0, x1, y1, ob, keep_face=keep, side_seeds=0.6 if (folder, name) == ("blanche", "portrait") else 1.0)
-            if folder == "kaz" and name.startswith("c_"):
+            if folder in ("kaz", "blanche") and name.startswith("c_"):
                 img = drop_strays(img)
             Image.fromarray(img).save(os.path.join(out, name + ".png"))
             man["sprites"][name] = [img.shape[1], img.shape[0]]

@@ -54,6 +54,16 @@ PV.data = (() => {
     metanoia_whip: W('Metanoia lash', 6, [['slash', 'Lash', 1, 88]], { holy: true, pr: 'metanoia', sprite: 'whip', agi: 1, sweep: true, dealer: 170, txt: 'A bullwhip braided around a Metanoia charm. Consecrated, and it reaches everyone. Strong against Harmonia and Kratos.' }),
     // Kaz's: a nail bat with a Genesis seal in the grain (he's Apeiron; the bat isn't)
     thorn_bat: W('Thornwood bat', 7, [['blunt', 'Smash', 1, 88], ['pierce', 'Thorn rake', 0.8, 90]], { holy: true, pr: 'genesis', sprite: 'nail_bat', txt: 'Kaz\'s. A nail bat with a Genesis seal burned into the grain. Consecrated. The nails grew there, he swears, and they grow back. Strong against Gnosis and Apeiron.' }),
+    // Purrsec's better stock, from chapter 3 (late: only once you're sworn). Dearer, and stronger
+    grim_sabre: W('Grim sabre', 11, [['slash', 'Slash', 1, 90], ['pierce', 'Thrust', 0.9, 90]], { holy: true, pr: 'kratos', sprite: 'sabre', crit: 4, dealer: 340, late: true, txt: 'A black-hilted sabre with a Kratos seal on the guard. Consecrated. Strong against Genesis and Gnosis.' }),
+    yew_bow: W('Yew longbow', 11, [['pierce', 'Shoot', 1.05, 90]], { holy: true, pr: 'genesis', sprite: 'bow', crit: 6, dealer: 360, late: true, txt: 'Churchyard yew, strung with Genesis-blessed gut. Consecrated. Strong against Gnosis and Apeiron.' }),
+    bell_mace: W('Bell-iron mace', 11, [['blunt', 'Toll', 1, 86], ['pierce', 'Spike', 0.85, 88]], { holy: true, pr: 'harmonia', sprite: 'mace', def: 1, dealer: 380, late: true, txt: 'Cast from a melted church bell, Harmonia ward and all. It rings when it lands. Consecrated. Strong against Kratos and Genesis.' }),
+    pilgrim_spear: W('Pilgrim\'s spear', 11, [['pierce', 'Thrust', 1, 90], ['slash', 'Sweep', 0.75, 88]], { holy: true, pr: 'apeiron', sprite: 'spear', sweep: true, dealer: 400, late: true, txt: 'A walking staff with an Apeiron blade on the end. Thrust one, or sweep them all. Consecrated. Strong against Metanoia and Harmonia.' }),
+    penitent_chain: W('Penitent\'s flail', 11, [['blunt', 'Swing', 1, 86]], { holy: true, pr: 'metanoia', sprite: 'chain', sweep: true, dealer: 420, late: true, txt: 'A rosary of iron beads on a chain, Metanoia-blessed. Swings can hit everyone. Consecrated. Strong against Harmonia and Kratos.' }),
+    glass_crossbow: W('Rose-window crossbow', 14, [['pierce', 'Bolt', 1.1, 92]], { holy: true, pr: 'gnosis', sprite: 'crossbow', crit: 8, agi: -1, dealer: 480, late: true, txt: 'Bolts tipped with coloured church glass, every one a Gnosis eye. Consecrated. Strong against Apeiron and Metanoia.' }),
+    // the companions' own: not for sale
+    grenkov_cane: W('Blackthorn cane', 8, [['blunt', 'Rap', 1, 92]], { holy: true, pr: 'harmonia', sprite: 'club', def: 1, txt: 'Mr. Grenkov\'s walking stick. Older than he is, and blessed more often.' }),
+    blanche_scalpel: W('Silver scalpel', 6, [['pierce', 'Incision', 1, 95], ['slash', 'Cut', 0.9, 94]], { holy: true, pr: 'gnosis', sprite: 'dagger', crit: 8, txt: 'Blanche\'s. Sterile, sharp, and blessed by a bishop who owed her a favour.' }),
     katana: W('Katana', 16, [['slash', 'Iai cut', 1.05, 92], ['pierce', 'Thrust', 0.9, 92]], { crit: 8, txt: 'The Lieutenant\'s blade. Perfectly balanced.' }),
   };
   // weapon attacks that hit everyone (whip, chain, the spear's sweep)
@@ -89,6 +99,12 @@ PV.data = (() => {
     leather_gloves: G('hands', 'Leather gloves', 55, { str: 1, def: 1, res: { slash: 0.05 } }, 'Tough, quiet.'),
     tactical_gloves: G('hands', 'Tactical gloves', 120, { str: 2, def: 1, acc: 5 }, 'Reinforced knuckles, good grip.'),
     combat_gloves: G('hands', 'Combat gloves', 0, { str: 2, def: 1, acc: 3 }, 'A gift from Kaz, off Purrsec\'s shelf. Padded knuckles, reinforced seams: the same pair he wears.'),
+    // Purrsec's warded set (chapter 3 on): consecrated thread in every seam
+    warded_hood: G('head', 'Warded hood', 190, { def: 3, maxSp: 4, res: { pierce: 0.1 } }, 'Purrsec\'s: a hood lined with warded thread. Keeps the rain and the whispers out.'),
+    warded_coat: G('torso', 'Warded coat', 290, { def: 5, maxHp: 14, res: { slash: 0.2, pierce: 0.15 } }, 'Purrsec\'s: a long coat with ward-stitched panels. Heavy, and worth it.'),
+    warded_trousers: G('legs', 'Warded trousers', 210, { def: 3, agi: 1, res: { slash: 0.15 } }, 'Purrsec\'s: reinforced at the knee, warded at the hem.'),
+    warded_gloves: G('hands', 'Warded gloves', 230, { str: 2, def: 2, acc: 5 }, 'Purrsec\'s: knuckle plates with a ward under each one.'),
+    warded_boots: G('feet', 'Warded boots', 220, { def: 2, agi: 2, kick: 0.3 }, 'Purrsec\'s: light boots, steel toes, a ward pressed into each sole.'),
     weighted_gloves: G('hands', 'Weighted gloves', 140, { str: 3, agi: -1 }, 'Sand in the knuckles. Illegal in most rings.'),
     // feet
     sneakers: G('feet', 'Sneakers', 15, { agi: 1 }, 'Quiet on wet concrete.'),
@@ -135,8 +151,30 @@ PV.data = (() => {
       tree: ['onetwo', 'padded', 'steady'],
       base: { maxHp: 32, maxSp: 10, str: 7, def: 3, agi: 8, vit: 2, ins: 3, wil: 4 },
       grow: { maxHp: 6, maxSp: 2, str: 1, def: 1, agi: 1 } },
+    // Grenkov: Harmonia. He turns whatever is around into a wall: slow, sturdy, the party's shield
+    grenkov: { name: 'Grenkov', sheet: 'grenkov', skills: ['bulwark', 'ram'], faces: ['calm', 'stern', 'shock'], his: 'his', role: 'Exorcist (retired, mostly)', pr: 'harmonia',
+      tree: ['shoulder', 'plaster', 'keystone'],
+      base: { maxHp: 44, maxSp: 10, str: 7, def: 5, agi: 5, vit: 3, ins: 4, wil: 4 },
+      grow: { maxHp: 8, maxSp: 2, str: 1, def: 1, agi: 1 } },
+    // Blanche: Gnosis. A doctor: she mends the party, and what is done to her comes back
+    blanche: { name: 'Blanche', sheet: 'blanche', skills: ['mend', 'mirror'], faces: ['smile', 'stern', 'gasp'], role: 'Exorcist, and a doctor', pr: 'gnosis',
+      tree: ['scalpel', 'bedside', 'triage'],
+      base: { maxHp: 30, maxSp: 12, str: 6, def: 3, agi: 7, vit: 3, ins: 5, wil: 5 },
+      grow: { maxHp: 5, maxSp: 3, str: 1, def: 1, agi: 1 } },
   };
   const ALLY_SKILLS = {
+    // Grenkov's: the wall goes up in front of everyone; then he pushes it over onto them
+    bulwark: { name: 'Bulwark', sp: 4, kind: 'wall', self: true, pose: 'back', txt: 'Bricks, railings, a bus shelter: whatever is near becomes a wall. The whole party blocks this round.' },
+    ram: { name: 'Battering Wall', sp: 8, pow: 1.05, all: true, sure: true, oath: true, knock: 40, type: 'blunt', pose: 'special', txt: 'He raises a wall and shoves it onto them. Hits every enemy, never misses, can knock them down.' },
+    shoulder: { branch: 'Old School', name: 'Shoulder Charge', lvl: 1, sp: 3, pow: 1.3, acc: 88, knock: 30, type: 'blunt', pose: 'punch', txt: 'Heavier than he looks. Can knock them down.' },
+    plaster: { branch: 'Masonry', name: 'Lath and Plaster', lvl: 1, passive: { def: 2, maxHp: 14 }, txt: '+2 Guard, +14 max HP.' },
+    keystone: { branch: 'Masonry', name: 'Keystone', lvl: 4, req: 'plaster', passive: { def: 3, maxHp: 10 }, txt: '+3 Guard, +10 max HP.' },
+    // Blanche's: she mends everyone, and a mirror of light turns blows back on whoever threw them
+    mend: { name: 'Mend', sp: 5, kind: 'oathbuff', both: true, heal: 0.25, cleanse: ['bleed', 'stun', 'blind', 'weaken', 'fear'], pose: 'special', say: 'Blanche lays a hand on each of you in turn, and what was wrong is put right.', txt: 'Heals everyone a quarter of their HP and clears bleeding, stuns and the rest.' },
+    mirror: { name: 'Mirror', sp: 4, kind: 'mirror', self: true, pose: 'item', txt: 'For two rounds, blows on her are halved and the rest goes back at whoever struck. This round they go after her.' },
+    scalpel: { branch: 'Surgery', name: 'Scalpel', lvl: 1, sp: 2, pow: 1.1, acc: 94, type: 'pierce', pose: 'punch', txt: 'Precise: it finds the gaps.' },
+    bedside: { branch: 'Practice', name: 'Bedside Manner', lvl: 1, passive: { def: 1, maxHp: 10 }, txt: '+1 Guard, +10 max HP.' },
+    triage: { branch: 'Practice', name: 'Triage', lvl: 3, req: 'bedside', passive: { maxSp: 6, acc: 5 }, txt: '+6 max SP, +5% accuracy.' },
     // Kaz's: every last drop of SP in one blast of dark energy; he's spent for the rest of the fight
     void: { name: 'Void Burst', allSp: true, min: 10, all: true, sure: true, oath: true, pow: 0.14, pose: 'special', txt: 'Every last drop of his SP in one blast of dark energy. Hits every enemy, never misses, and spirits feel all of it. After that, he is spent for the rest of the fight: items and blocking only.' },
     onetwo: { branch: 'Street', name: 'One-Two', lvl: 1, sp: 3, pow: 0.6, acc: 92, hits: 2, type: 'blunt', pose: 'punch', txt: 'Two quick punches.' },
@@ -166,6 +204,11 @@ PV.data = (() => {
     spray: { name: 'Pepper spray', price: 12, txt: 'Blind one enemy for 3 turns.', battle: true, use: { blind: 3 } },
     holy_water: { name: 'Holy water', price: 10, txt: '22 damage to a spirit, or to whatever is wearing a body. Does nothing to the living.', battle: true, use: { holy: 22 } },
     firecracker: { name: 'Firecracker', price: 14, txt: '12 damage to every enemy.', battle: true, use: { aoe: 12 } },
+    // Blanche's, from chapter 3 (late): stronger, dearer, and holy water blessed in one principle
+    salve: { name: 'Blessed salve', price: 40, late: true, txt: 'Heal 90 HP and stop bleeding.', use: { hp: 90, cure: 'bleed' } },
+    tonic: { name: 'Vigil tonic', price: 32, late: true, txt: 'Restore 20 SP.', use: { sp: 20 } },
+    ...Object.fromEntries([['kratos', 'Kratos'], ['metanoia', 'Metanoia'], ['harmonia', 'Harmonia'], ['genesis', 'Genesis'], ['gnosis', 'Gnosis'], ['apeiron', 'Apeiron']].map(([pr, n]) => ['water_' + pr,
+      { name: `${n} water`, price: 34, late: true, txt: `Holy water blessed in ${n}: 40 damage to a spirit, half again against what ${n} beats, much less against what beats it.`, battle: true, use: { holy: 40, pr } }])),
   };
 
   // a: attacks [name, power, accuracy, effect, weight]. Sprites: tools/build_enemies.py

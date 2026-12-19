@@ -12,7 +12,11 @@ const OUTFIT_NAME = { kratos: 'Church Grim', metanoia: 'Gargoyle', harmonia: 'Ch
 const heroSplash = () => (S && S.outfit ? 'splash_' + S.outfit : 'splash');
 async function chapter3(under) {
   gameLayout(); vnHide(); menu('', []);
-  if (S.chStep === 'out') { await A.dress(S.outfit); wip(); if (under) blackOut(under, 1500, false); return; }
+  if (S.chStep === 'out') { // free days in the city (city.js)
+    await A.dress(S.outfit);
+    if (S.day && S.day.home) wakeUp3(); else cityMap();
+    if (under) blackOut(under, 1500, false); return;
+  }
   S.ally = null; dropAlly2(); // Kaz has gone home to mend (his gear stays with him: S.eq.ally)
   fullHeal(); drawHud();
   clearStage('room', { art: null, focus: null });
@@ -36,8 +40,8 @@ async function chapter3(under) {
   view.hero = null; setArt('splash_' + pr); await sleep(2800); // the new look, full size
   await popup({ kicker: 'New look', title: OUTFIT_NAME[pr], body: `Your ${D.PRINCIPLES[pr].name} oath, worn on your sleeve. This is how you look from now on: in the streets, in fights, everywhere.`,
     buttons: [{ label: 'OK', primary: true, value: true }], stamp: 'Worn' });
-  S.chStep = 'out'; save();
-  const end = await blackIn(2200);
-  await sleep(800);
-  wip(); blackOut(end, 1800, false);
+  S.chStep = 'out'; S.day = newDay(1); save(); // still the morning: out into the city
+  const end = await blackIn(1800);
+  await sleep(600);
+  cityMap(); blackOut(end, 1600, false);
 }

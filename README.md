@@ -44,6 +44,7 @@ to `tests/out/FAIL_<name>.png`.
 | `js/game/screens.js` | Title, achievements, gallery, loading screens, free battle, new game, the hub, popups |
 | `js/game/dialogue.js` | `P`: every line of dialogue, by scene |
 | `js/game/story-*.js` | The prologue and chapters 1 to 3: the scenes, hubs and story fights |
+| `js/game/city.js` | After "Fool's Errand" (`S.ch` 3): the city map, the day (morning, afternoon, night), missions, time with friends, the party picker and the map guide |
 | `js/game/combat.js` | Fights: setup (every `battle()` option is listed above it), turns, moves, damage, rewards |
 | `js/game/menu.js` | The ☰ menu: options, party, gear, skills, items, journal, codex |
 | `js/game/boot.js` | Music, phone comforts, and the start-up. Loads last |

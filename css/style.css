@@ -737,3 +737,87 @@ button.row2[disabled]{opacity:.55;cursor:default}
 .stats.attrs > div[data-ah]{cursor:pointer}
 .attrhelp .pri{width:14px;height:14px;vertical-align:-2px}
 .attrhelp b{color:#f1e6c8}
+
+/* ------------------------------------------------------------------ chapter 3: the city map (city.js) */
+/* the map fits the picture's height; the rest of the screen is the same map, dimmed and blurred */
+.cmap{position:absolute;inset:0;z-index:3;background:rgba(6,4,12,.68);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:fadeIn .35s ease both;
+  --pin:clamp(36px,9.5vh,76px)}
+.cmap .board{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);height:100%;aspect-ratio:3/2;max-width:100%;box-shadow:0 0 0 2px #000,0 0 60px #000}
+.cmap .board>img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.cmap.afternoon .board>img{filter:sepia(.3) saturate(1.2) brightness(.95) hue-rotate(-8deg)}
+.cmap .pin{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;margin:0;padding:0;min-height:0;
+  background:none;border:0;box-shadow:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cmap .ico{position:relative;display:block}
+.cmap .ic{display:grid;place-items:end center;width:var(--pin);height:var(--pin);border-radius:50%;overflow:hidden;background:#1d1626 no-repeat;
+  border:3px solid var(--c);box-shadow:0 0 0 2px #000,0 6px 16px #000c,0 0 22px var(--c);transition:transform .15s ease}
+.cmap .ic.face canvas{display:block}
+.cmap .pin span{font:600 clamp(11px,2.1vh,16px)/1.2 'Pixelify Sans',sans-serif;color:#fff;white-space:nowrap;padding:1px 9px 2px;border-radius:999px;
+  background:rgba(18,15,25,.88);border:1px solid var(--c);box-shadow:0 0 0 1px #000;text-shadow:0 1px 0 #000}
+.cmap .pin:hover .ic,.cmap .pin:focus-visible .ic{transform:scale(1.1)}
+.cmap .pin:focus-visible{outline:none}
+.cmap .pin.hot .ic{animation:pinPulse 1.8s ease-in-out infinite}
+@keyframes pinPulse{50%{box-shadow:0 0 0 2px #000,0 6px 16px #000c,0 0 34px var(--c),0 0 0 6px color-mix(in srgb,var(--c) 35%,transparent)}}
+.cmap .pin.off .ic{filter:grayscale(.85) brightness(.55)}
+.cmap .pin.off span{color:#b9aecb}
+.cmap .bd{position:absolute;top:-5px;right:-7px;min-width:22px;height:22px;padding:0 5px;border-radius:999px;font:700 14px/22px 'Pixelify Sans',sans-serif;font-style:normal;text-align:center;
+  color:#fff;background:linear-gradient(180deg,#ff6a5a,#d0302a);box-shadow:0 0 0 2px #120f19,0 0 12px rgba(255,90,74,.7)}
+.cmap .bd.love{background:linear-gradient(180deg,#ff9fd0,#e0508f)}
+.cmap .bd.gold{background:linear-gradient(180deg,#ffd77a,#d99a1e);color:#2a1a00}
+.cmap .bd.zz{background:#3a3150;color:#cfc6e6}
+/* the time of day: big, in the bottom-left corner */
+.cmap .clock{position:absolute;left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;
+  padding:8px 18px 8px 12px;border-radius:20px;background:rgba(18,15,25,.9);border:2px solid var(--gold);box-shadow:0 0 0 2px #000,0 8px 24px #000c,0 0 24px rgba(242,193,78,.3);pointer-events:none}
+.cmap .clock img{height:clamp(44px,13vh,100px);width:auto;filter:drop-shadow(0 0 10px rgba(255,210,110,.45))}
+.cmap.night .clock img{filter:drop-shadow(0 0 10px rgba(140,180,255,.5))}
+.cmap .clock b{display:block;font:400 clamp(22px,5.2vh,44px)/1 'Jacquard 24',serif;color:var(--gold)}
+.cmap.night .clock b{color:#bcd4ff}
+.cmap .clock small{display:block;margin-top:4px;font:600 clamp(11px,2.2vh,16px)/1 'Pixelify Sans',sans-serif;color:#cfc6e6;letter-spacing:.12em;text-transform:uppercase}
+.popup .hearts{font-size:30px;letter-spacing:4px;color:#ff8fc8;text-shadow:0 0 12px rgba(255,120,190,.6)}
+/* the map's party button (your face and theirs) and the guide's "?" */
+.cmap .pbtn,.cmap .qbtn{position:absolute;bottom:max(10px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:6px;margin:0;min-height:0;padding:5px 12px 5px 6px;border-radius:999px;cursor:pointer;
+  border:1px solid var(--edge2);background:linear-gradient(180deg,#3a3050,#211a2e);box-shadow:0 6px 20px rgba(0,0,0,.5);color:#fff}
+.cmap .pbtn{right:max(10px,env(safe-area-inset-right))}
+.cmap .qbtn{right:max(10px,env(safe-area-inset-right));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 58px);width:42px;height:42px;padding:0;justify-content:center;font:700 22px 'Pixelify Sans',sans-serif;color:var(--gold)}
+.cmap .pbtn:hover,.cmap .qbtn:hover{border-color:var(--gold)}
+.cmap .pbtn .pfs{display:flex;position:static;width:auto}
+.cmap .pbtn{padding:6px 14px 6px 6px}.cmap .pbtn canvas{display:block;position:static;flex:none;width:40px;height:40px;border-radius:50%;background:#1d1626;border:2px solid #2b2338;margin-left:-8px}
+.cmap .pbtn canvas:first-child{margin-left:0}
+.cmap .pbtn b{font:400 clamp(20px,4.4vh,30px)/1 'Jacquard 24',serif;color:var(--gold);padding-left:4px}
+/* what the guide is talking about */
+.cmap .spot{z-index:2;animation:spotOn 1.1s ease-in-out infinite}
+.cmap .pin.spot .ic{box-shadow:0 0 0 4px var(--gold),0 0 26px 6px rgba(242,193,78,.75)}
+.cmap .clock.spot,.cmap .pbtn.spot{box-shadow:0 0 0 3px var(--gold),0 0 26px 6px rgba(242,193,78,.6);border-radius:18px}
+@keyframes spotOn{50%{filter:brightness(1.25)}}
+.popup:has(.ppick){background:#05030a99}
+/* the party picker */
+.popup.wide .card{width:min(780px,96vw)}
+.popup .ppick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 8px}
+.popup .pm{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;border-radius:14px;border:2px solid #3a3150;background:#1a1524;cursor:pointer;text-align:center;opacity:.75;transition:opacity .15s,border-color .15s,transform .15s}
+.popup .pm:hover{opacity:1}
+.popup .pm.on{opacity:1;border-color:var(--gold);background:linear-gradient(180deg,#3a2f20,#1d1726);transform:translateY(-2px)}
+.popup .pm canvas{display:block;border-radius:50%;background:#2b2338}
+.popup .pm .nm{font:600 19px/1.1 'Pixelify Sans',sans-serif;color:#fff}
+.popup .pm .nm i{font-style:normal;color:var(--gold)}
+.popup .pm .pr{font-size:16px;color:#cfc6e6}
+.popup .pm .pr .pri,.popup .pverd .pri,.popup .prec .pri{width:18px;height:18px;vertical-align:-3px}
+.popup .pm .skl{font-size:14px;color:#9fb4d8;line-height:1.1}
+.popup .pm .nt{font-size:14px;line-height:1.1;min-height:1.1em}
+.popup .pm .nt em{color:#ff9a86;font-style:normal}
+.popup .pm .nt b{color:#8fe08a;font-weight:600}
+.popup .pverd,.popup .prec{display:block;font-size:18px;line-height:1.2;margin-top:4px}
+.popup .prec{color:#cfc6e6;font-size:16px}
+@media (max-height:500px){
+  .popup.wide .card{padding:10px 14px 10px}
+  .popup.wide h2{font-size:30px;margin:0 0 4px}
+  .popup .pm{padding:4px}
+  .popup .pm canvas{width:36px!important;height:36px!important}
+  .popup .pm .nm{font-size:16px}.popup .pm .skl{display:none}
+  .popup .pverd{font-size:15px}.popup .prec{font-size:13px;margin-top:2px}
+}
+/* the guide: the map stays clear, and the card sits away from what it's pointing at */
+.popup.guide{background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.popup.guide .card{width:min(440px,46vw)}
+.popup.guide.left{place-items:center start;padding-left:max(24px,4vw)}
+.popup.guide.right{place-items:center end;padding-right:max(24px,4vw)}
+.popup .pverd em{color:#ff9a86;font-style:normal}
+@media (max-height:500px){ .popup.guide .card{padding:10px 14px} .popup.guide h2{font-size:30px;margin:0 0 4px} .popup.guide p{font-size:17px} }

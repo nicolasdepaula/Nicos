@@ -252,7 +252,12 @@ const hms = (t) => `${Math.floor(t / 3600)}:${String(Math.floor(t / 60) % 60).pa
 
 function objective() {
   const p = prog();
-  if (S.ch >= 3) return S.chStep === 'out' ? ['To be continued', 'Mr. Grenkov has missions waiting for you at 9 Lantern Row. Chapter 3 continues soon.'] : ['Answer the phone', 'Kaz is calling.'];
+  if (S.ch >= 3) {
+    if (S.chStep !== 'out') return ['Answer the phone', 'Kaz is calling.'];
+    if (S.task) return [S.task.name, `${JOB_PLACES[S.task.pl].where}. ${S.task.txt} ${S.task.n}/${S.task.goal} so far. Reward: $${S.task.reward}. It's on your map.`];
+    if (S.lvl >= 12) return ['Exorcist training', 'You\'re level 12. Mr. Grenkov is ready to start your training (coming soon).'];
+    return ['Get stronger', `Take Mr. Grenkov's missions at 9 Lantern Row. At level 12 (you're ${S.lvl}), he'll start your training.`];
+  }
   if (S.ch >= 2) {
     const ms = S.ms || { done: [], cur: null }, m = ms.cur && MISSIONS.find((x) => x.id === ms.cur.id);
     if (S.chStep === 'after') return ['After the Drowned Rat', 'She\'s gone. You and Kaz are still on the floor of the bar.'];

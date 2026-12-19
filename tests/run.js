@@ -60,6 +60,7 @@ async function step(bot, policy = async () => false) {
   await wait(70);
   if (await p.$('.popup')) { await p.click('.popup button', { force: true, timeout: 2000 }).catch(() => {}); return ''; }
   if (await p.$('.talk')) { await p.click('.talk', { force: true, timeout: 2000 }).catch(() => {}); return ''; }
+  if (await p.$('.cmap .pin')) return 'Map'; // chapter 3's city map: places to tap, no menu
   const h3 = await bot.heading(), bs = await bot.buttons();
   if (!bs.length) return '';
   if (await policy(h3, bs)) return h3;
@@ -178,7 +179,7 @@ const TESTS = {
       s.hp = 999; s.ally = { hp: 999, sp: 99 };
     });
     let blanche = false;
-    const ok = await playUntil(bot, async (h3) => h3 === 'Work in progress', { ms: 600000, policy: async (h3) => {
+    const ok = await playUntil(bot, async (h3) => h3 === 'Map', { ms: 600000, policy: async (h3) => {
       if (h3 === 'Before the job') { await bot.click(blanche ? /To the bar/ : /Blanche/); blanche = true; return true; }
       if (/^Blanche's/.test(h3)) { await bot.click(/^Done/); return true; }
       if (/^Her true form|^The daemon/.test(h3)) { await bot.click(/./); return true; }

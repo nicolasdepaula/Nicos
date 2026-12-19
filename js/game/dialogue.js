@@ -1354,6 +1354,157 @@ const P = {
     ['hero', 'smile', `(Huh.)`],
     ['hero', 'grin', `(Yeah. That's more like it.)`],
   ],
+  // Chapter 3, free days: Grenkov's first visit after the oath
+  grenOath: () => [
+    ['grenkov', 'calm', `Neophyte.`],
+    ['narr', '', `He says it slowly, as if he's tasting the word. For one second, something like a smile crosses his face. Then it's gone.`],
+    ['grenkov', 'grin', `Kaz told me. An oath. Good. Very good. I made tea twice this morning. You will not tell anyone this.`],
+    ['hero', 'grin', `My lips are sealed.`],
+    ['grenkov', 'stern', `Now. Work. Small missions, around the city, in places you have been. I have more of them than I have students, so take them.`],
+    ['grenkov', 'calm', `Get stronger. When you are ready, we begin your real training. I will know when you are ready. You will not.`],
+    ['tip', '', `Mr. Grenkov has new missions every day. Each one takes two periods of the day, and pays in cash and experience. At level 12, your training begins.`],
+  ],
+  // the day's over: home, and asleep
+  dayEnd: () => [pick([
+    ['narr', '', `You drag yourself home through the rain, drop onto the couch, and you're asleep before your shoes are off.`],
+    ['narr', '', `Home. You eat something out of a tin, standing up, and fall asleep halfway through deciding whether to shower.`],
+    ['narr', '', `The lock sticks, the way it always does. By the time it gives, you could sleep on the doormat. You make it as far as the couch.`],
+    ['narr', '', `Raincourt hums outside the window: buses, sirens, somebody's argument two floors down. You're out like a light anyway.`],
+  ])],
+  // and the next one starts (art: 'morning' or 'cereal'; t: 1 if he slept through the morning)
+  wake3: (art, t) => [
+    t ? ['narr', '', `You sleep straight through the morning. By the time you open your eyes, it's well past noon.`]
+      : art === 'morning' ? ['narr', '', pick([`Sunlight through the window, for once. Your back informs you that the couch is not a bed.`, `Morning. The light's on your face and the phone's on your chest. Neither of them is going anywhere.`])]
+        : ['narr', '', pick([`Rain on the window, cereal in your lap. Another day in Raincourt.`, `Cereal for breakfast. Again. Blanche would have things to say.`])],
+    ['hero', pick(['stern', 'smile', 'grin']), pick([`(Okay. What's today, then.)`, `(Missions, Blanche, Purrsec... or maybe somebody's free.)`, `(Up. Come on. Up.)`, `(Another day, another dollar. Hopefully more than one.)`])],
+  ],
+  // time off with a colleague: a few scenes each (the "You find X at Y" line comes before)
+  hangs: {
+    kaz: [
+      () => [
+        ['kaz', 'smile', `You came. Sorry, I already ordered for you. The spicy one. You can swap if it's wrong.`],
+        ['hero', 'grin', `It's not wrong.`],
+        ['narr', '', `You eat in silence for a while. It's a good silence. Kaz eats like someone who has nowhere to be, ever.`],
+        ['kaz', 'calm', `Mm. Grenkov says a good exorcist knows how to sit still. I think he made that up so I'd stop fidgeting.`],
+        ['hero', 'stern', `Does it work?`],
+        ['kaz', 'smile', `No. But the noodles help.`],
+      ],
+      () => [
+        ['narr', '', `Kaz has a bus pass and no plan. You ride the 14 to the end of the line and back.`],
+        ['kaz', 'calm', `I do this when my head's too full. Sorry. It's not very exciting.`],
+        ['hero', 'smile', `It's kind of nice, actually.`],
+        ['kaz', 'smile', `Mm. The driver waves at me now. We've never spoken.`],
+        ['narr', '', `By the time you're back where you started, your head feels emptier too. In the good way.`],
+      ],
+      () => [
+        ['kaz', 'calm', `Blanche says I can walk now, as long as I don't do anything. So. This is me, not doing anything.`],
+        ['hero', 'grin', `You're very good at it.`],
+        ['kaz', 'smile', `Thank you. I've practised.`],
+        ['kaz', 'calm', `...Thanks for the Drowned Rat. I don't think I said it. I should have.`],
+        ['hero', 'stern', `You were there too, Kaz. You took worse than I did.`],
+        ['kaz', 'smile', `Still. Thanks.`],
+      ],
+    ],
+    isabella: [
+      () => [
+        ['isabella', 'calm', `You came. Good. The family business is settled, for now. I need to move.`],
+        ['narr', '', `"Move" turns out to mean drills in an empty car park. She corrects your stance eleven times.`],
+        ['isabella', 'stern', `Your guard drops when you're tired. A spirit will notice before you do.`],
+        ['hero', 'hurt', `Noted. Can I sit down now?`],
+        ['isabella', 'calm', `Yes. ...You've improved.`],
+        ['hero', 'shock', `Was that a compliment?`],
+        ['isabella', 'stern', `It was an observation. Don't make it strange.`],
+      ],
+      () => [
+        ['narr', '', `Isabella drinks her coffee black, standing up, as if sitting down would be a waste of time.`],
+        ['isabella', 'calm', `Kaz says you swore an oath.`],
+        ['hero', 'smile', `I did.`],
+        ['isabella', 'calm', `Good. Keep it. Most people think the oath is the hard part. It isn't. It's every day after.`],
+        ['hero', 'stern', `Blanche said something like that.`],
+        ['isabella', 'smile', `Blanche is usually right. Don't tell her I said so.`],
+      ],
+      () => [
+        ['isabella', 'stern', `I'm walking the riverside. Walk with me, or don't.`],
+        ['narr', '', `You walk with her. She checks the corners nobody else checks, and nods to a homeless man on a bench, who nods back.`],
+        ['isabella', 'calm', `He sees more than the police do. Always say hello to people like him.`],
+        ['hero', 'smile', `Is that a rule?`],
+        ['isabella', 'calm', `It's mine.`],
+        ['narr', '', `Nothing happens. She seems satisfied with that.`],
+      ],
+    ],
+    grenkov: [
+      () => [
+        ['grenkov', 'calm', `Neophyte. Sit. Today I will teach you something important.`],
+        ['hero', 'stern', `An exorcism?`],
+        ['grenkov', 'stern', `Tea. You make it like a barbarian. The water first, then the leaves. Never the other way around.`],
+        ['narr', '', `It takes a very long time. By the end, the tea is excellent, and your back hurts from sitting up straight.`],
+        ['grenkov', 'grin', `Acceptable. There is hope for you.`],
+      ],
+      () => [
+        ['narr', '', `Grenkov is on a bench, feeding pigeons with the seriousness of a man defusing a bomb.`],
+        ['grenkov', 'calm', `This one is Vasily. That one is also Vasily. I do not name pigeons for creativity.`],
+        ['hero', 'grin', `How many Vasilys are there?`],
+        ['grenkov', 'squint', `All of them.`],
+        ['grenkov', 'stern', `An exorcist notices small things. A pigeon that will not land is telling you something. Remember this.`],
+        ['hero', 'stern', `...Was that a lesson?`],
+        ['grenkov', 'calm', `Everything is a lesson, if you are not lazy.`],
+      ],
+      () => [
+        ['grenkov', 'calm', `When I was your age, there was no "neophyte". There was "boy, hold the lamp". I held the lamp for six years.`],
+        ['hero', 'shock', `Six years?`],
+        ['grenkov', 'stern', `It was a very good lamp.`],
+        ['grenkov', 'calm', `Do not rush, neophyte. The ones who rush do not get old. I am very old. Draw your own conclusions.`],
+        ['hero', 'smile', `...I'll hold the lamp.`],
+        ['grenkov', 'grin', `Good.`],
+      ],
+    ],
+    blanche: [
+      () => [
+        ['blanche', 'happy', `Sweetheart! Sit, sit. I ordered for you. You're too thin. Are you too thin? You're too thin.`],
+        ['hero', 'smile', `I'm fine, Blanche.`],
+        ['blanche', 'stern', `Doctor's orders: eat the bread too.`],
+        ['narr', '', `She talks the whole time: patients, a terrible date, the price of bandages, a dog she saw. You say maybe ten words. It's the best part of your week.`],
+        ['blanche', 'smile', `Thank you for listening, darling. Nobody ever listens to the doctor.`],
+      ],
+      () => [
+        ['blanche', 'happy', `Oh, perfect timing! Hold these. And these. Careful with that one, it's syringes.`],
+        ['hero', 'shock', `Why are there so many bags?`],
+        ['blanche', 'calm', `Supplies, sweetheart. For people like you who keep getting hurt. So really, you're carrying your own bandages.`],
+        ['hero', 'grin', `...That's fair.`],
+        ['blanche', 'happy', `And I'm buying you a pastry. No arguments.`],
+      ],
+      () => [
+        ['blanche', 'calm', `Let me look at you. Eyes. Tongue. Hm. Have you been sleeping?`],
+        ['hero', 'stern', `Mostly.`],
+        ['blanche', 'gasp', `"Mostly" is not a medical term, darling.`],
+        ['blanche', 'smile', `Kaz told me about the oath, you know. I'm proud of you. I'll say it every time I see you, so get used to it.`],
+        ['narr', '', `Your face goes hot. She notices, and pats your cheek, which makes it worse.`],
+      ],
+    ],
+    purrsec: [
+      () => [
+        ['purrsec', 'bored', `Hirano's friend. You're here. Fine. You can watch me beat my own high score.`],
+        ['narr', '', `It's an arcade cabinet older than both of you. She beats her score twice. Then she makes you play, and watches you lose in under a minute.`],
+        ['purrsec', 'laugh', `Purr. That was so bad. Do it again.`],
+        ['hero', 'hurt', `You just want to watch me lose.`],
+        ['purrsec', 'grin', `Obviously.`],
+      ],
+      () => [
+        ['purrsec', 'think', `Don't talk. I'm in someone's router.`],
+        ['hero', 'stern', `Whose router?`],
+        ['purrsec', 'glare', `Don't. Talk.`],
+        ['narr', '', `Twenty minutes later she shuts the laptop and pushes a coffee at you that you never saw her buy.`],
+        ['purrsec', 'calm', `That's for being quiet. Don't get used to it.`],
+      ],
+      () => [
+        ['narr', '', `Purrsec is crouched by a wall, very still, holding out a slice of ham to a stray cat.`],
+        ['purrsec', 'glare', `If you scare it, I'm doubling your prices.`],
+        ['narr', '', `The cat takes the ham. Then it climbs into your lap instead of hers.`],
+        ['purrsec', 'yell', `Traitor!`],
+        ['purrsec', 'sweat', `...Fine. You can come again. For the cat.`],
+      ],
+    ],
+  },
   houseFallen: () => [
     ['isabella', 'angry', `Get UP. We're not done, and I'm not carrying you out of here.`],
   ],

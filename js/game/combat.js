@@ -99,7 +99,7 @@ function stageTap(e) {
   if (hitF) tapFoe(hitF);
 }
 // status effects as the player reads them (keys not listed are shown as they are); hide: keys kept out of sight
-const ST_NAME = { aegis: 'Angelus', mirage: 'safe passage', stone: 'stone skin', regen: 'under the yew', omen: 'omen', stunned: 'dazed' };
+const ST_NAME = { aegis: 'Angelus', mirage: 'safe passage', stone: 'stone skin', mirror: 'mirror', regen: 'under the yew', omen: 'omen', stunned: 'dazed' };
 const stNames = (st, hide = []) => Object.keys(st).filter((k) => st[k] > 0 && !hide.includes(k)).map((k) => (k === 'poison' && st[k] > 1 ? `poison ×${st[k]}` : ST_NAME[k] || k));
 // what you've learned about an enemy's weak spots: shown on their tag once found
 const known = (f) => S.known[f.id] || {};
@@ -244,8 +244,9 @@ function battleItem(k, who = 'hero') {
   if (u.blind) return chooseTarget((f) => { f.st.blind = u.blind; done(`${name} ${ally ? 'sprays' : 'spray'} <b>${esc(f.label)}</b> in the face. They're blinded!`); }, reBag);
   if (u.holy) return chooseTarget((f) => {
     if (!f.spirit) return done(`${name} ${ally ? 'splashes' : 'splash'} <b>${esc(f.label)}</b>. They're wet now. That's all.`);
-    sfx('crit'); damage(f, holy(u.holy), false);
-    done(`${name} ${ally ? 'flicks' : 'flick'} holy water at <b>${esc(f.label)}</b>. It hisses and smokes: <b>${holy(u.holy)}</b>.${f.hp <= 0 ? ` <b>${esc(f.label)} goes down.</b>` : ''}`);
+    const mul = u.pr && f.pr && !f.hidePr ? D.principleMul(u.pr, f.pr) : 1, n = Math.round(holy(u.holy) * mul); // a principle's water: by the ring
+    sfx('crit'); damage(f, n, false);
+    done(`${name} ${ally ? 'flicks' : 'flick'} ${esc(it.name.toLowerCase())} at <b>${esc(f.label)}</b>. It hisses and smokes: <b>${n}</b>${mul > 1 ? ' (it burns!)' : mul < 1 ? ' (it barely bites)' : ''}.${f.hp <= 0 ? ` <b>${esc(f.label)} goes down.</b>` : ''}`);
   }, reBag);
   if (u.aoe) { alive().forEach((f) => damage(f, more(u.aoe), false)); return done('The firecracker goes off in their faces!'); }
   const low = kit > 1 && u.hp && neediest();
@@ -393,6 +394,16 @@ async function act(m, f, who = 'hero') {
   if (m.kind === 'cover') { // Isabella steps in front of the others and braces
     B.taunt = who; B.guard[who] = true; setPose(who, 'back', 900);
     log(`${nm} steps in front of ${matesUp().length > 1 ? 'the rest of you' : 'you'}, blade up. They'll have to go through <b>${she(who) === 'he' ? 'him' : 'her'}</b> this round.`);
+    await sleep(450); return done();
+  }
+  if (m.kind === 'wall') { // Grenkov's Bulwark: the street folds up into a wall in front of everyone
+    ['hero'].concat(matesUp()).forEach((u) => (B.guard[u] = true)); setPose(who, 'back', 900); sfx('hit');
+    log(`${nm} lays a palm on the ground. Kerb, railings and brick fold up into a wall in front of ${matesUp().length > 1 ? 'all of you' : 'you both'}. <b>Everyone blocks this round.</b>`);
+    await sleep(450); return done();
+  }
+  if (m.kind === 'mirror') { // Blanche's Mirror: blows on her are halved and the rest goes back; this round they go for her
+    B.taunt = who; bst(who).mirror = 2; setPose(who, m.pose, 900); glow(700);
+    log(`${nm} draws a pane of light in the air in front of ${her(who) === 'his' ? 'himself' : 'herself'}. <b>Whatever hits ${she(who) === 'he' ? 'him' : 'her'} for two rounds goes halfway back.</b>`);
     await sleep(450); return done();
   }
   if (m.kind === 'patch') { // Sayu heals whoever is worst off, all the way
@@ -578,7 +589,7 @@ async function enemyPhase() {
     const mx = statOf(w, 'maxHp'), amt = Math.min(mx - me.hp, healed(w, mx * st.regenPct)); st.regen--;
     if (amt > 0) { me.hp += amt; floatAt(posX(w), 120, '+' + amt, 'heal'); log(`<em>Under the yew, ${w === 'hero' ? 'you heal' : AL(w).name + ' heals'} ${amt}.</em>`); }
   }
-  ['aegis', 'mirage', 'stone'].forEach((k) => [B.ps, B.as, B.as2].forEach((st) => { if (st[k] > 0) st[k]--; }));
+  ['aegis', 'mirage', 'stone', 'mirror'].forEach((k) => [B.ps, B.as, B.as2].forEach((st) => { if (st[k] > 0) st[k]--; }));
   drawHud();
   if (S.hp <= 0) { await sleep(500); return endBattle('lose'); }
   if (await allDown()) return;
@@ -640,10 +651,11 @@ async function foeAttack(f) {
     if (!onAlly && B.ps.blessed) dmg *= 0.75;
     if (tps.aegis > 0) dmg *= 0.4; // Angelus
     if (tps.stone > 0) dmg *= 0.35; // Stone Skin
+    if (tps.mirror > 0) dmg *= 0.5; // Mirror: half of it, and as much again goes back
     if (f.st.fear > 0) dmg *= 0.75; // Death Omen: it's afraid
     const dpm = D.principleMul(f.pr, prOfWho(who)); dmg *= dpm;
     dmg = Math.max(1, Math.round(dmg));
-    const now = performance.now();
+    const now = performance.now(), back = tps.mirror > 0 ? dmg : 0;
     let line;
     if (onAlly) {
       const me = S[who], Hs = cap(she(who));
@@ -663,8 +675,9 @@ async function foeAttack(f) {
       if (fx === 'stun' && !(tps.stone > 0) && Math.random() < 0.3 * (1 - Math.min(0.6, statOf('hero', 'wil') * 0.06))) { B.ps.stun = 1; line += ' <em>Stunned!</em>'; }
     }
     sfx('hurt'); floatAt(posX(who), 110, dmg, 'hurt');
+    if (back && f.hp > 0) { damage(f, back, false); line += ` <b>The mirror throws ${back} back at ${esc(f.label)}.</b>${f.hp <= 0 ? ` <b>${esc(f.label)} goes down.</b>` : ''}`; }
     log(line); drawHud();
-    if (hpOf(who) <= 0) break;
+    if (hpOf(who) <= 0 || f.hp <= 0) break;
     await sleep(200);
   }
 }

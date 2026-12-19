@@ -337,7 +337,7 @@ const SHOP = ['bandage', 'holy_water', 'painkillers', 'energy'];
 function blancheShop(done) {
   if (view.art !== 'blanche') setArt('blanche', 700);
   const hurt = S.hp < stat('maxHp') || S.sp < stat('maxSp') || matesIn().some((w) => S[w].hp < aStat('maxHp', w) || S[w].sp < aStat('maxSp', w));
-  const list = SHOP.map((k) => { const it = D.ITEMS[k]; return { label: it.name, sub: `$${it.price} · have ${S.items[k] || 0}`, disabled: S.cash < it.price, help: it.txt,
+  const list = SHOP.concat(S.ch >= 3 ? Object.keys(D.ITEMS).filter((k) => D.ITEMS[k].late) : []).map((k) => { const it = D.ITEMS[k]; return { label: it.name, sub: `$${it.price} · have ${S.items[k] || 0}`, disabled: S.cash < it.price, help: it.txt,
     on: () => { S.cash -= it.price; S.items[k] = (S.items[k] || 0) + 1; sfx('up'); save(); log(`Bought: <b>${esc(it.name)}</b>. $${S.cash} left.`); blancheShop(done); } }; });
   list.unshift({ label: 'Get patched up', sub: hurt ? 'free' : 'all good', disabled: !hurt, help: `Blanche puts you right: full HP and SP${allyIn() ? ' for both of you' : ''}. On the house.`,
     on: () => { fullHeal(); glow(1400); sfx('up'); drawHud(); save();

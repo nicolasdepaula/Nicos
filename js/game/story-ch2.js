@@ -1,5 +1,5 @@
 // Downtown Exorcist · js/game/story-ch2.js
-// Chapter 2: Bound by an Oath. Kaz, Purrsec, Grenkov's missions, the Drowned Rat and the oath; and the work-in-progress hub.
+// Chapter 2: Bound by an Oath. Kaz, Purrsec, Grenkov's missions, the Drowned Rat and the oath.
 // The game's scripts share one global scope, loaded in order by index.html (see README).
 'use strict';
 
@@ -437,10 +437,12 @@ function drawOath(x, W, H, dt) {
 }
 // Purrsec's store: three principle weapons and a little low-tier gear. The list sits on the left
 const PURR_GEAR = ['balaclava', 'track_jacket', 'cargo', 'skate_shoes', 'knee_pads'];
+// and once you're sworn (chapter 3 on): the heavy stuff, and her own warded set
+const PURR_GEAR3 = ['warded_hood', 'warded_coat', 'warded_trousers', 'warded_gloves', 'warded_boots', 'riot_helmet', 'stab_vest', 'armoured_trousers', 'tactical_gloves', 'steel_toes'];
 function purrShop(done) {
   if (view.art !== 'purrshop') setArt('purrshop', 700);
   vnHide();
-  const weapons = Object.keys(D.WEAPONS).filter((k) => D.WEAPONS[k].dealer);
+  const late = S.ch >= 3, weapons = Object.keys(D.WEAPONS).filter((k) => D.WEAPONS[k].dealer && (late || !D.WEAPONS[k].late));
   const row = (k, price, head) => {
     const it = itemOf(k), have = (S.inv[k] || 0) + Object.values(S.eq.hero).filter((x) => x === k).length + Object.values(S.eq.ally || {}).filter((x) => x === k).length;
     return { label: it.name, sub: `$${price}${have ? ' · have' : ''}`, icon: iconOf(k), disabled: S.cash < price,
@@ -460,7 +462,7 @@ function purrShop(done) {
     { label: 'Weapons', head: true, disabled: true },
     ...weapons.map((k) => row(k, D.WEAPONS[k].dealer, `${prName(D.WEAPONS[k].pr)} weapon. `)),
     { label: 'Gear', head: true, disabled: true },
-    ...PURR_GEAR.map((k) => row(k, D.GEAR[k].price, `${D.SLOTS.find(([sl]) => sl === D.GEAR[k].slot)[1]}. `)),
+    ...PURR_GEAR.concat(late ? PURR_GEAR3 : []).map((k) => row(k, D.GEAR[k].price, `${D.SLOTS.find(([sl]) => sl === D.GEAR[k].slot)[1]}. `)),
     { label: 'Done', back: true, help: 'Leave the store.', on: done },
   ];
   menu(`Purrsec's · $${S.cash}`, list);
@@ -570,39 +572,4 @@ function cellarHub() {
   log(`The cellar under the backyard. Blood on the floor, and in the corner, something that breathes.`, true);
   menu('The cellar', [{ label: 'Face it', sub: 'boss', help: 'The Bloated Mass, and the children by its side.', on: () => { menu('', []); setArt('shed', 800); massFight(); } }]);
   quitOk = true;
-}
-// what the work-in-progress hub says: where the story has got to
-const wipNote = () => (S.ch === 3 && S.chStep === 'out'
-  ? `<b>Work in progress.</b> Chapter 3 continues soon, with Mr. Grenkov's missions. Until then: Blanche's, Purrsec's, or the back streets.`
-  : `<b>Work in progress.</b> The story continues soon. Until then, you can keep your fists sharp in the back streets.`);
-
-// ------------------------------------------------------------------ after the prologue: work in progress
-// the story stops here for now; random fights are just for fun (no XP, no cash, no drops)
-function wip(msg) {
-  vnHide();
-  if (!$('.log')) gameLayout(); else drawHud();
-  clearStage('room', { art: null, hero: 'front', heroX: 196 });
-  fullHeal(); drawHud(); save();
-  log(msg || wipNote(), true);
-  menu('Work in progress', [
-    { label: 'Random battle', help: 'A random street fight. No XP, no cash, no items: just practice. You heal up after.', on: practice },
-    S.blanche ? { label: "Blanche's", help: 'Supplies, and free healing. 14 Stillwater Lane.', on: () => {
-      Object.assign(view, { scene: 'clinic', hero: null }); setArt('blanche', 700);
-      log(pick([`Blanche looks up from a stack of files. "${S.name}! Come in, come in."`, `The office smells of coffee and antiseptic. Blanche waves you over without looking up.`]), true);
-      blancheShop(() => wip()); } } : null,
-    S.purr ? { label: "Purrsec's", help: 'Principle weapons and gear, downtown, next to the bus stop.', on: () => {
-      Object.assign(view, { scene: 'parlour', hero: null }); setArt('purrshop', 700);
-      log(pick([`Purrsec doesn't look up. "You again. Browse."`, `The keyboard clatter stops for exactly one second. "Hi. Don't drip on anything."`, `"Hirano's friend. Fine. Be quick."`]), true);
-      purrShop(() => wip()); } } : null,
-  ].filter(Boolean));
-  quitOk = true;
-}
-function practice() {
-  const n = pick([1, 1, 2, 2, 3]), pool = D.DISTRICTS[0].pool;
-  battle(Array.from({ length: n }, () => pick(pool)), {
-    district: 0, practice: true,
-    onWin: () => wip(`<b>You win.</b> Nobody saw it, nobody paid you, and you learned nothing. Still felt good.`),
-    onLose: () => wip(`<em>You come to on the pavement, alone this time. No blue light. You limp home.</em>`),
-    onFlee: () => wip(`You run, and you don't stop until you're back on the couch. Tactical retreat.`),
-  });
 }

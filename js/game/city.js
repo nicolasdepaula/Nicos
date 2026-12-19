@@ -359,8 +359,8 @@ function partyPick(back) {
     const skills = a.skills.map((k) => D.ALLY_SKILLS[k].name).join(' · ');
     return `<span role="button" class="pm${sel.includes(id) ? ' on' : ''}${rec.includes(id) ? ' rec' : ''}" data-id="${id}"><canvas></canvas><span class="nm">${a.name}${rec.includes(id) ? ' <i>★</i>' : ''}</span><span class="pr">${prIcon(a.pr)} ${prName(a.pr)}</span><span class="skl">${skills}</span><span class="nt">${note}</span></span>`;
   };
-  const html = `<span class="ppick">${PARTY_IDS.map(card).join('')}</span><span class="pverd"></span>${me ? `<span class="prec">★ For a ${prIcon(me)} ${prName(me)} oath: <b>${rec.map((id) => D.ALLIES[id].name).join(' and ')}</b>.</span>` : ''}`;
-  const p = popup({ kicker: 'You and up to two more', title: 'Your party', html, buttons: [{ label: 'Done', primary: true, value: 'done' }].concat(rec.length ? [{ label: '★ Recommended', value: 'rec' }] : []).concat([{ label: 'Cancel', value: null }]) });
+  const html = `<span class="ppick">${PARTY_IDS.map(card).join('')}</span><span class="pverd"></span>${me ? `<span class="prec">★ Suggested for a ${prIcon(me)} ${prName(me)} oath: <b>${rec.map((id) => D.ALLIES[id].name).join(' and ')}</b>. Only a suggestion: take whoever you like.</span>` : ''}`;
+  const p = popup({ kicker: 'You and up to two more', title: 'Your party', html, buttons: [{ label: 'Done', primary: true, value: 'done' }].concat(rec.length ? [{ label: '★ Suggested', value: 'rec' }] : []).concat([{ label: 'Cancel', value: null }]) });
   const el = [...document.querySelectorAll('.popup')].pop(); el.classList.add('wide');
   const verdict = () => { el.querySelector('.pverd').innerHTML = sel.length ? `<b>${['You'].concat(sel.map((id) => D.ALLIES[id].name)).join(', ')}.</b> ${partyVerdict(sel)}` : 'Just you. Pick up to two.'; };
   el.querySelectorAll('.pm').forEach((b) => {
@@ -389,7 +389,7 @@ const GUIDE = [
   ['[data-k="purrsec"]', 'Purrsec\'s', 'One period. New stock for sworn exorcists: <b>principle weapons</b> and a <b>warded</b> set of gear. Dearer, and worth it.'],
   ['[data-k="mate"]', 'Friends', 'Some days, one of the others has a little free time: a pink pin. Spending a period with them brings you closer <span class="hearts">♥</span>. Something happens when you\'re close enough.'],
   ['[data-k="home"]', 'Home', 'Rest for a period to get back to full, or call it a day early.'],
-  ['.pbtn', 'Your party', 'You don\'t have to go alone any more. Take up to <b>two</b> exorcists: Isabella, Kaz, Mr. Grenkov or Blanche. Principles matter: pick people who beat what beats you, and not people who share your weak spots. There\'s a ★ pair for your oath.'],
+  ['.pbtn', 'Your party', 'You don\'t have to go alone any more. Take up to <b>two</b> exorcists: Isabella, Kaz, Mr. Grenkov or Blanche. Principles matter in a fight, so there\'s a ★ suggested pair for your oath, but it\'s only a suggestion: pick the people you like.'],
 ];
 async function guide3(i = 0) {
   document.querySelectorAll('.cmap .spot').forEach((e) => e.classList.remove('spot'));

@@ -292,7 +292,7 @@ const setArt = (k, ms = 900) => {
   if (k && k !== 'oath' && !(A.img['art_' + k] || {}).width) report(`no story picture called "${k}" (assets/scenes/${k}.jpg, listed in js/art.js)`);
   if (k && S && !FREE) artSeen(k);
   if (k) vnHide();
-  Object.assign(view, { artPrev: view.art, artPrevT0: view.artT0, art: k, artT0: performance.now(), artMs: ms / OPT.speed });
+  Object.assign(view, { art: k, artT0: performance.now(), artMs: ms / OPT.speed });
 };
 // fades to and from black, slow enough to land: blackIn resolves once the screen is black
 async function blackIn(ms) {

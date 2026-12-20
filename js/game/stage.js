@@ -17,6 +17,7 @@ function makeStage(cls = '') {
   wrap.innerHTML = `<canvas width="${A.W}" height="${A.H}"></canvas><div class="ov"></div>`;
   const cv = wrap.querySelector('canvas'), ctx = cv.getContext('2d');
   ctx.imageSmoothingEnabled = false;
+  if (stage) takeSnap(stage.cv); // a new screen: what the old one showed fades out over it
   stage = { wrap, cv, ctx, ov: wrap.querySelector('.ov') };
   cv.addEventListener('click', (e) => stageTap(e));
   return wrap;
@@ -114,7 +115,7 @@ function drawArt(x, key, dt, W, H) {
     const e = clamp(dt / 750, 0, 1), out = 1 - Math.pow(1 - e, 3);
     const sc = 1.1 - 0.08 * out + 0.02 * (1 - Math.cos(dt / 2600)) / 2, dx = -26 * (1 - out);
     const sh = Math.min(im.height, (im.width * H) / W), w = W * sc, h = H * sc;
-    x.drawImage(im, 0, (im.height - sh) / 2, im.width, sh, (W - w) / 2 + dx, (H - h) / 2, w, h);
+    x.drawImage(im, 0, 0, im.width, sh, (W - w) / 2 + dx, (H - h) * 0.1, w, h); // kept to the top, where their faces are
     if (dt < 900) { // the light streak
       const k = dt / 900, cx = -W * 0.3 + k * W * 1.6;
       const g = x.createLinearGradient(cx - 60, 0, cx + 60, H * 0.4);
@@ -156,31 +157,44 @@ function drawArt(x, key, dt, W, H) {
   }
   return true;
 }
+// Every change of what the stage shows is a crossfade: when the picture, the place or who is on stage
+// changes (or a new screen builds a new stage), the last frame is kept and fades out over the new one.
+// The very first frame fades in from black.
+const snap = { cv: null, t0: -1, ms: 650, key: undefined, armed: true };
+function takeSnap(src) {
+  if (!src || !src.width) { snap.cv = null; } else {
+    const c = snap.cv && snap.cv !== src ? snap.cv : document.createElement('canvas');
+    c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); snap.cv = c;
+  }
+  snap.armed = true; // timed from the next frame drawn
+}
+function stageKey(artKey) { // what counts as a new shot: another picture, another place, people arriving or leaving
+  if (artKey) return 'art:' + artKey;
+  return 'place:' + view.scene + (view.hero || view.enemies.length || view.ally ? ':people' : '');
+}
 function frame(t) {
   requestAnimationFrame(frame);
   if (!stage || !document.body.contains(stage.cv)) return;
+  const vnBg0 = !view.art && (vnEl || !B) && !view.hold && PLACE_ART[view.scene];
+  const key = stageKey(view.art || (view.scene === 'room' ? 'home' : vnBg0 || null));
+  if (key !== snap.key) {
+    if (snap.key !== undefined) { takeSnap(stage.cv); snap.ms = (view.art && view.artT0 > t - 100 ? view.artMs : 650 / OPT.speed) || 650; }
+    snap.key = key;
+  }
+  if (snap.armed) { snap.armed = false; snap.t0 = t; }
   fitCanvas();
   const x = stage.ctx, W = SW, H = A.H;
   x.setTransform(DPU, 0, 0, DPU, 0, 0); x.imageSmoothingEnabled = false;
   x.globalAlpha = 1;
   // story artwork fills the picture in place of the scene and the sprites: whatever view.art
-  // names (setArt), or at home, the painting of him on the couch. A new picture fades in
-  // from the one before it (or from black)
-  // while people talk visual-novel style with no picture of their own, the place they're in
-  // fills the screen behind them (fading up as the talk starts)
-  // Outside a fight, the place is shown that way too, rather than him standing there idle.
-  const vnBg = !view.art && (vnEl || !B) && !view.hold && PLACE_ART[view.scene];
-  if (vnBg !== view.vnBg) { view.vnBg = vnBg; view.vnBgT0 = t; }
+  // names (setArt), or at home, the painting of him on the couch (a new one crossfades in: see snap).
+  // While people talk visual-novel style with no picture of their own, the place they're in
+  // fills the screen behind them. Outside a fight, the place is shown that way too, rather than him standing there idle.
+  const vnBg = vnBg0;
   const artKey = view.art || (view.scene === 'room' ? 'home' : vnBg || null), artIm = artKey && A.img['art_' + artKey];
   const art = artIm && artIm.width ? artIm : null;
   if (art) {
     x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
-    const k = view.art && view.artT0 ? clamp((t - view.artT0) / (view.artMs || 450), 0, 1) : vnBg ? clamp((t - view.vnBgT0) / 600, 0, 1) : 1;
-    if (k < 1 && vnBg) { drawScene(x, W, H); x.globalAlpha = k; }
-    else if (k < 1) {
-      if (!(view.artPrev && drawArt(x, view.artPrev, t - view.artPrevT0, W, H))) { x.fillStyle = '#000'; x.fillRect(0, 0, W, H); }
-      x.globalAlpha = k;
-    }
     drawArt(x, artKey, t - (view.artT0 || t), W, H);
     if (view.miasma && view.art === view.miasma) { // her true form: the miasma pours off the picture
       const k2 = clamp((t - view.artT0) / 2500, 0, 1);
@@ -196,11 +210,6 @@ function frame(t) {
     const v = x.createRadialGradient(W / 2, H / 2, H * 0.25, W / 2, H / 2, W * 0.7);
     v.addColorStop(0, 'rgba(20,0,25,0)'); v.addColorStop(1, `rgba(20,0,25,${0.6 + 0.1 * Math.sin(t / 700)})`);
     x.fillStyle = v; x.fillRect(0, 0, W, H);
-  }
-  if (view.fadeOut) { // a picture just taken away fades out over whatever is now behind it
-    const f = view.fadeOut, k = (t - f.t0) / 420;
-    if (k >= 1 || view.art === f.key) view.fadeOut = null;
-    else { x.imageSmoothingEnabled = true; x.globalAlpha = 1 - k * k; x.translate(-W * 0.04 * k, 0); drawArt(x, f.key, t - f.from, W, H); x.setTransform(DPU, 0, 0, DPU, 0, 0); x.globalAlpha = 1; x.imageSmoothingEnabled = false; }
   }
   x.setTransform(DPU, 0, 0, DPU, OX * DPU, 0); // the people and the fight: in the middle
   // enemies
@@ -367,6 +376,12 @@ function frame(t) {
   const mt = t - (view.mflash || -1e9);
   if (mt < 900 && !outdoors && !drizzle) { const f = mt < 70 ? 0.5 : mt < 140 ? 0.08 : mt < 240 ? 0.35 : 0.35 * (1 - (mt - 240) / 660); x.fillStyle = `rgba(255,236,236,${Math.max(0, f)})`; x.fillRect(0, 0, W, H); }
   if (view.flash > t) { x.fillStyle = '#c8423c55'; x.fillRect(0, 0, W, H); }
+  const sk = clamp((t - snap.t0) / snap.ms, 0, 1);
+  if (sk < 1) { // the shot before, fading out (or black, at the start)
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1 - sk * sk * (3 - 2 * sk);
+    if (snap.cv) { x.imageSmoothingEnabled = true; x.drawImage(snap.cv, 0, 0, stage.cv.width, stage.cv.height); x.imageSmoothingEnabled = false; } else { x.fillStyle = '#000'; x.fillRect(0, 0, stage.cv.width, stage.cv.height); }
+    x.globalAlpha = 1; x.setTransform(DPU, 0, 0, DPU, 0, 0);
+  }
   updateTags();
 }
 // a flash of lightning, and the picture turns red (a memory) or back
@@ -378,8 +393,7 @@ function drawScene(x, W, H) {
     const ok = drawArt(x, FIGHT_ART[view.scene], 0, W, H); x.imageSmoothingEnabled = false;
     if (ok) return;
   }
-  const sc = A.scene(view.scene), sh = (A.W * H) / W;
-  x.drawImage(sc, 0, (A.H - sh) / 2, A.W, sh, 0, 0, W, H);
+  x.fillStyle = '#000'; x.fillRect(0, 0, W, H); // a place with no painting: the people on black
 }
 // places with a painting: one to talk (or just linger) in front of, and one to fight in
 const DRIZZLE = new Set(['cityday', 'lantern', 'door', 'farewell', 'busstop', 'avenue', 'aff_kaz']); // daytime pictures: drizzle, not storm

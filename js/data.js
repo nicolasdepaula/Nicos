@@ -39,7 +39,8 @@ PV.data = (() => {
     mace: W('Spiked mace', 9, [['blunt', 'Crush', 1, 82], ['pierce', 'Spike', 0.85, 86]], { price: 210, agi: -1, txt: 'Spikes on a heavy head.' }),
     // exorcists' steel: consecrated, so it cuts spirits (holy). Not sold anywhere
     blessed_knife: W('Blessed knife', 4, [['slash', 'Slash', 1, 92], ['pierce', 'Stab', 0.95, 88]], { holy: true, pr: 'apeiron', sprite: 'dagger', crit: 5, txt: 'Isabella\'s spare. Consecrated steel, blessed in Apeiron: it cuts what shouldn\'t be there.' }),
-    oath_sabre: W('Consecrated sabre', 9, [['slash', 'Slash', 1, 92], ['pierce', 'Thrust', 0.9, 90]], { holy: true, pr: 'kratos', sprite: 'sabre', txt: 'Isabella\'s. Old, gold-hilted, and it always comes back to her.' }),
+    // Isabella's sword, and only hers (ALLIES.isabella.bound): one of a set. The others come when she calls them
+    colada: W('Colada', 9, [['slash', 'Slash', 1, 92], ['pierce', 'Thrust', 0.9, 90]], { holy: true, pr: 'kratos', own: 'isabella', txt: 'Isabella\'s. Old, gold-hilted, ringed, and one of a set: the rest come when she calls them. It never leaves her hand.' }),
     sabre: W('Sabre', 9, [['slash', 'Slash', 1, 90]], { price: 230, txt: 'A curved blade for long, clean cuts.' }),
     chain: W('Chain flail', 9, [['blunt', 'Swing', 1, 84]], { agi: -1, sweep: true, txt: 'A steel ball on a chain. Swings can hit everyone.' }),
     spear: W('Spear', 10, [['pierce', 'Thrust', 1, 90], ['slash', 'Sweep', 0.75, 86]], { price: 260, sweep: true, txt: 'Reach. Thrust one, or sweep them all.' }),
@@ -199,7 +200,8 @@ PV.data = (() => {
       tree: ['snap', 'lucky', 'feet', 'glow'],
       base: { maxHp: 22, maxSp: 6, str: 5, def: 2, agi: 8, vit: 3, ins: 3, wil: 4 },
       grow: { maxHp: 6, maxSp: 2, str: 1, def: 1, agi: 1 } }, // per level of the hero
-    isabella: { name: 'Isabella', sheet: 'isabella', skills: ['blade', 'cover'], faces: ['calm', 'stern', 'angry'], splash: 'isabella', role: 'Exorcist', pr: 'kratos',
+    // Isabella: Kratos. Colada is a set of swords; she calls a second one to fight beside her or to guard her
+    isabella: { name: 'Isabella', sheet: 'isabella', skills: ['blade2', 'ward'], faces: ['calm', 'stern', 'angry'], splash: 'isabella', role: 'Exorcist', pr: 'kratos', bound: { weapon: 'colada' },
       tree: ['flash', 'edge', 'judgement', 'steel'],
       base: { maxHp: 36, maxSp: 10, str: 8, def: 3, agi: 9, vit: 2, ins: 3, wil: 3 },
       grow: { maxHp: 6, maxSp: 2, str: 1, def: 1, agi: 1 } },
@@ -237,9 +239,11 @@ PV.data = (() => {
     onetwo: { branch: 'Street', name: 'One-Two', lvl: 1, sp: 3, pow: 0.6, acc: 92, hits: 2, type: 'blunt', pose: 'punch', txt: 'Two quick punches.' },
     padded: { branch: 'Kit', name: 'Padded Jacket', lvl: 1, passive: { def: 2, maxHp: 10 }, txt: '+2 Guard, +10 max HP.' },
     steady: { branch: 'Kit', name: 'Steady Hands', lvl: 3, req: 'padded', passive: { acc: 8, crit: 4 }, txt: '+8% accuracy, +4% crit.' },
-    // Isabella's: she throws her sabre and it comes back (sure: never misses)
-    blade: { name: 'Returning Blade', sp: 4, pow: 1.5, sure: true, throw: true, type: 'slash', pose: 'special', txt: 'She throws her sabre. It never misses, and it always comes back to her hand.' },
-    cover: { name: 'Cover', sp: 2, kind: 'cover', self: true, pose: 'back', txt: 'She steps in front of you: enemies go after her this round, and she blocks.' },
+    // Isabella's: another sword of the Colada set, called out of the air for three rounds. One at a time:
+    // calling it in the other mode sends it to that. Attack: it strikes after each of her attacks (pow: of her
+    // weapon's). Guard: it takes a share (cut) of every blow aimed at her
+    blade2: { name: 'Second Blade', sp: 4, kind: 'colada', mode: 'atk', rounds: 3, pow: 0.55, self: true, pose: 'special', txt: 'A second sword of the Colada set hangs in the air beside her for three rounds. After each of her attacks, it strikes too (a little over half as hard). Never misses.' },
+    ward: { name: 'Guardian Blade', sp: 3, kind: 'colada', mode: 'def', rounds: 3, cut: 0.45, self: true, pose: 'special', txt: 'A second sword of the Colada set hangs in front of her for three rounds and turns aside nearly half of every blow aimed at her.' },
     taunt: { name: 'Taunt', sp: 1, kind: 'taunt', self: true, pose: 'item', txt: 'Enemies go after her instead of you this round.' },
     patch: { name: 'Patch Up', sp: 3, kind: 'patch', self: true, heal: 1, pose: 'item', txt: 'Heals whichever of you is worse off back to full, and stops bleeding.' },
     // learned along the way: one point per level of the hero (a companion's own tree)
@@ -299,13 +303,13 @@ PV.data = (() => {
     // Chapter 1, the Chainer Street site. spirit: the share of damage they take from anything
     // that isn't consecrated (fists, ordinary weapons). charge: a wind-up, then this blow next turn
     restless_worker: E('Restless Worker', 30, 7, 1, 5, 14, [0, 0], [['Cold grasp', 1, 88], ['Lunge', 1.3, 72], ['Wail', 0, 90, 'fear', 0.5]], { pr: 'apeiron', spirit: 0.25, res: { blunt: 1.25, pierce: 0.75 } }),
-    possessed_worker: E('The Foreman', 175, 13, 3, 5, 70, [20, 30], [['Shovel swing', 1.3, 84, 'stun'], ['Grab and bite', 1, 88, 'bleed'], ['Raises the shovel', 0, 100, 'charge', 0.8], ['Dead man\'s groan', 0, 100, 'fear', 0.4]], { pr: 'kratos', boss: true, aura: true, spirit: 0.5, big: ['Overhead smash', 2.7, 97] }),
+    possessed_worker: E('The Foreman', 195, 14, 3, 5, 70, [20, 30], [['Shovel swing', 1.3, 84, 'stun'], ['Grab and bite', 1, 88, 'bleed'], ['Raises the shovel', 0, 100, 'charge', 0.8], ['Dead man\'s groan', 0, 100, 'fear', 0.4]], { pr: 'kratos', boss: true, aura: true, spirit: 0.5, big: ['Overhead smash', 2.7, 97] }),
     // Chapter 1, the house on Hollin Road: the children (many), a woman and a man (once each)
     child_spirit: E('Child Spirit', 34, 10, 2, 7, 14, [0, 0], [['Cold little hands', 1, 90], ['Pulls your sleeve', 0.8, 92, 'stun', 0.6], ['Giggles in the dark', 0, 95, 'fear', 0.4]], { pr: 'apeiron', spirit: 0.25, res: { slash: 1.25, pierce: 0.75 } }),
     wailing_woman: E('Wailing Woman', 110, 13, 3, 6, 50, [0, 0], [['Clawing grief', 1.2, 86, 'bleed'], ['Tears like ice', 0.9, 90, 'weaken', 0.7], ['Wail', 0, 95, 'fear', 0.5]], { pr: 'apeiron', spirit: 0.25, res: { slash: 1.25, blunt: 0.75 } }),
     hanged_man: E('Hanged Man', 120, 14, 4, 5, 60, [0, 0], [['Heavy swing', 1.3, 82], ['Noose', 1, 86, 'stun', 0.8], ['The rope creaks', 0, 100, 'charge', 0.6]], { pr: 'kratos', spirit: 0.25, res: { slash: 1.3, blunt: 0.75 }, big: ['Drop', 2.4, 95] }),
     // the cellar under the backyard: a teran grown out of the dead (and the children's eidolons keep coming out of it)
-    bloated_mass: E('Bloated Mass', 200, 14, 5, 3, 160, [0, 0], [['Crushing bulk', 1.3, 84], ['Bile', 0.8, 92, 'weaken', 0.8], ['Gurgling roar', 0, 95, 'fear', 0.5], ['Feeds', 0, 100, 'heal', 0.25], ['Heaves itself up', 0, 100, 'charge', 0.6], ['Something small crawls out of it', 0, 100, 'summon:child_spirit', 0.3]],
+    bloated_mass: E('Bloated Mass', 225, 14, 5, 3, 160, [0, 0], [['Crushing bulk', 1.3, 84], ['Bile', 0.8, 92, 'weaken', 0.8], ['Gurgling roar', 0, 95, 'fear', 0.5], ['Feeds', 0, 100, 'heal', 0.25], ['Heaves itself up', 0, 100, 'charge', 0.6], ['Something small crawls out of it', 0, 100, 'summon:child_spirit', 0.3]],
       { boss: true, kind: 'teran', spirit: 0.25, res: { slash: 1.25, blunt: 0.8 }, pr: 'metanoia', big: ['Collapse', 2.4, 95] }),
     // Chapter 2, the dive bar: a daemon who sets people on each other. Something blocks the view of her principle
     mv_daemon: E('Mindless Violence Daemon', 170, 12, 3, 9, 0, [0, 0], [['Backhand', 1.1, 90], ['Bottle to the head', 1.4, 78, 'stun', 0.7], ['Whispers what you fear', 0, 95, 'fear', 0.6], ['Bored sneer', 0.8, 92, 'weaken', 0.6]], { boss: true, small: true, hidePr: true, res: { pierce: 1.25, blunt: 0.8 } }),

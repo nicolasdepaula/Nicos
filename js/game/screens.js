@@ -211,7 +211,7 @@ function loading(ms = 1700) {
 // FREE: { base (the save it's built from, or a stand-in), ally (partner id or null), foes }
 let FREE = null;
 const FREE_FOES = { mixed: 'Mixed', street: 'Street', spirits: 'Spirits' };
-const FREE_ALLY = { sayu: { torso: 'leather_jacket', feet: 'combat_boots' }, isabella: { weapon: 'oath_sabre' }, kaz: { weapon: 'thorn_bat', hands: 'combat_gloves' }, grenkov: { weapon: 'grenkov_cane', torso: 'leather_jacket' }, blanche: { weapon: 'blanche_scalpel', feet: 'combat_boots' } };
+const FREE_ALLY = { sayu: { torso: 'leather_jacket', feet: 'combat_boots' }, isabella: { weapon: 'colada' }, kaz: { weapon: 'thorn_bat', hands: 'combat_gloves' }, grenkov: { weapon: 'grenkov_cane', torso: 'leather_jacket' }, blanche: { weapon: 'blanche_scalpel', feet: 'combat_boots' } };
 const FREE_IDS = [null, 'sayu', 'isabella', 'kaz', 'grenkov', 'blanche'];
 async function freeBattle() {
   const last = lastSave();
@@ -362,6 +362,7 @@ function statLine(id) {
 }
 const whoName = (who) => (isMate(who) ? AL(who).name : S.name);
 function equip(who, slot, id, quiet = false) {
+  if (boundOf(who, slot)) return; // hers, and it stays where it is
   const cur = S.eq[who][slot];
   if (cur) S.inv[cur] = (S.inv[cur] || 0) + 1;
   S.eq[who][slot] = id || null;

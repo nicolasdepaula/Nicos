@@ -37,7 +37,7 @@ const MAP_SPOTS = [
   [0.84, 0.85, 'the old factories', 'lantern', 'street'],
   [0.80, 0.64, 'the east bank', 'cityday', 'nightcity'],
   [0.74, 0.14, 'the financial district', 'avenue', 'avenue'],
-  [0.13, 0.64, 'Vellgate Central Station', 'avenue', 'street'],
+  [0.215, 0.79, 'Vellgate Central Station', 'avenue', 'street'],
   [0.08, 0.13, 'the lake up north', 'cityday', 'nightcity'],
   [0.45, 0.36, 'Old Town', 'lantern', 'street'],
   [0.93, 0.56, 'the far end of the river', 'cityday', 'nightcity'],
@@ -513,7 +513,7 @@ async function mapGo(k) {
 
 // ------------------------------------------------------------------ the party: you and up to two exorcists
 const PARTY_IDS = ['isabella', 'kaz', 'grenkov', 'blanche'];
-const ALLY_GEAR = { isabella: { weapon: 'oath_sabre' }, kaz: { weapon: 'thorn_bat' }, grenkov: { weapon: 'grenkov_cane' }, blanche: { weapon: 'blanche_scalpel' } };
+const ALLY_GEAR = { isabella: { weapon: 'colada' }, kaz: { weapon: 'thorn_bat' }, grenkov: { weapon: 'grenkov_cane' }, blanche: { weapon: 'blanche_scalpel' } };
 // a good pair for each oath: between the three of you, most principles are beaten, and what beats you, they beat
 const STARTER = { harmonia: ['kaz', 'blanche'], kratos: ['kaz', 'blanche'], genesis: ['kaz', 'grenkov'], gnosis: ['isabella', 'grenkov'], apeiron: ['grenkov', 'blanche'], metanoia: ['isabella', 'blanche'] };
 const partyNow = () => matesIn().map(idOf);

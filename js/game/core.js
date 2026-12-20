@@ -218,6 +218,8 @@ const stat = (k) => (S.base[k] || 0) + bonus('hero', k) + prBonus('hero', k) + a
 // current HP / SP while they're in the party (null when the slot is empty)
 const MATES = ['ally', 'ally2'];
 const isMate = (who) => who === 'ally' || who === 'ally2';
+// a companion's own gear that never comes off (Isabella's Colada): its id, or null
+const boundOf = (who, slot) => (isMate(who) && ((AL(who) || {}).bound || {})[slot]) || null;
 const idOf = (who) => (who === 'ally2' ? S && S.allyId2 : (S && S.allyId) || 'sayu');
 const AL = (who = 'ally') => D.ALLIES[idOf(who) || 'sayu'];
 const aStat = (k, who = 'ally') => (AL(who).base[k] ?? 2) + (AL(who).grow[k] || 0) * (S.lvl - 1) + bonus(who, k) + prBonus(who, k) + derived(k, (j) => aStat(j, who));
@@ -239,6 +241,7 @@ function setAlly(id, gear, who = 'ally') {
   if (was === id) return;
   S.gear = S.gear || {}; if (was && S.eq[who]) S.gear[was] = S.eq[who];
   S[key] = id; S.eq[who] = S.gear[id] || { ...noGear(), ...gear };
+  Object.assign(S.eq[who], (D.ALLIES[id] || {}).bound || {}); // what's theirs alone (Colada) is always in hand
 }
 // the second slot empties (they keep their gear for later)
 function dropAlly2() { if (S.allyId2) { S.gear = S.gear || {}; S.gear[S.allyId2] = S.eq.ally2; } S.ally2 = null; S.allyId2 = null; S.eq.ally2 = noGear(); }
@@ -280,6 +283,12 @@ function readSave(key) {
     if (!s || s.v !== SAVE_V || !s.base || !s.eq) return null;
     if (s.known) Object.keys(s.known).forEach((id) => { if (D.ENEMIES[id] && !D.infernal(D.ENEMIES[id])) delete s.known[id]; }); // people take every damage type the same now: forget what older saves noted
     delete s.justice; // the old street rank, gone
+    // Isabella's 'Consecrated sabre' became Colada, hers alone: back in her hand, out of the backpack
+    const reSabre = (eq) => { if (eq && eq.weapon === 'oath_sabre') eq.weapon = 'colada'; };
+    Object.values(s.eq).forEach(reSabre); Object.values(s.gear || {}).forEach(reSabre);
+    if (s.gear && s.gear.isabella) s.gear.isabella.weapon = 'colada';
+    ['ally', 'ally2'].forEach((w) => { if (s[w === 'ally' ? 'allyId' : 'allyId2'] === 'isabella' && s.eq[w]) { if (s.eq[w].weapon && s.eq[w].weapon !== 'colada') s.inv[s.eq[w].weapon] = (s.inv[s.eq[w].weapon] || 0) + 1; s.eq[w].weapon = 'colada'; } });
+    delete s.inv.oath_sabre; delete s.inv.colada;
     s.abil = s.abil || {}; delete s.skills; delete s.pts; delete s.askills; // skill points gave way to abilities (moves now come with levels)
     return s;
   } catch (e) { return null; }

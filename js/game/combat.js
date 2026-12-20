@@ -44,6 +44,7 @@ const newFoe = (id, x, hpMul = 1) => { const e = D.ENEMIES[id]; if (!e) throw ne
 //   story beats tips {round: lines} (talk at the start of that round), script {round: label} (a lesson:
 //               only that menu item can be picked), oath (the oath scene can happen mid-fight), voidPct
 //               (Void Burst takes that share of a boss's HP), hold (the beaten stay on screen after a win)
+//               colada ('atk' or 'def': companion 1's second Colada is already out when it starts)
 function battle(ids, opt) {
   const xs = slots()[ids.length];
   B = { opt, round: 0, guard: {}, ps: {}, foes: ids.map((id, k) => newFoe(id, xs[k], opt.hpMul)) };
@@ -51,6 +52,7 @@ function battle(ids, opt) {
   B.as = {}; B.as2 = {}; // the companions' status effects
   if (opt.foePr) B.foes.forEach((f) => { if (f.boss) { f.pr = opt.foePr; f.hidePr = false; } });
   if (opt.allySpent) B.as.spent = 999; // Kaz, with nothing left (or choked by her miasma)
+  if (opt.colada) { const k = opt.colada === 'atk' ? 'blade2' : 'ward'; B.as[k] = D.ALLY_SKILLS[k].rounds + (k === 'blade2' ? 1 : 0); } // Isabella's second sword, already out
   if (opt.blessed) B.ps.blessed = 1; // Sayu's blue light: hits harder, takes less, for the whole fight
   // solo: the companion fights alone while the hero watches (opt.solo)
   Object.assign(view, { art: null, scene: opt.scene || D.DISTRICTS[opt.district].scene, hero: 'back', ally: allyUp() ? 'back' : null, ally2: allyUp('ally2') && !opt.solo ? 'back' : null, solo: !!opt.solo, front: opt.solo ? 'ally' : 'hero', enemies: B.foes, base: 166, fx: {}, pose: {}, pk: {}, swings: [], throws: [] });
@@ -100,7 +102,7 @@ function stageTap(e) {
   if (hitF) tapFoe(hitF);
 }
 // status effects as the player reads them (keys not listed are shown as they are); hide: keys kept out of sight
-const ST_NAME = { aegis: 'Angelus', mirage: 'safe passage', stone: 'stone skin', mirror: 'mirror', regen: 'under the yew', omen: 'omen', stunned: 'dazed' };
+const ST_NAME = { aegis: 'Angelus', mirage: 'safe passage', stone: 'stone skin', mirror: 'mirror', blade2: 'second blade', ward: 'guardian blade', regen: 'under the yew', omen: 'omen', stunned: 'dazed' };
 const stNames = (st, hide = []) => Object.keys(st).filter((k) => st[k] > 0 && !hide.includes(k)).map((k) => (k === 'poison' && st[k] > 1 ? `poison ×${st[k]}` : ST_NAME[k] || k));
 // what you've learned about an enemy's weak spots: shown on their tag once found
 const known = (f) => S.known[f.id] || {};
@@ -189,9 +191,9 @@ function turnMenu(who) {
   const locked = (!ally && skillsLocked()) || spent;
   if (sk.length || !ally) items.push({ label: 'Oath Skills', sub: spent ? 'spent' : locked ? 'locked' : `${spOf(who)} SP`, disabled: locked, help: spent ? 'Spent.' : locked ? 'Locked. No oath, no oath skills.' : 'Moves that cost SP.', on: () => { if (!locked) skillMenu(who); } });
   items.push({ label: 'Items', help: 'Use something from the backpack.', on: () => bag(back, (k) => battleItem(k, who)) });
-  const moved = B.moved && B.moved[who], canSwap = Object.keys(S.inv).some((k) => S.inv[k] > 0 && D.WEAPONS[k]) || !!weaponOf(who);
-  items.push({ label: 'Weapon', sub: moved ? 'moved' : spent ? 'spent' : canSwap ? undefined : 'none', disabled: !!moved || spent || !canSwap,
-    help: moved ? 'Too late: changing weapons takes the whole turn.' : 'Change weapons. It takes the whole turn: no attack, no block, nothing else.', on: () => weaponMenu(who) });
+  const moved = B.moved && B.moved[who], hers = boundOf(who, 'weapon'), canSwap = !hers && (Object.keys(S.inv).some((k) => S.inv[k] > 0 && D.WEAPONS[k]) || !!weaponOf(who));
+  items.push({ label: 'Weapon', sub: hers ? D.WEAPONS[hers].name : moved ? 'moved' : spent ? 'spent' : canSwap ? undefined : 'none', disabled: !!moved || spent || !canSwap,
+    help: hers ? `${D.WEAPONS[hers].name} never leaves ${her(who)} hand.` : moved ? 'Too late: changing weapons takes the whole turn.' : 'Change weapons. It takes the whole turn: no attack, no block, nothing else.', on: () => weaponMenu(who) });
   // no running from bosses, or from a story fight that doesn't say where running leads (opt.onFlee)
   const noFlee = !!B.opt.boss || (!!B.opt.story && !B.opt.onFlee);
   if (!ally) items.push({ label: 'Flee', disabled: noFlee, sub: noFlee ? 'no' : fleeChance() + '%', help: 'Run for it. Dazed or downed enemies can\'t chase.', on: flee });
@@ -428,11 +430,6 @@ async function act(m, f, who = 'hero') {
     log(`${nm} whistles at them: "Hey! Over here, handsome." They turn on <b>${she(who) === 'he' ? 'him' : 'her'}</b> this round.`);
     await sleep(450); return done();
   }
-  if (m.kind === 'cover') { // Isabella steps in front of the others and braces
-    B.taunt = who; B.guard[who] = true; setPose(who, 'back', 900);
-    log(`${nm} steps in front of ${matesUp().length > 1 ? 'the rest of you' : 'you'}, blade up. They'll have to go through <b>${she(who) === 'he' ? 'him' : 'her'}</b> this round.`);
-    await sleep(450); return done();
-  }
   if (m.kind === 'wall') { // Grenkov's Bulwark: the street folds up into a wall in front of everyone
     ['hero'].concat(matesUp()).forEach((u) => (B.guard[u] = true)); setPose(who, 'back', 900); sfx('wall');
     log(`${nm} lays a palm on the ground. Kerb, railings and brick fold up into a wall in front of ${matesUp().length > 1 ? 'all of you' : 'you both'}. <b>Everyone blocks this round.</b>`);
@@ -466,6 +463,17 @@ async function act(m, f, who = 'hero') {
     await sleep(500); return done();
   }
   if (m.pose === 'special') await cutIn(ally ? 'ally' : 'hero', { who, name: m.name, sub: ally ? AL(who).name : S.name });
+  // Isabella's Colada: a second sword of the set, out of the air, to strike after her (atk) or to guard her (def)
+  if (m.kind === 'colada') {
+    const st = bst(who), was = st.blade2 > 0 ? 'atk' : st.ward > 0 ? 'def' : null;
+    st.blade2 = 0; st.ward = 0;
+    if (m.mode === 'atk') st.blade2 = m.rounds + 1; else st.ward = m.rounds; // (attack: her next three turns; guard: this round's blows and the next two)
+    setPose(who, 'special', 900); glow(600); sfx('slash');
+    log(was && was !== m.mode ? `${nm} turns the second sword with two fingers. <b>${m.mode === 'atk' ? 'It points at them now: it strikes after each of her attacks.' : 'It falls back in front of her: it takes part of every blow aimed at her.'}</b>`
+      : m.mode === 'atk' ? `${nm} holds out an open hand and a second Colada draws itself out of the air beside her, point first. <b>It strikes after each of her attacks for three rounds.</b>`
+        : `${nm} holds out an open hand and a second Colada draws itself out of the air, crosswise in front of her. <b>For three rounds it takes part of every blow aimed at her.</b>`);
+    await sleep(500); return done();
+  }
   // Death Omen: the grim marks one enemy (its principle and weak spots shown; crits on it; it's afraid)
   if (m.kind === 'omen') {
     setPose(who, 'special', 900);
@@ -525,6 +533,15 @@ async function act(m, f, who = 'hero') {
       if (t.hp <= 0) break;
       await strike(mv, t, F, prefix);
       await sleep(mv.hits || seq.length > 1 ? 240 : 350);
+    }
+  }
+  // Second Blade: Isabella's other Colada follows her blow in (never misses; a little over half as hard)
+  if (ally && bst(who).blade2 > 0 && alive().length) {
+    const t = f && f.hp > 0 ? f : pick(alive()), w = attacks(who)[0];
+    if (w && w.armed) {
+      const im = A.weapon(w.wid); await sleep(200);
+      if (im && im.width) { view.throws.push({ im, x0: posX(who) + 60, y0: 95, x1: t.x, y1: footY(t) - 60, t0: performance.now(), dur: 700, fly: true }); await sleep(330); }
+      await strike({ ...w, pow: w.pow * D.ALLY_SKILLS.blade2.pow, all: false, sweepMul: 1, sure: true, throw: true, name: 'Second Blade' }, t, F, prefix); await sleep(260);
     }
   }
   // Wide Slash: a slash at one enemy carries through to up to two more, for half the damage
@@ -631,7 +648,7 @@ async function enemyPhase() {
     const mx = statOf(w, 'maxHp'), amt = Math.min(mx - me.hp, healed(w, mx * st.regenPct)); st.regen--;
     if (amt > 0) { me.hp += amt; floatAt(posX(w), 120, '+' + amt, 'heal'); log(`<em>Under the yew, ${w === 'hero' ? 'you heal' : AL(w).name + ' heals'} ${amt}.</em>`); }
   }
-  ['aegis', 'mirage', 'stone', 'mirror'].forEach((k) => [B.ps, B.as, B.as2].forEach((st) => { if (st[k] > 0) st[k]--; }));
+  ['aegis', 'mirage', 'stone', 'mirror', 'blade2', 'ward'].forEach((k) => [B.ps, B.as, B.as2].forEach((st) => { if (st[k] > 0) st[k]--; }));
   drawHud();
   if (S.hp <= 0) { await sleep(500); return endBattle('lose'); }
   if (await allDown()) return;
@@ -702,6 +719,7 @@ async function foeAttack(f) {
     if (tps.aegis > 0) dmg *= 0.4; // Angelus
     if (tps.stone > 0) dmg *= 0.35; // Stone Skin
     if (tps.mirror > 0) dmg *= 0.5; // Mirror: half of it, and as much again goes back
+    const warded = onAlly && tps.ward > 0; if (warded) dmg *= 1 - D.ALLY_SKILLS.ward.cut; // Guardian Blade: the other Colada takes a share
     if (f.st.fear > 0) dmg *= 0.75; // Death Omen: it's afraid
     // an infernal creature's every move is supernatural: by the ring against an exorcist, super effective against anyone else
     const tpr = prOfWho(who), fsup = D.infernal(f), dhum = fsup && !tpr;
@@ -716,7 +734,7 @@ async function foeAttack(f) {
       const me = S[who], Hs = cap(she(who));
       me.hp = Math.max(B.opt.solo ? 1 : 0, me.hp - dmg); // the lesson can't be lost
       fxOf(who).flash = now + 150; fxOf(who).shake = now + 260;
-      line = `${esc(f.label)}: <i>${esc(name)}</i> — <em>${A_.name} takes ${dmg}</em>${B.guard[who] ? ' (blocked)' : ''}.${dpm > 1 ? ` <em class="prw">${prIcon(f.pr)} ${prName(f.pr)} beats ${her(who)} ${prIcon(A_.pr)} ${prName(A_.pr)}.</em>` : dpm < 1 ? ` <b class="prs">${cap(her(who))} ${prIcon(A_.pr)} ${prName(A_.pr)} shrugs off ${prIcon(f.pr)} ${prName(f.pr)}.</b>` : ''}${dhum ? ` <em class="prw">Supernatural, and ${she(who)} has no oath to stand on: super effective.</em>` : ''}`;
+      line = `${esc(f.label)}: <i>${esc(name)}</i> — <em>${A_.name} takes ${dmg}</em>${B.guard[who] ? ' (blocked)' : ''}${warded ? ' (Colada turns half of it aside)' : ''}.${dpm > 1 ? ` <em class="prw">${prIcon(f.pr)} ${prName(f.pr)} beats ${her(who)} ${prIcon(A_.pr)} ${prName(A_.pr)}.</em>` : dpm < 1 ? ` <b class="prs">${cap(her(who))} ${prIcon(A_.pr)} ${prName(A_.pr)} shrugs off ${prIcon(f.pr)} ${prName(f.pr)}.</b>` : ''}${dhum ? ` <em class="prw">Supernatural, and ${she(who)} has no oath to stand on: super effective.</em>` : ''}`;
       if (fx === 'bleed' && Math.random() < 0.45 * (1 - Math.min(0.6, statOf(who, 'def') * 0.02))) { tps.bleed = 3; line += ` <em>${Hs}'s bleeding.</em>`; }
       if (fx === 'stun' && Math.random() < 0.3 * (1 - Math.min(0.6, statOf(who, 'wil') * 0.06))) { tps.stun = 1; line += ` <em>${Hs}'s stunned!</em>`; }
       if (me.hp <= 0) line += ` <b>${A_.name} goes down!</b>`;

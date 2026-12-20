@@ -530,6 +530,8 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .row2{display:flex;align-items:center;gap:10px;text-align:left;padding:8px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.035);min-height:52px}
 button.row2:hover,button.row2:focus-visible{border-color:var(--gold);background:linear-gradient(90deg,rgba(242,193,78,.16),rgba(242,193,78,.02));outline:none}
 button.row2[disabled]{opacity:.55;cursor:default}
+/* a companion's own weapon (Isabella's Colada): shown in full, it just can't be changed */
+button.row2.own[disabled]{opacity:1}button.row2.own .tx small{color:var(--gold)}button.row2.own .tx p{margin:2px 0 0;font-size:.85em;color:var(--dim)}
 .row2 .ic{flex:none;width:38px;height:38px;border-radius:10px;background:rgba(0,0,0,.35);display:grid;place-items:center}
 .row2 .ic img{max-width:32px;max-height:32px;image-rendering:auto}
 .row2 .ic:empty{background:rgba(0,0,0,.2)}
@@ -788,13 +790,14 @@ button.row2[disabled]{opacity:.55;cursor:default}
 .cmap .bd.x2{background:linear-gradient(180deg,#ff7ac0,#b8307a);box-shadow:0 0 10px rgba(255,120,190,.8);white-space:nowrap}
 .cmap .bd.zz{background:#3a3150;color:#cfc6e6}
 /* the time of day: big, in the bottom-left corner */
-.cmap .clock{position:absolute;left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;
-  padding:8px 18px 8px 12px;border-radius:20px;background:rgba(18,15,25,.9);border:2px solid var(--gold);box-shadow:0 0 0 2px #000,0 8px 24px #000c,0 0 24px rgba(242,193,78,.3);pointer-events:none}
-.cmap .clock img{height:clamp(44px,13vh,100px);width:auto;filter:drop-shadow(0 0 10px rgba(255,210,110,.45))}
+/* the clock: small, low in the corner, so the station's pin just above it stays clear */
+.cmap .clock{position:absolute;left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;
+  padding:5px 12px 5px 8px;border-radius:16px;background:rgba(18,15,25,.9);border:2px solid var(--gold);box-shadow:0 0 0 2px #000,0 8px 24px #000c,0 0 24px rgba(242,193,78,.3);pointer-events:none}
+.cmap .clock img{height:clamp(30px,8vh,64px);width:auto;filter:drop-shadow(0 0 10px rgba(255,210,110,.45))}
 .cmap.night .clock img{filter:drop-shadow(0 0 10px rgba(140,180,255,.5))}
-.cmap .clock b{display:block;font:700 clamp(22px,5.2vh,44px)/1 'Cinzel',Georgia,serif;color:var(--gold)}
+.cmap .clock b{display:block;font:700 clamp(17px,3.6vh,30px)/1 'Cinzel',Georgia,serif;color:var(--gold)}
 .cmap.night .clock b{color:#bcd4ff}
-.cmap .clock small{display:block;margin-top:4px;font:600 clamp(11px,2.2vh,16px)/1 'Marcellus',Georgia,serif;color:#cfc6e6;letter-spacing:.12em;text-transform:uppercase}
+.cmap .clock small{display:block;margin-top:3px;font:600 clamp(10px,1.8vh,13px)/1 'Marcellus',Georgia,serif;color:#cfc6e6;letter-spacing:.12em;text-transform:uppercase}
 .popup .hearts{font-size:30px;letter-spacing:4px;color:#ff8fc8;text-shadow:0 0 12px rgba(255,120,190,.6)}
 /* the map's party button (your face and theirs) and the guide's "?" */
 .cmap .pbtn,.cmap .qbtn{position:absolute;bottom:max(10px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:6px;margin:0;min-height:0;padding:5px 12px 5px 6px;border-radius:999px;cursor:pointer;
@@ -847,8 +850,9 @@ button.row2[disabled]{opacity:.55;cursor:default}
 .popup.guide.right{place-items:center end;padding-right:max(24px,4vw)}
 .popup .pverd em{color:#ff9a86;font-style:normal}
 @media (max-height:500px){ .popup.guide .card{padding:10px 14px} .popup.guide h2{font-size:30px;margin:0 0 4px} .popup.guide p{font-size:17px} }
-.cmap .clock em{display:block;margin-top:5px;font:600 clamp(11px,2.3vh,16px)/1 'Marcellus',Georgia,serif;font-style:normal;color:#ffd77a;letter-spacing:.04em}
+.cmap .clock em{display:block;margin-top:4px;font:600 clamp(10px,1.9vh,14px)/1 'Marcellus',Georgia,serif;font-style:normal;color:#ffd77a;letter-spacing:.04em}
 .cmap .clock em.now{color:#fff;background:linear-gradient(180deg,#e55a4c,#a8302a);padding:3px 8px;border-radius:999px;animation:pinPulse 1.8s ease-in-out infinite}
+@media(orientation:landscape) and (max-height:540px){.cmap .clock{gap:6px;padding:4px 9px 4px 6px;border-radius:14px}.cmap .clock img{height:26px}.cmap .clock b{font-size:15px}.cmap .clock small,.cmap .clock em{font-size:10px;letter-spacing:.06em}.cmap .clock em.now{padding:2px 6px}}
 /* the Bonds tab: hearts with each of the others */
 /* the bonds: his phone's contacts, and the one picked beside it */
 .pbook{display:flex;gap:18px;height:100%;min-height:0;align-items:stretch}

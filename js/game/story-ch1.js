@@ -136,11 +136,11 @@ async function walkToSite(dark) {
   setArt(null, 600);
   lessonFight();
 }
-// she fights, he watches: holy water, then her special
+// she fights, he watches: holy water, then her oath skill (the second sword is already out, as he found her)
 function lessonFight() {
-  setAlly('isabella', { weapon: 'oath_sabre' }); joinAlly();
+  setAlly('isabella', { weapon: 'colada' }); joinAlly();
   S.items.holy_water = Math.max(3, S.items.holy_water || 0); drawHud();
-  battle(['restless_worker'], { district: 0, scene: 'site', story: true, solo: true, tips: P.tipsA, script: { 1: 'Items', 2: 'Oath Skills' },
+  battle(['restless_worker'], { district: 0, scene: 'site', story: true, solo: true, colada: 'atk', tips: P.tipsA, script: { 1: 'Items', 2: 'Oath Skills' },
     onWin: workers, onLose: () => { gameLayout(); lessonFight(); } });
 }
 async function workers() {
@@ -194,7 +194,7 @@ async function afterForeman() {
   // she's with you now: her picture, then the site
   setArt('isabella', 900); await sleep(1100);
   await popup({ kicker: 'Party', title: 'Isabella joined the party',
-    body: 'She fights beside you, on her own turn, with her own gear. Her oath skills: Returning Blade (she throws her sabre: it never misses) and Cover (she takes the hits meant for you).',
+    body: 'She fights beside you, on her own turn, with her own gear. Her sword is Colada, and it never leaves her hand. Her oath skills call a second sword of the set for three rounds: Second Blade (it strikes after each of her attacks) or Guardian Blade (it takes part of every blow aimed at her).',
     buttons: [{ label: 'OK', primary: true, value: true }], stamp: 'Joined' });
   setArt('site', 1200); await sleep(600);
   S.chStep = 'mission'; S.mission = 0; save();
@@ -214,7 +214,7 @@ function siteHub(msg) {
   if (view.art !== 'site') setArt('site', 700);
   save();
   const n = S.mission || 0;
-  log(msg || `The Chainer Street site. Isabella leans on a scaffold pole, sabre on her shoulder, watching the archway.`, true);
+  log(msg || `The Chainer Street site. Isabella leans on a scaffold pole, Colada on her shoulder, watching the archway.`, true);
   log(`<b>Mission:</b> put the site's eidolons to rest. <u>${n}/${MISSION}</u>`);
   menu(`Chainer Street site`, [
     { label: 'Explore', sub: `${n}/${MISSION}`, help: 'Search the yard, the scaffolds and the old building. Eidolons, mostly. Sometimes something useful.', on: explore },
@@ -229,7 +229,7 @@ async function explore() {
       [`Behind a stack of blocks: a small glass bottle with a cross scratched into the cap. Isabella nods. "One of mine. Keep it."`, () => (S.items.holy_water = (S.items.holy_water || 0) + 1), 'Holy water'],
       [`A first-aid box in the site office, untouched. Bandages, still sealed.`, () => (S.items.bandage = (S.items.bandage || 0) + 2), '2 Bandages'],
       [`A hi-vis jacket hangs on a nail. In its pocket: a roll of bandages, barely used.`, () => (S.items.bandage = (S.items.bandage || 0) + 1), 'Bandage'],
-      [`The site's medic kit, still bolted to the cabin wall. Isabella pries it open with the tip of her sabre.`, () => (S.items.bandage = (S.items.bandage || 0) + 1), 'Bandage'],
+      [`The site's medic kit, still bolted to the cabin wall. Isabella pries it open with the tip of her sword.`, () => (S.items.bandage = (S.items.bandage || 0) + 1), 'Bandage'],
       [`Under a pallet, somebody's forgotten wages in a soggy envelope.`, () => { S.cash += rnd(6, 14); }, ''],
       [`A cold draught from a stairwell. Nothing there. Isabella stares into the dark for a long moment anyway.`, () => {}, ''],
     ];
@@ -403,7 +403,7 @@ function houseHub(msg) {
     quitOk = true;
     return;
   }
-  log(msg || pick([`The hall of the house on Hollin Road. Rain ticks against the boarded windows. Isabella waits at the foot of the stairs, sabre drawn.`, `The house is quiet again. Too quiet. Isabella nods toward the next room.`]), true);
+  log(msg || pick([`The hall of the house on Hollin Road. Rain ticks against the boarded windows. Isabella waits at the foot of the stairs, Colada drawn.`, `The house is quiet again. Too quiet. Isabella nods toward the next room.`]), true);
   log(`<b>Mission:</b> investigate the house. <u>${h.kills} eidolon${h.kills === 1 ? '' : 's'} laid to rest · ${nc}/${CLUES.length} clues</u>`);
   menu('The house on Hollin Road', [
     { label: 'Investigate', sub: `${nc}/${CLUES.length} clues`, help: 'Search the rooms: the kitchen, the stairs, upstairs. Clues, supplies, and eidolons.', on: investigate },

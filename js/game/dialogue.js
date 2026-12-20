@@ -437,8 +437,10 @@ const P = {
     ['narr', '', `It's coming from the scaffolding. You find a ladder and climb.`],
   ],
   scaffold: () => [
-    ['narr', '', `Up on the boards, a girl in a school blazer stands with a sabre in her hand. Facing her, something that used to be a workman lurches out of the archway: pale, torn, trailing smoke.`],
+    ['narr', '', `Up on the boards, a girl in a school blazer stands with a sword in her hand. Facing her, something that used to be a workman lurches out of the archway: pale, torn, trailing smoke.`],
     ['hero', 'shock', `...No. No, no, no. Not again.`],
+    ['narr', '', `And then you see the other sword. Gold rings on the hilt, same as hers, glowing red. Hanging in the air at her shoulder. Nobody is holding it.`],
+    ['hero', 'shock', `Your sword is FLOATING. Why is your sword floating?!`],
     ['isabella', 'stern', `Civilian. Get behind me and don't touch anything.`],
     ['hero', 'shock', `I'm not a... Mr. Grenkov sent me! I'm his new apprentice!`],
     ['isabella', 'squint', `...Of course he did.`],
@@ -453,13 +455,14 @@ const P = {
       ['isabella', 'stern', `And no, you can't have any. Not one of them, not without striking an oath first.`],
       ['hero', 'stern', `An oath? To who? What kind of oath?`],
       ['isabella', 'stern', `I don't have time for that now. Watch.`],
-      ['tip', '', `Open Oath Skills and use Returning Blade. She throws her sabre, and it never misses.`]],
+      ['isabella', 'calm', `This is Colada. All of it: the one in my hand, and the ones that come when I call them.`],
+      ['tip', '', `Open Oath Skills. Second Blade: the other sword strikes after each of her attacks. Guardian Blade: it guards her instead, and takes part of every blow. Each lasts three rounds.`]],
     3: [['tip', '', `The lesson's over. Fight however you like.`]],
   },
   afterA: () => [
-    ['narr', '', `The sabre spins back out of the air and slaps into her palm like it never left. The workman comes apart into cold smoke.`],
-    ['hero', 'shock', `Did your sword just... come back?`],
-    ['isabella', 'calm', `It always comes back.`],
+    ['narr', '', `The workman comes apart into cold smoke. The second sword turns once in the air, slow, and settles at her shoulder again like a hawk.`],
+    ['hero', 'shock', `It's still FLOATING.`],
+    ['isabella', 'calm', `It's a set. Swords come in sets, in my family. Close your mouth.`],
     ['narr', '', `Then the archway breathes out again. Three more shapes shuffle out of the dark, caps pulled low, hands reaching.`],
     ['isabella', 'stern', `...Three of them.`],
     ['isabella', 'stern', `Apprentice. Catch.`],
@@ -488,7 +491,7 @@ const P = {
     ['(Grip the knife.)', '', [['narr', '', `Your hand is shaking. You hold on to the knife anyway.`]]],
   ],
   tipsC: {
-    1: [['tip', '', `When the Foreman raises his shovel, the next blow is enormous. Block it, or have Isabella step in with Cover. Holy water hurts him too.`]],
+    1: [['tip', '', `When the Foreman raises his shovel, the next blow is enormous. Block it. He goes for Isabella first: her Guardian Blade takes part of every blow aimed at her. Holy water hurts him too.`]],
   },
   fallen: () => [
     ['isabella', 'angry', `Get UP. I am not explaining to Grenkov how I lost his apprentice on day one.`],
@@ -497,7 +500,7 @@ const P = {
   meet: () => [
     ['narr', '', `The red thing tears loose and thins into nothing. What's left on the boards is just a man in a hard hat, finally still.`],
     ['isabella', 'calm', `...Rest now.`],
-    ['narr', '', `She sheathes the sabre. Then she turns and looks at you properly for the first time: arms crossed, eyes narrowed, like someone checking a receipt.`],
+    ['narr', '', `She sheathes Colada. The second sword winks out of the air like a blown-out candle. Then she turns and looks at you properly for the first time: arms crossed, eyes narrowed, like someone checking a receipt.`],
     ['isabella', 'stern', `So. Grenkov's new apprentice.`],
     ['hero', 'grin', () => `${S.name}. Hi.`],
     ['isabella', 'stern', `Isabella. How long have you been his apprentice?`],
@@ -568,7 +571,7 @@ const P = {
     ['hero', 'grin', `That's... almost a compliment.`],
     ['narr', '', `There's a faint smile on her face. It might even be real.`],
     ['isabella', 'smile', `It will be good not to be the youngest one at that table anymore.`],
-    ['narr', '', `Then she's off down Lantern Row, sabre and all, before you can think of anything clever to say.`],
+    ['narr', '', `Then she's off down Lantern Row, sword and all, before you can think of anything clever to say.`],
   ],
   // Chapter 1, a few days later: the phone rings
   call: () => [
@@ -665,7 +668,7 @@ const P = {
   // chapter 1, that night: the bus across the city, the house, the rules of a mission
   nightBus: () => [
     ['narr', '', `Night. The last bus west is almost empty. Rain hammers the windows, and the city slides past in smears of gold.`],
-    ['narr', '', `Isabella sits by the window with her sabre across her knees, watching the river go by.`],
+    ['narr', '', `Isabella sits by the window with Colada across her knees, watching the river go by.`],
     ['hero', 'stern', `Can I ask you something?`],
     ['isabella', 'calm', `You're going to anyway.`],
     ['hero', 'stern', `Grenkov said your family's one of the most important in the exorcist world. What makes a family important? A crest? A castle?`],
@@ -674,10 +677,10 @@ const P = {
     ['isabella', 'calm', `Most exorcist families last two or three generations. Then someone dies young, or someone decides they'd rather have a normal life. Ours never stopped.`],
     ['hero', 'stern', `That's a lot of history to carry around.`],
     ['isabella', 'stern', `It comes with heavier things than history. My family keeps two exorcist weapons.`],
-    ['hero', 'shock', `Exorcist weapons? Like your sabre?`],
-    ['isabella', 'calm', `My sabre is one of them.`],
+    ['hero', 'shock', `Exorcist weapons? Like your sword? Swords?`],
+    ['isabella', 'calm', `Colada is one of them. However many of it you've seen.`],
     ['hero', 'stern', `Isn't it just consecrated? Like the knife you lent me?`],
-    ['isabella', 'calm', `Your knife is blessed steel. An exorcist weapon is... more than that. You'll understand when you see one properly at work.`],
+    ['isabella', 'calm', `Your knife is blessed steel. An exorcist weapon is... more than that. Steel doesn't come when you call it.`],
     ['hero', 'stern', `And the other one?`],
     ['isabella', 'calm', `With my sister. She's the head of the house now.`],
     ['hero', 'shock', `Your SISTER runs the family? Blanche's best friend?`],
@@ -790,7 +793,7 @@ const P = {
   // mid-fight against the Bloated Mass: who noticed first (her blow barely lands, or your knife bites deep)
   principles: (k) => [
     ...(k === 'isa' ? [['isabella', 'shock', `...It barely felt that.`], ['isabella', 'angry', `Of course. It's Metanoia. My principle is weak against it.`]]
-      : [['isabella', 'shock', `That knife went in deeper than my sabre does. ...Of course. It's Metanoia.`]]),
+      : [['isabella', 'shock', `That knife went in deeper than Colada does. ...Of course. It's Metanoia.`]]),
     ['hero', 'shock', `Your WHAT is weak against its WHAT?`],
     ['isabella', 'angry', `Grenkov hasn't told you about principles? Unbelievable. That old man and I are going to have words.`],
     ['isabella', 'stern', `Short version, because it's trying to eat us. Every eidolon, teran and daemon has a principle. Six of them. Exorcists get one when they swear their oath.`],
@@ -805,7 +808,7 @@ const P = {
     ['narr', '', `You're both on the floor. Neither of you remembers sitting down. Your arms are shaking, your ears are ringing, and every breath tastes like that smell.`],
     ['hero', 'hurt', `...Is it dead?`],
     ['isabella', 'stern', `It's dead.`],
-    ['narr', '', `She leans her head back against the stone wall and closes her eyes. Her sabre lies across her knees. Her hands are shaking too.`],
+    ['narr', '', `She leans her head back against the stone wall and closes her eyes. Colada lies across her knees. Her hands are shaking too.`],
     ['isabella', 'stern', `That. That right there is why exorcists don't live very long.`],
     ['isabella', 'stern', `You walk in expecting a few eidolons, and something like that is waiting in the cellar. Stronger than anything you planned for, out of nowhere. Nobody warns you. Nobody can.`],
     ['hero', 'hurt', `Thanks. Very motivating.`],
@@ -947,7 +950,7 @@ const P = {
   // on the bus: Kaz's oath skill, and why he'd rather use items
   kazBus: () => [
     ['narr', '', `The bus heads downtown through the rain. Kaz sits with one ankle on his knee, completely at ease, as if teran jobs were a weekly thing. Maybe they are.`],
-    ['hero', 'stern', `So. Apeiron. What's your oath skill? Isabella throws her sabre and it comes back.`],
+    ['hero', 'stern', `So. Apeiron. What's your oath skill? Isabella's swords come out of thin air.`],
     ['kaz', 'calm', `Mine's not very elegant. I put everything I have into one blast of dark energy. All of it. Every last drop of SP.`],
     ['kaz', 'calm', `It's strong. Nothing I've hit with it properly has got back up.`],
     ['hero', 'grin', `That sounds amazing.`],

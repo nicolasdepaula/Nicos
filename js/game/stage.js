@@ -98,7 +98,7 @@ function drawGhost(x, cx, cy, size, t, alpha) {
 const HANDS = {
   hero: { back: [114, 92], punch: [148, 48], kick: [104, 82], special: [140, 82] },
   aoife: { back: [118, 131], punch: [126, 62], kick: [80, 74], special: [125, 88] },
-  isabella: {}, // her sabre is drawn into her own sprites (on her hip, or in the swing)
+  isabella: {}, // Colada is drawn into her own sprites (on her hip, or in the swing)
   kaz: { back: [124, 58], punch: [142, 36], kick: [88, 47], special: [134, 72] }, // his bat sits in his right fist
   outfit: { back: [123, -130], punch: [127, -185], kick: [84, -165], special: [125, -158] }, // the hero's oath outfits: y from the feet up (the special's swirl changes the top)
 };
@@ -106,6 +106,22 @@ const HANDS = {
 // k: size against a normal weapon; ax, ay: where the grip is in the picture
 const GRIP = { blessed_knife: { k: 0.55, ax: 0.27, ay: 0.73 }, thorn_bat: { k: 0.9, ax: 0.2, ay: 0.82 } };
 const WTILT = { punch: 0.45, special: 0.25 };
+// Isabella's second Colada while it's out (Second Blade / Guardian Blade): hanging in the air beside her
+// in red light, point towards them (attack) or upright in front of her (guard). Hidden while it's off striking
+function drawColada(x, who, cx, cy, k, t) {
+  if (!B || who === 'hero') return;
+  const st = bst(who), atk = st.blade2 > 0, def = st.ward > 0, im = A.weapon('colada');
+  if (!(atk || def) || !(im && im.width) || (view.throws || []).some((th) => th.fly && t - th.t0 < th.dur)) return;
+  const w = im.width * 0.42 * (k / 1.95), h = (w * im.height) / im.width, bx = cx + (def ? 14 : 4) * k, by = cy + Math.sin(t / 380) * 5;
+  const g = x.createRadialGradient(bx, by, 2, bx, by, w * 0.9);
+  g.addColorStop(0, 'rgba(255,60,70,0.45)'); g.addColorStop(1, 'rgba(255,40,60,0)');
+  x.fillStyle = g; x.fillRect(bx - w, by - w, w * 2, w * 2);
+  x.save(); x.imageSmoothingEnabled = true; x.translate(bx, by);
+  x.rotate(def ? -Math.PI / 4 + Math.sin(t / 900) * 0.05 : Math.PI / 4 + 0.35 + Math.sin(t / 700) * 0.06); // the picture points up and to the right
+  x.shadowColor = 'rgba(255,50,60,0.9)'; x.shadowBlur = 14; x.globalAlpha = 0.92;
+  x.drawImage(im, -w / 2, -h / 2, w, h);
+  x.restore();
+}
 // one story picture, `dt` ms after it was put up
 function drawArt(x, key, dt, W, H) {
   if (key === 'oath') { drawOath(x, W, H, dt); return true; }
@@ -271,6 +287,7 @@ function frame(t) {
       if (who === 'hero' && B && B.ps.blessed) { x.globalAlpha = 0.16 + Math.sin(t / 300) * 0.06; x.globalCompositeOperation = 'lighter'; blit(x, A.tint(im), px, py, sc); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; }
       if (fx.flash > t) { x.globalAlpha = 0.7; blit(x, A.white(im), px, py, sc); x.globalAlpha = 1; }
       if (!grip) drawWeapon();
+      drawColada(x, who, px + im.width * sc * 1.05, py + im.height * sc * 0.1, L.sc, t);
     };
     team.slice().sort((a, b) => view.pk[a].sc - view.pk[b].sc).forEach(drawOne); // the ones behind first
   } else if (view.hero === 'front' && (!art || view.over)) { // view.over: him standing in front of a painted place
@@ -328,8 +345,11 @@ function frame(t) {
     x.imageSmoothingEnabled = true;
     view.throws.forEach((th) => {
       const k = (t - th.t0) / th.dur, e = k < 0.5 ? k * 2 : 2 - k * 2, s = e * e * (3 - 2 * e);
-      const cx = th.x0 + (th.x1 - th.x0) * s, cy = th.y0 + (th.y1 - th.y0) * s - Math.sin(s * Math.PI) * 18, w = 46, h = (w * th.im.height) / th.im.width;
-      x.save(); x.translate(cx, cy); x.rotate(k * Math.PI * 6); x.globalAlpha = 0.25; x.drawImage(th.im, -w / 2, -h / 2 + 6, w, h);
+      const cx = th.x0 + (th.x1 - th.x0) * s, cy = th.y0 + (th.y1 - th.y0) * s - Math.sin(s * Math.PI) * (th.fly ? 6 : 18), w = th.fly ? 62 : 46, h = (w * th.im.height) / th.im.width;
+      x.save(); x.translate(cx, cy);
+      if (th.fly) { // Isabella's second Colada: no spin, point first at them and back, in red light
+        x.rotate(Math.atan2(th.y1 - th.y0, th.x1 - th.x0) + Math.PI / 4); x.shadowColor = 'rgba(255,50,60,0.9)'; x.shadowBlur = 16;
+      } else { x.rotate(k * Math.PI * 6); x.globalAlpha = 0.25; x.drawImage(th.im, -w / 2, -h / 2 + 6, w, h); }
       x.globalAlpha = 1; x.drawImage(th.im, -w / 2, -h / 2, w, h); x.restore();
     });
     x.imageSmoothingEnabled = false;

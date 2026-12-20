@@ -146,9 +146,9 @@ function gearPane(pane, who) {
   if (DK.slot) return gearPick(pane, who);
   const lock = !!B;
   pane.innerHTML = `<div class="rows">${D.SLOTS.map(([slot, label]) => {
-    const id = S.eq[who][slot], spare = Object.keys(S.inv).filter((k) => S.inv[k] > 0 && slotOf(k) === slot).length, ic = id && iconOf(id);
-    return `<button class="row2" data-slot="${slot}" data-k="g-${slot}" ${lock ? 'disabled' : ''}><span class="ic">${ic ? `<img src="${ic}" alt="">` : ''}</span>
-      <span class="tx"><small>${esc(label)}</small><b>${id ? esc(itemOf(id).name) : '—'}</b>${id ? `<em>${esc(statLine(id))}</em>` : ''}</span>${spare ? `<i class="pill new">${spare} spare</i>` : ''}</button>`;
+    const id = S.eq[who][slot], own = boundOf(who, slot), spare = own ? 0 : Object.keys(S.inv).filter((k) => S.inv[k] > 0 && slotOf(k) === slot).length, ic = id && iconOf(id);
+    return `<button class="row2${own ? ' own' : ''}" data-slot="${slot}" data-k="g-${slot}" ${lock || own ? 'disabled' : ''}${own ? ` title="${esc(itemOf(id).name)} never leaves ${her(who)} hand."` : ''}><span class="ic">${ic ? `<img src="${ic}" alt="">` : ''}</span>
+      <span class="tx"><small>${esc(label)}${own ? ` · ${her(who) === 'his' ? 'his' : 'hers'} alone` : ''}</small><b>${id ? esc(itemOf(id).name) : '—'}</b>${id ? `<em>${esc(statLine(id))}</em>` : ''}${own ? `<p>${esc(itemOf(id).txt)}</p>` : ''}</span>${spare ? `<i class="pill new">${spare} spare</i>` : ''}</button>`;
   }).join('')}</div>${lock ? '<p class="note">No changing gear in the middle of a fight. Weapons are the exception: pick Weapon in the battle menu. It takes the whole turn.</p>' : ''}`;
   on(pane, '[data-slot]', (b) => { sfx('blip'); DK.slot = b.dataset.slot; renderDeck(); });
 }

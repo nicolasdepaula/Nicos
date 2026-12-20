@@ -316,11 +316,13 @@ function bondsView(body) {
       <span class="hearts">${'♥'.repeat(Math.min(slots, a))}${'♡'.repeat(Math.max(0, slots - a))}</span>
       <p>${next}</p>
       <p class="perk${ev ? '' : ' locked'}">${ev ? `<b>Bond:</b> ${PERK[who]}` : '<b>Bond:</b> ??? Grow closer to find out.'}</p>
-      ${ev ? `<small>Seen: ${esc(D_AFF_TITLE[who])}</small>` : ''}</div></div></div>`;
+      ${ev ? `<small>Seen: ${esc(D_AFF_TITLE[who])}</small>` : ''}
+      ${ev ? `<button class="btn go meet" data-k="meet"${meetWhy(who) ? ' disabled' : ''}>${who === 'grenkov' ? 'Knock at 9 Lantern Row' : 'Text to meet up'}</button><small class="why">${meetWhy(who) || `Takes the ${periodName()}.`}</small>` : ''}</div></div></div>`;
   const face = (w) => A.face(w === 'purrsec' || w === 'grenkov' ? 'calm' : 'smile', w);
   body.querySelectorAll('.ct').forEach((b) => pixelCanvas(b.querySelector('canvas'), face(b.dataset.w), 34));
   pixelCanvas(body.querySelector('.ccard canvas'), face(who), 120);
   on(body, '.ct', (b) => { sfx('blip'); DK.bond = b.dataset.w; renderDeck(); });
+  on(body, '.meet', () => { sfx('blip'); meetUp(who); });
 }
 const D_AFF_TITLE = { grenkov: 'A teaset for Mr. Grenkov', isabella: 'Laps with Isabella', blanche: 'Lemon tart with Blanche', kaz: 'The comedy club queue', purrsec: 'The lost flash drive' };
 function journalView(body) {

@@ -267,9 +267,26 @@ async function affEvent(who) {
   await popup({ kicker: 'Closer', title: name, html: `${hearts(who)}<br>A side of ${esc(name)} you hadn't seen. You can grow closer still: up to ten hearts now.<br><br><b>From now on:</b> ${PERK[who]}`, stamp: '♥' });
   spend(1);
 }
+// from their first event on, you can ask any of them to meet up (from the Bonds contacts, on the map):
+// a period of the day, once a day each. Grenkov has no phone, so you knock, and not at night
+function meetWhy(who) {
+  if (!S.affEv[who]) return `Grow closer to ${MATE_NAME[who]} first.`;
+  if (!S.day || !$('.cmap') || $('.popup')) return 'Open your phone on the city map to meet up.';
+  if (who === 'grenkov' && S.day.t === 2) return 'Mr. Grenkov is asleep. Knock in the morning.';
+  if ((S.day.met || []).includes(who) || (S.day.mate && S.day.mate.who === who && S.day.mate.done)) return `You've already seen ${MATE_HIM[who]} today.`;
+  return '';
+}
+function meetUp(who) {
+  if (meetWhy(who)) return;
+  closeMenu();
+  const m = S.day.mate && S.day.mate.who === who ? S.day.mate // already out on the map today: that's where you meet
+    : { who, spot: pick(MAP_SPOTS.map((_, i) => i).filter((i) => i !== (S.day.mate && S.day.mate.spot) && !S.day.offers.some((o) => o.spot === i) && !(S.task && S.task.spot === i))), done: 0 };
+  m.invited = 1;
+  hangout(m);
+}
 const hearts = (who) => { const a = S.aff[who] || 0, mx = affMax(who); return `<span class="hearts">${'♥'.repeat(Math.min(mx, a))}${'♡'.repeat(Math.max(0, mx - a))}</span>`; };
-async function hangout() {
-  const m = S.day.mate, sp = MAP_SPOTS[m.spot], night = S.day.t === 2, name = MATE_NAME[m.who];
+async function hangout(m = S.day.mate) {
+  const sp = MAP_SPOTS[m.spot], night = S.day.t === 2, name = MATE_NAME[m.who];
   if (affNow(m.who)) return affEvent(m.who);
   menu('', []);
   const d = await blackIn(1200); mapOff();
@@ -278,10 +295,11 @@ async function hangout() {
   blackOut(d, 1400, false); await sleep(1200);
   const scenes = P.hangs[m.who], prev = S.hang[m.who], k = pick(scenes.map((_, i) => i).filter((i) => i !== prev || scenes.length < 2));
   S.hang[m.who] = k;
-  await talk([['narr', '', `You find ${name} at ${sp[2]}.`], ...scenes[k]()]);
+  await talk([...(m.invited ? P.meetUp[m.who](sp[2]) : [['narr', '', `You find ${name} at ${sp[2]}.`]]), ...scenes[k]()]);
   vnHide(); menu('', []);
   const gain = m.x2 && !affNext(m.who) ? 2 : 1;
-  m.done = 1; S.aff[m.who] = Math.min(affMax(m.who), (S.aff[m.who] || 0) + gain); save();
+  m.done = 1; if (m.invited) S.day.met = (S.day.met || []).concat(m.who);
+  S.aff[m.who] = Math.min(affMax(m.who), (S.aff[m.who] || 0) + gain); save();
   const a = S.aff[m.who], top = a >= affMax(m.who);
   await popup({ kicker: 'Time together', title: name, html: `${hearts(m.who)}<br>${top ? `You and ${esc(name)} are as close as you can be, for now.` : affNext(m.who) ? `You and ${esc(name)} are a little closer. ${cap(MATE_HIM[m.who] === 'him' ? 'he' : 'she')} has something in mind for the two of you: find ${MATE_HIM[m.who]} in the <b>${PERIODS[AFF_T[m.who]][0]}</b>.` : `You and ${esc(name)} are ${gain > 1 ? '<b>a lot</b>' : 'a little'} closer.`}`, stamp: gain > 1 ? '♥♥' : '♥' });
   spend(1);

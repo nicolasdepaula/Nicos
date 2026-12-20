@@ -1779,6 +1779,28 @@ const P = {
       ['narr', '', `She doesn't look up as you leave. But the next time you come down those stairs, there's a coffee waiting on the counter, with your name spelled wrong on the cup.`],
     ]],
   },
+  // asking one of them to meet up, from the Bonds contacts (from their first event on): where = the place
+  meetUp: {
+    kaz: (where) => [
+      ['narr', '', `You text Kaz: "Free?" The reply comes before you've put your phone away.`],
+      ['kazphone', 'smile', () => `"Always. ${cap(where)}. Bring snacks or don't bother."`],
+    ],
+    isabella: (where) => [
+      ['narr', '', `You text Isabella: "Got time?" Three dots appear. Disappear. Appear again.`],
+      ['isatext', 'calm', () => `"${cap(where)}. Twenty minutes. Don't be late."`],
+    ],
+    blanche: (where) => [
+      ['narr', '', `You text Blanche. She calls you back immediately.`],
+      ['blaphone', 'smile', () => `Sweetheart! Of course I have time for you. ${cap(where)}? I'll bring something to eat. You're not eating, are you. I can hear it.`],
+    ],
+    purrsec: (where) => [
+      ['narr', '', `You text Purrsec: "Want to hang out?" Nothing for ten minutes. Then: "why". Then: "fine". Then a pin, dropped on ${where}.`],
+    ],
+    grenkov: (where) => [
+      ['narr', '', `No phone at 9 Lantern Row, so you knock. The green door opens before your second knock lands.`],
+      ['grenkov', 'stern', () => `Neophyte. You knocked like a bailiff. ...Very well. A walk. ${cap(where)}, I think. Let me fetch my coat. It is not mine, of course.`],
+    ],
+  },
   hangs: {
     kaz: [
       () => [

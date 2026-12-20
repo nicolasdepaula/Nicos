@@ -853,6 +853,9 @@ button.row2[disabled]{opacity:.55;cursor:default}
 .ccard .perk{padding:6px 10px;border-radius:10px;background:rgba(242,193,78,.08)}
 .ccard .perk.locked{opacity:.6}
 .ccard small{display:block;margin-top:6px;color:#ff8fc8;font-size:14px}
+.ccard .meet{margin-top:12px}
+.ccard .meet:disabled{opacity:.45}
+.ccard small.why{color:var(--dim)}
 @media (max-height:500px){.pbook{gap:10px}.phone{width:230px;border-radius:22px;padding:6px 6px 8px}.phone h4{font-size:17px;margin:0 8px 4px}.phone .ct{padding:4px 8px}.phone .ct b{font-size:14px}
   .ccard{padding:10px;gap:10px}.ccard canvas{width:72px!important;height:72px!important}.ccard h3{font-size:18px}.ccard p{font-size:14px}.ccard .hearts{font-size:17px}}
 /* the townsfolk: painted faces, backdrop and all */

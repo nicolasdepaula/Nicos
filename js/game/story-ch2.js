@@ -361,13 +361,12 @@ function oathOf() {
 const ANGELS = { kratos: ['menadel', 'Menadel'], metanoia: ['aniel', 'Aniel'], gnosis: ['haamiah', 'Haamiah'], harmonia: ['rehael', 'Rehael'], genesis: ['ieiazel', 'Ieiazel'], apeiron: ['hahahel', 'Hahahel'] };
 const angelName = (pr) => (view.angelNamed ? ANGELS[pr][1] : '???');
 let angelIm = null, angelFace = null, angelSign = null;
-const loadImg = (src) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
 // mid-fight: he steps in front of Kaz, the world stops, and an angel answers
 async function oathScene() {
   const pr = S.oathPr || (S.oathPr = oathOf()), dpr = D.BEATS[pr][0], P1 = D.PRINCIPLES[pr].name;
   menu('', []); B.turn = null; drawHud();
   await talk(P.oathDire()); vnHide(); menu('', []);
-  [angelIm, angelFace, angelSign] = await Promise.all([`assets/angels/${ANGELS[pr][0]}.png`, `assets/angels/${ANGELS[pr][0]}_face.png`, `assets/principles/${pr}.png`].map(loadImg));
+  [angelIm, angelFace, angelSign] = await Promise.all([`assets/angels/${ANGELS[pr][0]}.png`, `assets/angels/${ANGELS[pr][0]}_face.png`, `assets/principles/${pr}.png`].map(A.get));
   view.angelNamed = 0;
   if (!A.img.art_oath) { const c = document.createElement('canvas'); c.width = 16; c.height = 9; A.img.art_oath = c; }
   stage.ov.style.visibility = 'hidden'; const lg = $('.log'); if (lg) lg.style.visibility = 'hidden';

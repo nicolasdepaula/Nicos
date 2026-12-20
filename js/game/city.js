@@ -463,7 +463,7 @@ function drawMap() {
   el.className = 'cmap ' + PERIODS[t][0];
   el.innerHTML = `<div class="board"><img src="${(A.img[night ? 'art_map_night' : 'art_map_day'] || {}).src || ''}" alt="The map of Raincourt"><canvas class="wx"></canvas>${pins.join('')}</div>
     <button class="pbtn" title="Your party"><span class="pfs"></span><b>Party</b></button><button class="qbtn" title="How the map works">?</button>
-    <div class="clock"><img src="${A.img['ic_' + PERIODS[t][0]].src}" alt=""><div><b>${PERIODS[t][1]}</b><small>Day ${S.day.n} · ${WEATHER[wx()][0]} ${wxName()}</small><em class="${trainReady() ? 'now' : ''}">${trainWhen()}</em></div></div>`;
+    <div class="clock"><img src="${A.url(A.img['ic_' + PERIODS[t][0]])}" alt=""><div><b>${PERIODS[t][1]}</b><small>Day ${S.day.n} · ${WEATHER[wx()][0]} ${wxName()}</small><em class="${trainReady() ? 'now' : ''}">${trainWhen()}</em></div></div>`;
   stage.wrap.append(el);
   // the pictures in the pins, once they have a size
   const size = el.querySelector('.ic').clientWidth || 48;

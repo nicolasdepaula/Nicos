@@ -28,18 +28,27 @@ PV.art = (() => {
   names.push(['npc_facesheet', 'assets/npcs/faces.jpg']);
   Object.entries(window.PV_NPCS).forEach(([id, list]) => Object.entries(list).forEach(([k, v]) => cuts.push([`npc_${id}_${k}`, 'npc_facesheet', v])));
 
+  // any picture by its path. Most sprites are packed, a few sheets per folder (tools/pack_sheets.py): PV_ATLAS says
+  // which sheet holds a path and where, and the sprite is cut out of it (a canvas). Each sheet loads once.
+  const ATLAS = window.PV_ATLAS || {}, files = {};
+  function file(src) {
+    if (!files[src]) files[src] = new Promise((res) => {
+      const im = new Image();
+      im.onload = im.onerror = (e) => { if (e.type === 'error') console.error('[Downtown Exorcist] missing image: ' + im.src); res(im); }; // a typo in a path, or a file not added
+      im.src = src;
+    });
+    return files[src];
+  }
+  // a picture's address for an <img>: a sprite cut from a sheet is a canvas, so it gets one made (once)
+  const urls = new WeakMap();
+  const url = (im) => (!im ? '' : im.src || (urls.has(im) ? urls.get(im) : (urls.set(im, im.toDataURL()), urls.get(im))));
+  const get = (src) => (ATLAS[src] ? file(ATLAS[src][0]).then((sheet) => cut(sheet, ATLAS[src].slice(1))) : file(src));
   function load(onProgress) {
     let done = 0;
-    return Promise.all(names.map(([k, src]) => new Promise((res) => {
-      const im = new Image();
-      im.onload = im.onerror = (e) => {
-        if (e.type === 'error') console.error('[Downtown Exorcist] missing image: ' + im.src); // a typo in a path, or a file not added
-        img[k] = im; onProgress && onProgress(++done, names.length); res();
-      };
-      im.src = src;
-    }))).then(() => cuts.forEach(([k, sheet, v]) => (img[k] = cut(img[sheet], v))));
+    return Promise.all(names.map(([k, src]) => get(src).then((im) => { img[k] = im; onProgress && onProgress(++done, names.length); })))
+      .then(() => cuts.forEach(([k, sheet, v]) => (img[k] = cut(img[sheet], v))));
   }
-  // one face out of its sheet (a missing sheet was reported when it failed to load: an empty face, then)
+  // one sprite out of its sheet (a missing sheet was reported when it failed to load: an empty sprite, then)
   function cut(sheet, [x, y, w, h]) { const [c, cx] = canvas(w, h); if (sheet && sheet.width) cx.drawImage(sheet, x, y, w, h, 0, 0, w, h); return c; }
   function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return [c, x]; }
 
@@ -62,7 +71,6 @@ PV.art = (() => {
     if (!o || !window.PV_OUTFITS[o]) { outfit = null; return Promise.resolve(); }
     if (worn[o]) { outfit = o; return Promise.resolve(); }
     const list = window.PV_OUTFITS[o], keys = Object.keys(list), faces = keys.filter((k) => packed(list[k]));
-    const get = (src) => new Promise((res) => { const im = new Image(); im.onload = im.onerror = (e) => { if (e.type === 'error') console.error('[Downtown Exorcist] missing image: ' + im.src); res(im); }; im.src = src; });
     worn[o] = Promise.all(keys.filter((k) => !packed(list[k])).map((k) => get(`assets/outfits/${o}/${k}.png`).then((im) => (img[`hero_${o}_${k}`] = im)))
       .concat(faces.length ? [get(`assets/outfits/${o}/faces.png`).then((sh) => faces.forEach((k) => (img[`hero_${o}_${k}`] = cut(sh, list[k]))))] : []));
     return worn[o].then(() => { outfit = o; });
@@ -230,5 +238,5 @@ PV.art = (() => {
   // weapon icon (menus) and its swing frame (drawn over the target when it lands)
   // (a weapon with .sprite borrows another's pictures: the blessed blades)
   const weapon = (id, swing) => img['w_' + ((D.WEAPONS[id] && D.WEAPONS[id].sprite) || id) + (swing ? '_swing' : '')];
-  return { load, hero, face, flip, enemy, portrait, white, tint, scene, weapon, img, W, H, dress, heroSheet };
+  return { load, get, url, hero, face, flip, enemy, portrait, white, tint, scene, weapon, img, W, H, dress, heroSheet };
 })();

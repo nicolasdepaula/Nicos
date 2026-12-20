@@ -207,7 +207,7 @@ def clean_file(path, dry=False):
 def targets():
     for d in FOLDERS:
         for f in sorted(glob.glob(os.path.join(ROOT, d, "*.png"))):
-            if not SKIP.search(os.path.basename(f)):
+            if not SKIP.search(os.path.basename(f)) and not re.search(r"(^|_)sheet\d*\.png$", os.path.basename(f)):
                 yield f
 
 

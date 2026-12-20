@@ -343,7 +343,7 @@ function hub() {
 // ------------------------------------------------------------------ gear, skills, status
 const sign = (v) => (v > 0 ? '+' : '−') + Math.abs(v);
 const typeTag = (t) => ({ slash: 'slash', blunt: 'blunt', pierce: 'pierce' })[t];
-const iconOf = (id) => (D.WEAPONS[id] && A.weapon(id) ? A.weapon(id).src : null);
+const iconOf = (id) => (D.WEAPONS[id] && A.weapon(id) ? A.url(A.weapon(id)) : null);
 // one-line summary of what a piece does
 // a principle's little icon, beside a name
 const prIcon = (p, cls = '') => (p && D.PRINCIPLES[p] ? `<img class="pri ${cls}" src="assets/principles/${p}.png" alt="${D.PRINCIPLES[p].name}" title="${D.PRINCIPLES[p].name}">` : '');

@@ -2,7 +2,10 @@
 grey-framed panels on a transparent background. Each face is its panel's inside, trimmed to what's
 drawn there (the little marks beside some of them, a sparkle, a puff, stay: they're part of the face).
 
-    python3 tools/build_wren.py      -> assets/wren/face_*.png + manifest.js
+    python3 tools/build_wren.py      -> assets/wren/faces.png + manifest.js
+
+The faces go out as one sheet, side by side, with each one's place in the manifest (js/art.js cuts
+them apart when the game loads): the published game may hold only so many files.
 """
 import json
 import os
@@ -24,18 +27,23 @@ IN = 8  # pixels kept clear of each frame line
 def main():
     im = Image.open(SRC).convert("RGBA")
     os.makedirs(OUT, exist_ok=True)
-    man = {}
+    faces = []
     for r, (y0, y1) in enumerate(YS):
         for c, (x0, x1) in enumerate(XS):
             face = im.crop((x0 + IN, y0 + IN, x1 - IN, y1 - IN))
             a = np.asarray(face)[:, :, 3]
             ys, xs = np.nonzero(a > 40)
             face = face.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
-            name = FACES[r * 5 + c]
-            face.save(os.path.join(OUT, f"face_{name}.png"), optimize=True)
-            man["face_" + name] = list(face.size)
+            faces.append((FACES[r * 5 + c], face))
+    sheet = Image.new("RGBA", (sum(f.width for _, f in faces), max(f.height for _, f in faces)))
+    man, x = {}, 0
+    for name, face in faces:
+        sheet.paste(face, (x, 0))
+        man["face_" + name] = [x, 0, face.width, face.height]
+        x += face.width
+    sheet.save(os.path.join(OUT, "faces.png"), optimize=True)
     with open(os.path.join(OUT, "manifest.js"), "w") as f:
-        f.write("// Wren Calloway: face close-ups only (cut from art/wren_faces.png by tools/build_wren.py)\n")
+        f.write("// Wren Calloway's face close-ups: where each sits in faces.png (from art/wren_faces.png, by tools/build_wren.py)\n")
         f.write("window.PV_WREN = " + json.dumps({"sprites": man}) + ";\n")
 
 

@@ -4,7 +4,7 @@
 // (tools/build_protagonist.py). They are finer than the enemies' pixel art, so each carries
 // .res, the sheet pixels per art pixel, and the screen draws them smoothly at that density.
 PV.art = (() => {
-  const D = PV.data, SHEETS = { hero: ['protagonist', window.PV_HERO.sprites], aoife: ['aoife', window.PV_AOIFE.sprites], grenkov: ['grenkov', window.PV_GRENKOV.sprites], isabella: ['isabella', window.PV_ISABELLA.sprites], blanche: ['blanche', window.PV_BLANCHE.sprites], oldman: ['oldman', window.PV_OLDMAN.sprites], kaz: ['kaz', window.PV_KAZ.sprites], purrsec: ['purrsec', window.PV_PURRSEC.sprites], daemon: ['daemon', window.PV_DAEMON.sprites], wren: ['wren', window.PV_WREN.sprites] };
+  const D = PV.data, SHEETS = { hero: ['protagonist', window.PV_HERO.sprites], aoife: ['aoife', window.PV_AOIFE.sprites], grenkov: ['grenkov', window.PV_GRENKOV.sprites], isabella: ['isabella', window.PV_ISABELLA.sprites], blanche: ['blanche', window.PV_BLANCHE.sprites], oldman: ['oldman', window.PV_OLDMAN.sprites], kaz: ['kaz', window.PV_KAZ.sprites], purrsec: ['purrsec', window.PV_PURRSEC.sprites], daemon: ['daemon', window.PV_DAEMON.sprites] };
   const RES = 2.6; // sheet pixels per pixel of the drawing's own grid
   const img = {};
   const names = [];
@@ -12,6 +12,8 @@ PV.art = (() => {
   Object.keys(D.ENEMIES).filter((k) => !D.ENEMIES[k].sprite).forEach((k) => ['', '_hit', '_down'].forEach((st) => names.push(['enemy_' + k + st, `assets/enemies/${k}${st}.png`])));
   Object.keys(D.WEAPONS).filter((k) => !D.WEAPONS[k].sprite).forEach((k) => ['', '_swing'].forEach((st) => names.push(['w_' + k + st, `assets/weapons/${k}${st}.png`])));
   Object.entries(SHEETS).forEach(([who, [dir, list]]) => Object.keys(list).forEach((k) => names.push([who + '_' + k, `assets/${dir}/${k}.png`])));
+  // Wren Calloway's faces come as one sheet (tools/build_wren.py), cut apart once it's loaded
+  names.push(['wren_sheet', 'assets/wren/faces.png']);
   // the townsfolk (js/game/townsfolk.js): two painted faces each, A.face('happy' | 'sad', 'npc_<id>')
   Object.entries(window.PV_NPCS).forEach(([id, list]) => Object.keys(list).forEach((k) => names.push([`npc_${id}_${k}`, `assets/npcs/${id}/${k}.jpg`])));
 
@@ -24,7 +26,9 @@ PV.art = (() => {
         img[k] = im; onProgress && onProgress(++done, names.length); res();
       };
       im.src = src;
-    })));
+    }))).then(() => Object.entries(window.PV_WREN.sprites).forEach(([k, [x, y, w, h]]) => {
+      const [c, cx] = canvas(w, h); cx.drawImage(img.wren_sheet, x, y, w, h, 0, 0, w, h); img['wren_' + k] = c;
+    }));
   }
   function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return [c, x]; }
 

@@ -62,7 +62,7 @@ be added to `index.html`; `npm run lint` checks for that.
 
 Each `tools/build_*.py` cuts one set of reference sheets (`art/...`) into `assets/...`: run it after
 changing a sheet, e.g. `python3 tools/build_angels.py`. The hero's oath outfits (`art/hero/outfit_*.png` →
-`assets/outfits/<principle>/`) come from `build_protagonist.py` (`ONLY=outfits` for just those). Wren Calloway's and Billy Keane's faces (`art/<who>_faces.png` → one sheet each, `assets/<who>/faces.png`, cut apart at load) come from `build_faces.py`. They need Python 3 with Pillow, NumPy and SciPy.
+`assets/outfits/<principle>/`) come from `build_protagonist.py` (`ONLY=outfits` for just those). Wren Calloway's and Billy Keane's faces (`art/<who>_faces.png` → one sheet each, `assets/<who>/faces.png`, cut apart at load) come from `build_faces.py`. Every other character's faces, the outfits' and the townsfolk's are packed the same way, one sheet per folder (`assets/<folder>/faces.png`, the townsfolk's `assets/npcs/faces.jpg`): the tools that cut them write one file per face, so run `python3 tools/pack_faces.py` after `build_protagonist.py`, `build_purrsec.py`, `build_daemon.py` or `build_npcs.py`. (The published game may hold only so many files.) They need Python 3 with Pillow, NumPy and SciPy.
 
 ### Saves
 

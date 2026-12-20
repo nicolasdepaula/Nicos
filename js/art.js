@@ -4,19 +4,24 @@
 // (tools/build_protagonist.py). They are finer than the enemies' pixel art, so each carries
 // .res, the sheet pixels per art pixel, and the screen draws them smoothly at that density.
 PV.art = (() => {
-  const D = PV.data, SHEETS = { hero: ['protagonist', window.PV_HERO.sprites], aoife: ['aoife', window.PV_AOIFE.sprites], grenkov: ['grenkov', window.PV_GRENKOV.sprites], isabella: ['isabella', window.PV_ISABELLA.sprites], blanche: ['blanche', window.PV_BLANCHE.sprites], oldman: ['oldman', window.PV_OLDMAN.sprites], kaz: ['kaz', window.PV_KAZ.sprites], purrsec: ['purrsec', window.PV_PURRSEC.sprites], daemon: ['daemon', window.PV_DAEMON.sprites] };
+  const D = PV.data, SHEETS = { hero: ['protagonist', window.PV_HERO.sprites], aoife: ['aoife', window.PV_AOIFE.sprites], grenkov: ['grenkov', window.PV_GRENKOV.sprites], isabella: ['isabella', window.PV_ISABELLA.sprites], blanche: ['blanche', window.PV_BLANCHE.sprites], oldman: ['oldman', window.PV_OLDMAN.sprites], kaz: ['kaz', window.PV_KAZ.sprites], purrsec: ['purrsec', window.PV_PURRSEC.sprites], daemon: ['daemon', window.PV_DAEMON.sprites], wren: ['wren', window.PV_WREN.sprites], billy: ['billy', window.PV_BILLY.sprites] };
   const RES = 2.6; // sheet pixels per pixel of the drawing's own grid
   const img = {};
   const names = [];
   names.push(['fx_aura', 'assets/fx/aura.png'], ['fx_ghost', 'assets/fx/ghost.png'], ...['morning', 'afternoon', 'night'].map((t) => ['ic_' + t, `assets/fx/time_${t}.png`]), ...['map_day', 'map_night', 'home', 'walk', 'reach', 'ghosts', 'sit', 'city', 'street', 'splash', 'splash_kratos', 'splash_metanoia', 'splash_harmonia', 'splash_genesis', 'splash_gnosis', 'splash_apeiron', 'morning', 'fight', 'cityday', 'lantern', 'door', 'parlour', 'lesson', 'site', 'scaffold', 'meet', 'isabella', 'farewell', 'busstop', 'avenue', 'hug', 'blanche', 'clinic', 'nightcity', 'hhouse', 'hinside', 'photo', 'yard', 'trapdoor', 'cellar', 'cellar_dark', 'shed', 'leave', 'missions', 'cereal', 'kaz', 'kazbus', 'purrsec', 'purrshop', 'kazsplash', 'grenkovsplash', 'blanchesplash', 'aff_grenkov', 'aff_isabella', 'aff_blanche', 'aff_kaz', 'aff_purrsec', 'aff_wren', 'wren_tail', 'aff_billy', 'billy_cafe', 'bar', 'barmad', 'barbg', 'jukebox', 'truedaemon', 'aftermath', 'recovery'].map((k) => ['art_' + k, 'assets/scenes/' + k + '.jpg']));
   Object.keys(D.ENEMIES).filter((k) => !D.ENEMIES[k].sprite).forEach((k) => ['', '_hit', '_down'].forEach((st) => names.push(['enemy_' + k + st, `assets/enemies/${k}${st}.png`])));
   Object.keys(D.WEAPONS).filter((k) => !D.WEAPONS[k].sprite).forEach((k) => ['', '_swing'].forEach((st) => names.push(['w_' + k + st, `assets/weapons/${k}${st}.png`])));
-  Object.entries(SHEETS).forEach(([who, [dir, list]]) => Object.keys(list).forEach((k) => names.push([who + '_' + k, `assets/${dir}/${k}.png`])));
-  // Wren Calloway's and Billy Keane's faces come as one sheet each (tools/build_faces.py), cut apart once loaded
-  const FACE_SHEETS = { wren: window.PV_WREN.sprites, billy: window.PV_BILLY.sprites };
-  Object.keys(FACE_SHEETS).forEach((who) => names.push([who + '_sheet', `assets/${who}/faces.png`]));
-  // the townsfolk (js/game/townsfolk.js): two painted faces each, A.face('happy' | 'sad', 'npc_<id>')
-  Object.entries(window.PV_NPCS).forEach(([id, list]) => Object.keys(list).forEach((k) => names.push([`npc_${id}_${k}`, `assets/npcs/${id}/${k}.jpg`])));
+  // faces come packed, one sheet per folder (tools/pack_faces.py, tools/build_faces.py): a manifest entry
+  // [x, y, w, h] is a face's place in assets/<folder>/faces.png, cut apart once the sheet has loaded
+  const packed = (v) => v.length === 4;
+  const cuts = []; // [the face's key, its sheet's key, its place]
+  Object.entries(SHEETS).forEach(([who, [dir, list]]) => {
+    Object.entries(list).forEach(([k, v]) => (packed(v) ? cuts.push([who + '_' + k, who + '_facesheet', v]) : names.push([who + '_' + k, `assets/${dir}/${k}.png`])));
+    if (Object.values(list).some(packed)) names.push([who + '_facesheet', `assets/${dir}/faces.png`]);
+  });
+  // the townsfolk (js/game/townsfolk.js): two painted faces each, all in one sheet, A.face('happy' | 'sad', 'npc_<id>')
+  names.push(['npc_facesheet', 'assets/npcs/faces.jpg']);
+  Object.entries(window.PV_NPCS).forEach(([id, list]) => Object.entries(list).forEach(([k, v]) => cuts.push([`npc_${id}_${k}`, 'npc_facesheet', v])));
 
   function load(onProgress) {
     let done = 0;
@@ -27,10 +32,10 @@ PV.art = (() => {
         img[k] = im; onProgress && onProgress(++done, names.length); res();
       };
       im.src = src;
-    }))).then(() => Object.entries(FACE_SHEETS).forEach(([who, list]) => Object.entries(list).forEach(([k, [x, y, w, h]]) => {
-      const [c, cx] = canvas(w, h); cx.drawImage(img[who + '_sheet'], x, y, w, h, 0, 0, w, h); img[who + '_' + k] = c;
-    })));
+    }))).then(() => cuts.forEach(([k, sheet, v]) => (img[k] = cut(img[sheet], v))));
   }
+  // one face out of its sheet (a missing sheet was reported when it failed to load: an empty face, then)
+  function cut(sheet, [x, y, w, h]) { const [c, cx] = canvas(w, h); if (sheet && sheet.width) cx.drawImage(sheet, x, y, w, h, 0, 0, w, h); return c; }
   function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return [c, x]; }
 
   const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -51,11 +56,10 @@ PV.art = (() => {
   function dress(o) {
     if (!o || !window.PV_OUTFITS[o]) { outfit = null; return Promise.resolve(); }
     if (worn[o]) { outfit = o; return Promise.resolve(); }
-    worn[o] = Promise.all(Object.keys(window.PV_OUTFITS[o]).map((k) => new Promise((res) => {
-      const im = new Image();
-      im.onload = im.onerror = (e) => { if (e.type === 'error') console.error('[Downtown Exorcist] missing image: ' + im.src); img[`hero_${o}_${k}`] = im; res(); };
-      im.src = `assets/outfits/${o}/${k}.png`;
-    })));
+    const list = window.PV_OUTFITS[o], keys = Object.keys(list), faces = keys.filter((k) => packed(list[k]));
+    const get = (src) => new Promise((res) => { const im = new Image(); im.onload = im.onerror = (e) => { if (e.type === 'error') console.error('[Downtown Exorcist] missing image: ' + im.src); res(im); }; im.src = src; });
+    worn[o] = Promise.all(keys.filter((k) => !packed(list[k])).map((k) => get(`assets/outfits/${o}/${k}.png`).then((im) => (img[`hero_${o}_${k}`] = im)))
+      .concat(faces.length ? [get(`assets/outfits/${o}/faces.png`).then((sh) => faces.forEach((k) => (img[`hero_${o}_${k}`] = cut(sh, list[k]))))] : []));
     return worn[o].then(() => { outfit = o; });
   }
   const heroSheet = () => (outfit ? 'hero_' + outfit : 'hero');

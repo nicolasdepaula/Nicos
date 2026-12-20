@@ -1565,20 +1565,6 @@ const P = {
       ['n:vex', 'happy', `The Star. I said the Star. Hope, after the worst of it. Are you all right? You've gone a very funny colour.`],
       ['n:vex', 'happy', `Five dollars. And get some sleep. The cards don't like tired people. Too easy.`],
     ]],
-    // Wren Calloway, a reporter for the Raincourt Courier
-    wren: () => [[
-      ['narr', '', `A woman with her hair up and her glasses on top of it falls into step beside you, notebook already open.`],
-      ['n:wren', 'happy', `Wren Calloway, the Raincourt Courier. Don't worry, you're not in trouble. I just have some questions, and you keep turning up near the answers.`],
-      ['n:wren', 'happy', `The house on Hollin Road, quiet after ninety years. A dive bar where nine grown men picked a fight with two young men in hoodies, and lost, and can't explain why. A building site that stopped being cursed overnight.`],
-      ['n:wren', 'sad', `And every time, someone matching your description. Hoodie, bruises, looks like he hasn't slept since spring.`],
-    ], { ask: 'What do you tell her?', opts: [
-      ['No comment.', 'stern', [['n:wren', 'happy', `That's what they all say. The ones with the good stories.`]]],
-      [`Raincourt's a big city. Lots of guys in hoodies.`, 'grin', [['n:wren', 'happy', `Mm-hm. Lots. And only one of them just checked if I was following him with a cross in his pocket.`]]],
-      [`If you see something cold and wrong, don't go closer. Call somebody.`, 'stern', [['n:wren', 'sad', `...That's the first straight answer anyone's given me in six months.`]]],
-    ] }, [
-      ['n:wren', 'happy', `Here's my card. When you're ready to tell someone what's really going on in this city, I'd like it to be me.`],
-      ['narr', '', `She's gone before you can say anything else. The card says WREN CALLOWAY, and a phone number, and on the back, in pen: "I believe you. Whatever it is."`],
-    ]],
     // Dani, a face from school: from before you dropped out
     dani: () => [[
       ['narr', '', `Somebody grabs your arm in the crowd. A guy your age with a mess of curly hair and a grin from ear to ear.`],
@@ -1643,6 +1629,36 @@ const P = {
       [`No. It was the four of clubs.`, 'stern', [['n:ollie', 'sad', `Ugh. Every time. Okay, okay. For the finale, then. Take this, I'm not allowed to light them in the square any more.`]]],
     ] }],
   },
+  // Wren Calloway, the Raincourt Courier: the first night of the free days, she's been following you home
+  wrenMeet: () => [
+    ['narr', '', `Halfway home, you get the feeling. The back-of-the-neck one. Footsteps behind you that stop when yours do.`],
+    ['narr', '', `You turn the corner, wait three seconds, and look back.`, () => setArt('wren_tail', 700)],
+    ['narr', '', `A woman in a brown blazer is pressed against the wall, reading a travel magazine. Upside down. At night. In the rain.`],
+    ['hero', 'stern', `...Your magazine's upside down.`],
+    ['wren', 'shock', `It's... a very avant-garde magazine.`],
+    ['wren', 'sheepish', `Okay. Fine. Yes. Hello. You caught me. I'm normally much better at this. I've been following you for three days and you never once looked back.`],
+    ['hero', 'shock', `THREE DAYS?`],
+    ['wren', 'smile', `Wren Calloway, the Raincourt Courier.`, () => { S.seen.wren = 1; setArt(null, 900); }],
+    ['wren', 'calm', `Don't worry, you're not in trouble. I just have a little list, and you keep turning up on it.`],
+    ['wren', 'think', `The house on Hollin Road. Ninety years of neighbours complaining about screaming. Then one night, two young people go in with torches, and since then? Silence. Total silence.`],
+    ['wren', 'think', `The Chainer Street site. A whole crew walked off the job because their tools moved on their own. Then the night watchman sees a young man up on the scaffold, fighting the air. Next morning, back to work. Nothing moves.`],
+    ['wren', 'think', `The Drowned Rat. Nine regulars, bruised from head to toe, all swearing blind they were fighting demons. Two young men in hoodies walk out of there on their own feet.`],
+    ['wren', 'oh', `And the oldest one on my list. A big man found soaking wet in an alley, the night of that storm, with no idea where the last three days went. And a witness who saw him throw a young man into a wall first.`],
+    ['wren', 'wink', `Hoodie. Bruises. Looks like he hasn't slept since spring. Ring any bells?`],
+  ],
+  wrenMeetAsk: () => [
+    [`I do odd jobs. Odd places, odd hours.`, 'stern', [['wren', 'huff', `"Odd jobs." That's what you're going with. On the record.`]]],
+    [`You've got the wrong guy.`, 'stern', [['wren', 'giggle', `Mm. That's what the right guy always says.`]]],
+    ['(Say nothing.)', '', [['wren', 'think', `The silent type. Okay. That's actually worse for you. Silence is basically a quote.`]]],
+  ],
+  wrenMeetEnd: () => [
+    ['wren', 'calm', `Look. I'm not here to get you into trouble. I'm here because something is going on in this city, and nobody will tell me what. And every time I get close to it, there you are.`],
+    ['narr', '', `She presses a card into your hand. WREN CALLOWAY, RAINCOURT COURIER, and a phone number. On the back, in pen: "I believe you. Whatever it is."`],
+    ['wren', 'smile', `When you want to talk. Or eat. I'm not proud: I can be bought with a sandwich.`],
+    ['wren', 'wink', `And I will find out what you're hiding. Respectfully.`],
+    ['narr', '', `She walks off into the rain, turns the magazine the right way up, and immediately walks into a lamppost.`],
+    ['wren', 'shock', `I'M FINE.`],
+  ],
   // the old man from Hollin Road, on a bench by the fountain (once, early in chapter 3)
   oldMan3: () => [
     ['narr', '', () => `On a bench by the fountain, his black umbrella hooked over the armrest: the old man from Hollin Road. He's feeding the pigeons, and losing.`],
@@ -1666,6 +1682,36 @@ const P = {
     ['narr', '', `It rained all night. At a quarter to six, as if somebody upstairs had been told, it stops. By six, the clouds have pulled apart over the park.`, () => { S.day.w = 'sun'; }],
   ],
   affEv: {
+    // Wren: an "interview" on a café terrace, and what she actually believes
+    wren: () => [[
+      ['narr', '', `Wren's message: "Interview. Café on the square, Old Town, 3pm. Strictly professional. I'm buying."`],
+      ['narr', '', `She's already there, at a table in the sun, with two coffees and a little recorder sitting between them like a third guest.`, () => setArt('aff_wren', 900)],
+      ['wren', 'smile', `You came! I had a bet with myself. I lost. Sit, sit.`],
+      ['wren', 'calm', `Okay. Recording. Interview with an anonymous source, Old Town, afternoon. Source, please describe the night of the Drowned Rat.`],
+    ], { ask: 'What do you tell her?', opts: [
+      [`It was a bar fight. People get weird when they're drunk.`, 'stern', [['wren', 'huff', `Nine people. "Weird." Okay.`]]],
+      [`I was never there.`, 'stern', [['wren', 'think', `Three witnesses say you were. One of them described your hoodie in a lot of detail. He didn't like it.`]]],
+      ['(Drink your coffee very slowly.)', '', [['wren', 'giggle', `That's the longest sip I've ever seen. You're stalling. That's adorable.`]]],
+    ] }, [
+      ['wren', 'think', `Okay. Hollin Road. What did you see in that house?`],
+      ['hero', 'stern', `Dust. A lot of dust.`],
+      ['wren', 'think', `And the cellar?`],
+      ['hero', 'stern', `...More dust.`],
+      ['narr', '', `She looks at you for a long moment. Then she reaches out and clicks the recorder off.`],
+      ['wren', 'calm', `Okay. Off the record. Not for the paper. Just me.`],
+      ['wren', 'sheepish', `I believe in it. All of it. Ghosts. Monsters. Demons. I have since I was a kid. I'm a grown woman with a press card, and I believe in things that go bump in the night.`],
+      ['wren', 'think', `And I think this city is full of them. More every month. Things nobody can explain, all over Raincourt. I can feel it, the way you feel a storm coming.`],
+      ['wren', 'huff', `But I can't prove a single thing. Every lead goes cold. Every witness changes their story, or they just... forget. My editor calls it my "spooky beat". The whole newsroom does.`],
+      ['wren', 'sheepish', `So. That's the big secret. You can laugh now. Everyone does.`],
+    ], { ask: 'What do you say?', opts: [
+      [`I'm not laughing.`, 'stern', [['wren', 'oh', `...No. You're not, are you.`]]],
+      [`I don't think you're crazy.`, 'smile', [['wren', 'oh', `...Huh. You'd be the first.`]]],
+    ] }, [
+      ['wren', 'calm', `I'm not asking you to tell me anything. I know you won't. I just... wanted one person to know I'm not doing this for the clicks.`],
+      ['wren', 'smile', `Same time next week? Strictly professional. I'll bring more questions you won't answer.`],
+      ['hero', 'smile', `I'll bring more dust.`],
+      ['wren', 'laugh', `Ha! Deal.`],
+    ]],
     grenkov: () => [[
       ['narr', '', `That afternoon, Mr. Grenkov is waiting for you outside a china shop in Old Town. He is wearing his good coat. It looks exactly like his other coat.`],
       ['grenkov', 'calm', `Neophyte. Good. You are punctual. Today we buy a teaset.`],
@@ -1796,12 +1842,49 @@ const P = {
     purrsec: (where) => [
       ['narr', '', `You text Purrsec: "Want to hang out?" Nothing for ten minutes. Then: "why". Then: "fine". Then a pin, dropped on ${where}.`],
     ],
+    wren: (where) => [
+      ['narr', '', `You text Wren: "Free?" She replies in under a second.`],
+      ['wrentext', 'wink', () => `"Is this an interview? Kidding. Unless?? ${cap(where)}, twenty minutes. I'll bring questions. You bring evasive answers."`],
+    ],
     grenkov: (where) => [
       ['narr', '', `No phone at 9 Lantern Row, so you knock. The green door opens before your second knock lands.`],
       ['grenkov', 'stern', () => `Neophyte. You knocked like a bailiff. ...Very well. A walk. ${cap(where)}, I think. Let me fetch my coat. It is not mine, of course.`],
     ],
   },
   hangs: {
+    // Wren: every time, she's digging, and you're trying very hard not to say the word "exorcist"
+    wren: [
+      () => [
+        ['wren', 'smile', `Hot dog? My treat. The Courier's paying. Technically. If they ever find out.`],
+        ['wren', 'think', `So. What do you actually do? For work.`],
+        ['hero', 'stern', `Odd jobs.`],
+        ['wren', 'think', `Which odd jobs?`],
+        ['hero', 'stern', `The odd ones.`],
+        ['wren', 'laugh', `Ha! Okay. Okay, that was good. I'm writing that down. "Subject is evasive, but funny."`],
+      ],
+      () => [
+        ['wren', 'wink', `Want to see something? Don't freak out.`],
+        ['narr', '', `She shows you a photo on her phone: a corkboard covered in newspaper clippings, maps and red string. In the middle, a blurry photo of the back of your head.`],
+        ['hero', 'shock', `Is that MY head?`],
+        ['wren', 'sheepish', `It's a very nice head. It's the only photo I've got. You move fast.`],
+        ['wren', 'think', `Everything on that board connects to everything else. I just don't know what the "everything" is yet.`],
+        ['hero', 'stern', `Maybe it's just a lot of weird stuff. Big city.`],
+        ['wren', 'huff', `Hm. Big city.`],
+      ],
+      () => [
+        ['wren', 'think', `Little test. Humour me. Say "ghosts aren't real".`],
+        ['hero', 'stern', `...Ghosts aren't real.`],
+        ['wren', 'wink', `You blinked.`],
+        ['hero', 'shock', `People blink!`],
+        ['wren', 'giggle', `Twice. You blinked twice. I'm just saying. Some people would call that a tell.`],
+      ],
+      () => [
+        ['wren', 'sheepish', `Can I complain at you? My editor wants a piece on a celebrity chef's divorce. A divorce. While this city is falling apart at the seams in ways nobody can explain.`],
+        ['wren', 'huff', `"Wren, people want to read about people." I AM writing about people! Nine of them got beaten up by "demons" in one night!`],
+        ['hero', 'smile', `Maybe write about the chef. Pay the rent.`],
+        ['wren', 'calm', `...Yeah. Maybe. The rent's a very persuasive monster too.`],
+      ],
+    ],
     kaz: [
       () => [
         ['kaz', 'smile', `You came. Sorry, I already ordered for you. The spicy one. You can swap if it's wrong.`],

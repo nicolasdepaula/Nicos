@@ -18,9 +18,11 @@ const trainLeft = () => TRAIN_DAY - ((S.day && S.day.n) || 1);
 const trainReady = () => trainLeft() <= 0;
 const trainWhen = () => (trainReady() ? 'Training: today' : trainLeft() === 1 ? 'Training: tomorrow' : `Training in ${trainLeft()} days`);
 const PERIODS = [['morning', 'Morning'], ['afternoon', 'Afternoon'], ['night', 'Night']];
-const MATES3 = ['kaz', 'isabella', 'grenkov', 'blanche', 'purrsec'];
-const MATE_NAME = { kaz: 'Kaz', isabella: 'Isabella', grenkov: 'Mr. Grenkov', blanche: 'Blanche', purrsec: 'Purrsec' };
-const MATE_HIM = { kaz: 'him', isabella: 'her', grenkov: 'him', blanche: 'her', purrsec: 'her' };
+const MATES3 = ['kaz', 'isabella', 'grenkov', 'blanche', 'purrsec', 'wren'];
+// the ones you know: Wren only once she's caught up with you (her first night, endDay)
+const matesKnown = () => MATES3.filter((w) => w !== 'wren' || S.seen.wren);
+const MATE_NAME = { kaz: 'Kaz', isabella: 'Isabella', grenkov: 'Mr. Grenkov', blanche: 'Blanche', purrsec: 'Purrsec', wren: 'Wren' };
+const MATE_HIM = { kaz: 'him', isabella: 'her', grenkov: 'him', blanche: 'her', purrsec: 'her', wren: 'her' };
 // the four places that never move (x, y: share of the map's width and height)
 const MAP_FIXED = { home: [0.343, 0.744], blanche: [0.197, 0.426], purrsec: [0.859, 0.347], grenkov: [0.618, 0.496] };
 // where colleagues and missions turn up: [x, y, name, picture by day, picture by night]
@@ -52,7 +54,7 @@ function newDay(n, t = 0) {
   if (!S.oldDay) S.oldDay = rnd(3, 6);
   const old = n === S.oldDay && !S.seen.oldman3;
   const spots = shuffled(MAP_SPOTS.map((_, i) => i).filter((i) => !(S.task && S.task.spot === i) && !(old && i === OLDMAN_SPOT)));
-  const who = Math.random() < 0.7 ? pick(MATES3.filter((w) => w !== last)) : null;
+  const who = Math.random() < 0.7 ? pick(matesKnown().filter((w) => w !== last)) : null;
   // some days, whoever's free is in a great mood: time together counts twice
   const x2 = !!who && !affNext(who) && (S.aff[who] || 0) < affMax(who) - 1 && Math.random() < 0.25;
   const offers = spots.slice(1, perk('grenkov') ? 5 : 4).map(makeJob);
@@ -197,11 +199,11 @@ async function explore3() {
   });
 }
 async function jobDone3() {
-  const j = S.task;
-  S.task = null; S.cash += j.reward; S.jobs3 = (S.jobs3 || 0) + 1; sfx('up'); save();
-  await popup({ kicker: 'Mission complete', title: j.name, body: `The place is quiet again. Mr. Grenkov's reward: $${j.reward}, and the experience: ${j.xp} XP.`, foot: `$${S.cash} in your pocket.` });
+  const j = S.task, tip = perk('wren') ? Math.round(j.reward * 0.1) : 0; // Wren pays her sources
+  S.task = null; S.cash += j.reward + tip; S.jobs3 = (S.jobs3 || 0) + 1; sfx('up'); save();
+  await popup({ kicker: 'Mission complete', title: j.name, body: `The place is quiet again. Mr. Grenkov's reward: $${j.reward}${tip ? `, and $${tip} from Wren for "the tip-off"` : ''}, and the experience: ${j.xp} XP.`, foot: `$${S.cash} in your pocket.` });
   gainXp(j.xp); drawHud(); save();
-  spend(2, `Job done. <b>+$${j.reward}</b>, <b>+${j.xp} XP</b>.`);
+  spend(2, `Job done. <b>+$${j.reward + tip}</b>, <b>+${j.xp} XP</b>.`);
 }
 
 // ------------------------------------------------------------------ Blanche's, Purrsec's, home, and time off
@@ -226,14 +228,14 @@ const AFF_EVENT = 5;
 const affMax = (who) => (S.affEv[who] ? 10 : AFF_EVENT - 1); // time together stops at 4 until the event
 const affNext = (who) => (S.aff[who] || 0) === AFF_EVENT - 1 && !S.affEv[who]; // their event is next...
 const affNow = (who) => affNext(who) && S.day.t === AFF_T[who]; // ...and this is its time of day
-// when each event happens: Isabella runs at dawn, Grenkov and Blanche in the afternoon, Kaz and Purrsec at night
-const AFF_T = { isabella: 0, grenkov: 1, blanche: 1, kaz: 2, purrsec: 2 };
+// when each event happens: Isabella runs at dawn, Grenkov, Blanche and Wren in the afternoon, Kaz and Purrsec at night
+const AFF_T = { isabella: 0, grenkov: 1, blanche: 1, wren: 1, kaz: 2, purrsec: 2 };
 // what each first event earns you, for good: Grenkov an extra mission on his board, Blanche and
 // Purrsec a discount at their shops, Kaz more cash from won fights, Isabella more XP from them
-const PERK = { grenkov: 'One more mission on his board every day.', blanche: '10% off everything at her shop.', purrsec: '10% off everything at her store.', kaz: '+15% cash from every fight you win.', isabella: '+15% XP from every fight you win.' };
+const PERK = { grenkov: 'One more mission on his board every day.', blanche: '10% off everything at her shop.', purrsec: '10% off everything at her store.', kaz: '+15% cash from every fight you win.', isabella: '+15% XP from every fight you win.', wren: '+10% on every mission\'s pay: she pays her sources, and she\'s decided you\'re one.' };
 const perk = (who) => !!(S && S.affEv && S.affEv[who] && !FREE);
 const priceAt = (who, p) => (perk(who) ? Math.round(p * 0.9) : p);
-const AFF_WHERE = { grenkov: 'a china shop in Old Town', isabella: 'the park', blanche: 'a café on Stillwater Lane', kaz: 'a comedy club downtown', purrsec: 'her basement' };
+const AFF_WHERE = { grenkov: 'a china shop in Old Town', isabella: 'the park', blanche: 'a café on Stillwater Lane', kaz: 'a comedy club downtown', purrsec: 'her basement', wren: 'a café terrace in Old Town' };
 // play an event's parts: lines, choices, and the search
 async function playParts(parts) {
   for (const p of parts) {
@@ -314,9 +316,17 @@ async function homeVisit() {
 async function endDay() {
   menu('', []);
   const d = await blackIn(1500); mapOff();
-  clearStage('room', { art: null }); setArt('home', 1); log('', true);
-  blackOut(d, 1600, false); await sleep(1300);
-  await talk(P.dayEnd()); vnHide(); menu('', []);
+  if (!S.seen.wren) { // the first night home: Wren Calloway, who's been following you for three days
+    clearStage('alley', { art: null }); setArt('nightcity', 1); log('On the way home.', true);
+    blackOut(d, 1600, false); await sleep(1300);
+    await talk(P.wrenMeet()); await ask('What do you tell her?', P.wrenMeetAsk()); await talk(P.wrenMeetEnd());
+    vnHide(); menu('', []); S.seen.wren = 1; save();
+    await popup({ kicker: 'New contact', title: 'Wren Calloway', html: 'Raincourt Courier. She\'s on your phone now (☰ → Bonds), and she\'ll turn up around the city like the others.<br><br>Whatever you do, don\'t tell her what you really do.', stamp: '✎' });
+  } else {
+    clearStage('room', { art: null }); setArt('home', 1); log('', true);
+    blackOut(d, 1600, false); await sleep(1300);
+    await talk(P.dayEnd()); vnHide(); menu('', []);
+  }
   const e = await blackIn(2200);
   const carry = Math.max(0, S.day.t - 3);
   const lapsed = S.task && S.task.urgent && !S.task.at ? S.task : null; // an urgent job not started: Grenkov gives it to someone else

@@ -62,7 +62,7 @@ be added to `index.html`; `npm run lint` checks for that.
 
 Each `tools/build_*.py` cuts one set of reference sheets (`art/...`) into `assets/...`: run it after
 changing a sheet, e.g. `python3 tools/build_angels.py`. The hero's oath outfits (`art/hero/outfit_*.png` →
-`assets/outfits/<principle>/`) come from `build_protagonist.py` (`ONLY=outfits` for just those). They need Python 3 with Pillow, NumPy and SciPy.
+`assets/outfits/<principle>/`) come from `build_protagonist.py` (`ONLY=outfits` for just those). Wren Calloway's faces (`art/wren_faces.png` → `assets/wren/`) come from `build_wren.py`. They need Python 3 with Pillow, NumPy and SciPy.
 
 ### Saves
 

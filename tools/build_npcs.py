@@ -23,6 +23,7 @@ WHO = [
     ["ollie", "vex", "abe", "pip", "dez"],
 ]
 IN = 3  # pixels trimmed inside each frame line
+SKIP = {"wren"}  # her panel: Wren Calloway has her own faces now (tools/build_wren.py)
 
 
 def main():
@@ -31,6 +32,8 @@ def main():
     for r, row in enumerate(WHO):
         y0, y1 = YS[r]
         for i, who in enumerate(row):
+            if who in SKIP:
+                continue
             os.makedirs(os.path.join(OUT, who), exist_ok=True)
             man[who] = {}
             for k, mood in enumerate(["happy", "sad"]):

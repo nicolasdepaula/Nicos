@@ -8,7 +8,7 @@
 
 // who they are: their name, and a few words for the codex of faces
 const FOLK = {
-  dani: 'Dani', rosa: 'Rosa', tobi: 'Tobi', marco: 'Marco', jess: 'Jess', carmen: 'Carmen', walt: 'Walt', theo: 'Theo', wren: 'Wren Calloway', kit: 'Kit',
+  dani: 'Dani', rosa: 'Rosa', tobi: 'Tobi', marco: 'Marco', jess: 'Jess', carmen: 'Carmen', walt: 'Walt', theo: 'Theo', kit: 'Kit',
   edith: 'Edith', rook: 'The young man in the beanie', mia: 'Mia', sal: 'Sal', lena: 'Lena', ollie: 'Ollie', vex: 'Vex', abe: 'Abe', pip: 'Pip', dez: 'Dez',
 };
 const folkName = (id) => FOLK[id] || '???';
@@ -90,8 +90,6 @@ const ENCOUNTERS = {
     } },
   vex: { who: 'vex', mood: 'happy', t: [2], once: true, label: 'A card reader', hook: 'Under a shop awning, a girl in a deep hood is reading cards for five dollars.',
     run: async () => { await playParts(P.folk.vex()); const f = Math.min(5, S.cash); S.cash -= f; save(); drawHud(); } },
-  wren: { who: 'wren', mood: 'happy', t: [0, 1], once: true, label: 'A reporter', hook: 'A woman with a notebook has been a few steps behind you for two streets now.',
-    run: async () => { await playParts(P.folk.wren()); } },
   dani: { who: 'dani', mood: 'happy', t: [0, 1], once: true, label: 'A face from school', hook: 'Somebody in the crowd is staring at you, open-mouthed, like they\'ve seen a ghost. You\'d know.',
     run: async () => { await playParts(P.folk.dani()); S.cash += 20; await gift('Dani', 'A bet\'s a bet', '<b>+$20.</b> Years late, but who\'s counting.'); } },
   carmen: { who: 'carmen', mood: 'sad', t: [0, 1], once: true, label: 'A lost dog', hook: 'A woman is calling the same name into the bushes, over and over. "Biscuit! BISCUIT!"',

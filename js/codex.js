@@ -143,6 +143,13 @@ PV.codex = (() => {
         [0, `The quickest way to get principle-imbued weapons in Raincourt: "Three days, usually. Two if you don't haggle." Sounds annoyed all the time. Mostly isn't. Has a soft spot for Kaz, and for cats.`],
         [(S) => !!(S.affEv || {}).purrsec, `Keeps part of her crypto on a flash drive, hidden under the lucky cat on her desk, so well that she lost it herself. You found it. She promised you ten percent. You are still waiting.`],
       ] },
+    { id: 'wren', sheet: 'wren', at: (S) => !!(S.seen && S.seen.wren), role: () => 'Reporter, the Raincourt Courier', oath: 'None. Doesn\'t know what one is. Yet.',
+      facts: [['Full name', 'Wren Calloway'], ['Works for', 'The Raincourt Courier'], ['Beat', 'City crime (officially)']],
+      bio: [
+        [0, `A reporter at the Raincourt Courier who noticed what nobody else did: Hollin Road, Chainer Street, the Drowned Rat, the big man in the alley the night of the storm. Different incidents, same stranger nearby. She tailed you for three days behind a travel magazine (upside down) before she said hello.`],
+        [0, `Asks a lot of questions. You answer about half of them. She knows you're hiding something, and has decided that's the most interesting thing about you.`],
+        [(S) => !!(S.affEv || {}).wren, `Off the record, over coffee: she believes in ghosts, monsters and demons. She thinks half the "ordinary crime" in Raincourt isn't ordinary at all, and she can't prove a word of it. You didn't tell her she's right.`],
+      ] },
   ];
 
   // how far the story is: 0 prologue, 1-6 chapter 1 up to Chainer Street, 10-17 chapter 1 from

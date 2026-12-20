@@ -245,7 +245,7 @@ function codexCheck() {
   setTimeout(() => toast(`<b>📖 Codex updated</b><span>${esc(names.slice(0, 4).join(', '))}${names.length > 4 ? ` and ${names.length - 4} more` : ''}</span>`, 4600,
     () => openMenu('codex', null, people && fresh.every((k) => k.startsWith('p:')) ? 'people' : 'terms')), 400);
 }
-const personName = (p) => (p.id === 'hero' ? S.name : p.id === 'sayu' ? 'Sayu' : p.id === 'grenkov' ? 'Mr. Grenkov' : p.id === 'isabella' ? 'Isabella' : p.id === 'kaz' ? 'Kaz' : p.id === 'purrsec' ? 'Purrsec' : 'Blanche');
+const personName = (p) => (p.id === 'hero' ? S.name : p.id === 'sayu' ? 'Sayu' : MATE_NAME[p.id] || p.id);
 const val = (v) => (typeof v === 'function' ? v(S) : v);
 // play time: counted while the game is on screen
 setInterval(() => { if (S && document.visibilityState === 'visible') S.play = (S.play || 0) + 1; }, 1000);
@@ -299,12 +299,12 @@ const CHAPTERS = [['Prologue', 'The Messenger'], ['Chapter 1', 'Principles'], ['
 // how close you are to each of the others: hearts, and what comes next
 // the bonds: Marshall's phone, open on his contacts; the one picked shows beside it
 const CONTACT = { kaz: ['Kaz Hirano', 'Exorcist · Apeiron'], isabella: ['Isabella de Torquemada', 'Exorcist · Kratos'], grenkov: ['Mr. Grigori Grenkov', 'No phone. 9 Lantern Row: knock.'],
-  blanche: ['Dr. Blanche Abelard', '14 Stillwater Lane'], purrsec: ['"Purrsec"', 'Text only. Never call.'] };
+  blanche: ['Dr. Blanche Abelard', '14 Stillwater Lane'], purrsec: ['"Purrsec"', 'Text only. Never call.'], wren: ['Wren Calloway', 'Raincourt Courier'] };
 const PHONE_TIME = ['08:12', '15:47', '23:31'];
 function bondsView(body) {
-  const pickd = MATES3.includes(DK.bond) ? DK.bond : MATES3[0];
+  const known = matesKnown(), pickd = known.includes(DK.bond) ? DK.bond : known[0];
   const mini = (who) => { const a = S.aff[who] || 0, ev = !!S.affEv[who]; return affNext(who) ? '<i class="rdy">♥!</i>' : `<i>${'♥'.repeat(Math.min(a, ev ? 10 : AFF_EVENT))}</i>`; };
-  const rows = MATES3.map((who) => `<button class="ct${who === pickd ? ' on' : ''}" data-w="${who}" data-k="b-${who}"><canvas></canvas><span><b>${esc(MATE_NAME[who])}</b><small>${esc(CONTACT[who][1])}</small></span>${mini(who)}</button>`).join('');
+  const rows = known.map((who) => `<button class="ct${who === pickd ? ' on' : ''}" data-w="${who}" data-k="b-${who}"><canvas></canvas><span><b>${esc(MATE_NAME[who])}</b><small>${esc(CONTACT[who][1])}</small></span>${mini(who)}</button>`).join('');
   const who = pickd, a = S.aff[who] || 0, ev = !!S.affEv[who], slots = ev ? 10 : AFF_EVENT, name = MATE_NAME[who];
   const next = ev ? (a >= 10 ? 'As close as you can be, for now.' : `Spend time together to grow closer: ${10 - a} more to go.`)
     : affNext(who) ? `<b>Ready:</b> ${esc(name)} has something in mind for the two of you. Find ${MATE_HIM[who]} on the map in the <b>${PERIODS[AFF_T[who]][0]}</b>.`
@@ -324,7 +324,7 @@ function bondsView(body) {
   on(body, '.ct', (b) => { sfx('blip'); DK.bond = b.dataset.w; renderDeck(); });
   on(body, '.meet', () => { sfx('blip'); meetUp(who); });
 }
-const D_AFF_TITLE = { grenkov: 'A teaset for Mr. Grenkov', isabella: 'Laps with Isabella', blanche: 'Lemon tart with Blanche', kaz: 'The comedy club queue', purrsec: 'The lost flash drive' };
+const D_AFF_TITLE = { wren: 'An interview at the café', grenkov: 'A teaset for Mr. Grenkov', isabella: 'Laps with Isabella', blanche: 'Lemon tart with Blanche', kaz: 'The comedy club queue', purrsec: 'The lost flash drive' };
 function journalView(body) {
   const [goal, more] = objective(), ch = S.ch || 0;
   const rec = [['Play time', hms(S.play || 0)], ['Level', S.lvl], ['Fights won', S.wins || 0], ['Taken down', S.kos], ['Rank', rank()], ['Codex', `${termsOn().length}/${CX.TERMS.length} terms · ${foesOn().length} enemies`]];
@@ -404,9 +404,9 @@ function foeCard(det, id) {
     ${drop ? `<p class="note">Drops: <b>${esc(drop.name)}</b></p>` : ''}` : ''}`;
   pixelCanvas(det.querySelector('.fig canvas'), A.enemy(id), 230);
 }
-const PSHEET = { hero: 'hero', sayu: 'aoife', grenkov: 'grenkov', isabella: 'isabella', blanche: 'blanche', kaz: 'kaz', purrsec: 'purrsec' };
+const PSHEET = { hero: 'hero', sayu: 'aoife', grenkov: 'grenkov', isabella: 'isabella', blanche: 'blanche', kaz: 'kaz', purrsec: 'purrsec', wren: 'wren' };
 const sheetFor = (id) => PSHEET[id];
-const faceOf = (id) => ({ hero: 'smile', sayu: 'smile', grenkov: 'grin', isabella: 'calm', blanche: 'smile', kaz: 'grin', purrsec: 'grin' })[id];
+const faceOf = (id) => ({ hero: 'smile', sayu: 'smile', grenkov: 'grin', isabella: 'calm', blanche: 'smile', kaz: 'grin', purrsec: 'grin', wren: 'smile' })[id];
 const facesOf = (sheet) => Object.keys(A.img).filter((k) => k.startsWith(sheet + '_face_')).map((k) => k.slice(sheet.length + 6));
 // the figure turning in place: front, three-quarter, side, back, and the mirror of each on the way round
 function turnFrames(sheet) {

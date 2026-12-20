@@ -10,6 +10,22 @@
 const OUTFIT_NAME = { kratos: 'Church Grim', metanoia: 'Gargoyle', harmonia: 'Church Bells', genesis: 'Yew Tree', gnosis: 'Stained Glass', apeiron: 'Pilgrim' };
 // the hero's splash art (the gear and skill menus): his oath outfit's, once he wears one
 const heroSplash = () => (S && S.outfit ? 'splash_' + S.outfit : 'splash');
+// the wardrobe: his oath's outfit or the clothes he started in, his choice once he's been given it.
+// What it changes, said wherever he can change it:
+const OUTFIT_TIP = 'Outfits change your splash art, your portraits and your sprites (in the streets and in fights). The painted story scenes always show you in the clothes you started in.';
+const oathOutfit = () => S.oath || S.oathPr || 'kratos';
+const canChangeOutfit = () => !!S && !FREE && !B && (S.ch > 3 || (S.ch === 3 && S.chStep === 'out'));
+// the Outfit button (☰ → Party → you): true if he changed
+async function wardrobe() {
+  const pr = oathOutfit(), now = S.outfit || null;
+  const v = await popup({ kicker: 'Outfit', title: 'What to wear', body: OUTFIT_TIP,
+    buttons: [{ label: OUTFIT_NAME[pr] + (now === pr ? ' (wearing)' : ''), primary: now !== pr, value: pr }, { label: 'Your old clothes' + (now ? '' : ' (wearing)'), primary: !!now, value: 'old' }, { label: 'Cancel', value: null }] });
+  const o = v === 'old' ? null : v;
+  if (!v || o === now) return false;
+  S.outfit = o; await A.dress(o); save(); drawHud(); sfx('up');
+  toast(`<b>${o ? esc(OUTFIT_NAME[o]) : 'Your old clothes'}</b><span>${o ? 'Your oath, worn on your sleeve.' : 'Back to how it started.'}</span>`, 2200);
+  return true;
+}
 async function chapter3(under) {
   gameLayout(); vnHide(); menu('', []);
   if (S.chStep === 'out') { // free days in the city (city.js)
@@ -38,8 +54,9 @@ async function chapter3(under) {
   await sleep(500); blackOut(d, 1600, false); await sleep(1500);
   await talk(P.newLook2(pr)); vnHide(); menu('', []);
   view.hero = null; setArt('splash_' + pr); await sleep(2800); // the new look, full size
-  await popup({ kicker: 'New look', title: OUTFIT_NAME[pr], body: `Your ${D.PRINCIPLES[pr].name} oath, worn on your sleeve. This is how you look from now on: in the streets, in fights, everywhere.`,
-    buttons: [{ label: 'OK', primary: true, value: true }], stamp: 'Worn' });
+  const keep = await popup({ kicker: 'New look', title: OUTFIT_NAME[pr], html: `Your ${esc(D.PRINCIPLES[pr].name)} oath, worn on your sleeve.<br><br>${esc(OUTFIT_TIP)}<br><br>You can change any time: <b>☰ → Party → ${esc(S.name)} → Outfit</b>.`,
+    buttons: [{ label: 'Wear it', primary: true, value: true }, { label: 'Keep my old clothes', value: false }], stamp: 'Worn' });
+  if (keep === false) { S.outfit = null; await A.dress(null); save(); drawHud(); }
   S.chStep = 'out'; S.day = newDay(1); save(); // still the morning: out into the city
   const end = await blackIn(1800);
   await sleep(600);

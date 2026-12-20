@@ -100,12 +100,13 @@ function memberView(body) {
   const subs = [['status', 'Status'], ['gear', 'Gear'], ['skills', 'Skills']];
   body.innerHTML = `<div class="mem${im ? '' : ' nosplash'}">
     <div class="art">${im ? `<img src="${im.src}" alt=""${SPLASH_POS[spl] ? ` style="object-position:${SPLASH_POS[spl]}"` : ''}>` : '<canvas width="1" height="1"></canvas>'}
-      <div class="plate"><h2>${esc(whoName(who))}</h2><small>Lv ${S.lvl} · ${esc(roleOf(who))}</small></div></div>
+      <div class="plate"><h2>${esc(whoName(who))}</h2><small>Lv ${S.lvl} · ${esc(roleOf(who))}</small>${who === 'hero' && canChangeOutfit() ? `<button class="outfit" data-k="outfit" title="Change what you wear">Outfit</button>` : ''}</div></div>
     <div class="side"><nav class="subs"><button class="back" data-k="back" aria-label="Back to the party">‹</button>${subs.map(([k, l]) => `<button data-sub="${k}" data-k="s-${k}" class="${DK.sub === k ? 'on' : ''}">${l}${k === 'skills' && pending(who) ? '<i class="dot"></i>' : ''}</button>`).join('')}
       ${other ? `<button class="swap" data-k="swap" title="Switch to ${esc(whoName(other))}">⇄ <span>${esc(whoName(other))}</span></button>` : ''}</nav>
     <div class="pane"></div></div></div>`;
   if (!im) pixelCanvas(body.querySelector('.art canvas'), A.hero('portrait', sheetOf(who)), 260);
   on(body, '.back', deckBack);
+  on(body, '.outfit', async () => { sfx('blip'); if (await wardrobe()) { DK.focus = 'outfit'; renderDeck(); } });
   on(body, '[data-sub]', (b) => { sfx('blip'); DK.sub = b.dataset.sub; DK.slot = null; renderDeck(); });
   on(body, '.swap', () => { sfx('blip'); DK.who = other; DK.slot = null; DK.focus = 'swap'; renderDeck(); });
   const pane = body.querySelector('.pane');

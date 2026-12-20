@@ -241,8 +241,8 @@ PV.data = (() => {
     serial_killer: E('The Slasher', 145, 13, 4, 8, 150, [100, 140], [['Cleaver', 1.5, 80, 'bleed'], ['Giggles', 0, 100, 'fear', 0.5], ['Hack and hack', 0.75, 85, 'double']], { boss: true }),
     executive: E('Executive Fixer', 125, 9, 6, 5, 160, [200, 260], [['Golf club', 1.4, 82], ['Call security', 0, 100, 'summon:private_security', 0.6], ['Lawyer up', 0, 100, 'heal', 0.4]], { boss: true }),
     // the prologue: the big thug with the aura. First he can't be hurt; then, with Sayu, he can
-    possessed: E('???', 400, 17, 9, 7, 0, [0, 0], [['Crushing grip', 1.5, 92], ['Backhand', 1.25, 96], ['Something whispers', 0, 100, 'fear', 0.3]], { boss: true, sprite: 'masked_boss', aura: true, res: { slash: 0.15, blunt: 0.15, pierce: 0.15 }, pr: 'kratos' }),
-    possessed2: E('The Big One', 115, 12, 2, 5, 30, [25, 35], [['Crushing grip', 1.2, 80], ['Backhand', 0.9, 90], ['Something whispers', 0, 100, 'fear', 0.4]], { pr: 'kratos', boss: true, sprite: 'masked_boss', aura: true }),
+    possessed: E('???', 400, 17, 9, 7, 0, [0, 0], [['Crushing grip', 1.5, 92], ['Backhand', 1.25, 96], ['Something whispers', 0, 100, 'fear', 0.3]], { boss: true, sprite: 'boss_enforcer', aura: true, res: { slash: 0.15, blunt: 0.15, pierce: 0.15 }, pr: 'kratos' }),
+    possessed2: E('The Big One', 115, 12, 2, 5, 30, [25, 35], [['Crushing grip', 1.2, 80], ['Backhand', 0.9, 90], ['Something whispers', 0, 100, 'fear', 0.4]], { pr: 'kratos', boss: true, sprite: 'boss_enforcer', aura: true }),
     // Chapter 1, the Chainer Street site. spirit: the share of damage they take from anything
     // that isn't consecrated (fists, ordinary weapons). charge: a wind-up, then this blow next turn
     restless_worker: E('Restless Worker', 30, 7, 1, 5, 14, [0, 0], [['Cold grasp', 1, 88], ['Lunge', 1.3, 72], ['Wail', 0, 90, 'fear', 0.5]], { pr: 'apeiron', spirit: 0.25, res: { blunt: 1.25, pierce: 0.75 } }),

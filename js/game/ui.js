@@ -98,7 +98,7 @@ function setMood(name, ms) {
 
 // ------------------------------------------------------------------ dialogue
 // lines: [speaker, mood, text]. speaker: 'sayu', 'phone' (Sayu calling), 'hero', 'narr'
-// (no portrait), 'tip', 'e:<enemy id>[:<name>]' (portrait cut from their sprite's head), or
+// (no portrait), 'tip', 'e:<enemy id>[:<name>]' (their painted portrait, or one cut from their sprite's head), or
 // 'n:<townsfolk id>[:<name>]' (one of the townsfolk in js/game/townsfolk.js; mood 'happy' or 'sad').
 // Resolves when every line has been read; tap, click, Enter, Z or Space moves on.
 const heads = new Map();
@@ -117,7 +117,8 @@ function enemyHead(id) {
 // speaker is lit and steps forward; the listener dims. Their face changes with their mood,
 // and the mood moves them: a jolt for shock, a shake for hurt, a hop for a grin.
 const busts = new Map();
-function enemyBust(id) { // an enemy's head and shoulders, cut from their sprite
+function enemyBust(id) { // an enemy's painted portrait, or their head and shoulders cut from their sprite
+  if (A.portrait(id)) return A.portrait(id);
   if (busts.has(id)) return busts.get(id);
   const im = A.enemy(id), h = Math.round(im.height * 0.46);
   const c = document.createElement('canvas'); c.width = im.width; c.height = h; c.res = im.res;
@@ -271,7 +272,7 @@ function cutIn(kind, opt) {
   el.className = 'cutin ' + kind;
   const dur = kind === 'chapter' ? 2.6 : kind === 'boss' ? 1.5 : 1.05;
   el.style.setProperty('--d', dur / OPT.speed + 's');
-  const pic = kind === 'chapter' ? '' : kind === 'boss' ? urlOf('boss_' + opt.id, A.enemy(opt.id)) : urlOf('por_' + sheetOf(opt.who || 'hero'), A.hero('portrait', sheetOf(opt.who || 'hero')));
+  const pic = kind === 'chapter' ? '' : kind === 'boss' ? urlOf('boss_' + opt.id, A.portrait(opt.id) || A.enemy(opt.id)) : urlOf('por_' + sheetOf(opt.who || 'hero'), A.hero('portrait', sheetOf(opt.who || 'hero')));
   el.innerHTML = `<div class="band">${pic ? `<div class="pic" style="background-image:url(${pic})"></div>` : ''}<div class="txt"><small>${esc(opt.sub)}</small><b>${esc(opt.name)}</b></div></div>`;
   stage.wrap.append(el);
   sfx(kind === 'boss' ? 'crit' : 'up');

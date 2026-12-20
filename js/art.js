@@ -9,7 +9,12 @@ PV.art = (() => {
   const img = {};
   const names = [];
   names.push(['fx_aura', 'assets/fx/aura.png'], ['fx_ghost', 'assets/fx/ghost.png'], ...['morning', 'afternoon', 'night'].map((t) => ['ic_' + t, `assets/fx/time_${t}.png`]), ...['map_day', 'map_night', 'home', 'walk', 'reach', 'ghosts', 'sit', 'city', 'street', 'splash', 'splash_kratos', 'splash_metanoia', 'splash_harmonia', 'splash_genesis', 'splash_gnosis', 'splash_apeiron', 'morning', 'fight', 'cityday', 'lantern', 'door', 'parlour', 'lesson', 'site', 'scaffold', 'meet', 'isabella', 'farewell', 'busstop', 'avenue', 'hug', 'blanche', 'clinic', 'nightcity', 'hhouse', 'hinside', 'photo', 'yard', 'trapdoor', 'cellar', 'cellar_dark', 'shed', 'leave', 'missions', 'cereal', 'kaz', 'kazbus', 'purrsec', 'purrshop', 'kazsplash', 'grenkovsplash', 'blanchesplash', 'aff_grenkov', 'aff_isabella', 'aff_blanche', 'aff_kaz', 'aff_purrsec', 'aff_wren', 'wren_tail', 'aff_billy', 'billy_cafe', 'bar', 'barmad', 'barbg', 'jukebox', 'truedaemon', 'aftermath', 'recovery'].map((k) => ['art_' + k, 'assets/scenes/' + k + '.jpg']));
-  Object.keys(D.ENEMIES).filter((k) => !D.ENEMIES[k].sprite).forEach((k) => ['', '_hit', '_down'].forEach((st) => names.push(['enemy_' + k + st, `assets/enemies/${k}${st}.png`])));
+  // enemies from the finer sheets (assets/enemies/hd.js, tools/build_enemies_hd.py) also have a painted portrait, and may be
+  // a sprite no enemy id has (the prologue's possessed thug: boss_enforcer)
+  const HD = window.PV_ENEMY_HD;
+  const enemyIds = [...new Set(Object.keys(D.ENEMIES).filter((k) => !D.ENEMIES[k].sprite).concat(Object.keys(HD)))];
+  enemyIds.forEach((k) => ['', '_hit', '_down'].forEach((st) => names.push(['enemy_' + k + st, `assets/enemies/${k}${st}.png`])));
+  Object.keys(HD).forEach((k) => names.push(['enemy_' + k + '_portrait', `assets/enemies/${k}_portrait.jpg`]));
   Object.keys(D.WEAPONS).filter((k) => !D.WEAPONS[k].sprite).forEach((k) => ['', '_swing'].forEach((st) => names.push(['w_' + k + st, `assets/weapons/${k}${st}.png`])));
   // faces come packed, one sheet per folder (tools/pack_faces.py, tools/build_faces.py): a manifest entry
   // [x, y, w, h] is a face's place in assets/<folder>/faces.png, cut apart once the sheet has loaded
@@ -95,7 +100,7 @@ PV.art = (() => {
       const im = img[k]; if (!im) return null;
       const [c, x] = canvas(im.width, im.height);
       x.drawImage(im, 0, 0);
-      c.res = ERES;
+      c.res = HD[id] || ERES; // the finer sheets carry more pixels per art pixel
       sprites[k] = c;
     }
     return sprites[k];
@@ -106,6 +111,14 @@ PV.art = (() => {
     const m = flats[col];
     if (!m.has(src)) { const [c, x] = canvas(src.width, src.height); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); c.res = src.res; m.set(src, c); }
     return m.get(src);
+  }
+  // an enemy's painted portrait, if their sheet has one (a canvas, drawn smoothly), else null
+  function portrait(id) {
+    id = (D.ENEMIES[id] && D.ENEMIES[id].sprite) || id;
+    const k = 'enemy_' + id + '_portrait', im = img[k];
+    if (!im || !im.width) return null;
+    if (!sprites[k]) { const [c, x] = canvas(im.width, im.height); x.imageSmoothingEnabled = true; x.drawImage(im, 0, 0); c.res = 2; sprites[k] = c; }
+    return sprites[k];
   }
   const white = (src) => flat(src, '#fff');
   const tint = (src) => flat(src, '#7fd0ff');
@@ -217,5 +230,5 @@ PV.art = (() => {
   // weapon icon (menus) and its swing frame (drawn over the target when it lands)
   // (a weapon with .sprite borrows another's pictures: the blessed blades)
   const weapon = (id, swing) => img['w_' + ((D.WEAPONS[id] && D.WEAPONS[id].sprite) || id) + (swing ? '_swing' : '')];
-  return { load, hero, face, flip, enemy, white, tint, scene, weapon, img, W, H, dress, heroSheet };
+  return { load, hero, face, flip, enemy, portrait, white, tint, scene, weapon, img, W, H, dress, heroSheet };
 })();

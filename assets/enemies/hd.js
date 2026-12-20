@@ -1,0 +1,3 @@
+// enemies drawn from the finer sheets (art/enemies, by tools/build_enemies_hd.py): sheet pixels per art pixel.
+// Each also has a painted portrait, <id>_portrait.jpg, for when they speak
+window.PV_ENEMY_HD = {"street_thug": 6.611, "gang_member": 6.781, "boss_enforcer": 6.707};

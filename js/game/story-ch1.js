@@ -169,7 +169,7 @@ async function foremanIntro() {
 function foremanFight() {
   if (!allyIn()) joinAlly();
   fullHeal(); drawHud();
-  battle(['possessed_worker'], { district: 0, scene: 'site', story: true, boss: true, bossSub: 'Boss · Chainer Street', tips: P.tipsC, hold: true,
+  battle(['possessed_worker'], { district: 0, scene: 'site', story: true, boss: true, bossSub: 'Boss · Chainer Street', tips: P.tipsC, hold: true, focusAlly: true, // the eidolon in him goes for the sworn exorcist first
     onWin: afterForeman, onLose: () => fallen(foremanFight) });
 }
 // down: she shouts, and you get to try again

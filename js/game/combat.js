@@ -39,7 +39,8 @@ const newFoe = (id, x, hpMul = 1) => { const e = D.ENEMIES[id]; if (!e) throw ne
 //   the party   solo (the companion fights alone, the hero watches), allyAuto (Sayu acts on her own),
 //               allySpent (the companion starts spent: items and blocking only), blessed (the hero hits
 //               harder and takes less all fight), protect (the hero can't drop below 1 HP), focusHero
-//               (enemies go for the hero unless taunted), humane (people, not spirits: no weapons, no oaths)
+//               (enemies go for the hero unless taunted), focusAlly (they go for
+//               companion 1 first, while she stands), humane (people, not spirits: no weapons, no oaths)
 //   story beats tips {round: lines} (talk at the start of that round), script {round: label} (a lesson:
 //               only that menu item can be picked), oath (the oath scene can happen mid-fight), voidPct
 //               (Void Burst takes that share of a boss's HP), hold (the beaten stay on screen after a win)
@@ -613,6 +614,7 @@ function foeTarget() {
   if (B.opt.solo) return 'ally';
   if (B.taunt && allyUp(B.taunt)) return B.taunt;
   if (B.opt.focusHero) return 'hero';
+  if (B.opt.focusAlly && allyUp('ally')) return 'ally'; // the companion first, while they stand
   const w = [['hero', up.length > 1 ? 0.4 : 0.6]].concat(up.map((m) => [m, up.length > 1 ? 0.3 : 0.4]));
   let r = Math.random(); for (const [m, p] of w) { r -= p; if (r <= 0) return m; }
   return 'hero';

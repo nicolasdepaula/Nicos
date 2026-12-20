@@ -45,14 +45,11 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', () => { if (S && !B) save(); });
 // no long-press menus or picture dragging on the game
 document.addEventListener('contextmenu', (e) => { if (e.target.closest('.stage, #hud, .menu')) e.preventDefault(); });
-// turn-your-phone hint: phones held upright get a nudge (dismissable, remembered)
+// turn-your-phone hint: a phone held upright is always asked to turn sideways
 const rot = document.createElement('div');
 rot.className = 'rotate';
-rot.innerHTML = '<div><div class="ph"></div><p>Turn your phone sideways<br><small>The game is made for landscape.</small></p><button class="btn">Play upright anyway</button></div>';
-rot.querySelector('button').onclick = () => { try { localStorage.setItem(STORE.upright, '1'); } catch (e) { /* ok */ } document.body.classList.add('upright-ok'); };
-try { if (localStorage.getItem(STORE.upright)) document.body.classList.add('upright-ok'); } catch (e) { /* ok */ }
+rot.innerHTML = '<div><div class="ph"></div><p>Turn your phone sideways<br><small>The game is made for landscape.</small></p></div>';
 document.body.append(rot);
-
 
 // ------------------------------------------------------------------ boot
 requestAnimationFrame(frame); // the render loop

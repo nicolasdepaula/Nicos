@@ -31,6 +31,7 @@ function menu(title, items, kind) {
   el.classList.toggle('list', !kind && (items.length > 7 || items.some((it) => it.head)));
   el.classList.toggle('choice', kind === 'choice');
   el.classList.remove('left');
+  const ts = $('.stage.title'); if (ts) ts.classList.toggle('sub', !!title); // the title's own menu shows the emblem, the ones under it the wordmark
   el.classList.toggle('empty', !items.length);
   const key = (kind || '') + '|' + title + '|' + el.classList.contains('list');
   if (items.length && (key !== el.dataset.key || el.dataset.was === '0')) { el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); }

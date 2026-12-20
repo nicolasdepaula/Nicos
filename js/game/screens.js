@@ -9,11 +9,10 @@ function title() {
   S = null; drawHud();
   scr.innerHTML = '';
   const st = makeStage('title');
-  st.insertAdjacentHTML('beforeend', `<div class="logo"><h1>Downtown Exorcist</h1><p>Some of the monsters in this city are real.</p></div><div class="menu box"></div>`);
+  st.insertAdjacentHTML('beforeend', `<div class="logo"><img class="emblem" src="assets/logo.webp" alt="Downtown Exorcist"><img class="mark" src="assets/wordmark.webp" alt="Downtown Exorcist"><p>Some of the monsters in this city are real.</p></div><div class="menu box"></div>`);
   scr.append(st);
   FREE = null;
-  Object.assign(view, { art: pick(TITLE_BG), artT0: 0, scene: 'title', hero: null, enemies: [] });
-  titleBg();
+  Object.assign(view, { art: 'nightcity', artT0: 0, scene: 'title', hero: null, enemies: [] }); // the skyline at night, in a downpour (stage.js)
   // Continue: the slot played most recently
   const last = lastSave();
   menu('', [
@@ -146,16 +145,8 @@ function gallery() {
   view_.addEventListener('pointerdown', (e) => { sx = e.clientX; });
   view_.addEventListener('pointerup', (e) => { if (sx === null) return; const dx = e.clientX - sx; sx = null; if (Math.abs(dx) > 50) { view_.classList.remove('bare'); show(cur + (dx < 0 ? 1 : -1)); } });
 }
-// the title's backdrop: a street or a skyline from the game, drifting to another now and then
+// free battle's backdrop: a street or a skyline from the game
 const TITLE_BG = ['street', 'city', 'cityday', 'nightcity', 'avenue', 'lantern', 'hhouse', 'fight', 'site'];
-let titleTimer = null;
-function titleBg() {
-  clearInterval(titleTimer);
-  titleTimer = setInterval(() => {
-    if (S || view.scene !== 'title' || !document.body.classList.contains('full')) { clearInterval(titleTimer); return; }
-    setArt(pick(TITLE_BG.filter((k) => k !== view.art)), 2400);
-  }, 12000);
-}
 const lastSave = () => slotList().filter((x) => x.s).sort((a, b) => (b.s.saved || 0) - (a.s.saved || 0))[0];
 
 // ------------------------------------------------------------------ loading screens: a tip, and the principles turning

@@ -22,6 +22,7 @@ function makeStage(cls = '') {
   return wrap;
 }
 const rain = Array.from({ length: 140 }, () => [Math.random() * A.W * 1.5, Math.random() * A.H, 3 + Math.random() * 3]);
+const pour = Array.from({ length: 260 }, () => [Math.random() * A.W * 1.5, Math.random() * A.H, 6 + Math.random() * 4]); // the title's downpour, on top of the rain
 // The canvas is rendered at the screen's real (device) resolution. Plain sprites are drawn
 // at a whole number of device pixels per art pixel and at integer positions. Hero composites
 // are finer grids (.res cells per art pixel) and are scaled smoothly to the same size.
@@ -356,6 +357,11 @@ function frame(t) {
     x.strokeStyle = '#9fb4d855'; x.lineWidth = 1; x.beginPath();
     rain.forEach((r) => { r[1] += r[2]; r[0] -= r[2] * 0.25; if (r[1] > H) { r[1] = -5; r[0] = Math.random() * (W + 40); } x.moveTo(r[0], r[1]); x.lineTo(r[0] + 1.5, r[1] - 6); });
     x.stroke();
+    if (view.scene === 'title') {
+      x.strokeStyle = '#c4d2ee66'; x.lineWidth = 1.1; x.beginPath();
+      pour.forEach((r) => { r[1] += r[2]; r[0] -= r[2] * 0.3; if (r[1] > H) { r[1] = -14; r[0] = Math.random() * (W + 60); } x.moveTo(r[0], r[1]); x.lineTo(r[0] + 3.6, r[1] - 12); });
+      x.stroke();
+    }
   }
   // the flash that starts and ends a memory, indoors as well as out (outdoors the storm's own flash shows it)
   const mt = t - (view.mflash || -1e9);

@@ -114,6 +114,9 @@ img,canvas{image-rendering:pixelated}
 .talk h4{margin:0 0 2px;font:700 26px/1 'Cinzel',Georgia,serif;color:var(--gold);letter-spacing:.5px}
 .talk.phone h4::before{content:'☎ ';color:#7fd0ff}
 .talk.phone{border-color:#7fd0ff}
+.talk.caller h4::before{content:'☎ ';color:#ffb86b}
+.talk.caller{border-color:#ffb86b}
+.talk.caller .pf{display:none}
 .talk p{margin:0;font-size:22px;line-height:1.15;color:#fff}
 .talk i{position:absolute;right:10px;bottom:4px;color:var(--gold);font-style:normal;animation:blink 1s steps(2) infinite}
 @keyframes blink{50%{opacity:0}}
@@ -352,7 +355,7 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   background:linear-gradient(100deg,transparent,#fff3 50%,transparent);animation:glint .6s ease-out .05s both}
 .menu button:focus span::before{display:inline-block;content:'▶';margin-right:.5em;animation:nudge .9s ease-in-out infinite}
 .popup{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#05030acc;animation:fadeIn .2s ease both;padding:12px}
-.popup .card{position:relative;width:min(520px,92vw);padding:16px 20px 14px;animation:popIn .32s cubic-bezier(.2,1.3,.4,1) both;
+.popup .card{position:relative;width:min(520px,92vw);max-height:calc(100dvh - 24px);overflow:auto;padding:16px 20px 14px;animation:popIn .32s cubic-bezier(.2,1.3,.4,1) both;
   background:linear-gradient(180deg,#1d1828,#120f19);box-shadow:0 0 0 3px #000,0 18px 50px #000c,inset 0 0 0 2px #000}
 .popup small{display:block;color:#9fb4d8;font-size:16px;letter-spacing:.18em;text-transform:uppercase}
 .popup h2{font:700 44px/1 'Cinzel',Georgia,serif;color:var(--gold);margin:4px 0 10px;text-shadow:2px 2px 0 #000}
@@ -565,6 +568,15 @@ button.row2[disabled]{opacity:.55;cursor:default}
 .sk.can i{color:var(--gold)}
 .sk.locked{opacity:.5}
 .sk:hover,.sk:focus-visible{border-color:var(--gold);outline:none}
+/* abilities: a book per tile, its pips how far it's been read (the fifth, a diamond: its special) */
+.books .sk small{color:#c9bfd9;font-style:italic;line-height:1.15}
+.pips{display:inline-flex;gap:4px;align-items:center;margin-top:4px;vertical-align:middle}
+.pips i,.sk .pips i{width:10px;height:10px;border-radius:50%;border:1px solid #8a8396;background:transparent;font-size:0}
+.sk .pips i::before{content:none}
+.pips i.on{background:var(--gold);border-color:var(--gold)}
+.pips i.top{border-radius:2px;transform:rotate(45deg) scale(.9)}
+.sk.top{border-color:rgba(242,193,78,.6)}
+.subs button:disabled{opacity:.38;cursor:not-allowed;border-style:dashed}
 @keyframes canLearn{50%{box-shadow:0 0 26px rgba(242,193,78,.45)}}
 @media(max-width:700px),(orientation:landscape) and (max-height:540px){
   .deck .dk{height:100%;border-radius:16px}
@@ -802,6 +814,9 @@ button.row2[disabled]{opacity:.55;cursor:default}
 .popup:has(.ppick){background:#05030a99}
 /* the party picker */
 .popup.wide .card{width:min(780px,96vw)}
+/* an ability book: wider, so its long title and rank lines need fewer rows on a phone */
+.popup.book .card{width:min(700px,94vw)}.popup.book h2{font-size:34px}
+@media(orientation:landscape) and (max-height:540px){.popup.book h2{font-size:26px}.popup.book p{font-size:16px}}
 .popup .ppick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 8px}
 .popup .pm{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;border-radius:14px;border:2px solid #3a3150;background:#1a1524;cursor:pointer;text-align:center;opacity:.75;transition:opacity .15s,border-color .15s,transform .15s}
 .popup .pm:hover{opacity:1}

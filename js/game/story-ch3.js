@@ -4,8 +4,10 @@
 'use strict';
 
 // ------------------------------------------------------------------ Chapter 3: Fool's Errand
-// S.chStep: null = from the top (Kaz goes home, his call, a change of clothes), 'out' = dressed and
-// ready to go (the story stops there for now)
+// S.chStep: null = from the top (Kaz goes home, his call, a change of clothes); 'out' = the seven free
+// days (city.js); 'laundry' = day 8, "Required Reading": nobody answers at 9 Lantern Row (from the top);
+// 'library' = upstairs in Grenkov's library, choosing abilities; 'roam' = free days again; 'caller' = a
+// stranger has called: the Vellgate, tonight (the story stops there for now)
 // the hero's oath outfits (assets/outfits/<principle>/), worn from this chapter on: S.outfit
 const OUTFIT_NAME = { kratos: 'Church Grim', metanoia: 'Gargoyle', harmonia: 'Church Bells', genesis: 'Yew Tree', gnosis: 'Stained Glass', apeiron: 'Pilgrim' };
 // the hero's splash art (the gear and skill menus): his oath outfit's, once he wears one
@@ -14,7 +16,9 @@ const heroSplash = () => (S && S.outfit ? 'splash_' + S.outfit : 'splash');
 // What it changes, said wherever he can change it:
 const OUTFIT_TIP = 'Outfits change your splash art, your portraits and your sprites (in the streets and in fights). The painted story scenes always show you in the clothes you started in.';
 const oathOutfit = () => S.oath || S.oathPr || 'kratos';
-const canChangeOutfit = () => !!S && !FREE && !B && (S.ch > 3 || (S.ch === 3 && S.chStep === 'out'));
+// the free days in the city (city.js): before day 8, and after it
+const roaming = () => !!S && S.ch === 3 && ['out', 'roam', 'caller'].includes(S.chStep);
+const canChangeOutfit = () => !!S && !FREE && !B && (S.ch > 3 || roaming() || (S.ch === 3 && S.chStep === 'library'));
 // the Outfit button (☰ → Party → you): true if he changed
 async function wardrobe() {
   const pr = oathOutfit(), now = S.outfit || null;
@@ -28,8 +32,11 @@ async function wardrobe() {
 }
 async function chapter3(under) {
   gameLayout(); vnHide(); menu('', []);
-  if (S.chStep === 'out') { // free days in the city (city.js)
+  if (S.chStep === 'laundry') { await A.dress(S.outfit); return laundryDay(under); }
+  if (S.chStep === 'library') { await A.dress(S.outfit); return libraryHub(under); }
+  if (roaming()) { // free days in the city (city.js)
     await A.dress(S.outfit);
+    if (S.chStep === 'out' && trainReady() && !(S.task && S.task.at)) return laundryDay(under); // the eighth day: straight to Lantern Row
     if (S.day && S.day.home) wakeUp3(); else cityMap();
     if (under) blackOut(under, 1500, false); return;
   }
@@ -61,4 +68,89 @@ async function chapter3(under) {
   const end = await blackIn(1800);
   await sleep(600);
   cityMap(); blackOut(end, 1600, false);
+}
+
+// ------------------------------------------------------------------ Day 8: Required Reading
+// The seven days are up, and he goes straight to 9 Lantern Row. Nobody answers; the door is open; the
+// house is empty, bar a thumping from the back. Then the laundry, the tea, abilities, and the library.
+async function laundryDay(under) {
+  menu('', []); mapOff(); vnHide();
+  if (!$('.log')) gameLayout(); else drawHud();
+  S.chStep = 'laundry'; if (S.day) S.day.home = 0; save();
+  clearStage('room', { art: null, focus: null });
+  if (!under) under = await blackIn(1400);
+  const card = await titleCard(`Day ${S.day ? S.day.n : TRAIN_DAY}`, 'Required Reading', { hold: 2200, keep: true });
+  if (under) under.remove();
+  await sleep(700);
+  clearStage('lantern', { art: null }); setArt('lantern', 1);
+  log('<b>Required Reading.</b> 9 Lantern Row, first thing in the morning.', true);
+  await blackOut(card, 2600);
+  await talk(P.libDoor()); vnHide(); menu('', []);
+  // in, through the dark hall
+  let d = await blackIn(1100);
+  clearStage('parlour', { art: null }); setArt('parlour', 1); log('Inside 9 Lantern Row.', true);
+  blackOut(d, 1500, false); await sleep(1400);
+  await talk(P.libEmpty()); await ask('What do you do?', P.libEmptyAsk()); await talk(P.libEmpty2()); vnHide(); menu('', []);
+  // the door flies open
+  sfx('crit'); view.flash = performance.now() + 160; setArt('laundry', 180); await sleep(650);
+  await talk(P.libLaundry()); vnHide(); menu('', []);
+  d = await blackIn(500); sfx('hit'); // the door slams
+  setArt(null, 1); clearStage('parlour', { art: null });
+  const later = await titleCard('', 'Some thirty minutes later', { hold: 300, keep: true });
+  if (d) d.remove();
+  log('Some thirty minutes later. The parlour.', true);
+  await blackOut(later, 1800);
+  await talk(P.libLater()); vnHide(); menu('', []);
+  // upstairs
+  d = await blackIn(1300);
+  clearStage('library', { art: null }); setArt('library_gren', 1); log('Upstairs at 9 Lantern Row, the first door on the left.', true);
+  blackOut(d, 1800, false); await sleep(1700);
+  await talk(P.libUp()); vnHide(); menu('', []);
+  S.seen.library = 1; S.chStep = 'library'; save(); codexCheck();
+  const n = abPts();
+  await popup({ kicker: 'Unlocked', title: 'Abilities', stamp: '📖',
+    html: `Mr. Grenkov's books: passive strengths that stay with you. One <b>ability point</b> every second level; each book can be read five times over, and the fifth time teaches its special.<br><br>You have <b>${n} ability point${n === 1 ? '' : 's'}</b> to spend. Read in <b>☰ → Party → ${esc(S.name)} → Abilities</b>, here or anywhere else, any time.` });
+  libraryHub();
+}
+// the library: read (the abilities, in the ☰ menu), then down the stairs when you're done
+function libraryHub(under) {
+  vnHide();
+  if (!$('.log')) gameLayout(); else drawHud();
+  S.seen.library = 1;
+  clearStage('library', { art: null });
+  if (view.art !== 'library_gren') setArt('library_gren', under ? 1 : 700);
+  if (under) blackOut(under, 1500, false);
+  save();
+  log('Mr. Grenkov\'s library. Three storeys of books, and every candle lit.', true);
+  menu('The library', [
+    { label: 'Read', sub: 'abilities', help: 'Choose your abilities: one ability point every second level. (☰ → Party → you → Abilities, here or anywhere.)', on: () => openMenu('party', 'hero', 'abil') },
+    { label: 'Done reading', help: 'Back downstairs. Mr. Grenkov has a few words for you, and then the day is over.', on: leaveLibrary },
+  ]);
+  quitOk = true;
+}
+async function leaveLibrary() {
+  const n = abPts();
+  if (n > 0 && !(await popup({ kicker: 'The library', title: 'Done already?', body: `You still have ${n} ability point${n === 1 ? '' : 's'}. You can spend ${n === 1 ? 'it' : 'them'} later too, from anywhere: ☰ → Party → ${S.name} → Abilities.`,
+    buttons: [{ label: 'Go downstairs', primary: true, value: true }, { label: 'Keep reading', value: false }] }))) return;
+  menu('', []);
+  setArt('library', 1600); await sleep(1700); // the candles burn down; the stacks, empty
+  await talk(P.libBye()); vnHide(); menu('', []);
+  S.chStep = 'roam'; S.day.t = 3; save(); // the whole day, gone
+  endDay();
+}
+
+// ------------------------------------------------------------------ Day 12: the stranger's call
+// A woman with an odd, happy voice: Grenkov told her to take his apprentice on a mission. Tonight, the
+// Vellgate. (On wakeUp3; the meeting itself is still to come.)
+async function strangerCall() {
+  menu('', []);
+  await talk(P.stranger()); vnHide(); menu('', []);
+  S.chStep = 'caller'; save();
+  await popup({ kicker: 'Main story', title: 'The Vellgate, tonight', stamp: '☎',
+    html: 'A stranger with a happy voice is waiting for you at the <b>Vellgate</b>, the grand terminal on the river. She\'ll be on your map at night.<br><br>Until then, the day is yours.' });
+}
+// the Vellgate at night: where she said she'd be (the story goes on from here, soon)
+async function vellgate() {
+  await popup({ kicker: 'The Vellgate', title: 'To be continued', stamp: '…',
+    body: 'The great clock over the concourse, the last trains to the coast, and somewhere in the crowd, a very clever stranger. This is where the story stops for now: it\'s coming soon. Until then, the city is yours.' });
 }

@@ -119,25 +119,78 @@ PV.data = (() => {
   };
   const SLOTS = [['weapon', 'Weapon'], ['head', 'Head'], ['torso', 'Torso'], ['legs', 'Legs'], ['hands', 'Hands'], ['feet', 'Feet']];
 
-  // skills: active ones are moves in battle (under Skills), passive ones change your numbers.
-  // Learned with skill points (1 per level). tier n needs the one before it in its branch and
-  // a level; a branch with "any" needs any one of those.
-  // Strikes use your weapon's main damage type (blunt bare-handed).
+  // the hero's moves beyond punch, kick and block: learned on their own as he levels up (lvl), and
+  // used from the battle menu's Oath Skills once he has sworn. Strikes use your weapon's main damage type.
   const SKILLS = {
-    heavy: { branch: 'Brawler', name: 'Heavy Blow', lvl: 1, sp: 4, pow: 1.9, acc: 72, stun: 20, pose: 'punch', txt: 'Everything you have, in one hit. Can daze.' },
-    flurry: { branch: 'Brawler', name: 'Flurry', lvl: 3, req: 'heavy', sp: 5, pow: 0.55, acc: 84, hits: 3, pose: 'punch', txt: 'Three fast strikes.' },
-    rush: { branch: 'Brawler', name: 'Justice Rush', lvl: 6, req: 'flurry', sp: 9, pow: 2.7, acc: 92, stun: 30, pose: 'special', txt: 'Your signature. Rarely misses.' },
-    shove: { branch: 'Street Smarts', name: 'Shove', lvl: 1, sp: 1, pow: 0.4, acc: 92, knock: 50, type: 'blunt', pose: 'punch', txt: 'Knock them off balance. They may lose their turn.' },
-    intimidate: { branch: 'Street Smarts', name: 'Intimidate', lvl: 3, req: 'shove', sp: 2, kind: 'intimidate', txt: 'Make a beaten enemy run. Bosses don\'t scare.' },
-    sweep: { branch: 'Street Smarts', name: 'Leg Sweep', lvl: 5, req: 'intimidate', sp: 4, pow: 0.7, acc: 82, all: true, knock: 35, type: 'blunt', pose: 'kick', kick: true, txt: 'Kick every enemy\'s legs out. Can knock them down.' },
-    blades: { branch: 'Weapons', name: 'Blade Training', lvl: 1, passive: { slash: 0.2, bleed: 15 }, txt: 'Slash damage +20%, bleeds more often.' },
-    heavyhand: { branch: 'Weapons', name: 'Heavy Hands', lvl: 1, passive: { blunt: 0.2, daze: 10 }, txt: 'Blunt damage +20% (fists too), dazes more often.' },
-    sharp: { branch: 'Weapons', name: 'Sharp Eye', lvl: 1, passive: { pierce: 0.2, crit: 5 }, txt: 'Pierce damage +20%, +5% crit.' },
-    master: { branch: 'Weapons', name: 'Weapon Master', lvl: 4, any: ['blades', 'heavyhand', 'sharp'], passive: { acc: 10 }, txt: 'Every attack +10% accuracy.' },
-    twin: { branch: 'Weapons', name: 'Twin Strike', lvl: 6, req: 'master', sp: 5, kind: 'twin', pose: 'punch', txt: 'Hit with every damage type your weapon has, back to back (twice with one type).' },
-    skin: { branch: 'Survival', name: 'Thick Skin', lvl: 1, passive: { def: 2, maxHp: 12 }, txt: '+2 Guard, +12 max HP.' },
-    last: { branch: 'Survival', name: 'Last Stand', lvl: 5, req: 'skin', passive: { last: 0.35 }, txt: 'Below 35% HP you hit 35% harder.' },
+    heavy: { name: 'Heavy Blow', lvl: 1, sp: 4, pow: 1.9, acc: 72, stun: 20, pose: 'punch', txt: 'Everything you have, in one hit. Can daze.' },
+    shove: { name: 'Shove', lvl: 1, sp: 1, pow: 0.4, acc: 92, knock: 50, type: 'blunt', pose: 'punch', txt: 'Knock them off balance. They may lose their turn.' },
+    flurry: { name: 'Flurry', lvl: 3, sp: 5, pow: 0.55, acc: 84, hits: 3, pose: 'punch', txt: 'Three fast strikes.' },
+    intimidate: { name: 'Intimidate', lvl: 3, sp: 2, kind: 'intimidate', txt: 'Make a beaten enemy run. Bosses don\'t scare.' },
+    sweep: { name: 'Leg Sweep', lvl: 5, sp: 4, pow: 0.7, acc: 82, all: true, knock: 35, type: 'blunt', pose: 'kick', kick: true, txt: 'Kick every enemy\'s legs out. Can knock them down.' },
+    rush: { name: 'Justice Rush', lvl: 6, sp: 9, pow: 2.7, acc: 92, stun: 30, pose: 'special', txt: 'Your signature. Rarely misses.' },
+    twin: { name: 'Twin Strike', lvl: 6, sp: 5, kind: 'twin', pose: 'punch', txt: 'Hit with every damage type your weapon has, back to back (twice with one type).' },
   };
+
+  // abilities: the books in Mr. Grenkov's library (chapter 3, day 8). One ability point every second
+  // level; each point reads a book one rank further, up to 5. Ranks 1 to 4 each add `per` (said in
+  // `rank`); rank 5 keeps that and adds the book's special. The numbers live in combat.js and core.js
+  // (search for the book's id: ab('slash'), abTop('slash')...). Hero only.
+  const AB_GROUPS = ['Weapons', 'Principles', 'The infernal', 'Body and mind', 'Martial arts', 'Fieldcraft'];
+  const ABILITIES = {
+    slash: { group: 'Weapons', name: 'The Seventy Cuts of Brother Anselm', what: 'Slashing expertise', per: 0.08, rank: (n) => `+${8 * n}% slash damage.`,
+      special: 'Wide Slash', spTxt: 'A slash carries through: each one also hits up to two other enemies, for half the damage.',
+      txt: 'A monk who kept a sword in his cell, and wrote down every way he ever used it. Margins full of little drawings of people being parted.' },
+    pierce: { group: 'Weapons', name: 'A Needle for Every Heart', what: 'Piercing expertise', per: 0.08, rank: (n) => `+${8 * n}% pierce damage.`,
+      special: 'Deep Stab', spTxt: 'Pierce hits are critical 15% more often, and their criticals do double damage instead of half again.',
+      txt: 'Anatomy, for people who would rather not touch anything for longer than it takes.' },
+    blunt: { group: 'Weapons', name: 'Bone and Mortar: Breaking Things for Beginners', what: 'Bludgeoning expertise', per: 0.08, rank: (n) => `+${8 * n}% blunt damage (fists and kicks too).`,
+      special: 'Skull Breaker', spTxt: 'Blunt hits daze 25% more often.',
+      txt: 'Written by a stonemason. Half of it is about walls. The other half is also about walls, if you squint.' },
+    unarmed: { group: 'Weapons', name: 'Ten Thousand Jabs', what: 'Unarmed expertise', per: 0.08, rank: (n) => `+${8 * n}% damage with bare-handed punches and with kicks.`,
+      special: 'Jab-Cross', spTxt: 'A bare-handed punch always lands twice: the second blow does 75% of the first.',
+      txt: 'Every page is the same drill, numbered. Someone has ticked off all ten thousand in pencil.' },
+    angel: { group: 'Principles', name: 'Letters to the Choir Invisible', what: 'Angel affinity', per: 0.06, rank: (n) => `Your oath skills do ${6 * n}% more damage and healing.`,
+      special: 'Answered Prayer', spTxt: 'Your oath skills cost 1 SP less (never less than 1).',
+      txt: 'Three hundred years of exorcists writing to the angels who swore them. None of the letters were ever posted.' },
+    know: { group: 'Principles', name: 'Know Thy Enemy, and Thyself', what: 'Know thy enemy', per: 0.12, rank: (n) => `Principles that beat yours do ${12 * n}% less of their extra damage to you.`,
+      special: 'No Soft Spots', spTxt: 'Principles that beat yours do no extra damage to you at all.',
+      txt: 'A wheel of six principles on the cover, and a long chapter on your own, wherever you open it.' },
+    down: { group: 'Principles', name: 'On the Proper Bullying of Lesser Things', what: 'Punching down', per: 0.08, rank: (n) => `Hits whose principle beats the target's do ${8 * n}% more.`,
+      special: 'While They\'re Down', spTxt: 'Every hit whose principle beats the target\'s gives you 2 SP.',
+      txt: 'Short, smug, and annoyingly correct. Somebody has written "rude" in the margin, and then, further on, "fair".' },
+    ghost: { group: 'The infernal', name: 'Lay the Restless: A Field Guide to Eidolons', what: 'Ghost buster', per: 0.08, kind: 'eidolon', rank: (n) => `+${8 * n}% damage to eidolons (and to whatever is wearing one).`,
+      special: 'Salt the Threshold', spTxt: 'Eidolons do 20% less damage to you.',
+      txt: 'Pressed flowers between the pages, from every house the author cleared. Some of them are still cold.' },
+    beast: { group: 'The infernal', name: 'Teeth and Hide: A Teran Bestiary', what: 'Monster hunter', per: 0.08, kind: 'teran', rank: (n) => `+${8 * n}% damage to terans.`,
+      special: 'Hold Your Ground', spTxt: 'Terans do 20% less damage to you.',
+      txt: 'Illustrated. You wish it wasn\'t. The binding has teeth marks.' },
+    demon: { group: 'The infernal', name: 'The Lesser Key of Mercer Street', what: 'Daemon slayer', per: 0.08, kind: 'daemon', rank: (n) => `+${8 * n}% damage to daemons.`,
+      special: 'Deaf to Their Lies', spTxt: 'Daemons do 20% less damage to you.',
+      txt: 'Every daemon that ever set up shop in Raincourt, and how each one was shown the door. Several chapters are missing. Torn out, neatly.' },
+    iron: { group: 'Body and mind', name: 'Cast Iron: Exercises for the Body', what: 'Might and Vitality', per: 1, stats: ['str', 'vit'], rank: (n) => `+${n} Might, +${n} Vitality.`,
+      special: 'Second Wind', spTxt: 'Once a fight, a blow that would put you down leaves you standing on 1 HP.',
+      txt: 'Press-ups, cold baths, and a diet of mostly eggs. The author lived to a hundred and four, and was furious about it.' },
+    quick: { group: 'Body and mind', name: 'Quick Hands, Quick Eyes', what: 'Agility and Insight', per: 1, stats: ['agi', 'ins'], rank: (n) => `+${n} Agility, +${n} Insight.`,
+      special: 'Saw It Coming', spTxt: 'In every fight, the first blow aimed at you misses.',
+      txt: 'Card tricks, pickpocketing and how to catch a falling knife. One of those chapters has been read a lot more than the others.' },
+    nights: { group: 'Body and mind', name: 'Long Nights: Endurance for the Working Exorcist', what: 'Will and Guard', per: 1, stats: ['wil', 'def'], rank: (n) => `+${n} Will, +${n} Guard.`,
+      special: 'Night Shift', spTxt: '+2 SP at the start of every round of a fight.',
+      txt: 'On staying awake, staying calm, and staying alive until the sun comes up. A coffee ring on every page.' },
+    hide: { group: 'Martial arts', name: 'Taking a Punch, and Other Lessons', what: 'Thicker skin', per: 0.03, rank: (n) => `You take ${3 * n}% less damage from every blow.`,
+      special: 'Hide Like Leather', spTxt: 'Nothing can make you bleed.',
+      txt: 'By a retired boxer. The photographs of the author get steadily lumpier towards the back.' },
+    reed: { group: 'Martial arts', name: 'The Reed in the Gale', what: 'Better dodging', per: 3, rank: (n) => `Enemies are ${3 * n}% less likely to hit you.`,
+      special: 'Riposte', spTxt: 'When you dodge a blow, you hit back: your first attack, at half strength.',
+      txt: 'The oak stands and breaks. The reed bends and is fine. The book goes on like this for two hundred pages.' },
+    door: { group: 'Martial arts', name: 'The Closed Door', what: 'Better blocking', per: 0.05, rank: (n) => `When you block, you take ${5 * n}% less damage on top.`,
+      special: 'Counterweight', spTxt: 'After a round you block, your next attack does 30% more.',
+      txt: 'A slim book on guarding yourself. It is mostly diagrams of elbows.' },
+    medic: { group: 'Fieldcraft', name: 'Field Medicine in Wet Weather', what: 'Better first aid', per: 0.1, rank: (n) => `Items heal and restore ${10 * n}% more when you use them on yourself.`,
+      special: 'Two Pockets', spTxt: 'The first item you use in a fight doesn\'t take your turn.',
+      txt: 'Waterproof pages. Someone has bled on it anyway.' },
+  };
+  // what kind of infernal thing an enemy is: an eidolon (or someone carrying one), a teran or a daemon
+  const kindOf = (e) => (!e ? null : e.kind || (e.hidePr ? 'daemon' : e.spirit || e.aura ? 'eidolon' : null));
 
   // the companions (up to two beside you): punch, kick and block like you, plus their own skills.
   // sheet: their sprite folder. faces: the HUD face out of a fight, in one, and when hurt
@@ -253,7 +306,7 @@ PV.data = (() => {
     hanged_man: E('Hanged Man', 120, 14, 4, 5, 60, [0, 0], [['Heavy swing', 1.3, 82], ['Noose', 1, 86, 'stun', 0.8], ['The rope creaks', 0, 100, 'charge', 0.6]], { pr: 'kratos', spirit: 0.25, res: { slash: 1.3, blunt: 0.75 }, big: ['Drop', 2.4, 95] }),
     // the cellar under the backyard: a teran grown out of the dead (and the children's eidolons keep coming out of it)
     bloated_mass: E('Bloated Mass', 200, 14, 5, 3, 160, [0, 0], [['Crushing bulk', 1.3, 84], ['Bile', 0.8, 92, 'weaken', 0.8], ['Gurgling roar', 0, 95, 'fear', 0.5], ['Feeds', 0, 100, 'heal', 0.25], ['Heaves itself up', 0, 100, 'charge', 0.6], ['Something small crawls out of it', 0, 100, 'summon:child_spirit', 0.3]],
-      { boss: true, spirit: 0.25, res: { slash: 1.25, blunt: 0.8 }, pr: 'metanoia', big: ['Collapse', 2.4, 95] }),
+      { boss: true, kind: 'teran', spirit: 0.25, res: { slash: 1.25, blunt: 0.8 }, pr: 'metanoia', big: ['Collapse', 2.4, 95] }),
     // Chapter 2, the dive bar: a daemon who sets people on each other. Something blocks the view of her principle
     mv_daemon: E('Mindless Violence Daemon', 170, 12, 3, 9, 0, [0, 0], [['Backhand', 1.1, 90], ['Bottle to the head', 1.4, 78, 'stun', 0.7], ['Whispers what you fear', 0, 95, 'fear', 0.6], ['Bored sneer', 0.8, 92, 'weaken', 0.6]], { boss: true, small: true, hidePr: true, res: { pierce: 1.25, blunt: 0.8 } }),
     mv_true: E('Mindless Violence Daemon', 260, 16, 6, 11, 320, [120, 160], [['Raking claws', 1.25, 88, 'bleed'], ['Tail lash', 1.1, 86, 'stun', 0.8], ['Four hands at once', 0.8, 88, 'double'], ['Screams your worst fear', 0, 100, 'fear', 0.5], ['Drinks in the violence', 0, 100, 'heal', 0.25], ['Her miasma swells', 0, 100, 'charge', 0.6]],
@@ -368,5 +421,5 @@ PV.data = (() => {
   };
 
 
-  return { TYPES, BASIC, WEAPONS, SWEEP, GEAR, SLOTS, SKILLS, ALLIES, ALLY_SKILLS, ITEMS, ENEMIES, ATK_TYPE, LOOT, BOSS_LOOT, DISTRICTS, PRINCIPLES, RING, BEATS, principleMul, weakTo, infernal, P_HUMAN, ATTRS, PR_ATTR, OATH_BONUS, WEAPON_BONUS, JOBS, OATH_SKILLS };
+  return { TYPES, BASIC, WEAPONS, SWEEP, GEAR, SLOTS, SKILLS, ABILITIES, AB_GROUPS, kindOf, ALLIES, ALLY_SKILLS, ITEMS, ENEMIES, ATK_TYPE, LOOT, BOSS_LOOT, DISTRICTS, PRINCIPLES, RING, BEATS, principleMul, weakTo, infernal, P_HUMAN, ATTRS, PR_ATTR, OATH_BONUS, WEAPON_BONUS, JOBS, OATH_SKILLS };
 })();

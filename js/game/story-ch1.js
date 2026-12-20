@@ -200,11 +200,11 @@ async function afterForeman() {
   S.chStep = 'mission'; S.mission = 0; save();
   await popup({ kicker: 'New mission', title: 'Clear the Chainer Street site',
     body: `Six eidolons are still drifting around the site. Find them and put them to rest before they find another body to wear.`,
-    foot: 'There is no resting on the job: patch yourselves up with items. Gear, skills and items for both of you are in the ☰ menu, top right.' });
+    foot: 'There is no resting on the job: patch yourselves up with items. Gear, moves and items for both of you are in the ☰ menu, top right.' });
   siteHub();
   skillToast();
 }
-// the site, between fights: explore, rest, gear, skills
+// the site, between fights: explore, rest, gear
 const MISSION = 6;
 function siteHub(msg) {
   vnHide();

@@ -87,22 +87,23 @@ function partyView(body) {
       <div class="info"><h3>${esc(whoName(who))}${prIcon(prOfWho(who))}</h3><small>${lvLine(who)}</small>
       ${meter('HP', hpOf(who), statOf(who, 'maxHp'), 'var(--hp)')}${meter('SP', spNow(who), statOf(who, 'maxSp'), 'var(--sp)')}
       ${who === 'hero' ? meter('XP', S.xp, xpNext(), 'var(--gold)') : ''}</div>
-      ${apPending(who) ? '<i class="flag">Attribute point!</i>' : pending(who) ? '<i class="flag">Skill point!</i>' : ''}</button>`).join('')}</div>
-    <p class="hint">Tap someone for their status, gear and skills.</p>`;
+      ${apPending(who) ? '<i class="flag">Attribute point!</i>' : pending(who) ? '<i class="flag">Ability point!</i>' : ''}</button>`).join('')}</div>
+    <p class="hint">Tap someone for their status, moves and gear${abOpen() ? ', and your abilities' : ''}.</p>`;
   body.querySelectorAll('.pcard').forEach((b) => pixelCanvas(b.querySelector('canvas'), A.hero('portrait', sheetOf(b.dataset.who)), 150));
-  on(body, '.pcard', (b) => { sfx('blip'); openMenu('party', b.dataset.who, apPending(b.dataset.who) ? 'status' : pending(b.dataset.who) ? 'skills' : 'status'); });
+  on(body, '.pcard', (b) => { sfx('blip'); openMenu('party', b.dataset.who, apPending(b.dataset.who) ? 'status' : pending(b.dataset.who) ? 'abil' : 'status'); });
 }
 // where to centre a splash in the tall frame, when he isn't in the middle of it
 const SPLASH_POS = { splash_apeiron: '74% 30%', isabella: '36% 20%', grenkovsplash: '40% 20%' };
-// one of you: their picture, and Status / Gear / Skills beside it
+// one of you: their picture, and Status / Gear (and the hero's Abilities, greyed out until Grenkov's library) beside it
 function memberView(body) {
   const who = DK.who, pt = party(), other = pt.length > 1 ? pt[(pt.indexOf(who) + 1) % pt.length] : null;
   const spl = isMate(who) ? AL(who).splash : heroSplash(), im = spl && A.img['art_' + spl];
-  const subs = [['status', 'Status'], ['gear', 'Gear'], ['skills', 'Skills']];
+  const subs = [['status', 'Status'], ['gear', 'Gear']].concat(who === 'hero' && !FREE ? [['abil', 'Abilities']] : []);
+  if (DK.sub === 'skills' || (DK.sub === 'abil' && (who !== 'hero' || !abOpen()))) DK.sub = 'status';
   body.innerHTML = `<div class="mem${im ? '' : ' nosplash'}">
     <div class="art">${im ? `<img src="${im.src}" alt=""${SPLASH_POS[spl] ? ` style="object-position:${SPLASH_POS[spl]}"` : ''}>` : '<canvas width="1" height="1"></canvas>'}
       <div class="plate"><h2>${esc(whoName(who))}</h2><small>${lvLine(who)}</small>${who === 'hero' && canChangeOutfit() ? `<button class="outfit" data-k="outfit" title="Change what you wear">Outfit</button>` : ''}</div></div>
-    <div class="side"><nav class="subs"><button class="back" data-k="back" aria-label="Back to the party">‹</button>${subs.map(([k, l]) => `<button data-sub="${k}" data-k="s-${k}" class="${DK.sub === k ? 'on' : ''}">${l}${k === 'skills' && pending(who) ? '<i class="dot"></i>' : ''}</button>`).join('')}
+    <div class="side"><nav class="subs"><button class="back" data-k="back" aria-label="Back to the party">‹</button>${subs.map(([k, l]) => `<button data-sub="${k}" data-k="s-${k}" class="${DK.sub === k ? 'on' : ''}"${k === 'abil' && !abOpen() ? ' disabled title="Not yet. Mr. Grenkov has something to show you first."' : ''}>${l}${k === 'abil' && pending(who) ? '<i class="dot"></i>' : ''}</button>`).join('')}
       ${other ? `<button class="swap" data-k="swap" title="Switch to ${esc(whoName(other))}">⇄ <span>${esc(whoName(other))}</span></button>` : ''}</nav>
     <div class="pane"></div></div></div>`;
   if (!im) pixelCanvas(body.querySelector('.art canvas'), A.hero('portrait', sheetOf(who)), 260);
@@ -111,13 +112,15 @@ function memberView(body) {
   on(body, '[data-sub]', (b) => { sfx('blip'); DK.sub = b.dataset.sub; DK.slot = null; renderDeck(); });
   on(body, '.swap', () => { sfx('blip'); DK.who = other; DK.slot = null; DK.focus = 'swap'; renderDeck(); });
   const pane = body.querySelector('.pane');
-  ({ status: statusPane, gear: gearPane, skills: skillsPane })[DK.sub](pane, who);
+  ({ status: statusPane, gear: gearPane, abil: abilPane })[DK.sub](pane, who);
 }
 function statusPane(pane, who) {
   const st = (k) => statOf(who, k), w = weaponOf(who);
   const res = ['slash', 'blunt', 'pierce'].map((t) => [t, resOf(who, t)]).filter(([, v]) => v > 0).map(([t, v]) => `${t} ${Math.round(v * 100)}%`).join(', ');
   const sk = mySkills(who), moves = attacks(who).concat([D.BASIC.block], sk);
   const locked = who === 'hero' && skillsLocked();
+  const defs = skillDefs(who), L = learned(who), passives = Object.keys(L).map((id) => defs[id]).filter((k) => k.passive);
+  const soon = treeOf(who).filter((id) => !L[id]).map((id) => defs[id]).sort((a, b) => a.lvl - b.lvl); // learned on their own, at these levels
   pane.innerHTML = `${meter('HP', hpOf(who), st('maxHp'), 'var(--hp)')}${meter('SP', spNow(who), st('maxSp'), 'var(--sp)')}${who === 'hero' ? meter('XP', S.xp, xpNext(), 'var(--gold)') : ''}
     ${who === 'hero' && S.apts > 0 ? `<p class="apts"><b>${S.apts}</b> attribute point${S.apts > 1 ? 's' : ''} to place${B ? ' after the fight' : ': tap + on any attribute'}.</p>` : ''}
     <div class="stats attrs">${D.ATTRS.map(([k, l, pr, txt]) => `<div title="${esc(txt)}" data-ah="${k}"><small>${prIcon(pr)}${l}</small><b>${st(k)}</b>${who === 'hero' && S.apts > 0 && !B ? `<button class="plus" data-attr="${k}" data-k="a-${k}" aria-label="Raise ${l}">+</button>` : ''}<p>${esc(txt)}</p></div>`).join('')}
@@ -126,7 +129,9 @@ function statusPane(pane, who) {
     <p class="note attrhelp">Tap an attribute to see what it does.</p>
     ${res ? `<p class="note">Resists ${res}.</p>` : ''}${who === 'hero' ? `<p class="note">${S.kos} taken down</p>` : ''}
     <h4>Moves</h4><div class="moves">${moves.map((m) => `<div class="mv${locked && sk.includes(m) ? ' off' : ''}"><b>${esc(m.name)}</b><small>${m.allSp ? 'all SP' : m.sp > 0 ? `${m.sp} SP` : m.sp < 0 ? `+${-m.sp} SP` : m.type ? typeTag(m.type) : 'free'}</small>
-      <p>${esc(m.txt || `${D.TYPES[m.type].name} damage, ${D.TYPES[m.type].txt}.`)}</p></div>`).join('')}</div>`;
+      <p>${esc(m.txt || `${D.TYPES[m.type].name} damage, ${D.TYPES[m.type].txt}.`)}</p></div>`).join('')}${passives.map((k) => `<div class="mv"><b>${esc(k.name)}</b><small>passive</small><p>${esc(k.txt)}</p></div>`).join('')}</div>
+    ${soon.length ? `<h4>Coming</h4><div class="moves">${soon.map((k) => `<div class="mv off"><b>${esc(k.name)}</b><small>Lv ${k.lvl}</small><p>${esc(k.txt)}</p></div>`).join('')}</div>` : ''}
+    ${locked && sk.length ? '<p class="note">Your oath skills, and the moves beside them, stay locked until you swear an oath.</p>' : ''}`;
   pane.querySelectorAll('[data-ah]').forEach((el) => (el.onclick = (e) => { if (e.target.closest('.plus')) return;
     const [, l, pr, txt] = D.ATTRS.find((a) => a[0] === el.dataset.ah); pane.querySelector('.attrhelp').innerHTML = `<b>${esc(l)}</b> (${prIcon(pr)} ${prName(pr)}): ${esc(txt)}`; }));
   on(pane, '[data-attr]', (b) => {
@@ -170,43 +175,43 @@ function gearPick(pane, who) {
     DK.slot = null; DK.focus = 'g-' + slot; renderDeck();
   });
 }
-function skillsPane(pane, who) {
-  const L = learned(who), defs = skillDefs(who), pts = ptsOf(who), can = pending(who);
-  const tile = (id, sig) => {
-    const k = defs[id], have = sig || L[id], open = !have && canLearn(id, who);
-    const state = have ? 'have' : open ? (pts && !B ? 'can' : 'open') : 'locked';
-    const need = sig ? 'Sworn' : have ? 'Learned' : open ? (pts ? 'Learn' : 'No points') : S.lvl < k.lvl ? `Lv ${k.lvl}` : `Needs ${k.req ? defs[k.req].name : 'a Weapons skill'}`;
-    return `<button class="sk ${state}" data-id="${id}" data-k="k-${id}"><b>${esc(k.name)}</b><small>${k.passive ? 'Passive' : k.allSp ? `all SP · min ${k.min}` : `${k.sp} SP`}</small><i>${need}</i></button>`;
-  };
-  let html = `<div class="pts${can ? ' on' : ''}"><b>${pts}</b><span>skill point${pts === 1 ? '' : 's'}<small>${can ? (B ? 'Spend them after the fight.' : 'Tap a glowing skill to learn it.') : pts ? 'Nothing new to learn at this level.' : 'One more every level.'}</small></span></div>`;
-  if (who === 'hero' && skillsLocked()) html += '<p class="note">Your oath skills stay locked until you swear an oath. Passive skills work right away.</p>';
-  if (isMate(who)) html += `<h4>Oath skills</h4><div class="sks">${AL(who).skills.map((id) => tile(id, true)).join('')}</div>`;
-  let branch = null;
-  treeOf(who).forEach((id) => {
-    const b = defs[id].branch;
-    if (b !== branch) { html += `${branch ? '</div>' : ''}<h4>${esc(b)}</h4><div class="sks">`; branch = b; }
-    html += tile(id);
+// the hero's abilities: Grenkov's books, by shelf. A book's pips are how far you've read it (5 = its special)
+const pips = (n) => `<span class="pips">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? 'on' : ''}${i === 5 ? ' top' : ''}"></i>`).join('')}</span>`;
+function abilPane(pane) {
+  const pts = abPts(), can = pts > 0 && !B;
+  let html = `<div class="pts${can ? ' on' : ''}"><b>${pts}</b><span>ability point${pts === 1 ? '' : 's'}<small>${can ? 'Tap a book to read it further.' : pts ? 'Read on after the fight.' : 'One more every second level.'}</small></span></div>`;
+  D.AB_GROUPS.forEach((g) => {
+    html += `<h4>${esc(g)}</h4><div class="sks books">`;
+    Object.entries(D.ABILITIES).filter(([, k]) => k.group === g).forEach(([id, k]) => {
+      const n = abLv(id), state = n >= 5 ? 'have top' : can ? 'can' : n ? 'have' : 'open';
+      html += `<button class="sk ${state}" data-id="${id}" data-k="b-${id}"><b>${esc(k.what)}</b><small>${esc(k.name)}</small>${pips(n)}</button>`;
+    });
+    html += '</div>';
   });
-  pane.innerHTML = html + (branch ? '</div>' : '');
-  on(pane, '.sk', (b) => skillCard(b.dataset.id, who));
+  pane.innerHTML = html;
+  on(pane, '.sk', (b) => bookCard(b.dataset.id));
 }
-// a card about one skill: what it does and what it takes, before anything else happens
-async function skillCard(id, who = 'hero') {
-  const k = skillDefs(who)[id], sig = isMate(who) && AL(who).skills.includes(id), have = sig || learned(who)[id], pts = ptsOf(who);
-  const open = !have && canLearn(id, who), can = open && pts > 0 && !B, defs = skillDefs(who);
-  const need = S.lvl < k.lvl ? `reach level ${k.lvl}` : `learn ${k.req ? defs[k.req].name : 'a Weapons skill'} first`;
-  const r = await popup({
-    kicker: `${whoName(who)} · ${sig ? 'Oath skill' : k.branch} · ${k.passive ? 'Passive' : k.allSp ? 'Active · all SP' : 'Active · ' + k.sp + ' SP'}`, title: k.name, body: k.txt,
-    foot: have ? `${isMate(who) ? AL(who).name + ' knows' : 'You know'} this one.` : can ? `Costs 1 skill point. ${pts === 1 ? 'It\'s the only one you have.' : `You have ${pts}.`}` : open && B ? 'Not in the middle of a fight.' : open ? 'No skill points right now. You earn one every level.' : `Locked: ${need}.`,
-    buttons: [can ? { label: 'Learn', primary: true, value: 'learn' } : null, { label: can ? 'Not now' : 'Close', value: null }].filter(Boolean),
-    stamp: can ? 'Learned!' : null,
+// a card about one book: what each rank does, the special at rank 5, and reading it one rank further
+async function bookCard(id) {
+  const k = D.ABILITIES[id], n = abLv(id), pts = abPts(), can = n < 5 && pts > 0 && !B;
+  const now = n ? (n >= 5 ? `${k.rank(4)} And: <b>${esc(k.special)}</b>.` : k.rank(n)) : 'Not read yet.';
+  const next = n >= 5 ? '' : n === 4 ? `<b>Rank 5, ${esc(k.special)}:</b> ${esc(k.spTxt)}` : `<b>Rank ${n + 1}:</b> ${esc(k.rank(n + 1))}`;
+  const shown = popup({
+    kicker: `Ability · ${k.group} · ${k.what}`, title: k.name,
+    html: `<em>${esc(k.txt)}</em><br><br>${pips(n)} <b>Now:</b> ${now}${next ? `<br>${next}` : ''}${n < 4 ? `<br><br><b>At rank 5, ${esc(k.special)}:</b> ${esc(k.spTxt)}` : n >= 5 ? `<br><br><b>${esc(k.special)}:</b> ${esc(k.spTxt)}` : ''}`,
+    foot: n >= 5 ? 'You know this one by heart.' : can ? `Reading on costs 1 ability point. ${pts === 1 ? 'It\'s the only one you have.' : `You have ${pts}.`}` : B ? 'Not in the middle of a fight.' : 'No ability points right now. You get one every second level.',
+    buttons: [can ? { label: n ? `Read on (rank ${n + 1})` : 'Read it', primary: true, value: 'read' } : null, { label: can ? 'Not now' : 'Close', value: null }].filter(Boolean),
+    stamp: can ? (n === 4 ? '★' : 'Read') : null,
   });
-  if (r === 'learn') {
-    if (isMate(who)) { const a = idOf(who); S.askills = S.askills || {}; (S.askills[a] = S.askills[a] || {})[id] = 1; if (k.passive && k.passive.maxHp) S[who].hp += k.passive.maxHp; }
-    else { S.skills[id] = 1; S.pts--; if (k.passive && k.passive.maxHp) S.hp += k.passive.maxHp; }
+  [...document.querySelectorAll('.popup')].pop().classList.add('book');
+  const r = await shown;
+  if (r === 'read') {
+    const before = stat('maxHp');
+    S.abil[id] = n + 1; S.hp += Math.max(0, stat('maxHp') - before); // Cast Iron's Vitality: the new HP comes filled
     sfx('up'); drawHud(); save();
+    if (n + 1 === 5) toast(`<b>★ ${esc(k.special)}</b><span>${esc(k.spTxt)}</span>`, 5200, () => {});
   }
-  DK.focus = 'k-' + id; renderDeck();
+  DK.focus = 'b-' + id; renderDeck();
 }
 // the backpack: the party's bars on top, so you see what an item did
 function itemsView(body) {
@@ -256,9 +261,12 @@ const hms = (t) => `${Math.floor(t / 3600)}:${String(Math.floor(t / 60) % 60).pa
 function objective() {
   const p = prog();
   if (S.ch >= 3) {
-    if (S.chStep !== 'out') return ['Answer the phone', 'Kaz is calling.'];
+    if (!S.chStep) return ['Answer the phone', 'Kaz is calling.'];
+    if (S.chStep === 'laundry') return ['Required Reading', 'Day 8. Nobody is answering the door at 9 Lantern Row.'];
+    if (S.chStep === 'library') return ['Required Reading', 'Mr. Grenkov\'s library: choose your abilities (☰ → Party → you → Abilities), then go back downstairs.'];
     if (S.task) return [S.task.name, `${JOB_PLACES[S.task.pl].where}. ${S.task.txt} ${S.task.n}/${S.task.goal} so far. Reward: $${S.task.reward}. It's on your map.`];
-    if (trainReady()) return ['Exorcist training', 'Your seven days are up. Mr. Grenkov is ready to start your training at 9 Lantern Row (coming soon).'];
+    if (S.chStep === 'caller') return ['The Vellgate, tonight', 'A stranger with a happy voice says Grenkov told her to take you on a mission. She\'ll be waiting tonight at the Vellgate, the grand terminal on the river (coming soon).'];
+    if (S.chStep === 'roam') return ['Free days', 'Mr. Grenkov says he\'ll be in touch soon, with a mission in mind. Until then: missions, friends, and the books in his library (☰ → Party → you → Abilities).'];
     return ['Seven days', `Mr. Grenkov starts your training on day ${TRAIN_DAY} (${trainWhen().toLowerCase()}). Until then: rest, practise, take his missions at 9 Lantern Row.`];
   }
   if (S.ch >= 2) {
@@ -478,8 +486,7 @@ function toast(html, ms = 4200, go2 = null) {
   setTimeout(go, ms);
 }
 const skillToast = () => {
-  const who = party().filter(pending).map(whoName);
-  if (who.length) toast(`<b>★ Skill point${who.length > 1 ? 's' : ''} to spend</b><span>${esc(who.join(' & '))} can learn something new. Tap here, or ☰ → Party.</span>`, 5600);
+  if (pending('hero')) toast(`<b>★ Ability point to spend</b><span>One of Mr. Grenkov's books is waiting. Tap here, or ☰ → Party → ${esc(S.name)} → Abilities.</span>`, 5600, () => openMenu('party', 'hero', 'abil'));
 };
 document.addEventListener('fullscreenchange', () => { if (deck && DK.tab === 'options') renderDeck(); });
 // keyboard in the menu: arrows move, Escape steps back, nothing reaches the game behind it.

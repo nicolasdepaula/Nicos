@@ -402,7 +402,7 @@ const WHOLE = new Set(['photo', 'trapdoor']); // pictures shown whole, on black,
 const DRY = new Set(['aff_wren', 'site', 'scaffold', 'meet', 'aff_isabella', 'map_day', 'map_night']); // the rain has stopped (puddles, sun)
 const SPLASH = new Set(['splash', 'splash_kratos', 'splash_metanoia', 'splash_harmonia', 'splash_genesis', 'splash_gnosis', 'splash_apeiron', 'isabella', 'kazsplash', 'grenkovsplash', 'blanchesplash']); // splash art behind the gear and skill menus
 const ART_Y = { hug: 0.05, busstop: 0.1 }; // where a cropped picture keeps its view (0 = top, default the middle)
-const PLACE_ART = { hollin: 'leave', alley: 'street', parlour: 'parlour', site: 'site', avenue: 'avenue', clinic: 'clinic', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg' }, FIGHT_ART = { alley: 'fight', site: 'site', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg' };
+const PLACE_ART = { library: 'library', lantern: 'lantern', hollin: 'leave', alley: 'street', parlour: 'parlour', site: 'site', avenue: 'avenue', clinic: 'clinic', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg' }, FIGHT_ART = { alley: 'fight', site: 'site', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg' };
 
 // copy a sprite into a canvas `cssH` CSS px tall, sized in CSS to match exactly. Plain art
 // gets a whole number of device pixels per art pixel; finer composites (.res) and anything

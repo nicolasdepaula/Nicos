@@ -34,7 +34,7 @@ to `tests/out/FAIL_<name>.png`.
 | File | What's in it |
 |---|---|
 | `index.html` | The page. Loads the scripts below, in order |
-| `js/data.js` | `PV.data` (`D`): weapons, gear, skills, companions, items, enemies, principles, jobs, oath skills |
+| `js/data.js` | `PV.data` (`D`): weapons, gear, moves, ability books, companions, items, enemies, principles, jobs, oath skills |
 | `js/codex.js` | `PV.codex`: the codex (terms, people, enemy notes) and what unlocks each entry |
 | `js/art.js` | `PV.art` (`A`): loads every image; sprites, faces, scenes, weapon icons |
 | `js/music.js` | `PV.music`: the soundtrack (synth tracks, picked in `boot.js` by what's on screen) |
@@ -47,7 +47,7 @@ to `tests/out/FAIL_<name>.png`.
 | `js/game/city.js` | After "Fool's Errand" (`S.ch` 3): the city map, the day (morning, afternoon, night), missions (urgent ones too), time with friends and their bond perks, the weather, the old man's visit, the party picker and the map guide |
 | `js/game/townsfolk.js` | The townsfolk you run into on the city map (one a day at most, no time spent): who they are, what they give, and the encounters (their lines are `P.folk`; faces from `tools/build_npcs.py`, speaker `'n:<id>'`) |
 | `js/game/combat.js` | Fights: setup (every `battle()` option is listed above it), turns, moves, damage, rewards |
-| `js/game/menu.js` | The ☰ menu: options, party, gear, skills, items, journal, codex |
+| `js/game/menu.js` | The ☰ menu: options, party, gear, abilities, items, journal, codex |
 | `js/game/boot.js` | Music, phone comforts, and the start-up. Loads last |
 | `css/style.css` | All the styling |
 | `tools/` | Python scripts that cut the reference sheets in `art/` into the sprites in `assets/`; `lint.js` |

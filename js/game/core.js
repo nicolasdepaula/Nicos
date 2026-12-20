@@ -175,7 +175,7 @@ function newState(name, skipTutorial, job) {
     items: { bandage: 2, energy: 1 },
     // gear: what each of you wears (ids from WEAPONS / GEAR), and the spare pieces you carry
     eq: { hero: { ...noGear(), torso: 'hoodie', legs: 'jeans', feet: 'sneakers' }, ally: { ...noGear(), torso: 'leather_jacket', feet: 'combat_boots' }, ally2: noGear() },
-    inv: {}, skills: {}, pts: 0, known: {}, dex: {}, cdx: {}, play: 0, wins: 0,
+    inv: {}, abil: {}, known: {}, dex: {}, cdx: {}, play: 0, wins: 0,
   };
   if (job && D.JOBS[job]) { s.job = job; s.base[D.JOBS[job].attr] += 2; } // what he does for a living: +2 to one attribute
   s.hp = s.base.maxHp + 4 * s.base.vit; s.sp = s.base.maxSp + 2 * s.base.wil;
@@ -185,20 +185,26 @@ const noGear = () => Object.fromEntries(D.SLOTS.map(([k]) => [k, null]));
 const itemOf = (id) => D.WEAPONS[id] || D.GEAR[id];
 const slotOf = (id) => (D.WEAPONS[id] ? 'weapon' : D.GEAR[id].slot);
 const worn = (who) => Object.values(S.eq[who]).filter(Boolean).map(itemOf);
-// skills: the hero's (S.skills, S.pts) and each companion's own (S.askills[id]; one point per level-up, like the hero's)
+// moves past the basics: the hero's (D.SKILLS) and each companion's own (AL(who).tree, in D.ALLY_SKILLS),
+// all learned on their own as the hero levels up
 const skillDefs = (who) => (isMate(who) ? D.ALLY_SKILLS : D.SKILLS);
-const learned = (who) => (isMate(who) ? ((S.askills || {})[idOf(who)] || {}) : S.skills);
 const treeOf = (who) => (isMate(who) ? AL(who).tree || [] : Object.keys(D.SKILLS));
-const ptsOf = (who) => (isMate(who) ? Math.max(0, S.lvl - 1 - Object.keys(learned(who)).length) : S.pts);
-function canLearn(id, who = 'hero') {
-  const k = skillDefs(who)[id], L = learned(who);
-  return !L[id] && S.lvl >= k.lvl && (!k.req || L[k.req]) && (!k.any || k.any.some((x) => L[x]));
-}
-const pending = (who) => !!S && (!isMate(who) || allyIn(who)) && ptsOf(who) > 0 && treeOf(who).some((id) => canLearn(id, who));
-const apPending = (who) => who === 'hero' && !!S && S.apts > 0 && !B;
-const pendingAll = () => !!S && (pending('hero') || MATES.some(pending) || (S.apts > 0 && !B));
-// learned passive skills, whoever's
+const learned = (who) => Object.fromEntries(treeOf(who).filter((id) => S.lvl >= (skillDefs(who)[id].lvl || 1)).map((id) => [id, 1]));
+// the companions' learned passive moves (+2 Guard and the like)
 const passive = (k, who = 'hero') => Object.keys(learned(who)).reduce((t, id) => t + ((skillDefs(who)[id].passive || {})[k] || 0), 0);
+// abilities (D.ABILITIES): the books in Grenkov's library, the hero's only. S.abil: { book id: rank 1 to 5 }.
+// They open in the library (S.seen.library); from then on, one ability point every second level
+const abOpen = () => !!(S && S.seen && S.seen.library);
+const abLv = (id) => (S && S.abil && S.abil[id]) || 0;
+const ab = (id) => Math.min(4, abLv(id)) * D.ABILITIES[id].per; // ranks 1 to 4: the book's bonus
+const abTop = (id) => abLv(id) >= 5; // rank 5: its special
+const abSpent = () => Object.values((S && S.abil) || {}).reduce((t, n) => t + n, 0);
+const abPts = () => (abOpen() ? Math.max(0, Math.floor(S.lvl / 2) - abSpent()) : 0);
+const abStat = (k) => Object.keys(D.ABILITIES).reduce((t, id) => t + ((D.ABILITIES[id].stats || []).includes(k) ? ab(id) : 0), 0);
+// the hero has an ability point to spend (and a book left to read further)
+const pending = (who) => who === 'hero' && !!S && !FREE && abPts() > 0 && Object.keys(D.ABILITIES).some((id) => abLv(id) < 5);
+const apPending = (who) => who === 'hero' && !!S && S.apts > 0 && !B;
+const pendingAll = () => !!S && (pending('hero') || (S.apts > 0 && !B));
 const bonus = (who, k) => worn(who).reduce((t, g) => t + (g[k] || 0), 0) + passive(k, who);
 // share of a damage type that someone's gear blocks (capped)
 const resOf = (who, type) => Math.min(0.6, worn(who).reduce((t, g) => t + ((g.res || {})[type] || 0), 0));
@@ -206,7 +212,7 @@ const resOf = (who, type) => Math.min(0.6, worn(who).reduce((t, g) => t + ((g.re
 const prBonus = (who, k) => { const w = weaponOf(who), wp = w && D.WEAPONS[w].pr, op = prOfWho(who);
   return (wp && D.PR_ATTR[wp] === k ? D.WEAPON_BONUS : 0) + (op && D.PR_ATTR[op] === k ? D.OATH_BONUS : 0); };
 const derived = (k, get) => (k === 'maxHp' ? 4 * get('vit') : k === 'maxSp' ? 2 * get('wil') : 0);
-const stat = (k) => (S.base[k] || 0) + bonus('hero', k) + prBonus('hero', k) + derived(k, stat);
+const stat = (k) => (S.base[k] || 0) + bonus('hero', k) + prBonus('hero', k) + abStat(k) + derived(k, stat);
 // the companions: two slots beside the hero. 'ally' (S.allyId, S.ally, S.eq.ally) and 'ally2'
 // (S.allyId2, S.ally2, S.eq.ally2). They grow with the hero's level; S.ally / S.ally2 hold their
 // current HP / SP while they're in the party (null when the slot is empty)
@@ -274,6 +280,7 @@ function readSave(key) {
     if (!s || s.v !== SAVE_V || !s.base || !s.eq) return null;
     if (s.known) Object.keys(s.known).forEach((id) => { if (D.ENEMIES[id] && !D.infernal(D.ENEMIES[id])) delete s.known[id]; }); // people take every damage type the same now: forget what older saves noted
     delete s.justice; // the old street rank, gone
+    s.abil = s.abil || {}; delete s.skills; delete s.pts; delete s.askills; // skill points gave way to abilities (moves now come with levels)
     return s;
   } catch (e) { return null; }
 }

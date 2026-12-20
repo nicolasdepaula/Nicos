@@ -87,17 +87,18 @@ const GALLERY = [
   ['Prologue', [['city', 'Raincourt, at night'], ['walk', 'Fifth Street, after midnight'], ['reach', 'A hand up'], ['ghosts', 'Something tears loose'], ['sit', 'On the wet stones, with Sayu'], ['home', 'Home, at last']]],
   ['Chapter 1', [['morning', 'The morning after'], ['cityday', 'Raincourt by day'], ['lantern', 'Lantern Row'], ['door', 'The green door at number 9'], ['parlour', 'Mr. Grenkov\'s parlour'], ['lesson', 'The lesson'], ['site', 'The Chainer Street site'], ['meet', 'Isabella'], ['scaffold', 'On the scaffold'], ['farewell', 'Goodbye, for now'], ['busstop', 'Isabella at the bus stop'], ['avenue', 'The commercial district'], ['hug', 'Blanche'], ['blanche', 'Blanche\'s shop'], ['nightcity', 'That night'], ['hhouse', 'The house on Hollin Road'], ['hinside', 'Inside the house'], ['photo', 'The photograph'], ['yard', 'The backyard'], ['trapdoor', 'The trapdoor'], ['cellar', 'Down the steps'], ['cellar_dark', 'Something breathing'], ['shed', 'The cellar floor'], ['leave', 'Out into the rain']]],
   ['Chapter 2', [['cereal', 'Cereal, and cheap clothes'], ['missions', 'Mr. Grenkov\'s missions'], ['kaz', 'Kaz, and the new teapot'], ['kazbus', 'The bus downtown'], ['purrsec', 'Purrsec'], ['purrshop', 'Purrsec\'s store'], ['bar', 'The Drowned Rat'], ['barmad', 'Every head turns'], ['jukebox', 'By the jukebox'], ['truedaemon', 'Her true form'], ['aftermath', 'On the floor of the Drowned Rat'], ['recovery', 'Waking up at Blanche\'s']]],
+  ['Chapter 3', [['laundry', 'Laundry day'], ['library_gren', 'The library upstairs'], ['library', 'Required reading']]],
   ['Time together', [['wren_tail', 'Somebody following you'], ['aff_wren', 'An interview with Wren'], ['billy_cafe', 'Coffee at Bready or Not'], ['aff_billy', 'A pep talk at the dojo'], ['aff_grenkov', 'A teaset for Mr. Grenkov'], ['aff_isabella', 'Laps with Isabella'], ['aff_blanche', 'Lemon tart with Blanche'], ['aff_kaz', 'The comedy club queue'], ['aff_purrsec', 'The lost flash drive']]],
   ['Splash art', [['splash', 'The apprentice'], ['splash_kratos', 'Church Grim'], ['splash_metanoia', 'Gargoyle'], ['splash_harmonia', 'Church Bells'], ['splash_genesis', 'Yew Tree'], ['splash_gnosis', 'Stained Glass'], ['splash_apeiron', 'Pilgrim'], ['isabella', 'Isabella de Torquemada'], ['kazsplash', 'Kaz Hirano'], ['grenkovsplash', 'Mr. Grenkov'], ['blanchesplash', 'Blanche']]],
   ['Places', [['map_day', 'Raincourt, by day'], ['map_night', 'Raincourt, by night'], ['street', 'The back alleys'], ['fight', 'Where the fights happen'], ['clinic', 'Blanche\'s office'], ['barbg', 'The dive bar']]],
 ];
 // how far a save is, step by step (chapter × 100 + step), and when each picture has surely been seen
-const STEPS = { 1: [null, 'inside', 'offer', 'site', 'foreman', 'mission', 'return', 'call', 'blanche', 'night', 'house', 'spawn', 'yard', 'cellar', 'after'], 2: [null, 'grenkov', 'town', 'partner', 'kaz', 'dealer', 'teran', 'bar', 'daemon', 'daemon2', 'after'], 3: [null, 'out'] };
+const STEPS = { 1: [null, 'inside', 'offer', 'site', 'foreman', 'mission', 'return', 'call', 'blanche', 'night', 'house', 'spawn', 'yard', 'cellar', 'after'], 2: [null, 'grenkov', 'town', 'partner', 'kaz', 'dealer', 'teran', 'bar', 'daemon', 'daemon2', 'after'], 3: [null, 'out', 'laundry', 'library', 'roam', 'caller'] };
 const galProg = (s) => (!s || !s.ch ? 0 : s.ch * 100 + Math.max(0, (STEPS[s.ch] || []).indexOf(s.chStep ?? null)));
 const ART_AT = { city: 100, walk: 100, reach: 100, ghosts: 100, sit: 100, street: 100, fight: 100, splash: 100, morning: 101, cityday: 101, lantern: 101, door: 101, parlour: 101, lesson: 103, home: 104, site: 104, scaffold: 104, meet: 105, isabella: 105, farewell: 107,
   busstop: 109, avenue: 109, hug: 109, blanche: 109, clinic: 109, nightcity: 110, hhouse: 110, hinside: 110, yard: 113, trapdoor: 113, photo: 114, cellar: 114, cellar_dark: 114, shed: 114, leave: 200,
   cereal: 201, missions: 202, kaz: 204, kazsplash: 204, kazbus: 205, purrsec: 206, purrshop: 206, bar: 208, barmad: 208, barbg: 208, jukebox: 208, truedaemon: 210, aftermath: 210, recovery: 210,
-  splash_kratos: 301, splash_metanoia: 301, splash_harmonia: 301, splash_genesis: 301, splash_gnosis: 301, splash_apeiron: 301, map_day: 301, map_night: 301, grenkovsplash: 301, blanchesplash: 301 };
+  splash_kratos: 301, splash_metanoia: 301, splash_harmonia: 301, splash_genesis: 301, splash_gnosis: 301, splash_apeiron: 301, map_day: 301, map_night: 301, grenkovsplash: 301, blanchesplash: 301, laundry: 303, library_gren: 303, library: 304 };
 const artSeenSet = () => { try { return JSON.parse(localStorage.getItem(STORE.gallery)) || {}; } catch (e) { return {}; } };
 function artSeen(k) { const m = artSeenSet(); if (m[k]) return; m[k] = 1; try { localStorage.setItem(STORE.gallery, JSON.stringify(m)); } catch (e) { /* storage blocked */ } }
 function galleryAll() {
@@ -162,7 +163,7 @@ const TIPS = [
   [`Every eidolon, teran and daemon has a principle. Each principle beats the next two around the ring, and loses to the two before it.`],
   [`The ring of principles: Harmonia, Kratos, Genesis, Gnosis, Apeiron, Metanoia, and back to Harmonia.`],
   [`A weapon's principle goes with its attacks, whoever holds it.`],
-  [`Each level gives you and your partner a skill point. Spend them in the ☰ menu, under Party.`],
+  [`Each level gives you an attribute point. Spend it in the ☰ menu: Party, then you, then Status.`],
   [`Everything you learn about people, enemies and the trade goes in the codex, in the ☰ menu.`],
   [`Free battle, on the main menu: pick a team and practise against random enemies. Nothing is saved.`],
   [`Mr. Grenkov doesn't own a phone. The only way to find out about new missions is to visit 9 Lantern Row.`],

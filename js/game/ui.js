@@ -77,7 +77,7 @@ function drawHud() {
   }).join('')}</div>
     <button class="mbtn" aria-label="Menu" title="Menu (M)"><span></span><span></span><span></span>${pendingAll() ? '<i class="badge">!</i>' : ''}</button>`;
   hud.querySelector('.mbtn').onclick = () => (deck ? closeMenu() : openMenu());
-  hud.querySelectorAll('.chip').forEach((b) => (b.onclick = () => openMenu('party', b.dataset.who, apPending(b.dataset.who) ? 'status' : pending(b.dataset.who) ? 'skills' : 'status')));
+  hud.querySelectorAll('.chip').forEach((b) => (b.onclick = () => openMenu('party', b.dataset.who, apPending(b.dataset.who) ? 'status' : pending(b.dataset.who) ? 'abil' : 'status')));
   const cvs = hud.querySelectorAll('canvas');
   pixelCanvas(cvs[0], A.face(heroMood()), 40);
   matesIn().forEach((w, i) => { const fc = AL(w).faces, hp = S[w].hp;
@@ -181,8 +181,7 @@ function vnSay(who, mood) {
 let talking = null;
 function talk(lines) {
   if (!lines || !lines.length || !stage) return Promise.resolve();
-  // a big Next button where the thumb already is (the menu); tapping the stage works too
-  menu('', [{ label: 'Next', help: 'Tap anywhere on the picture, or here.', on: () => talking && talking() }]);
+  menu('', []); // nothing to press but the picture (or the words, or Enter): no button lingers once the talk is over
   return new Promise((done) => {
     const box = document.createElement('div');
     box.className = 'talk';
@@ -220,6 +219,7 @@ function talk(lines) {
       else if (who === 'daemon') { pixelCanvas(cv, A.face(mood || 'calm', 'daemon'), PF); h.textContent = S.metMvd ? 'Mindless Violence Daemon' : '???'; }
       else if (parts[0] === 'n') { pixelCanvas(cv, A.face(mood || 'happy', 'npc_' + parts[1]), PF); h.textContent = parts[2] || folkName(parts[1]); }
       else if (parts[0] === 'e') { pixelCanvas(cv, enemyHead(parts[1]), PF); h.textContent = parts[2] || D.ENEMIES[parts[1]].name; }
+      else if (who === 'caller') h.textContent = 'Unknown number'; // no face to show: a voice on the phone
       else h.textContent = who === 'tip' ? 'Tip' : '';
       full = typeof text === 'function' ? text() : text; n = 0; p.textContent = '';
       if (OPT.text >= 3) { p.textContent = full; return; }

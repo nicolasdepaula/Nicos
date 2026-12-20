@@ -16,7 +16,7 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 A = os.path.join(ROOT, "assets")
-FOLDERS = ["protagonist", "aoife", "grenkov", "isabella", "blanche", "kaz", "purrsec", "oldman", "daemon"]
+FOLDERS = ["protagonist", "aoife", "grenkov", "isabella", "blanche", "kaz", "winnie", "purrsec", "oldman", "daemon"]
 NPC_ROW = 10  # townsfolk faces per row of their sheet
 
 

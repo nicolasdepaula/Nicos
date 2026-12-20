@@ -27,11 +27,11 @@ from scipy import ndimage as nd
 
 LUM, SAT = 150, 18
 ROOT = os.path.join(os.path.dirname(__file__), "..", "assets")
-FOLDERS = ["protagonist", "aoife", "grenkov", "isabella", "blanche", "kaz", "purrsec", "oldman", "daemon",
+FOLDERS = ["protagonist", "aoife", "grenkov", "isabella", "blanche", "kaz", "winnie", "purrsec", "oldman", "daemon",
            "wren", "billy", "outfits/*", "weapons", "enemies"]
 # Pale on purpose: spirits drawn in white and grey, whose whole body would read as paper.
-# Swings: the white swoosh of the trail is meant to be there.
-SKIP = re.compile(r"_swing|/fx/")
+# Swings: the white swoosh of the trail is meant to be there. Colada: its glowing blade is see-through on purpose.
+SKIP = re.compile(r"_swing|/fx/|colada")
 # Ghosts are drawn in white and grey: only pure white specks on their edge (paper) go; wisps and eyes stay.
 # Paper trapped inside a special move's ring: too big for the rules above, so named here (x, y seeds).
 TRAPPED = {"blanche/c_special.png": [(126, 57), (56, 57), (117, 126)]}

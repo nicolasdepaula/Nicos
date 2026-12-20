@@ -135,7 +135,7 @@ function doorFace() {
   c.getContext('2d').drawImage(im, Math.round(cx - side / 2), Math.round(cy - side / 2), side, side, 0, 0, side, side);
   return (doorFace_ = c);
 }
-const isChar = (who) => who === 'hero' || who === 'sayu' || who === 'grenkov' || who === 'isabella' || who === 'blanche' || who === 'oldman' || who === 'kaz' || who === 'purrsec' || who === 'daemon' || who === 'wren' || who === 'billy' || who.startsWith('e:') || who.startsWith('n:');
+const isChar = (who) => who === 'hero' || who === 'sayu' || who === 'grenkov' || who === 'isabella' || who === 'blanche' || who === 'oldman' || who === 'kaz' || who === 'purrsec' || who === 'daemon' || who === 'wren' || who === 'billy' || who === 'winnie' || who.startsWith('e:') || who.startsWith('n:');
 function vnPic(who, mood) {
   if (who === 'hero') return A.face(mood || 'stern', 'hero');
   if (who === 'sayu') return A.flip(A.face(mood || 'smile', 'aoife')); // on the right, facing him
@@ -149,6 +149,7 @@ function vnPic(who, mood) {
   if (who === 'daemon') return A.flip(A.face(mood || 'calm', 'daemon'));
   if (who === 'wren') return A.flip(A.face(mood || 'calm', 'wren'));
   if (who === 'billy') return A.flip(A.face(mood || 'grin', 'billy'));
+  if (who === 'winnie') return A.flip(A.face(mood || 'smile', 'winnie'));
   return enemyBust(who.split(':')[1]);
 }
 // Blanche's faces are cut from her painted art, so they scale smoothly
@@ -213,6 +214,7 @@ function talk(lines) {
       else if (who === 'oldman') { pixelCanvas(cv, A.face(mood || 'smile', 'oldman'), PF); h.textContent = 'Old man'; }
       else if (who === 'wren' || who === 'wrentext') { pixelCanvas(cv, A.face(mood || 'calm', 'wren'), PF); h.textContent = (S.seen.wren ? 'Wren' : '???') + (who === 'wrentext' ? ' · message' : ''); }
       else if (who === 'billy' || who === 'billytext') { pixelCanvas(cv, A.face(mood || 'grin', 'billy'), PF); h.textContent = (S.seen.billy ? 'Billy' : '???') + (who === 'billytext' ? ' · message' : ''); }
+      else if (who === 'winnie') { pixelCanvas(cv, A.face(mood || 'smile', 'winnie'), PF); h.textContent = S.seen.winnie ? 'Winnie' : '???'; }
       else if (who === 'kaz') { pixelCanvas(cv, A.face(mood || 'calm', 'kaz'), PF); h.textContent = 'Kaz'; }
       else if (who === 'purrsec') { pixelCanvas(cv, A.face(mood || 'bored', 'purrsec'), PF); h.textContent = S.metPurr ? 'Purrsec' : '???'; }
       else if (who === 'angel') { if (angelFace) pixelCanvas(cv, angelFace, PF); h.textContent = angelName(view.oathPr || 'kratos'); }

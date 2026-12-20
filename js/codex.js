@@ -158,6 +158,12 @@ PV.codex = (() => {
         [0, `Trains karate every evening at a dojo downtown, and has a championship coming up. Believes in carbs, kata and you, roughly in that order. Has never once asked what you actually do at night, and never will.`],
         [(S) => !!(S.affEv || {}).billy, `Wears a black belt, frayed from years of tying, and still calls himself an apprentice: "The black belt's just the beginning of the journey, man. Day one." His sensei has trained for forty years and says the same.`],
       ] },
+    { id: 'winnie', name: 'Winnie', sheet: 'winnie', at: (S) => !!(S.seen && S.seen.winnie), role: () => 'Exorcist', oath: 'Hasn\'t said. You didn\'t get the chance to ask.',
+      facts: [['Full name', 'Winnie Speyer'], ['Met', 'The Vellgate, at night'], ['Knows', 'Mr. Grenkov, and Kaz (a little too well, by his face)']],
+      bio: [
+        [0, `An exorcist, and a friend of Mr. Grenkov's, who called you out of nowhere to take "Grenkov's apprentice" on a mission. Said you'd know her right away because she's very clever. She was waiting at the Vellgate behind a cardboard sign that read APPRENTICE! HERE!, in a hall with barely anyone in it.`],
+        [0, `Red hair, gold chains, a laugh you can hear from across the concourse, and an odd, happy energy that doesn't switch off. Likes teasing Kaz far more than Kaz likes being teased.`],
+      ] },
   ];
 
   // how far the story is: 0 prologue, 1-6 chapter 1 up to Chainer Street, 10-17 chapter 1 from

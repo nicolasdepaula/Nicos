@@ -26,11 +26,11 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 A = os.path.join(ROOT, "assets")
 ATLAS = os.path.join(A, "sprites.js")
 # the build tools' manifests, bundled into sprites.js in this order (the game loads that one file, not these)
-MANIFESTS = ["protagonist", "aoife", "grenkov", "isabella", "blanche", "oldman", "kaz", "purrsec", "daemon", "npcs",
+MANIFESTS = ["protagonist", "aoife", "grenkov", "isabella", "blanche", "oldman", "kaz", "winnie", "purrsec", "daemon", "npcs",
              "wren", "billy", "outfits"]
 MAX = 2048  # the most a sheet is wide or tall: every phone draws images this big
 PAD = 1
-FOLDERS = ["protagonist", "aoife", "grenkov", "isabella", "blanche", "kaz", "purrsec", "oldman", "daemon", "wren",
+FOLDERS = ["protagonist", "aoife", "grenkov", "isabella", "blanche", "kaz", "winnie", "purrsec", "oldman", "daemon", "wren",
            "billy", "outfits/*", "weapons", "enemies", "angels", "fx"]
 SHEET = re.compile(r"(^|_)sheet\d*\.png$")
 

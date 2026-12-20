@@ -5,7 +5,7 @@ the sheet's resolution and drawn smoothly by the game ("faux pixel"). Each cut r
 white grid background by flooding it in from the edges of the box, then peels off the pale
 anti-aliased halo the background leaves around the dark outline.
 
-    python3 tools/build_protagonist.py      -> assets/protagonist/, assets/aoife/, assets/grenkov/, assets/isabella/, assets/blanche/, assets/kaz/ + manifest.js
+    python3 tools/build_protagonist.py      -> assets/protagonist/, assets/aoife/, assets/grenkov/, assets/isabella/, assets/blanche/, assets/kaz/, assets/winnie/ + manifest.js
     ONLY=outfits python3 tools/build_protagonist.py  -> assets/outfits/<principle>/ + manifest.js (the hero's oath outfits)
 """
 import json
@@ -120,6 +120,22 @@ KAZ_BOXES = {
 }
 KAZ_FACES = ["calm", "grin", "wink", "stern", "shock", "smile"]
 KAZ_FACE_X = [(16, 162), (165, 311), (312, 455), (457, 600), (601, 763), (763, 906)]
+# Winnie Speyer's sheet (art/hero/winnie_sheet.png): the same rows, a little narrower, and her faces are
+# smaller. Faces, left to right: calm, wink (grin), laugh (with a burst mark, removed), smile, shout, smug (eyes closed)
+WINNIE_BOXES = {
+    "standard": (316, 158, 424, 438, False),
+    "front": (452, 158, 552, 438, False),
+    "side": (588, 158, 668, 438, False),
+    "back": (704, 158, 810, 438, False),
+    "c_punch": (818, 158, 976, 438, False),
+    "c_kick": (976, 158, 1106, 438, False),
+    "c_special": (1106, 150, 1263, 438, False),
+    "c_item": (1263, 158, 1386, 438, False),
+    "c_back": (1386, 158, 1524, 438, False),
+    "portrait": (10, 62, 282, 436, True),
+}
+WINNIE_FACES = ["calm", "wink", "laugh", "smile", "shout", "smug"]
+WINNIE_FACE_X = [(10, 120), (120, 225), (225, 335), (335, 445), (445, 555), (555, 660)]
 CHARS = [
     ("protagonist_sheet.png", "protagonist", "PV_HERO", HERO_BOXES, HERO_FACE_X, (860, 1000)),
     ("sayu_sheet.png", "aoife", "PV_AOIFE", SAYU_BOXES, SAYU_FACE_X, (860, 1004)),
@@ -127,16 +143,21 @@ CHARS = [
     ("isabella_sheet.png", "isabella", "PV_ISABELLA", ISABELLA_BOXES, ISABELLA_FACE_X, (860, 1004), ISABELLA_FACES),
     ("blanche_sheet.png", "blanche", "PV_BLANCHE", BLANCHE_BOXES, BLANCHE_FACE_X, (860, 1004), BLANCHE_FACES),
     ("kaz_sheet.png", "kaz", "PV_KAZ", KAZ_BOXES, KAZ_FACE_X, (852, 1008), KAZ_FACES),
+    ("winnie_sheet.png", "winnie", "PV_WINNIE", WINNIE_BOXES, WINNIE_FACE_X, (860, 1004), WINNIE_FACES),
 ]
 
 
-def drop_marks(img):
-    """Remove a comic "burst" mark (bright orange-yellow strokes) from a face's top-right corner."""
+def drop_marks(img, left=False):
+    """Remove a comic "burst" mark (bright orange-yellow strokes) from a face's top-right corner
+    (left: its top-left corner, where the end of a neighbour's mark pokes in)."""
     rgb = img[..., :3].astype(int)
     sat = rgb.max(2) - rgb.min(2)
     h, w = img.shape[:2]
     m = (img[..., 3] > 0) & (sat > 90) & (rgb[..., 0] > 200) & (rgb[..., 2] < 90)
-    m[:, : int(w * 0.75)] = False
+    if left:
+        m[:, int(w * 0.25):] = False
+    else:
+        m[:, : int(w * 0.75)] = False
     m[int(h * 0.3):] = False
     m = nd.binary_dilation(m, iterations=2) & (img[..., 3] > 0)
     lab, n = nd.label(img[..., 3] > 0)
@@ -248,6 +269,8 @@ def outfits():
             img = drop_strays(img)
             if name == "shock":
                 img = drop_marks(img)
+            if (folder, name) == ("winnie", "smile"):  # the end of the laugh's burst mark
+                img = drop_marks(img, left=True)
             Image.fromarray(img).save(os.path.join(out, "face_" + name + ".png"))
             man["face_" + name] = [img.shape[1], img.shape[0]]
         out_all[pr] = man
@@ -280,8 +303,10 @@ def main():
             man["sprites"][name] = [img.shape[1], img.shape[0]]
         for name, (x0, x1) in zip(faces, face_x):
             img, _ = cut(a, x0, face_y[0], x1, face_y[1], True, folder in ("aoife", "isabella", "blanche"), (0.35, 0.95, 0.3, 0.85) if folder in ("grenkov", "kaz") else None)
-            if folder in ("isabella", "blanche", "kaz") and name == "shock":
+            if (folder in ("isabella", "blanche", "kaz") and name == "shock") or (folder, name) == ("winnie", "laugh"):
                 img = drop_marks(img)
+            if (folder, name) == ("winnie", "smile"):  # the end of the laugh's burst mark
+                img = drop_marks(img, left=True)
             Image.fromarray(img).save(os.path.join(out, "face_" + name + ".png"))
             man["sprites"]["face_" + name] = [img.shape[1], img.shape[0]]
         cs = np.array(Image.open(os.path.join(ROOT, "art", "hero", "combat_sheet.png")).convert("RGB"))

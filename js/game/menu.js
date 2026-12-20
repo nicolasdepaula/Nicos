@@ -252,7 +252,7 @@ function codexCheck() {
   setTimeout(() => toast(`<b>📖 Codex updated</b><span>${esc(names.slice(0, 4).join(', '))}${names.length > 4 ? ` and ${names.length - 4} more` : ''}</span>`, 4600,
     () => openMenu('codex', null, people && fresh.every((k) => k.startsWith('p:')) ? 'people' : 'terms')), 400);
 }
-const personName = (p) => (p.id === 'hero' ? S.name : p.id === 'sayu' ? 'Sayu' : MATE_NAME[p.id] || p.id);
+const personName = (p) => (p.id === 'hero' ? S.name : p.name || (p.id === 'sayu' ? 'Sayu' : MATE_NAME[p.id] || p.id));
 const val = (v) => (typeof v === 'function' ? v(S) : v);
 // play time: counted while the game is on screen
 setInterval(() => { if (S && document.visibilityState === 'visible') S.play = (S.play || 0) + 1; }, 1000);
@@ -265,7 +265,8 @@ function objective() {
     if (S.chStep === 'laundry') return ['Required Reading', 'Day 8. Nobody is answering the door at 9 Lantern Row.'];
     if (S.chStep === 'library') return ['Required Reading', 'Mr. Grenkov\'s library: choose your abilities (☰ → Party → you → Abilities), then go back downstairs.'];
     if (S.task) return [S.task.name, `${JOB_PLACES[S.task.pl].where}. ${S.task.txt} ${S.task.n}/${S.task.goal} so far. Reward: $${S.task.reward}. It's on your map.`];
-    if (S.chStep === 'caller') return ['The Vellgate, tonight', 'A stranger with a happy voice says Grenkov told her to take you on a mission. She\'ll be waiting tonight at the Vellgate, the grand terminal on the river (coming soon).'];
+    if (S.chStep === 'caller') return ['The Vellgate, tonight', 'A stranger with a happy voice says Grenkov told her to take you on a mission. She\'ll be waiting tonight at the Vellgate, the grand terminal on the river.'];
+    if (S.chStep === 'vellgate') return ['The Vellgate', 'The stranger is Winnie Speyer, an exorcist and a friend of Grenkov\'s, and Kaz has come along. Her mission is next (coming soon).'];
     if (S.chStep === 'roam') return ['Free days', 'Mr. Grenkov says he\'ll be in touch soon, with a mission in mind. Until then: missions, friends, and the books in his library (☰ → Party → you → Abilities).'];
     return ['Seven days', `Mr. Grenkov starts your training on day ${TRAIN_DAY} (${trainWhen().toLowerCase()}). Until then: rest, practise, take his missions at 9 Lantern Row.`];
   }
@@ -414,9 +415,9 @@ function foeCard(det, id) {
     ${drop ? `<p class="note">Drops: <b>${esc(drop.name)}</b></p>` : ''}` : ''}`;
   pixelCanvas(det.querySelector('.fig canvas'), A.enemy(id), 230);
 }
-const PSHEET = { hero: 'hero', sayu: 'aoife', grenkov: 'grenkov', isabella: 'isabella', blanche: 'blanche', kaz: 'kaz', purrsec: 'purrsec', wren: 'wren', billy: 'billy' };
+const PSHEET = { hero: 'hero', sayu: 'aoife', grenkov: 'grenkov', isabella: 'isabella', blanche: 'blanche', kaz: 'kaz', purrsec: 'purrsec', wren: 'wren', billy: 'billy', winnie: 'winnie' };
 const sheetFor = (id) => PSHEET[id];
-const faceOf = (id) => ({ hero: 'smile', sayu: 'smile', grenkov: 'grin', isabella: 'calm', blanche: 'smile', kaz: 'grin', purrsec: 'grin', wren: 'smile', billy: 'grin' })[id];
+const faceOf = (id) => ({ hero: 'smile', sayu: 'smile', grenkov: 'grin', isabella: 'calm', blanche: 'smile', kaz: 'grin', purrsec: 'grin', wren: 'smile', billy: 'grin', winnie: 'smile' })[id];
 const facesOf = (sheet) => Object.keys(A.img).filter((k) => k.startsWith(sheet + '_face_')).map((k) => k.slice(sheet.length + 6));
 // the figure turning in place: front, three-quarter, side, back, and the mirror of each on the way round
 function turnFrames(sheet) {

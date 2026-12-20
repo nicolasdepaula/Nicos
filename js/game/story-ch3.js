@@ -7,7 +7,8 @@
 // S.chStep: null = from the top (Kaz goes home, his call, a change of clothes); 'out' = the seven free
 // days (city.js); 'laundry' = day 8, "Required Reading": nobody answers at 9 Lantern Row (from the top);
 // 'library' = upstairs in Grenkov's library, choosing abilities; 'roam' = free days again; 'caller' = a
-// stranger has called: the Vellgate, tonight (the story stops there for now)
+// stranger has called: the Vellgate, tonight; 'vellgate' = that night, in the great hall with Winnie and
+// Kaz (the story stops there for now)
 // the hero's oath outfits (assets/outfits/<principle>/), worn from this chapter on: S.outfit
 const OUTFIT_NAME = { kratos: 'Church Grim', metanoia: 'Gargoyle', harmonia: 'Church Bells', genesis: 'Yew Tree', gnosis: 'Stained Glass', apeiron: 'Pilgrim' };
 // the hero's splash art (the gear and skill menus): his oath outfit's, once he wears one
@@ -34,6 +35,7 @@ async function chapter3(under) {
   gameLayout(); vnHide(); menu('', []);
   if (S.chStep === 'laundry') { await A.dress(S.outfit); return laundryDay(under); }
   if (S.chStep === 'library') { await A.dress(S.outfit); return libraryHub(under); }
+  if (S.chStep === 'vellgate') { await A.dress(S.outfit); return vellHall(under); }
   if (roaming()) { // free days in the city (city.js)
     await A.dress(S.outfit);
     if (S.chStep === 'out' && trainReady() && !(S.task && S.task.at)) return laundryDay(under); // the eighth day: straight to Lantern Row
@@ -149,8 +151,45 @@ async function strangerCall() {
   await popup({ kicker: 'Main story', title: 'The Vellgate, tonight', stamp: '☎',
     html: 'A stranger with a happy voice is waiting for you at the <b>Vellgate</b>, the grand terminal on the river. She\'ll be on your map at night.<br><br>Until then, the day is yours.' });
 }
-// the Vellgate at night: where she said she'd be (the story goes on from here, soon)
+// ------------------------------------------------------------------ That night: the Vellgate
+// A short walk from home. Kaz out front with hot meals for the people sleeping there; then, inside, the
+// stranger: Winnie Speyer, behind a cardboard sign. (The mission itself is still to come.)
 async function vellgate() {
-  await popup({ kicker: 'The Vellgate', title: 'To be continued', stamp: '…',
-    body: 'The great clock over the concourse, the last trains to the coast, and somewhere in the crowd, a very clever stranger. This is where the story stops for now: it\'s coming soon. Until then, the city is yours.' });
+  menu('', []); mapOff(); vnHide();
+  if (!$('.log')) gameLayout(); else drawHud();
+  let d = await blackIn(1400);
+  clearStage('avenue', { art: null, focus: null }); setArt('vellgate', 1);
+  log('<b>The Vellgate.</b> Vellgate Central Station, that night.', true);
+  blackOut(d, 2000, false); await sleep(1900);
+  await talk(P.vellOut()); vnHide(); menu('', []);
+  setArt('kazmeals', 1400); await sleep(1400); // closer to the doors
+  await talk(P.vellKaz()); vnHide(); menu('', []);
+  // ten minutes later, inside
+  d = await blackIn(1200);
+  clearStage('vellhall', { art: null }); setArt('vellhall', 1); log('The great hall of the Vellgate.', true);
+  blackOut(d, 1600, false); await sleep(1500);
+  await talk(P.vellIn()); vnHide(); menu('', []);
+  if (S.allyId !== 'kaz') setAlly('kaz', { weapon: 'thorn_bat' });
+  joinAlly(); S.chStep = 'vellgate'; save(); drawHud(); // he's done with the meals: with you, ribs and all
+  await popup({ kicker: 'Party', title: 'Kaz joined the party', body: 'His ribs are still knitting, but he can walk and he can swing a bat. He says that\'s enough.',
+    buttons: [{ label: 'OK', primary: true, value: true }], stamp: 'Joined' });
+  await talk(P.vellIn2()); vnHide(); menu('', []);
+  setArt('winniesign', 900); await sleep(1100); // there she is
+  await talk(P.vellSign()); vnHide(); menu('', []);
+  // face to face: the hall behind them
+  setArt(null, 700); clearStage('vellhall', { art: null }); await sleep(700);
+  await talk(P.winnie()); vnHide(); menu('', []);
+  S.seen.winnie = 1; save(); codexCheck();
+  vellHall();
+}
+// where the story stops for now: the great hall, with Winnie and Kaz (Continue lands here too)
+function vellHall(under) {
+  vnHide();
+  if (!$('.log')) gameLayout(); else drawHud();
+  clearStage('vellhall', { art: null });
+  if (under) blackOut(under, 1500, false);
+  log('The great hall of the Vellgate, at night. Winnie, her sign, and Kaz, pretending not to know her.', true);
+  menu('The Vellgate', [{ label: 'To be continued', help: 'The story goes on from here, soon.', on: () => popup({ kicker: 'The Vellgate', title: 'To be continued', stamp: '…',
+    body: 'Winnie has a mission for you, and Kaz is coming along whether he likes her nicknames or not. That\'s where the story stops for now: the rest is coming soon.' }) }]);
+  quitOk = true;
 }

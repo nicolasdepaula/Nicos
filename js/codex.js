@@ -40,7 +40,6 @@ PV.codex = (() => {
     ['levels', 'Fighting', 'Levels and skill points', 0, `Fights give XP. Each level makes you stronger and gives a skill point, for you and for your companion: spend them in ☰ → Party → Skills. A glowing ! on the menu means someone has one to spend.`],
     ['gear', 'Fighting', 'Gear', 0, `Six slots each: weapon, head, torso, legs, hands, feet. Gear drops from fights and the streets, and shops sell it. Equip it from ☰ → Party → Gear; the list shows what each piece would change.`],
     ['oathskills', 'Fighting', 'Oath skills', 3, `Moves lent by an angel. Your companions have theirs. Yours stay locked until you swear an oath: no oath, no oath skills. Passive skills from the tree work right away.`],
-    ['justice', 'Fighting', 'Justice and rank', 0, `Every thug you take down, every street you clean up adds to your justice. The streets give you a name for it: Nobody, Rumour, Street Myth, Urban Legend.`],
   ];
 
   // ---------------------------------------------------------------- enemies
@@ -149,6 +148,13 @@ PV.codex = (() => {
         [0, `A reporter at the Raincourt Courier who noticed what nobody else did: Hollin Road, Chainer Street, the Drowned Rat, the big man in the alley the night of the storm. Different incidents, same stranger nearby. She tailed you for three days behind a travel magazine (upside down) before she said hello.`],
         [0, `Asks a lot of questions. You answer about half of them. She knows you're hiding something, and has decided that's the most interesting thing about you.`],
         [(S) => !!(S.affEv || {}).wren, `Off the record, over coffee: she believes in ghosts, monsters and demons. She thinks half the "ordinary crime" in Raincourt isn't ordinary at all, and she can't prove a word of it. You didn't tell her she's right.`],
+      ] },
+    { id: 'billy', sheet: 'billy', at: (S) => !!(S.seen && S.seen.billy), role: () => 'Baker at Bready or Not · karateka', oath: 'None. "My oath is to the grind, bro."',
+      facts: [['Full name', 'Billy Keane'], ['Works at', 'Bready or Not, in the commercial district'], ['Trains at', 'A dojo downtown']],
+      bio: [
+        [0, `Bakes croissants the size of shoes at Bready or Not, and gives the first one away to every new face. Picked you as a fighter the moment you walked in: the knuckles, the way you check the corners. "Takes one to know one, bro."`],
+        [0, `Trains karate every evening at a dojo downtown, and has a championship coming up. Believes in carbs, kata and you, roughly in that order. Has never once asked what you actually do at night, and never will.`],
+        [(S) => !!(S.affEv || {}).billy, `Wears a black belt, frayed from years of tying, and still calls himself an apprentice: "The black belt's just the beginning of the journey, man. Day one." His sensei has trained for forty years and says the same.`],
       ] },
   ];
 

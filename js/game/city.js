@@ -18,11 +18,12 @@ const trainLeft = () => TRAIN_DAY - ((S.day && S.day.n) || 1);
 const trainReady = () => trainLeft() <= 0;
 const trainWhen = () => (trainReady() ? 'Training: today' : trainLeft() === 1 ? 'Training: tomorrow' : `Training in ${trainLeft()} days`);
 const PERIODS = [['morning', 'Morning'], ['afternoon', 'Afternoon'], ['night', 'Night']];
-const MATES3 = ['kaz', 'isabella', 'grenkov', 'blanche', 'purrsec', 'wren'];
+const MATES3 = ['kaz', 'isabella', 'grenkov', 'blanche', 'purrsec', 'wren', 'billy'];
 // the ones you know: Wren only once she's caught up with you (her first night, endDay)
-const matesKnown = () => MATES3.filter((w) => w !== 'wren' || S.seen.wren);
-const MATE_NAME = { kaz: 'Kaz', isabella: 'Isabella', grenkov: 'Mr. Grenkov', blanche: 'Blanche', purrsec: 'Purrsec', wren: 'Wren' };
-const MATE_HIM = { kaz: 'him', isabella: 'her', grenkov: 'him', blanche: 'her', purrsec: 'her', wren: 'her' };
+const MET_LATER = ['wren', 'billy']; // friends you meet during the free days: they join your phone once you have
+const matesKnown = () => MATES3.filter((w) => !MET_LATER.includes(w) || S.seen[w]);
+const MATE_NAME = { kaz: 'Kaz', isabella: 'Isabella', grenkov: 'Mr. Grenkov', blanche: 'Blanche', purrsec: 'Purrsec', wren: 'Wren', billy: 'Billy' };
+const MATE_HIM = { kaz: 'him', isabella: 'her', grenkov: 'him', blanche: 'her', purrsec: 'her', wren: 'her', billy: 'him' };
 // the four places that never move (x, y: share of the map's width and height)
 const MAP_FIXED = { home: [0.343, 0.744], blanche: [0.197, 0.426], purrsec: [0.859, 0.347], grenkov: [0.618, 0.496] };
 // where colleagues and missions turn up: [x, y, name, picture by day, picture by night]
@@ -229,13 +230,13 @@ const affMax = (who) => (S.affEv[who] ? 10 : AFF_EVENT - 1); // time together st
 const affNext = (who) => (S.aff[who] || 0) === AFF_EVENT - 1 && !S.affEv[who]; // their event is next...
 const affNow = (who) => affNext(who) && S.day.t === AFF_T[who]; // ...and this is its time of day
 // when each event happens: Isabella runs at dawn, Grenkov, Blanche and Wren in the afternoon, Kaz and Purrsec at night
-const AFF_T = { isabella: 0, grenkov: 1, blanche: 1, wren: 1, kaz: 2, purrsec: 2 };
+const AFF_T = { isabella: 0, grenkov: 1, blanche: 1, wren: 1, kaz: 2, purrsec: 2, billy: 2 };
 // what each first event earns you, for good: Grenkov an extra mission on his board, Blanche and
 // Purrsec a discount at their shops, Kaz more cash from won fights, Isabella more XP from them
-const PERK = { grenkov: 'One more mission on his board every day.', blanche: '10% off everything at her shop.', purrsec: '10% off everything at her store.', kaz: '+15% cash from every fight you win.', isabella: '+15% XP from every fight you win.', wren: '+10% on every mission\'s pay: she pays her sources, and she\'s decided you\'re one.' };
+const PERK = { grenkov: 'One more mission on his board every day.', blanche: '10% off everything at her shop.', purrsec: '10% off everything at her store.', kaz: '+15% cash from every fight you win.', isabella: '+15% XP from every fight you win.', wren: '+10% on every mission\'s pay: she pays her sources, and she\'s decided you\'re one.', billy: '+20% damage with punches, kicks and every other unarmed strike.' };
 const perk = (who) => !!(S && S.affEv && S.affEv[who] && !FREE);
 const priceAt = (who, p) => (perk(who) ? Math.round(p * 0.9) : p);
-const AFF_WHERE = { grenkov: 'a china shop in Old Town', isabella: 'the park', blanche: 'a café on Stillwater Lane', kaz: 'a comedy club downtown', purrsec: 'her basement', wren: 'a café terrace in Old Town' };
+const AFF_WHERE = { grenkov: 'a china shop in Old Town', isabella: 'the park', blanche: 'a café on Stillwater Lane', kaz: 'a comedy club downtown', purrsec: 'her basement', wren: 'a café terrace in Old Town', billy: 'his dojo downtown' };
 // play an event's parts: lines, choices, and the search
 async function playParts(parts) {
   for (const p of parts) {
@@ -336,6 +337,15 @@ async function endDay() {
   if (lapsed) S.seen.lapsed = lapsed.name.replace(/^Urgent: /, '');
   wakeUp3(e);
 }
+// the third morning out: a café in the commercial district, and Billy Keane behind the counter (no time spent)
+async function billyMeet() {
+  const d = await blackIn(1200); mapOff();
+  clearStage('avenue', { art: null }); setArt('avenue', 1); log('The commercial district.', true);
+  blackOut(d, 1400, false); await sleep(1100);
+  await talk(P.billyMeet()); await ask('What do you tell him?', P.billyMeetAsk()); await talk(P.billyMeetEnd());
+  vnHide(); menu('', []); S.seen.billy = 1; save();
+  await popup({ kicker: 'New contact', title: 'Billy Keane', html: 'Bready or Not, and karate. He\'s on your phone now (☰ → Bonds), and he\'ll turn up around the city like the others.<br><br>No time spent: it\'s still the morning.', stamp: '☕' });
+}
 async function wakeUp3(dark) {
   vnHide();
   if (!$('.log')) gameLayout(); else drawHud();
@@ -345,7 +355,11 @@ async function wakeUp3(dark) {
   if (dark) { blackOut(dark, 1800, false); await sleep(1500); await talk(P.wake3(art, S.day.t)); vnHide(); }
   if (S.seen.lapsed) { const nm = S.seen.lapsed; delete S.seen.lapsed; save(); await popup({ kicker: 'A note under the door', title: 'Too late', body: `"${nm}" couldn't wait, so it went to somebody else. Mr. Grenkov's handwriting, very neat, very disappointed.` }); }
   if (trainReady() && !S.seen.train) { S.seen.train = 1; save(); await popup({ kicker: `Day ${S.day.n}`, title: 'Seven days are up', body: 'Mr. Grenkov is waiting at 9 Lantern Row to start your training as an exorcist.', stamp: '!' }); }
-  menu('Home', [{ label: 'Head out', help: 'Out into Raincourt.', on: async () => { menu('', []); S.day.home = 0; save(); const e = await blackIn(1000); cityMap(); blackOut(e, 1200, false); } }]);
+  menu('Home', [{ label: 'Head out', help: 'Out into Raincourt.', on: async () => {
+    menu('', []); S.day.home = 0; save();
+    if (S.day.n >= 3 && !S.seen.billy) await billyMeet(); // the third morning: coffee, and a new friend
+    const e = await blackIn(1000); cityMap(); blackOut(e, 1200, false);
+  } }]);
   quitOk = true;
 }
 
@@ -455,7 +469,7 @@ function drawMap() {
   const size = el.querySelector('.ic').clientWidth || 48;
   el.querySelectorAll('.pin').forEach((b) => {
     const k = b.dataset.k, ic = b.querySelector('.ic');
-    if (k === 'mate') { const cv = document.createElement('canvas'); ic.append(cv); pixelCanvas(cv, A.face(m.who === 'purrsec' ? 'calm' : m.who === 'grenkov' ? 'calm' : 'smile', m.who), size * 0.92); ic.classList.add('face');
+    if (k === 'mate') { const cv = document.createElement('canvas'); ic.append(cv); pixelCanvas(cv, A.face(m.who === 'purrsec' ? 'calm' : m.who === 'grenkov' ? 'calm' : m.who === 'billy' ? 'grin' : 'smile', m.who), size * 0.92); ic.classList.add('face');
       const a = S.aff[m.who] || 0; if (affNow(m.who)) b.querySelector('.ico').insertAdjacentHTML('beforeend', '<i class="bd gold">♥!</i>'); else if (m.x2 && !affNext(m.who)) b.querySelector('.ico').insertAdjacentHTML('beforeend', '<i class="bd love x2">♥×2</i>'); else if (a) b.querySelector('.ico').insertAdjacentHTML('beforeend', `<i class="bd love">♥${a}</i>`); return; }
     if (k === 'folk') { const e = ENCOUNTERS[S.day.folk.id], cv = document.createElement('canvas'); ic.append(cv); pixelCanvas(cv, A.face(e.mood, 'npc_' + e.who), size * 1.45); ic.classList.add('face', 'folk'); b.querySelector('.ico').insertAdjacentHTML('beforeend', '<i class="bd">?</i>'); return; }
     if (k === 'oldman') { const cv = document.createElement('canvas'); ic.append(cv); pixelCanvas(cv, A.face('smile', 'oldman'), size * 0.92); ic.classList.add('face'); return; }

@@ -25,7 +25,8 @@ const party = () => ['hero'].concat(matesIn());
 const sheetOf = (who) => (isMate(who) ? AL(who).sheet : A.heroSheet());
 const hpOf = (who) => mate(who).hp;
 const spNow = (who) => mate(who).sp;
-const roleOf = (who) => (isMate(who) ? AL(who).role || 'Companion' : rank());
+const roleOf = (who) => (isMate(who) ? AL(who).role || 'Companion' : ''); // a companion's job; nothing for you
+const lvLine = (who) => `Lv ${S.lvl}${roleOf(who) ? ' · ' + esc(roleOf(who)) : ''}`;
 const pct = (v, max) => clamp((v / max) * 100, 0, 100);
 const meter = (label, v, max, c) => `<div class="meter"><span>${label}</span><div class="bar" style="--v:${pct(v, max)}%;--c:${c}"><i></i></div><b>${v}<small>/${max}</small></b></div>`;
 let deck = null, quitOk = false;
@@ -83,7 +84,7 @@ const on = (root, sel, fn) => root.querySelectorAll(sel).forEach((b) => b.addEve
 function partyView(body) {
   body.innerHTML = `<div class="cards${party().length > 2 ? ' three' : ''}">${party().map((who) => `<button class="pcard${hpOf(who) <= 0 ? ' down' : ''}" data-who="${who}" data-k="p-${who}">
       <div class="pic"><canvas width="1" height="1"></canvas></div>
-      <div class="info"><h3>${esc(whoName(who))}${prIcon(prOfWho(who))}</h3><small>Lv ${S.lvl} · ${esc(roleOf(who))}</small>
+      <div class="info"><h3>${esc(whoName(who))}${prIcon(prOfWho(who))}</h3><small>${lvLine(who)}</small>
       ${meter('HP', hpOf(who), statOf(who, 'maxHp'), 'var(--hp)')}${meter('SP', spNow(who), statOf(who, 'maxSp'), 'var(--sp)')}
       ${who === 'hero' ? meter('XP', S.xp, xpNext(), 'var(--gold)') : ''}</div>
       ${apPending(who) ? '<i class="flag">Attribute point!</i>' : pending(who) ? '<i class="flag">Skill point!</i>' : ''}</button>`).join('')}</div>
@@ -100,7 +101,7 @@ function memberView(body) {
   const subs = [['status', 'Status'], ['gear', 'Gear'], ['skills', 'Skills']];
   body.innerHTML = `<div class="mem${im ? '' : ' nosplash'}">
     <div class="art">${im ? `<img src="${im.src}" alt=""${SPLASH_POS[spl] ? ` style="object-position:${SPLASH_POS[spl]}"` : ''}>` : '<canvas width="1" height="1"></canvas>'}
-      <div class="plate"><h2>${esc(whoName(who))}</h2><small>Lv ${S.lvl} · ${esc(roleOf(who))}</small>${who === 'hero' && canChangeOutfit() ? `<button class="outfit" data-k="outfit" title="Change what you wear">Outfit</button>` : ''}</div></div>
+      <div class="plate"><h2>${esc(whoName(who))}</h2><small>${lvLine(who)}</small>${who === 'hero' && canChangeOutfit() ? `<button class="outfit" data-k="outfit" title="Change what you wear">Outfit</button>` : ''}</div></div>
     <div class="side"><nav class="subs"><button class="back" data-k="back" aria-label="Back to the party">‹</button>${subs.map(([k, l]) => `<button data-sub="${k}" data-k="s-${k}" class="${DK.sub === k ? 'on' : ''}">${l}${k === 'skills' && pending(who) ? '<i class="dot"></i>' : ''}</button>`).join('')}
       ${other ? `<button class="swap" data-k="swap" title="Switch to ${esc(whoName(other))}">⇄ <span>${esc(whoName(other))}</span></button>` : ''}</nav>
     <div class="pane"></div></div></div>`;
@@ -123,7 +124,7 @@ function statusPane(pane, who) {
       <div class="wide"><small>Weapon</small><b>${w ? esc(itemOf(w).name) : 'Bare hands'}</b>${w && D.WEAPONS[w].pr ? `<em>${prIcon(D.WEAPONS[w].pr)} +${D.WEAPON_BONUS} ${attrName(D.PR_ATTR[D.WEAPONS[w].pr])}</em>` : ''}</div>
       ${prOfWho(who) ? `<div class="wide"><small>Oath</small><b>${prIcon(prOfWho(who))} ${prName(prOfWho(who))}</b><em>+${D.OATH_BONUS} ${attrName(D.PR_ATTR[prOfWho(who)])}</em></div>` : ''}</div>
     <p class="note attrhelp">Tap an attribute to see what it does.</p>
-    ${res ? `<p class="note">Resists ${res}.</p>` : ''}${who === 'hero' ? `<p class="note">Justice ${S.justice} · ${S.kos} taken down</p>` : ''}
+    ${res ? `<p class="note">Resists ${res}.</p>` : ''}${who === 'hero' ? `<p class="note">${S.kos} taken down</p>` : ''}
     <h4>Moves</h4><div class="moves">${moves.map((m) => `<div class="mv${locked && sk.includes(m) ? ' off' : ''}"><b>${esc(m.name)}</b><small>${m.allSp ? 'all SP' : m.sp > 0 ? `${m.sp} SP` : m.sp < 0 ? `+${-m.sp} SP` : m.type ? typeTag(m.type) : 'free'}</small>
       <p>${esc(m.txt || `${D.TYPES[m.type].name} damage, ${D.TYPES[m.type].txt}.`)}</p></div>`).join('')}</div>`;
   pane.querySelectorAll('[data-ah]').forEach((el) => (el.onclick = (e) => { if (e.target.closest('.plus')) return;
@@ -300,7 +301,7 @@ const CHAPTERS = [['Prologue', 'The Messenger'], ['Chapter 1', 'Principles'], ['
 // how close you are to each of the others: hearts, and what comes next
 // the bonds: Marshall's phone, open on his contacts; the one picked shows beside it
 const CONTACT = { kaz: ['Kaz Hirano', 'Exorcist · Apeiron'], isabella: ['Isabella de Torquemada', 'Exorcist · Kratos'], grenkov: ['Mr. Grigori Grenkov', 'No phone. 9 Lantern Row: knock.'],
-  blanche: ['Dr. Blanche Abelard', '14 Stillwater Lane'], purrsec: ['"Purrsec"', 'Text only. Never call.'], wren: ['Wren Calloway', 'Raincourt Courier'] };
+  blanche: ['Dr. Blanche Abelard', '14 Stillwater Lane'], purrsec: ['"Purrsec"', 'Text only. Never call.'], wren: ['Wren Calloway', 'Raincourt Courier'], billy: ['Billy Keane', 'Bready or Not · karate'] };
 const PHONE_TIME = ['08:12', '15:47', '23:31'];
 function bondsView(body) {
   const known = matesKnown(), pickd = known.includes(DK.bond) ? DK.bond : known[0];
@@ -319,16 +320,16 @@ function bondsView(body) {
       <p class="perk${ev ? '' : ' locked'}">${ev ? `<b>Bond:</b> ${PERK[who]}` : '<b>Bond:</b> ??? Grow closer to find out.'}</p>
       ${ev ? `<small>Seen: ${esc(D_AFF_TITLE[who])}</small>` : ''}
       ${ev ? `<button class="btn go meet" data-k="meet"${meetWhy(who) ? ' disabled' : ''}>${who === 'grenkov' ? 'Knock at 9 Lantern Row' : 'Text to meet up'}</button><small class="why">${meetWhy(who) || `Takes the ${periodName()}.`}</small>` : ''}</div></div></div>`;
-  const face = (w) => A.face(w === 'purrsec' || w === 'grenkov' ? 'calm' : 'smile', w);
+  const face = (w) => A.face(w === 'purrsec' || w === 'grenkov' ? 'calm' : w === 'billy' ? 'grin' : 'smile', w);
   body.querySelectorAll('.ct').forEach((b) => pixelCanvas(b.querySelector('canvas'), face(b.dataset.w), 34));
   pixelCanvas(body.querySelector('.ccard canvas'), face(who), 120);
   on(body, '.ct', (b) => { sfx('blip'); DK.bond = b.dataset.w; renderDeck(); });
   on(body, '.meet', () => { sfx('blip'); meetUp(who); });
 }
-const D_AFF_TITLE = { wren: 'An interview at the café', grenkov: 'A teaset for Mr. Grenkov', isabella: 'Laps with Isabella', blanche: 'Lemon tart with Blanche', kaz: 'The comedy club queue', purrsec: 'The lost flash drive' };
+const D_AFF_TITLE = { wren: 'An interview at the café', billy: 'A pep talk at the dojo', grenkov: 'A teaset for Mr. Grenkov', isabella: 'Laps with Isabella', blanche: 'Lemon tart with Blanche', kaz: 'The comedy club queue', purrsec: 'The lost flash drive' };
 function journalView(body) {
   const [goal, more] = objective(), ch = S.ch || 0;
-  const rec = [['Play time', hms(S.play || 0)], ['Level', S.lvl], ['Fights won', S.wins || 0], ['Taken down', S.kos], ['Rank', rank()], ['Codex', `${termsOn().length}/${CX.TERMS.length} terms · ${foesOn().length} enemies`]];
+  const rec = [['Play time', hms(S.play || 0)], ['Level', S.lvl], ['Fights won', S.wins || 0], ['Taken down', S.kos], ['Codex', `${termsOn().length}/${CX.TERMS.length} terms · ${foesOn().length} enemies`]];
   body.innerHTML = `<div class="jr">
     <div class="goal"><small>Current objective</small><h3>${esc(goal)}</h3><p>${esc(more)}</p></div>
     <h4>Story</h4><div class="chs">${CHAPTERS.map(([n, t], i) => i > ch ? '' : `<div class="chp${i === ch ? ' now' : ''}"><small>${n}</small><b>${t}</b><i>${i < ch ? 'Complete' : 'In progress'}</i></div>`).join('')}</div>
@@ -405,9 +406,9 @@ function foeCard(det, id) {
     ${drop ? `<p class="note">Drops: <b>${esc(drop.name)}</b></p>` : ''}` : ''}`;
   pixelCanvas(det.querySelector('.fig canvas'), A.enemy(id), 230);
 }
-const PSHEET = { hero: 'hero', sayu: 'aoife', grenkov: 'grenkov', isabella: 'isabella', blanche: 'blanche', kaz: 'kaz', purrsec: 'purrsec', wren: 'wren' };
+const PSHEET = { hero: 'hero', sayu: 'aoife', grenkov: 'grenkov', isabella: 'isabella', blanche: 'blanche', kaz: 'kaz', purrsec: 'purrsec', wren: 'wren', billy: 'billy' };
 const sheetFor = (id) => PSHEET[id];
-const faceOf = (id) => ({ hero: 'smile', sayu: 'smile', grenkov: 'grin', isabella: 'calm', blanche: 'smile', kaz: 'grin', purrsec: 'grin', wren: 'smile' })[id];
+const faceOf = (id) => ({ hero: 'smile', sayu: 'smile', grenkov: 'grin', isabella: 'calm', blanche: 'smile', kaz: 'grin', purrsec: 'grin', wren: 'smile', billy: 'grin' })[id];
 const facesOf = (sheet) => Object.keys(A.img).filter((k) => k.startsWith(sheet + '_face_')).map((k) => k.slice(sheet.length + 6));
 // the figure turning in place: front, three-quarter, side, back, and the mirror of each on the way round
 function turnFrames(sheet) {

@@ -169,7 +169,7 @@ function rainSound(level) {
 const SAVE_V = 3;
 function newState(name, skipTutorial, job) {
   const s = {
-    v: SAVE_V, name, outfit: null, tut: skipTutorial ? 0 : 1, seen: {}, day: null, task: null, aff: {}, hang: {}, affEv: {}, oldDay: 0, folk: {}, lvl: 1, xp: 0, cash: 15, justice: 0, kos: 0,
+    v: SAVE_V, name, outfit: null, tut: skipTutorial ? 0 : 1, seen: {}, day: null, task: null, aff: {}, hang: {}, affEv: {}, oldDay: 0, folk: {}, lvl: 1, xp: 0, cash: 15, kos: 0,
     base: { maxHp: 38, maxSp: 9, str: 7, def: 4, agi: 6, vit: 2, ins: 2, wil: 2 }, apts: 0,
     items: { bandage: 2, energy: 1 },
     // gear: what each of you wears (ids from WEAPONS / GEAR), and the spare pieces you carry
@@ -238,7 +238,6 @@ function dropAlly2() { if (S.allyId2) { S.gear = S.gear || {}; S.gear[S.allyId2]
 // everyone back to full
 function fullHeal() { S.hp = stat('maxHp'); S.sp = stat('maxSp'); matesIn().forEach((w) => { S[w].hp = aStat('maxHp', w); S[w].sp = aStat('maxSp', w); }); }
 const xpNext = () => Math.round(25 * S.lvl ** 1.6);
-const rank = () => D.RANKS.filter(([n]) => S.justice >= n).pop()[1];
 // The save: one per slot. Each save first copies the one before it to <key>-bak, and a save that
 // can't be read falls back to that copy. Saving never throws (storage can be full or blocked)
 let saveWarned = false;

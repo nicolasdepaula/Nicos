@@ -312,6 +312,7 @@ async function strike(m, t, F, prefix) {
   const mul = raw ? 1 : t.res[type] ?? 1;
   let dmg = (F.str + (m.armed && F.w ? F.w.atk : 0)) * m.pow * (m.sweepMul || 1) * (m.kick ? 1 + F.kick : 1) * (0.85 + Math.random() * 0.3) * (crit ? 1.5 : 1);
   dmg *= mul * (1 + passive(type, F.who));
+  if (hero && !m.armed && !raw && (m.pose === 'punch' || m.pose === 'kick') && perk('billy')) dmg *= 1.2; // Billy's bond perk (city.js): unarmed strikes
   dmg -= t.def * (raw ? 0.2 : type === 'pierce' ? 0.3 : 0.6);
   if (hero && S.hp < stat('maxHp') * 0.35) dmg *= 1 + passive('last');
   if (F.ps.weaken > 0) dmg *= 0.75;
@@ -706,7 +707,7 @@ async function endBattle(res) {
     let cash = beaten.reduce((s, f) => s + rnd(...f.cash), 0);
     if (perk('isabella')) xp = Math.round(xp * 1.15); // the bond perks (city.js)
     if (perk('kaz')) cash = Math.round(cash * 1.15);
-    S.cash += cash; S.kos += beaten.length; S.wins++; beaten.forEach((f) => (metFoe(f.id).won += 1)); S.justice += beaten.length + (opt.boss ? 5 : 0);
+    S.cash += cash; S.kos += beaten.length; S.wins++; beaten.forEach((f) => (metFoe(f.id).won += 1));
     log(`<b>Victory.</b> +${xp} XP, +$${cash}.`); mood = { name: 'happy', until: performance.now() + 2500 };
     gainXp(xp);
     loot(opt, beaten);

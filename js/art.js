@@ -8,12 +8,13 @@ PV.art = (() => {
   const RES = 2.6; // sheet pixels per pixel of the drawing's own grid
   const img = {};
   const names = [];
-  names.push(['fx_aura', 'assets/fx/aura.png'], ['fx_ghost', 'assets/fx/ghost.png'], ...['morning', 'afternoon', 'night'].map((t) => ['ic_' + t, `assets/fx/time_${t}.png`]), ...['map_day', 'map_night', 'home', 'walk', 'reach', 'ghosts', 'sit', 'city', 'street', 'splash', 'splash_kratos', 'splash_metanoia', 'splash_harmonia', 'splash_genesis', 'splash_gnosis', 'splash_apeiron', 'morning', 'fight', 'cityday', 'lantern', 'door', 'parlour', 'lesson', 'site', 'scaffold', 'meet', 'isabella', 'farewell', 'busstop', 'avenue', 'hug', 'blanche', 'clinic', 'nightcity', 'hhouse', 'hinside', 'photo', 'yard', 'trapdoor', 'cellar', 'cellar_dark', 'shed', 'leave', 'missions', 'cereal', 'kaz', 'kazbus', 'purrsec', 'purrshop', 'kazsplash', 'grenkovsplash', 'blanchesplash', 'aff_grenkov', 'aff_isabella', 'aff_blanche', 'aff_kaz', 'aff_purrsec', 'aff_wren', 'wren_tail', 'bar', 'barmad', 'barbg', 'jukebox', 'truedaemon', 'aftermath', 'recovery'].map((k) => ['art_' + k, 'assets/scenes/' + k + '.jpg']));
+  names.push(['fx_aura', 'assets/fx/aura.png'], ['fx_ghost', 'assets/fx/ghost.png'], ...['morning', 'afternoon', 'night'].map((t) => ['ic_' + t, `assets/fx/time_${t}.png`]), ...['map_day', 'map_night', 'home', 'walk', 'reach', 'ghosts', 'sit', 'city', 'street', 'splash', 'splash_kratos', 'splash_metanoia', 'splash_harmonia', 'splash_genesis', 'splash_gnosis', 'splash_apeiron', 'morning', 'fight', 'cityday', 'lantern', 'door', 'parlour', 'lesson', 'site', 'scaffold', 'meet', 'isabella', 'farewell', 'busstop', 'avenue', 'hug', 'blanche', 'clinic', 'nightcity', 'hhouse', 'hinside', 'photo', 'yard', 'trapdoor', 'cellar', 'cellar_dark', 'shed', 'leave', 'missions', 'cereal', 'kaz', 'kazbus', 'purrsec', 'purrshop', 'kazsplash', 'grenkovsplash', 'blanchesplash', 'aff_grenkov', 'aff_isabella', 'aff_blanche', 'aff_kaz', 'aff_purrsec', 'aff_wren', 'wren_tail', 'aff_billy', 'billy_cafe', 'bar', 'barmad', 'barbg', 'jukebox', 'truedaemon', 'aftermath', 'recovery'].map((k) => ['art_' + k, 'assets/scenes/' + k + '.jpg']));
   Object.keys(D.ENEMIES).filter((k) => !D.ENEMIES[k].sprite).forEach((k) => ['', '_hit', '_down'].forEach((st) => names.push(['enemy_' + k + st, `assets/enemies/${k}${st}.png`])));
   Object.keys(D.WEAPONS).filter((k) => !D.WEAPONS[k].sprite).forEach((k) => ['', '_swing'].forEach((st) => names.push(['w_' + k + st, `assets/weapons/${k}${st}.png`])));
   Object.entries(SHEETS).forEach(([who, [dir, list]]) => Object.keys(list).forEach((k) => names.push([who + '_' + k, `assets/${dir}/${k}.png`])));
-  // Wren Calloway's faces come as one sheet (tools/build_wren.py), cut apart once it's loaded
-  names.push(['wren_sheet', 'assets/wren/faces.png']);
+  // Wren Calloway's and Billy Keane's faces come as one sheet each (tools/build_faces.py), cut apart once loaded
+  const FACE_SHEETS = { wren: window.PV_WREN.sprites, billy: window.PV_BILLY.sprites };
+  Object.keys(FACE_SHEETS).forEach((who) => names.push([who + '_sheet', `assets/${who}/faces.png`]));
   // the townsfolk (js/game/townsfolk.js): two painted faces each, A.face('happy' | 'sad', 'npc_<id>')
   Object.entries(window.PV_NPCS).forEach(([id, list]) => Object.keys(list).forEach((k) => names.push([`npc_${id}_${k}`, `assets/npcs/${id}/${k}.jpg`])));
 
@@ -26,9 +27,9 @@ PV.art = (() => {
         img[k] = im; onProgress && onProgress(++done, names.length); res();
       };
       im.src = src;
-    }))).then(() => Object.entries(window.PV_WREN.sprites).forEach(([k, [x, y, w, h]]) => {
-      const [c, cx] = canvas(w, h); cx.drawImage(img.wren_sheet, x, y, w, h, 0, 0, w, h); img['wren_' + k] = c;
-    }));
+    }))).then(() => Object.entries(FACE_SHEETS).forEach(([who, list]) => Object.entries(list).forEach(([k, [x, y, w, h]]) => {
+      const [c, cx] = canvas(w, h); cx.drawImage(img[who + '_sheet'], x, y, w, h, 0, 0, w, h); img[who + '_' + k] = c;
+    })));
   }
   function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return [c, x]; }
 

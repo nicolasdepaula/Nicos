@@ -306,13 +306,14 @@ const FOLLOW_UP = 1.3; // hits on an exposed enemy, by anyone but the one who ex
 // one hit of move m from fighter F on t
 async function strike(m, t, F, prefix) {
   if (!m.sure && Math.random() * 100 >= hitChance(m, t, F)) { floatAt(t.x, 80, 'miss', 'miss'); sfx('swish'); log(`${prefix}${m.name} on ${esc(t.label)} — miss.`); return; }
-  const type = m.type || 'blunt', hero = F.who === 'hero', raw = !!m.oath; // raw: oath energy, no damage type
+  const sup = !!m.oath, inf = D.infernal(t); // sup: supernatural (an oath skill), physical (a type) or not
+  const type = m.type || 'blunt', hero = F.who === 'hero', raw = sup && !m.type; // raw: oath energy, no damage type
   const open = t.st.lit > 0 || t.st.exposed > 0;
   const crit = (m.critOpen && open) || Math.random() * 100 < 5 + F.agi / 2 + F.crit + (F.w && m.armed ? F.w.crit || 0 : 0) + (type === 'pierce' ? 5 : 0) + (t.st.omen > 0 ? 30 : 0); // Death Omen: the grim shows you where
   const mul = raw ? 1 : t.res[type] ?? 1;
   let dmg = (F.str + (m.armed && F.w ? F.w.atk : 0)) * m.pow * (m.sweepMul || 1) * (m.kick ? 1 + F.kick : 1) * (0.85 + Math.random() * 0.3) * (crit ? 1.5 : 1);
   dmg *= mul * (1 + passive(type, F.who));
-  if (hero && !m.armed && !raw && (m.pose === 'punch' || m.pose === 'kick') && perk('billy')) dmg *= 1.2; // Billy's bond perk (city.js): unarmed strikes
+  if (hero && !m.armed && !sup && (m.pose === 'punch' || m.pose === 'kick') && perk('billy')) dmg *= 1.2; // Billy's bond perk (city.js): unarmed strikes
   dmg -= t.def * (raw ? 0.2 : type === 'pierce' ? 0.3 : 0.6);
   if (hero && S.hp < stat('maxHp') * 0.35) dmg *= 1 + passive('last');
   if (F.ps.weaken > 0) dmg *= 0.75;
@@ -322,11 +323,14 @@ async function strike(m, t, F, prefix) {
   if (m.road) dmg *= 1 + Math.min(m.roadMax, m.road * (B.round - 1)); // The Long Road: the longer the fight, the harder
   if (m.holy && t.spirit) dmg *= m.holy; // blessed water, bells: spirits feel it most
   // a spirit barely feels ordinary hits: only consecrated steel really cuts it
-  const dull = t.spirit && !raw && !(m.armed && F.w && F.w.holy);
+  const dull = t.spirit && !sup && !(m.armed && F.w && F.w.holy);
   if (dull) dmg *= t.spirit;
-  // principles: each is strong against two others and weak against two
-  const apr = (m.armed && F.w && F.w.pr) || prOfWho(F.who), pm = D.principleMul(apr, t.pr);
-  dmg *= pm;
+  // supernatural hits (oath skills) and consecrated steel carry a principle: against an infernal creature
+  // it follows the ring (each strong against two, weak against two). Fists and plain steel carry none.
+  // Against people, a supernatural hit is simply super effective
+  const apr = inf ? ((m.armed && F.w && F.w.holy && F.w.pr) || (sup && prOfWho(F.who)) || null) : null, pm = D.principleMul(apr, t.pr);
+  const vsHuman = sup && !inf; // super effective against people
+  dmg *= pm * (vsHuman ? D.P_HUMAN : 1);
   // a follow-up: someone else's hit beat this one's principle earlier this round, so it's open
   const fol = t.st.exposed > 0 && t.exposedBy !== F.who, lit = t.st.lit > 0; // lit: in the Rose Window's light
   if (fol || lit) dmg *= FOLLOW_UP;
@@ -353,6 +357,7 @@ async function strike(m, t, F, prefix) {
     if (t.hp > 0 && !(t.st.exposed > 0)) { t.st.exposed = 1; t.exposedBy = F.who; line += ' <b>Exposed!</b>';
       if (!S.seen.exposed && party().length > 1) { S.seen.exposed = 1; if (FREE) FREE.seenExposed = 1; line += ` <u>Tip:</u> an enemy whose principle was just beaten is <b>exposed</b> until the round ends: everyone else's hits on it do ${Math.round((FOLLOW_UP - 1) * 100)}% more.`; } } }
   else if (pm < 1) { line += ` <em class="prw">${prIcon(apr)} ${prName(apr)} is weak against ${prIcon(t.pr)} ${prName(t.pr)}.</em>`; if (!B.prwSeen) { B.prwSeen = true; floatAt(t.x, 40, 'weak', 'miss'); } }
+  if (vsHuman) { line += ' <b class="prs">Supernatural: super effective!</b>'; if (!B.supSeen) { B.supSeen = true; floatAt(t.x, 40, 'SUPER!', 'crit'); } }
   if (dull) { line += ` <em>It barely feels it${F.w ? '' : ' (bare hands)'}.</em>`; if (!B.dullSeen) { B.dullSeen = true; floatAt(t.x, 52, 'barely', 'miss'); } }
   else if (mul > 1.05) { line += ` <b>Weak to ${type}!</b>`; if (fresh) floatAt(t.x, 52, 'WEAK!', 'crit'); }
   else if (mul < 0.95) { line += ` <em>Resists ${type}.</em>`; if (fresh) floatAt(t.x, 52, 'resists', 'miss'); }
@@ -656,7 +661,9 @@ async function foeAttack(f) {
     if (tps.stone > 0) dmg *= 0.35; // Stone Skin
     if (tps.mirror > 0) dmg *= 0.5; // Mirror: half of it, and as much again goes back
     if (f.st.fear > 0) dmg *= 0.75; // Death Omen: it's afraid
-    const dpm = D.principleMul(f.pr, prOfWho(who)); dmg *= dpm;
+    // an infernal creature's every move is supernatural: by the ring against an exorcist, super effective against anyone else
+    const tpr = prOfWho(who), fsup = D.infernal(f), dpm = fsup && tpr ? D.principleMul(f.pr, tpr) : 1, dhum = fsup && !tpr;
+    dmg *= dpm * (dhum ? D.P_HUMAN : 1);
     dmg = Math.max(1, Math.round(dmg));
     const now = performance.now(), back = tps.mirror > 0 ? dmg : 0;
     let line;
@@ -664,7 +671,7 @@ async function foeAttack(f) {
       const me = S[who], Hs = cap(she(who));
       me.hp = Math.max(B.opt.solo ? 1 : 0, me.hp - dmg); // the lesson can't be lost
       fxOf(who).flash = now + 150; fxOf(who).shake = now + 260;
-      line = `${esc(f.label)}: <i>${esc(name)}</i> — <em>${A_.name} takes ${dmg}</em>${B.guard[who] ? ' (blocked)' : ''}.${dpm > 1 ? ` <em class="prw">${prIcon(f.pr)} ${prName(f.pr)} beats ${her(who)} ${prIcon(A_.pr)} ${prName(A_.pr)}.</em>` : dpm < 1 ? ` <b class="prs">${cap(her(who))} ${prIcon(A_.pr)} ${prName(A_.pr)} shrugs off ${prIcon(f.pr)} ${prName(f.pr)}.</b>` : ''}`;
+      line = `${esc(f.label)}: <i>${esc(name)}</i> — <em>${A_.name} takes ${dmg}</em>${B.guard[who] ? ' (blocked)' : ''}.${dpm > 1 ? ` <em class="prw">${prIcon(f.pr)} ${prName(f.pr)} beats ${her(who)} ${prIcon(A_.pr)} ${prName(A_.pr)}.</em>` : dpm < 1 ? ` <b class="prs">${cap(her(who))} ${prIcon(A_.pr)} ${prName(A_.pr)} shrugs off ${prIcon(f.pr)} ${prName(f.pr)}.</b>` : ''}${dhum ? ` <em class="prw">Supernatural, and ${she(who)} has no oath to stand on: super effective.</em>` : ''}`;
       if (fx === 'bleed' && Math.random() < 0.45 * (1 - Math.min(0.6, statOf(who, 'def') * 0.02))) { tps.bleed = 3; line += ` <em>${Hs}'s bleeding.</em>`; }
       if (fx === 'stun' && Math.random() < 0.3 * (1 - Math.min(0.6, statOf(who, 'wil') * 0.06))) { tps.stun = 1; line += ` <em>${Hs}'s stunned!</em>`; }
       if (me.hp <= 0) line += ` <b>${A_.name} goes down!</b>`;
@@ -673,6 +680,9 @@ async function foeAttack(f) {
       fxOf('hero').flash = now + 150; fxOf('hero').shake = now + 260; view.flash = now + 120;
       if (S.hp > 0) setMood('shock', 600);
       line = `${esc(f.label)}: <i>${esc(name)}</i> — <em>${dmg} damage</em>${B.guard.hero ? ' (blocked)' : ''}${tps.stone > 0 ? ' on stone' : ''}.`;
+      if (dpm > 1) line += ` <em class="prw">${prIcon(f.pr)} ${prName(f.pr)} beats your ${prIcon(tpr)} ${prName(tpr)}.</em>`;
+      else if (dpm < 1) line += ` <b class="prs">Your ${prIcon(tpr)} ${prName(tpr)} shrugs off ${prIcon(f.pr)} ${prName(f.pr)}.</b>`;
+      if (dhum) line += ' <em class="prw">Supernatural, and you have no oath to stand on: super effective.</em>';
       if (tps.stone > 0 && S.hp > 0) { const g = Math.min(stat('maxSp') - S.sp, Math.ceil(dmg * 0.6)); if (g > 0) { S.sp += g; line += ` <b>+${g} SP.</b>`; } }
       if (tps.stone > 0) { /* stone doesn't bleed, and doesn't reel */ } else if (fx === 'bleed' && Math.random() < 0.45 * (1 - Math.min(0.6, statOf('hero', 'def') * 0.02))) { B.ps.bleed = 3; line += ' <em>You\'re bleeding.</em>'; }
       if (fx === 'stun' && !(tps.stone > 0) && Math.random() < 0.3 * (1 - Math.min(0.6, statOf('hero', 'wil') * 0.06))) { B.ps.stun = 1; line += ' <em>Stunned!</em>'; }

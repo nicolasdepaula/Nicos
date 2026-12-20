@@ -389,9 +389,9 @@ function prChart() {
 }
 const foeName = (id) => CX.NAMES[id] || D.ENEMIES[id].name;
 function foeCard(det, id) {
-  const e = D.ENEMIES[id], d = S.dex[id], won = d.won > 0, kn = S.known[id] || {};
+  const e = D.ENEMIES[id], d = S.dex[id], won = d.won > 0, kn = S.known[id] || {}, hum = !D.infernal(e); // people take every type the same
   const takes = ['slash', 'blunt', 'pierce'].map((t) => {
-    const m = kn[t], v = m === undefined ? '?' : m > 1.05 ? 'Weak' : m < 0.95 ? 'Resists' : 'Normal';
+    const m = hum ? 1 : kn[t], v = m === undefined ? '?' : m > 1.05 ? 'Weak' : m < 0.95 ? 'Resists' : 'Normal';
     return `<div class="${v === 'Weak' ? 'wk' : v === 'Resists' ? 'rs' : ''}"><small>${D.TYPES[t].name}</small><b>${v}</b></div>`;
   }).join('');
   const drop = D.BOSS_LOOT[id] && itemOf(D.BOSS_LOOT[id]);
@@ -400,7 +400,7 @@ function foeCard(det, id) {
     ${e.pr ? prLine(e.pr) : e.hidePr ? '<p class="note">Principle: <b>unknown</b>. Something blocks the view.</p>' : ''}
     <p class="note">${won ? `Beaten ${d.won} time${d.won > 1 ? 's' : ''}.` : id === 'possessed' ? 'Not beaten. Not that night.' : 'Not beaten yet: win a fight against one to learn more.'}</p></div></div>
     ${won ? `<h4>Stats</h4><div class="stats">${[['HP', e.hp], ['ATK', e.atk], ['DEF', e.def], ['AGI', e.agi], ['XP', e.xp], ['Cash', e.cash[1] ? `$${e.cash[0]}–${e.cash[1]}` : '—']].map(([l, v]) => `<div><small>${l}</small><b>${v}</b></div>`).join('')}</div>` : ''}
-    <h4>Takes</h4><div class="stats takes">${takes}</div>
+    <h4>Takes</h4><div class="stats takes">${takes}</div><p class="note">${hum ? `Only human: every damage type lands the same, and supernatural attacks (oath skills) are super effective.` : `Supernatural: its every move is too. Against you, it follows the principles if you're sworn to one; if you aren't, it's super effective.`}</p>
     ${e.spirit ? `<p class="note">A spirit: fists and ordinary weapons do ${Math.round(e.spirit * 100)}% damage. Consecrated steel and holy water do full.</p>` : ''}
     ${won ? `<h4>Moves</h4><div class="moves">${e.a.map(([n]) => `<div class="mv"><b>${esc(n)}</b></div>`).concat(e.big ? [`<div class="mv"><b>${esc(e.big[0])}</b><small>after a wind-up</small></div>`] : []).join('')}</div>
     ${drop ? `<p class="note">Drops: <b>${esc(drop.name)}</b></p>` : ''}` : ''}`;

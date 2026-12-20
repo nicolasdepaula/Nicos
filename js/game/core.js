@@ -271,6 +271,8 @@ function readSave(key) {
     if (s && s.ch === 2 && s.chStep === 'end') { s.ch = 3; s.chStep = null; } // chapter 2's last step became chapter 3's start
     if (s) { s.aff = s.aff || {}; s.hang = s.hang || {}; s.affEv = s.affEv || {}; s.folk = s.folk || {}; } // chapter 3's days: affection with each colleague, the last scene with each, and the affection events seen
     if (!s || s.v !== SAVE_V || !s.base || !s.eq) return null;
+    if (s.known) Object.keys(s.known).forEach((id) => { if (D.ENEMIES[id] && !D.infernal(D.ENEMIES[id])) delete s.known[id]; }); // people take every damage type the same now: forget what older saves noted
+    delete s.justice; // the old street rank, gone
     return s;
   } catch (e) { return null; }
 }

@@ -93,7 +93,7 @@ function partyView(body) {
   on(body, '.pcard', (b) => { sfx('blip'); openMenu('party', b.dataset.who, apPending(b.dataset.who) ? 'status' : pending(b.dataset.who) ? 'abil' : 'status'); });
 }
 // where to centre a splash in the tall frame, when he isn't in the middle of it
-const SPLASH_POS = { splash_apeiron: '74% 30%', isabella: '36% 20%', grenkovsplash: '40% 20%' };
+const SPLASH_POS = { splash_apeiron: '74% 30%', isabella: '36% 20%', grenkovsplash: '40% 20%', kazsplash: '34% 18%' };
 // one of you: their picture, and Status / Gear (and the hero's Abilities, greyed out until Grenkov's library) beside it
 function memberView(body) {
   const who = DK.who, pt = party(), other = pt.length > 1 ? pt[(pt.indexOf(who) + 1) % pt.length] : null;
@@ -266,7 +266,7 @@ function objective() {
     if (S.chStep === 'library') return ['Required Reading', 'Mr. Grenkov\'s library: choose your abilities (☰ → Party → you → Abilities), then go back downstairs.'];
     if (S.chStep === 'vellgate') return ['The Vellgate', 'The stranger is Winnie Speyer, an exorcist and a friend of Grenkov\'s, and Kaz has come along. She has a mission for you.'];
     if (S.chStep === 'cemetery') return ['Witches in the old cemetery', 'Someone keeps raiding the old cemetery behind the rail yards. Search it with Winnie and Kaz, and deal with any witches you find.'];
-    if (S.task) return [S.task.name, `${JOB_PLACES[S.task.pl].where}. ${S.task.txt} ${S.task.n}/${S.task.goal} so far. Reward: $${S.task.reward}. It's on your map.`];
+    if (S.task) return [S.task.name, `${JOB_PLACES[S.task.pl].where}. ${S.task.txt} ${S.task.inv ? `${S.task.clues}/${CLUES_NEED} clues so far.` : `${S.task.n}/${S.task.goal} so far.`} Reward: $${S.task.reward}. It's on your map.`];
     if (S.chStep === 'caller') return ['The Vellgate, tonight', 'A stranger with a happy voice says Grenkov told her to take you on a mission. She\'ll be waiting tonight at the Vellgate, the grand terminal on the river.'];
     if (S.chStep === 'cem2') return S.cem && S.cem.in ? ['The mausoleum', 'Something was let out of a tomb in the old cemetery. Find it in the mausoleum before it grows.'] : ['Back to the cemetery', 'Opened tombs upset the dead. Tonight, in the rain, Winnie and Kaz are going back to the old cemetery with you, before something comes out of one.'];
     if (S.chStep === 'roam2') return ['After the revenant', 'Blanche put the three of you back together. Somebody is still opening graves in the old cemetery. (The story continues soon.) Until then, the days are yours.'];

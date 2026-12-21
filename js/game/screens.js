@@ -45,6 +45,8 @@ const ACH = [
   ['firstwin', 'First blood', 'Win a fight.', (s) => s.wins >= 1],
   ['kos50', 'Fifty down', 'Beat 50 enemies in one game.', (s) => s.kos >= 50],
   ['strong', 'Strong!', 'Hit an enemy with the principle that beats theirs.'],
+  ['allout', 'All together now', 'Knock every enemy down and finish with an all-out attack.'],
+  ['combo', 'Better together', 'Pull off a combo with a partner you\'ve bonded with.'],
   ['void', 'Every last drop', 'Kaz unleashes his Void Burst.'],
   ['sparring', 'Sparring partner', 'Win a free battle.'],
   ['refund', 'No refunds', 'Ask Sayu if you can return your ticket.', null, { hidden: 1 }],
@@ -159,6 +161,13 @@ const TIPS = [
   [`Every level gives you an attribute point to place yourself: ☰ → Party → Status.`],
   [`Each principle has its attribute: Kratos Might, Harmonia Guard, Genesis Vitality, Gnosis Insight, Apeiron Agility, Metanoia Will.`],
   [`When an enemy winds up for something big, it lands next turn. That's a good moment to block.`],
+  [`Under each enemy's name is what it means to do on its turn. Read it before you choose.`],
+  [`Whoever has the most Agility moves first. The strip at the top of a fight shows the order.`],
+  [`Hit an enemy where it's weak and it goes down, and you get one more action. Knock them all down for an all-out attack.`],
+  [`Some enemies carry bandages and pills too. Finish off a hurt one before it patches itself up.`],
+  [`A boss pushed below half its HP gets angry, and hits harder. Have your heals ready.`],
+  [`At five hearts with a friend, the two of you can pull off a combo together, once a fight. It's in your Oath Skills.`, (p) => p >= 20],
+  [`In the shops, the arrow beside each piece says what it would change against what you have on.`, (p) => p >= 20],
   [`Spirits barely feel fists or ordinary steel. Consecrated weapons and holy water hit them in full.`],
   [`Every eidolon, teran and daemon has a principle. Each principle beats the next two around the ring, and loses to the two before it.`],
   [`The ring of principles: Harmonia, Kratos, Genesis, Gnosis, Apeiron, Metanoia, and back to Harmonia.`],
@@ -173,10 +182,11 @@ const TIPS = [
   [`Items work half as well again in Kaz's hands, and he heals whichever of you needs it more.`, (p) => p >= 20],
   [`Purrsec sells principle-imbued weapons. Pick one that beats what you're about to fight.`, (p) => p >= 20],
 ];
-function tipFor() {
+function tipFor(not) {
   const l = lastSave(), p = l ? CX.prog(l.s) : 0;
-  return pick(TIPS.filter(([, ok]) => !ok || ok(p)))[0];
+  return pick(TIPS.filter(([t, ok]) => (!ok || ok(p)) && t !== not))[0];
 }
+const TIP_MS = 4500; // how long a tip stays up on a loading screen before the next one
 // the six principles in a ring, turning; the one in the middle spins and becomes the next
 function loaderHTML() {
   return `<div class="loader"><div class="wheel">${D.RING.map((p, i) => `<img class="r" style="--a:${i * 60}deg" src="assets/principles/${p}.png" alt="">`).join('')}<img class="mid" src="assets/principles/${D.RING[0]}.png" alt=""></div>
@@ -192,6 +202,9 @@ function spinLoader(el) {
     i++;
   };
   step();
+  // the tip changes every few seconds, fading out and back in
+  const tip = el.querySelector('.tipbox p');
+  if (tip) { const tt = setInterval(() => { if (!document.contains(el)) return clearInterval(tt); tip.classList.add('out'); setTimeout(() => { tip.textContent = tipFor(tip.textContent); tip.classList.remove('out'); }, 350); }, TIP_MS); }
   // the swap happens edge-on, halfway through each turn of the spin
   setTimeout(() => { step(); const t = setInterval(() => { if (!document.contains(el)) clearInterval(t); else step(); }, 1400); }, 700);
 }
@@ -210,12 +223,15 @@ function loading(ms = 1700) {
 // ------------------------------------------------------------------ free battle: your team against random enemies, nothing saved
 // FREE: { base (the save it's built from, or a stand-in), ally (partner id or null), foes }
 let FREE = null;
-const FREE_FOES = { mixed: 'Mixed', street: 'Street', spirits: 'Spirits' };
+const FREE_FOES = { mixed: 'Mixed', street: 'Street', spirits: 'Spirits', witches: 'Witches' };
 const FREE_ALLY = { sayu: { torso: 'leather_jacket', feet: 'combat_boots' }, isabella: { weapon: 'colada' }, kaz: { weapon: 'thorn_bat', hands: 'combat_gloves' }, grenkov: { weapon: 'grenkov_cane', torso: 'leather_jacket' }, blanche: { weapon: 'blanche_scalpel', feet: 'combat_boots' } };
 const FREE_IDS = [null, 'sayu', 'isabella', 'kaz', 'grenkov', 'blanche', 'winnie'];
 FREE_ALLY.winnie = { weapon: 'witchbreaker' };
 // who can be picked: Winnie once the save has hunted witches with her
-const freeIds = () => FREE_IDS.filter((id) => id !== 'winnie' || (JSON.parse(FREE.base).seen || {}).witches);
+const freeIds = () => FREE_IDS.filter((id) => id !== 'winnie' || freeWitches());
+// and the witches can be fought too, once the save has met them
+const freeWitches = () => !!(JSON.parse(FREE.base).seen || {}).witches;
+const freeFoesNext = () => { const ks = Object.keys(FREE_FOES).filter((k) => k !== 'witches' || freeWitches()); return ks[(ks.indexOf(FREE.foes) + 1) % ks.length]; };
 async function freeBattle() {
   const last = lastSave();
   let base = last && loadSave(last.n);
@@ -251,8 +267,8 @@ function freeMenu(msg) {
       on: () => { FREE.ally = nextFree(FREE.ally, FREE.ally2); if (!FREE.ally) FREE.ally2 = null; sfx('blip'); freeMenu(); } },
     { label: 'Second partner', sub: FREE.ally ? name(FREE.ally2) : '—', disabled: !FREE.ally, help: 'A third fighter: anyone not already picked, or nobody. Tap to change.',
       on: () => { FREE.ally2 = nextFree(FREE.ally2, FREE.ally); sfx('blip'); freeMenu(); } },
-    { label: 'Enemies', sub: FREE_FOES[FREE.foes], help: 'Street: thugs and worse. Spirits: eidolons (bring consecrated steel, or holy water). Mixed: a bit of both. Tap to change.',
-      on: () => { FREE.foes = { mixed: 'street', street: 'spirits', spirits: 'mixed' }[FREE.foes]; sfx('blip'); freeMenu(); } },
+    { label: 'Enemies', sub: FREE_FOES[FREE.foes], help: `Street: thugs and worse. Spirits: eidolons (bring consecrated steel, or holy water). ${freeWitches() ? 'Witches: the cemetery\'s coven, two or three at a time. ' : ''}Mixed: a bit of everything. Tap to change.`,
+      on: () => { FREE.foes = freeFoesNext(); sfx('blip'); freeMenu(); } },
     { label: 'Fight!', help: 'One to three random enemies. Everyone is back to full afterwards.', on: freeFight },
     { label: 'Main menu', back: true, help: 'Back to the title.', on: async () => { FREE = null; S = null; title(); } },
   ]);
@@ -263,10 +279,12 @@ function freeFight() {
   const ghosts = lvl >= 6 ? ['restless_worker', 'child_spirit', 'child_spirit', 'restless_worker'] : ['restless_worker', 'child_spirit'];
   const street = D.DISTRICTS[tier].pool;
   let n = pick([1, 2, 2, 3]), ids;
+  const mixed = () => { const r = Math.random(); return freeWitches() && r < 0.3 ? WITCHES : r < 0.65 ? street : ghosts; };
   if (FREE.foes === 'spirits' && lvl >= 5 && Math.random() < 0.2) ids = [pick(['wailing_woman', 'hanged_man'])]; // one of the big ones, alone
-  else ids = Array.from({ length: n }, () => pick(FREE.foes === 'street' ? street : FREE.foes === 'spirits' ? ghosts : Math.random() < 0.5 ? street : ghosts));
+  else if (FREE.foes === 'witches') ids = Array.from({ length: pick([2, 2, 3]) }, () => pick(WITCHES)); // a coven: never fewer than two
+  else ids = Array.from({ length: n }, () => pick(FREE.foes === 'street' ? street : FREE.foes === 'spirits' ? ghosts : mixed()));
   const house = ids.some((id) => ['child_spirit', 'wailing_woman', 'hanged_man'].includes(id)), site = ids.includes('restless_worker');
-  const scene = house && !site ? 'house' : site && ids.every((id) => D.ENEMIES[id].spirit) ? 'site' : 'alley';
+  const scene = ids.every((id) => D.ENEMIES[id].kind === 'witch') ? 'cemetery' : house && !site ? 'house' : site && ids.every((id) => D.ENEMIES[id].spirit) ? 'site' : 'alley';
   menu('', []);
   battle(ids, { district: tier, scene, practice: true,
     onWin: () => (ach('sparring'), freeMenu(`<b>You win.</b> Nobody saw it, nobody paid you, and you learned nothing. Again?`)),
@@ -363,6 +381,30 @@ function statLine(id) {
   Object.entries(it.res || {}).forEach(([t, v]) => out.push(`${t} −${Math.round(v * 100)}%`));
   return out.join(' · ');
 }
+// what putting a piece on would change for someone, against what they wear in that slot now: [[label, change, unit]],
+// most important first (a point of Guard or Might counts for more than a point of HP). Tries it on for a moment
+// (gear, the principle bonus and all), then puts things back
+const CMP_KEYS = [['str', 'Might', 3], ['def', 'Guard', 3], ['agi', 'Agility', 2], ['vit', 'Vitality', 2], ['ins', 'Insight', 2], ['wil', 'Will', 2], ['maxHp', 'HP', 0.3], ['maxSp', 'SP', 0.6], ['crit', 'crit', 0.6, '%'], ['acc', 'acc', 0.4, '%']];
+function cmpGear(who, id) {
+  const it = itemOf(id), slot = slotOf(id), cur = S.eq[who][slot], curIt = cur ? itemOf(cur) : {};
+  const now = () => CMP_KEYS.map(([k]) => statOf(who, k));
+  const a = now(); S.eq[who][slot] = id; const b = now(); S.eq[who][slot] = cur;
+  const out = [];
+  if (slot === 'weapon') out.push(['ATK', (it.atk || 0) - (curIt.atk || 0), '', 4]);
+  CMP_KEYS.forEach(([, n, w, u = ''], i) => out.push([n, b[i] - a[i], u, w]));
+  out.push(['kicks', Math.round(((it.kick || 0) - (curIt.kick || 0)) * 100), '%', 0.08]);
+  ['slash', 'blunt', 'pierce'].forEach((t) => out.push([t + ' res', Math.round((((it.res || {})[t] || 0) - ((curIt.res || {})[t] || 0)) * 100), '%', 0.12]));
+  return out.filter(([, v]) => v).sort((x, y) => Math.abs(y[1]) * y[3] - Math.abs(x[1]) * x[3]);
+}
+// that as words: "against your Bat: ATK +4 · Guard −1", or that it's what they have on
+function cmpLine(who, id) {
+  const slot = slotOf(id), cur = S.eq[who][slot];
+  if (cur === id) return `${who === 'hero' ? 'You have' : whoName(who) + ' has'} this on.`;
+  const d = cmpGear(who, id), than = cur ? `${who === 'hero' ? 'your' : whoName(who) + '\'s'} ${itemOf(cur).name}` : `nothing (${slot === 'weapon' ? 'bare hands' : 'an empty slot'})`;
+  return d.length ? `Against ${than}: ${d.map(([n, v, u]) => `${n} ${sign(v)}${u}`).join(' · ')}.` : `Against ${than}: no change.`;
+}
+// the short version for a shop row: the change that matters most, up or down
+const cmpTip = (who, id) => { if (S.eq[who][slotOf(id)] === id) return 'on'; const d = cmpGear(who, id)[0]; return d ? `${d[1] > 0 ? '▲' : '▼'}${Math.abs(d[1])}${d[2]} ${d[0]}` : '='; };
 const whoName = (who) => (isMate(who) ? AL(who).name : S.name);
 function equip(who, slot, id, quiet = false) {
   if (boundOf(who, slot)) return; // hers, and it stays where it is

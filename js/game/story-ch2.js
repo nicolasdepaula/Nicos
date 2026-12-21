@@ -9,12 +9,12 @@
 // 'partner' = picked the third mission; then Kaz, Purrsec and the bar (see below).
 // S.ms: { done: [mission ids], cur: { id, n (laid to rest), at (on the spot) } | null }
 const MISSIONS = [
-  { id: 'm1', name: 'Strays on Chainer Street', place: 'site', where: 'The Chainer Street site', reward: 40, goal: 4, foes: ['restless_worker'], sizes: [1, 1, 2],
+  { id: 'm1', name: 'Strays on Chainer Street', place: 'site', where: 'The Chainer Street site', reward: 50, goal: 4, foes: ['restless_worker'], sizes: [1, 1, 2],
     txt: 'A few of the workers have drifted back to the building site. Put them to rest. Four, Grenkov thinks.',
     arrive: `The Chainer Street site. The scaffolds are up again and the new crew has gone home. Then the air goes cold around the pallets, the way it did last time.`,
     idle: [`The Chainer Street site. Wet planks, a cement mixer, and a cold that has nothing to do with the weather.`, `Somewhere up on the scaffold, boards creak under feet that aren't there.`],
     cold: [`Shapes in caps rise out of the puddles.`, `In the old building's archway, something shuffles out of the dark to meet you.`, `A hard hat rolls off a pallet by itself. Then its owner comes looking for it.`] },
-  { id: 'm2', name: 'The laundromat alley', place: 'alley', where: 'The back alleys', reward: 60, goal: 5, foes: ['restless_worker', 'child_spirit'], sizes: [1, 2, 2],
+  { id: 'm2', name: 'The laundromat alley', place: 'alley', where: 'The back alleys', reward: 75, goal: 5, foes: ['restless_worker', 'child_spirit'], sizes: [1, 2, 2],
     txt: 'The night shift at the laundromat keeps feeling cold hands in the alley out back. Eidolons, five or so.',
     arrive: `The alley behind the laundromat, after dark. The same alley where all of this started. The dryers hum behind the wall, and your breath begins to smoke.`,
     idle: [`The back alleys. Steam from the laundromat vents, rain in the gutters, and somewhere, a giggle that shouldn't be there.`, `The alley again. The streetlight at the end of it flickers every time you look away.`],
@@ -434,38 +434,49 @@ function drawOath(x, W, H, dt) {
   if (dt < 1600) { x.globalCompositeOperation = 'source-over'; x.fillStyle = `rgba(255,255,255,${1 - dt / 1600})`; x.fillRect(0, 0, W, H); }
   x.restore();
 }
-// Purrsec's store: three principle weapons and a little low-tier gear. The list sits on the left
+// Purrsec's store: principle weapons and gear. Two tabs (weapons, gear), each split again (weapons by damage
+// type, gear by slot); every row says how it compares with what you have on. The list sits on the left
 const PURR_GEAR = ['balaclava', 'track_jacket', 'cargo', 'skate_shoes', 'knee_pads'];
 // and once you're sworn (chapter 3 on): the heavy stuff, and her own warded set
 const PURR_GEAR3 = ['warded_hood', 'warded_coat', 'warded_trousers', 'warded_gloves', 'warded_boots', 'riot_helmet', 'stab_vest', 'armoured_trousers', 'tactical_gloves', 'steel_toes'];
+const purrTab = { top: 'weapon', weapon: 'blunt', gear: 'head' }; // the tabs you had open last time
 function purrShop(done) {
   if (view.art !== 'purrshop') setArt('purrshop', 700);
   vnHide();
-  // the best (rev) first, once the Infant Revenant is down
-  const late = S.ch >= 3, best = newStock() ? Object.keys(D.WEAPONS).filter((k) => D.WEAPONS[k].rev) : [],
-    weapons = Object.keys(D.WEAPONS).filter((k) => D.WEAPONS[k].dealer && !D.WEAPONS[k].rev && (late || !D.WEAPONS[k].late));
-  const row = (k, full, head) => {
-    const price = priceAt('purrsec', full);
-    const it = itemOf(k), have = (S.inv[k] || 0) + Object.values(S.eq.hero).filter((x) => x === k).length + Object.values(S.eq.ally || {}).filter((x) => x === k).length;
-    return { label: it.name, sub: `$${price}${have ? ' · have' : ''}`, icon: iconOf(k), disabled: S.cash < price,
-      help: `${head}${statLine(k)}. ${it.txt}`,
+  // the best (rev) once the Infant Revenant is down, new stock first in every tab
+  const late = S.ch >= 3, rev = newStock();
+  const weapons = Object.keys(D.WEAPONS).filter((k) => D.WEAPONS[k].dealer && (D.WEAPONS[k].rev ? rev : late || !D.WEAPONS[k].late));
+  const gear = PURR_GEAR.concat(late ? PURR_GEAR3 : [], rev ? Object.keys(D.GEAR).filter((k) => D.GEAR[k].rev) : []);
+  const priceOf = (k) => (D.WEAPONS[k] ? D.WEAPONS[k].dealer : D.GEAR[k].price);
+  const row = (k) => {
+    const price = priceAt('purrsec', priceOf(k)), it = itemOf(k), slot = slotOf(k);
+    const have = (S.inv[k] || 0) + ['hero', ...MATES].filter((w) => S.eq[w] && Object.values(S.eq[w]).includes(k)).length;
+    const head = D.WEAPONS[k] ? `${prName(it.pr)} weapon. ` : `${D.SLOTS.find(([sl]) => sl === slot)[1]}. `;
+    const mates = slot === 'weapon' ? [] : matesIn().filter((w) => !boundOf(w, slot)).map((w) => `${AL(w).name}: ${cmpTip(w, k)}`);
+    return { label: (it.rev ? '★ ' : '') + it.name, sub: `$${price} · ${cmpTip('hero', k)}${have ? ' · have' : ''}`, icon: iconOf(k), disabled: S.cash < price,
+      help: `${it.rev ? 'New stock. ' : ''}${head}${statLine(k)}. ${it.txt} ${cmpLine('hero', k)}${mates.length ? ` (${mates.join(', ')})` : ''}`,
       on: async () => {
         S.cash -= price; S.inv[k] = (S.inv[k] || 0) + 1; sfx('up'); drawHud(); save();
         log(`Bought: <b>${esc(it.name)}</b>. $${S.cash} left.`);
-        const slot = slotOf(k), cur = S.eq.hero[slot];
+        const cur = S.eq.hero[slot];
         menu('', []);
-        const on = await popup({ kicker: 'Bought', title: it.name, body: `${statLine(k)}.${cur ? ` You have the ${itemOf(cur).name} on.` : ''}`,
+        const on = await popup({ kicker: 'Bought', title: it.name, body: `${statLine(k)}. ${cmpLine('hero', k)}`,
           buttons: [{ label: 'Put it on', primary: true, value: true }, { label: 'Keep it in the bag', value: false }] });
-        if (on) { equip('hero', slot, k); log(`You put on the <b>${esc(it.name)}</b>.`); }
+        if (on) { equip('hero', slot, k); log(`You put on the <b>${esc(it.name)}</b>${cur ? ` (the ${esc(itemOf(cur).name)} goes in the bag)` : ''}.`); }
         purrShop(done);
       } };
   };
+  const top = purrTab.top, sub = purrTab[top];
+  const subs = top === 'weapon' ? [['blunt', 'Blunt'], ['slash', 'Slash'], ['pierce', 'Pierce']] : D.SLOTS.filter(([sl]) => sl !== 'weapon');
+  const inTab = (k) => (top === 'weapon' ? D.WEAPONS[k] && D.WEAPONS[k].hits.some((h) => h[0] === sub) : D.GEAR[k] && D.GEAR[k].slot === sub);
+  const shown = (top === 'weapon' ? weapons : gear).filter(inTab).sort((x, y) => (itemOf(y).rev ? 1 : 0) - (itemOf(x).rev ? 1 : 0) || priceOf(x) - priceOf(y));
+  const count = (s) => (top === 'weapon' ? weapons.filter((k) => D.WEAPONS[k].hits.some((h) => h[0] === s)) : gear.filter((k) => D.GEAR[k].slot === s)).length;
+  const go = (f) => () => { f(); purrShop(done); };
   const list = [
-    ...(best.length ? [{ label: 'New stock', head: true, disabled: true }, ...best.map((k) => row(k, D.WEAPONS[k].dealer, `${prName(D.WEAPONS[k].pr)} weapon. `))] : []),
-    { label: 'Weapons', head: true, disabled: true },
-    ...weapons.map((k) => row(k, D.WEAPONS[k].dealer, `${prName(D.WEAPONS[k].pr)} weapon. `)),
-    { label: 'Gear', head: true, disabled: true },
-    ...PURR_GEAR.concat(late ? PURR_GEAR3 : []).map((k) => row(k, D.GEAR[k].price, `${D.SLOTS.find(([sl]) => sl === D.GEAR[k].slot)[1]}. `)),
+    { label: 'Weapons', tab: 1, sel: top === 'weapon', help: 'Principle weapons: consecrated, and each one lifts its principle\'s attribute.', on: go(() => (purrTab.top = 'weapon')) },
+    { label: 'Gear', tab: 1, sel: top === 'gear', help: 'Clothes and armour, by where they go.', on: go(() => (purrTab.top = 'gear')) },
+    ...subs.map(([s2, n]) => ({ label: n, sub: String(count(s2)), tab: 2, sel: sub === s2, help: top === 'weapon' ? `${n} weapons (some do two kinds of damage, and show under both).` : `${n}: what she has for it.`, on: go(() => (purrTab[top] = s2)) })),
+    ...(shown.length ? shown.map(row) : [{ label: 'Nothing here yet', disabled: true, help: 'Purrsec has nothing for this. Come back later in the story.' }]),
     { label: 'Done', back: true, help: 'Leave the store.', on: done },
   ];
   menu(`Purrsec's · $${S.cash}`, list);

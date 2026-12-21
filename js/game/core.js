@@ -170,7 +170,7 @@ function rainSound(level) {
 const SAVE_V = 3;
 function newState(name, skipTutorial, job) {
   const s = {
-    v: SAVE_V, name, outfit: null, tut: skipTutorial ? 0 : 1, seen: {}, day: null, task: null, cem: null, aff: {}, hang: {}, affEv: {}, oldDay: 0, folk: {}, lvl: 1, xp: 0, cash: 15, kos: 0,
+    v: SAVE_V, name, outfit: null, tut: skipTutorial ? 0 : 1, seen: {}, day: null, task: null, cem: null, aff: {}, hang: {}, affEv: {}, oldDay: 0, folk: {}, lvl: 1, xp: 0, cash: 25, kos: 0,
     base: { maxHp: 38, maxSp: 9, str: 7, def: 4, agi: 6, vit: 2, ins: 2, wil: 2 }, apts: 0,
     items: { bandage: 2, energy: 1 },
     // gear: what each of you wears (ids from WEAPONS / GEAR), and the spare pieces you carry
@@ -224,7 +224,7 @@ const isMate = (who) => who === 'ally' || who === 'ally2';
 const boundOf = (who, slot) => (isMate(who) && ((AL(who) || {}).bound || {})[slot]) || null;
 const idOf = (who) => (who === 'ally2' ? S && S.allyId2 : (S && S.allyId) || 'sayu');
 const AL = (who = 'ally') => D.ALLIES[idOf(who) || 'sayu'];
-const aStat = (k, who = 'ally') => (AL(who).base[k] ?? 2) + (AL(who).grow[k] || 0) * (S.lvl - 1) + bonus(who, k) + prBonus(who, k) + derived(k, (j) => aStat(j, who));
+const aStat = (k, who = 'ally') => (AL(who).base[k] ?? 2) + Math.floor((AL(who).grow[k] || 0) * (S.lvl - 1)) + bonus(who, k) + prBonus(who, k) + derived(k, (j) => aStat(j, who));
 const statOf = (who, k) => (isMate(who) ? aStat(k, who) : stat(k));
 const mate = (who) => (isMate(who) ? S[who] : S); // whoever's HP / SP
 const she = (who) => (AL(who).his === 'his' ? 'he' : 'she'), her = (who) => AL(who).his || 'her';

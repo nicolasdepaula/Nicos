@@ -332,16 +332,21 @@ async function toBlanche(dark) {
   await sleep(800);
   nightMission(end);
 }
-// Blanche's shop: supplies for cash, healing for free. The list sits on the left, clear of her
+// Blanche's shop: supplies for cash, healing for free, in three tabs (healing, spirit, for the fight). The list sits on the left, clear of her
 const SHOP = ['bandage', 'holy_water', 'painkillers', 'energy'];
+const BL_TABS = [['heal', 'Healing', 'Bandages, pills and better: HP back, bleeding stopped.'], ['sp', 'Spirit', 'For your SP, and your nerves.'], ['fight', 'Battle', 'Thrown at whatever you\'re fighting: holy water and worse.']];
+const blTabOf = (k) => (D.ITEMS[k].battle ? 'fight' : D.ITEMS[k].use.hp ? 'heal' : 'sp');
+let blTab = 'heal';
 function blancheShop(done) {
   if (view.art !== 'blanche') setArt('blanche', 700);
   const hurt = S.hp < stat('maxHp') || S.sp < stat('maxSp') || matesIn().some((w) => S[w].hp < aStat('maxHp', w) || S[w].sp < aStat('maxSp', w));
-  const list = SHOP.concat(S.ch >= 3 ? Object.keys(D.ITEMS).filter((k) => D.ITEMS[k].late) : [], newStock() ? Object.keys(D.ITEMS).filter((k) => D.ITEMS[k].rev) : []).map((k) => { const it = D.ITEMS[k], price = priceAt('blanche', it.price); return { label: it.name, sub: `$${price} · have ${S.items[k] || 0}`, disabled: S.cash < price, help: it.txt + (price < it.price ? ` (Your price: $${price}, down from $${it.price}.)` : ''),
+  const all = SHOP.concat(S.ch >= 3 ? Object.keys(D.ITEMS).filter((k) => D.ITEMS[k].late) : [], newStock() ? Object.keys(D.ITEMS).filter((k) => D.ITEMS[k].rev) : []);
+  const list = all.filter((k) => blTabOf(k) === blTab).sort((x, y) => D.ITEMS[x].price - D.ITEMS[y].price).map((k) => { const it = D.ITEMS[k], price = priceAt('blanche', it.price); return { label: (it.rev ? '★ ' : '') + it.name, sub: `$${price} · have ${S.items[k] || 0}`, disabled: S.cash < price, help: (it.rev ? 'New stock. ' : '') + it.txt + (price < it.price ? ` (Your price: $${price}, down from $${it.price}.)` : ''),
     on: () => { S.cash -= price; S.items[k] = (S.items[k] || 0) + 1; sfx('up'); save(); log(`Bought: <b>${esc(it.name)}</b>. $${S.cash} left.`); blancheShop(done); } }; });
-  list.unshift({ label: 'Get patched up', sub: hurt ? 'free' : 'all good', disabled: !hurt, help: `Blanche puts you right: full HP and SP${allyIn() ? ' for both of you' : ''}. On the house.`,
+  list.unshift({ label: 'Get patched up', sub: hurt ? 'free' : 'all good', disabled: !hurt, help: `Blanche puts you right: full HP and SP${allyIn() ? ' for everyone' : ''}. On the house.`,
     on: () => { fullHeal(); glow(1400); sfx('up'); drawHud(); save();
       log(pick([`Blanche's hands glow, warm and white. Every ache you had is simply gone.`, `"Hold still." A soft light, a smell like clean linen, and you feel brand new.`, `Blanche hums while she works. It takes ten seconds. You feel better than you have in years.`])); blancheShop(done); } });
+  list.unshift(...BL_TABS.map(([k, n, h]) => ({ label: n, sub: String(all.filter((i) => blTabOf(i) === k).length), tab: 1, sel: blTab === k, help: h, on: () => { blTab = k; blancheShop(done); } })));
   list.push({ label: 'Done', back: true, help: 'Leave the shop.', on: done });
   menu(`Blanche's · $${S.cash}`, list);
   const el = $('.menu'); el.classList.add('list', 'left');

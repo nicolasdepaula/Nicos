@@ -237,7 +237,7 @@ function frame(t) {
     // standing, recoiling for a moment after a hit, or down on the ground once beaten
     const state = e.hp <= 0 ? (e.fled ? '' : '_down') : e.fx.hit > t ? '_hit' : '';
     const im = A.enemy(e.id, state); if (!im) return;
-    const base = footY(e), fx = e.fx, sc = scaleOf(im, bigFoe(e) ? BOSS_SC : 2), w = im.width * sc, h = im.height * sc;
+    const base = footY(e), fx = e.fx, sc = scaleOf(im, foeSc(e)), w = im.width * sc, h = im.height * sc;
     let ex = e.x - w / 2, ey = base - h + Math.round(Math.sin(t / 380 + i) * 1.2);
     if (fx.shake > t) ex += Math.sin(t / 20) * 4;
     if (fx.lunge > t) { const k = (fx.lunge - t) / 300; ey += Math.sin(k * Math.PI) * 14; }

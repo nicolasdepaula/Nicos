@@ -148,6 +148,18 @@ PV.data = (() => {
     warded_trousers: G('legs', 'Warded trousers', 210, { def: 3, agi: 1, res: { slash: 0.15 } }, 'Purrsec\'s: reinforced at the knee, warded at the hem.'),
     warded_gloves: G('hands', 'Warded gloves', 230, { str: 2, def: 2, acc: 5 }, 'Purrsec\'s: knuckle plates with a ward under each one.'),
     warded_boots: G('feet', 'Warded boots', 220, { def: 2, agi: 2, kick: 0.3 }, 'Purrsec\'s: light boots, steel toes, a ward pressed into each sole.'),
+    // Purrsec's best (rev), once the Infant Revenant is down: the Vigil set, consecrated by a priest who owes her a favour,
+    // and the heavy pieces for whoever stands in front
+    vigil_cowl: G('head', 'Vigil cowl', 420, { def: 4, wil: 2, maxSp: 4, res: { pierce: 0.15 }, rev: true }, 'Purrsec\'s best: black wool, a ward sewn into the lining for every hour of the night watch.'),
+    blessed_sallet: G('head', 'Blessed sallet', 480, { def: 7, agi: -1, res: { blunt: 0.25, pierce: 0.15 }, rev: true }, 'A real steel helmet, five hundred years old, blessed twice. "Don\'t ask where from."'),
+    vigil_coat: G('torso', 'Vigil coat', 620, { def: 7, vit: 2, maxHp: 16, res: { slash: 0.25, pierce: 0.2 }, rev: true }, 'Purrsec\'s best: a long coat with consecrated plates sewn between the layers. Light for what it stops.'),
+    brigandine: G('torso', 'Brigandine', 720, { def: 10, agi: -2, res: { slash: 0.35, pierce: 0.25, blunt: 0.1 }, rev: true }, 'Riveted plates under velvet, a saint\'s relic pressed into every rivet. For whoever stands in front.'),
+    vigil_trousers: G('legs', 'Vigil trousers', 420, { def: 5, agi: 2, res: { slash: 0.2 }, rev: true }, 'Purrsec\'s best: warded seams, armoured knees, and they still let you run.'),
+    greaves: G('legs', 'Pilgrim greaves', 460, { def: 6, maxHp: 14, res: { blunt: 0.15, slash: 0.1 }, rev: true }, 'Steel shin plates under the trousers. Walked the whole way to somewhere holy once.'),
+    vigil_gloves: G('hands', 'Vigil gloves', 440, { str: 3, def: 2, acc: 8, rev: true }, 'Purrsec\'s best: a ward on every knuckle plate and a grip that never slips in the rain.'),
+    penance_gauntlets: G('hands', 'Penance gauntlets', 540, { str: 5, def: 3, agi: -1, crit: 5, rev: true }, 'Iron, heavy, and blessed. Every punch is somebody\'s penance.'),
+    vigil_boots: G('feet', 'Vigil boots', 440, { def: 3, agi: 4, kick: 0.35, rev: true }, 'Purrsec\'s best: light boots, a ward pressed into each sole. Quick on wet stone.'),
+    hobnails: G('feet', 'Hobnailed boots', 420, { def: 4, agi: -1, kick: 0.7, rev: true }, 'Iron nails in the soles, blessed one by one. Kicks that crack stone.'),
     old_coat: G('torso', 'The old man\'s coat', 0, { def: 4, maxHp: 12, maxSp: 4, res: { slash: 0.1, pierce: 0.1 } }, 'A gift from the old man of Hollin Road. Heavy wool, patched elbows, cedar and rain. Fits better than it has any right to.'),
     dez_knuckles: G('hands', 'Dez\'s knuckledusters', 0, { str: 3, crit: 6, acc: 3 }, 'Worn smooth by a big man who\'s done with them. Finally on the right side.'),
     hard_hat: G('head', 'Sal\'s hard hat', 0, { def: 3, maxHp: 8, res: { blunt: 0.2 } }, 'From the Chainer Street crew. Nothing falls on you without it.'),
@@ -238,37 +250,40 @@ PV.data = (() => {
   const kindOf = (e) => (!e ? null : e.kind || (e.hidePr ? 'daemon' : e.spirit || e.aura ? 'eidolon' : null));
 
   // the companions (up to two beside you): punch, kick and block like you, plus their own skills.
+  // Their stats follow their principle and how they fight: Isabella (Kratos) hits hardest, Kaz (Apeiron) moves first,
+  // Winnie (Gnosis) sees the weak spots and swings a heavy hammer slowly, Grenkov (Harmonia) is the wall and moves last,
+  // Blanche (Genesis) has the deepest SP and heals best
   // sheet: their sprite folder. faces: the HUD face out of a fight, in one, and when hurt
   const ALLIES = {
     sayu: { name: 'Sayu', sheet: 'aoife', skills: ['taunt', 'patch', 'streak'], faces: ['smile', 'stern', 'hurt'], role: 'Streetwise friend',
       tree: ['snap', 'lucky', 'feet', 'glow'],
-      base: { maxHp: 22, maxSp: 6, str: 5, def: 2, agi: 8, vit: 3, ins: 3, wil: 4 },
-      grow: { maxHp: 6, maxSp: 2, str: 1, def: 1, agi: 1 } }, // per level of the hero
+      base: { maxHp: 24, maxSp: 6, str: 5, def: 2, agi: 9, vit: 3, ins: 4, wil: 4 },
+      grow: { maxHp: 6, maxSp: 2, str: 0.9, def: 0.8, agi: 1.2, ins: 0.4 } }, // per level of the hero (rounded down)
     // Isabella: Kratos. Colada is a set of swords; she calls a second one to fight beside her or to guard her
     isabella: { name: 'Isabella', sheet: 'isabella', skills: ['blade2', 'ward'], faces: ['calm', 'stern', 'angry'], splash: 'isabella', role: 'Exorcist', pr: 'kratos', bound: { weapon: 'colada' },
       tree: ['flash', 'edge', 'judgement', 'steel'],
-      base: { maxHp: 36, maxSp: 10, str: 8, def: 3, agi: 9, vit: 2, ins: 3, wil: 3 },
-      grow: { maxHp: 6, maxSp: 2, str: 1, def: 1, agi: 1 } },
+      base: { maxHp: 34, maxSp: 10, str: 9, def: 3, agi: 8, vit: 2, ins: 4, wil: 3 },
+      grow: { maxHp: 6, maxSp: 2, str: 1.4, def: 0.8, agi: 1, ins: 0.4 } },
     // Kaz: one huge oath skill he can barely afford, so he lives on items (kit: items work better in his hands)
     kaz: { name: 'Kaz', sheet: 'kaz', skills: ['void'], faces: ['calm', 'grin', 'shock'], splash: 'kazsplash', his: 'his', role: 'Exorcist', pr: 'apeiron', kit: 1.5,
       tree: ['onetwo', 'padded', 'steady'],
-      base: { maxHp: 32, maxSp: 10, str: 7, def: 3, agi: 8, vit: 2, ins: 3, wil: 4 },
-      grow: { maxHp: 6, maxSp: 2, str: 1, def: 1, agi: 1 } },
+      base: { maxHp: 34, maxSp: 8, str: 8, def: 3, agi: 10, vit: 2, ins: 2, wil: 3 },
+      grow: { maxHp: 6, maxSp: 1.5, str: 1, def: 0.7, agi: 1.4, ins: 0.3 } },
     // Winnie: Gnosis. A witch hunter with a warhammer: she takes away their senses (sight, voice, sanity)
     winnie: { name: 'Winnie', sheet: 'winnie', splash: 'winniesplash', skills: ['darkroom', 'soundproof', 'insanity'], faces: ['smile', 'laugh', 'shout'], role: 'Exorcist · witch hunter', pr: 'gnosis',
       tree: ['bonk', 'chains', 'hunter'],
-      base: { maxHp: 36, maxSp: 12, str: 9, def: 3, agi: 6, vit: 3, ins: 5, wil: 4 },
-      grow: { maxHp: 7, maxSp: 2, str: 1, def: 1, agi: 1 } },
+      base: { maxHp: 38, maxSp: 12, str: 9, def: 3, agi: 5, vit: 3, ins: 7, wil: 4 },
+      grow: { maxHp: 7, maxSp: 2, str: 1.2, def: 0.8, agi: 0.6, ins: 1 } },
     // Grenkov: Harmonia. He turns whatever is around into a wall: slow, sturdy, the party's shield
     grenkov: { name: 'Grenkov', sheet: 'grenkov', skills: ['bulwark', 'ram'], faces: ['calm', 'stern', 'shock'], splash: 'grenkovsplash', his: 'his', role: 'Exorcist (retired, mostly)', pr: 'harmonia',
       tree: ['shoulder', 'plaster', 'keystone'],
-      base: { maxHp: 44, maxSp: 10, str: 7, def: 5, agi: 5, vit: 3, ins: 4, wil: 4 },
-      grow: { maxHp: 8, maxSp: 2, str: 1, def: 1, agi: 1 } },
+      base: { maxHp: 46, maxSp: 10, str: 7, def: 6, agi: 4, vit: 4, ins: 4, wil: 4 },
+      grow: { maxHp: 8, maxSp: 2, str: 0.9, def: 1.4, agi: 0.5, vit: 0.3 } },
     // Blanche: Genesis. A doctor: she mends the party, and what is done to her comes back
     blanche: { name: 'Blanche', sheet: 'blanche', skills: ['mend', 'mirror'], faces: ['smile', 'stern', 'gasp'], splash: 'blanchesplash', role: 'Exorcist, and a doctor', pr: 'genesis',
       tree: ['scalpel', 'bedside', 'triage'],
-      base: { maxHp: 30, maxSp: 12, str: 6, def: 3, agi: 7, vit: 3, ins: 5, wil: 5 },
-      grow: { maxHp: 5, maxSp: 3, str: 1, def: 1, agi: 1 } },
+      base: { maxHp: 30, maxSp: 14, str: 5, def: 3, agi: 6, vit: 5, ins: 5, wil: 5 },
+      grow: { maxHp: 5, maxSp: 3, str: 0.7, def: 0.8, agi: 0.8, vit: 0.8, wil: 0.4 } },
   };
   const ALLY_SKILLS = {
     // Grenkov's: the wall goes up in front of everyone; then he pushes it over onto them
@@ -336,6 +351,17 @@ PV.data = (() => {
     blessed_salt: { name: 'Blessed salt', price: 50, rev: true, txt: 'A fistful of blessed salt, thrown wide: 30 damage to every enemy.', battle: true, use: { aoe: 30 } },
   };
 
+  // two-person combos (combat.js combo()): the hero and a companion whose heart-5 event is done, once a fight, sp from each.
+  // A supernatural strike (the companion's principle) with both their strengths behind it, and something extra
+  const COMBO_SP = 8;
+  const COMBOS = {
+    kaz: { name: 'Grand Slam', all: true, type: 'blunt', pow: 1.5, stun: 60, txt: 'Kaz sets them up, you knock them down: a blow to every enemy, and most of them are left reeling.', say: 'Batter up.' },
+    isabella: { name: 'Cross of Colada', type: 'slash', pow: 1.7, hits: 2, txt: 'Two blades at once, crosswise, at one enemy. Opens wounds.', say: 'Together. Now.' },
+    grenkov: { name: 'The Old Guard', type: 'blunt', pow: 2.2, guard: true, heal: 0.25, txt: 'A blow to one enemy, then the street folds up around you all: everyone guarded and patched up a little.', say: 'Stand behind me, apprentice. No, beside me.' },
+    blanche: { name: 'House Call', type: 'pierce', pow: 2, heal: 0.4, cure: true, txt: 'A blow to one enemy, then Blanche\'s light for everyone: healed, bleeding and fear gone.', say: 'Hold still, darling. This will only sting them.' },
+    winnie: { name: 'Witchbreak', all: true, type: 'blunt', pow: 1.2, down: true, witch: 1.25, txt: 'The hammer comes down with you behind it: every enemy hit and knocked flat (not bosses), witches worst of all.', say: 'Bonk them ALL!' },
+  };
+
   // a: attacks [name, power, accuracy, effect, weight]. Sprites: tools/build_enemies.py
   // res: how much of each damage type they take (1 = normal, below 1 = resists, above = weak). People
   // (thugs, possessed bodies, exorcists) take every type the same: only infernal creatures (eidolons,
@@ -362,23 +388,23 @@ PV.data = (() => {
     serial_killer: E('The Slasher', 145, 13, 4, 8, 150, [100, 140], [['Cleaver', 1.5, 80, 'bleed'], ['Giggles', 0, 100, 'fear', 0.5], ['Hack and hack', 0.75, 85, 'double']], { boss: true }),
     executive: E('Executive Fixer', 125, 9, 6, 5, 160, [200, 260], [['Golf club', 1.4, 82], ['Call security', 0, 100, 'summon:private_security', 0.6], ['Lawyer up', 0, 100, 'heal', 0.4]], { boss: true }),
     // the prologue: the big thug with the aura. First he can't be hurt; then, with Sayu, he can
-    possessed: E('???', 400, 17, 9, 7, 0, [0, 0], [['Crushing grip', 1.5, 92], ['Backhand', 1.25, 96], ['Something whispers', 0, 100, 'fear', 0.3]], { boss: true, sprite: 'boss_enforcer', aura: true, res: { slash: 0.15, blunt: 0.15, pierce: 0.15 }, pr: 'kratos' }),
-    possessed2: E('The Big One', 115, 12, 2, 5, 30, [25, 35], [['Crushing grip', 1.2, 80], ['Backhand', 0.9, 90], ['Something whispers', 0, 100, 'fear', 0.4]], { pr: 'kratos', boss: true, sprite: 'boss_enforcer', aura: true }),
+    possessed: E('???', 400, 17, 9, 7, 0, [0, 0], [['Crushing grip', 1.5, 92], ['Backhand', 1.25, 96], ['Something whispers', 0, 100, 'fear', 0.3]], { boss: true, sprite: 'boss_enforcer', aura: true, res: { slash: 0.15, blunt: 0.15, pierce: 0.15 }, pr: 'kratos' , human: true, size: 1.06 }),
+    possessed2: E('The Big One', 115, 12, 2, 5, 30, [25, 35], [['Crushing grip', 1.2, 80], ['Backhand', 0.9, 90], ['Something whispers', 0, 100, 'fear', 0.4]], { pr: 'kratos', boss: true, sprite: 'boss_enforcer', aura: true , human: true, size: 1.06 }),
     // Chapter 1, the Chainer Street site. spirit: the share of damage they take from anything
     // that isn't consecrated (fists, ordinary weapons). charge: a wind-up, then this blow next turn
     restless_worker: E('Restless Worker', 30, 7, 1, 5, 14, [0, 0], [['Cold grasp', 1, 88], ['Lunge', 1.3, 72], ['Wail', 0, 90, 'fear', 0.5]], { pr: 'apeiron', spirit: 0.25, res: { blunt: 1.25, pierce: 0.75 } }),
-    possessed_worker: E('The Foreman', 195, 14, 3, 5, 70, [20, 30], [['Shovel swing', 1.3, 84, 'stun'], ['Grab and bite', 1, 88, 'bleed'], ['Raises the shovel', 0, 100, 'charge', 0.8], ['Dead man\'s groan', 0, 100, 'fear', 0.4]], { pr: 'kratos', boss: true, aura: true, spirit: 0.5, big: ['Overhead smash', 2.7, 97] }),
+    possessed_worker: E('The Foreman', 195, 14, 3, 5, 70, [20, 30], [['Shovel swing', 1.3, 84, 'stun'], ['Grab and bite', 1, 88, 'bleed'], ['Raises the shovel', 0, 100, 'charge', 0.8], ['Dead man\'s groan', 0, 100, 'fear', 0.4]], { pr: 'kratos', boss: true, aura: true, spirit: 0.5, big: ['Overhead smash', 2.7, 97] , human: true }),
     // Chapter 1, the house on Hollin Road: the children (many), a woman and a man (once each)
     child_spirit: E('Child Spirit', 34, 10, 2, 7, 14, [0, 0], [['Cold little hands', 1, 90], ['Pulls your sleeve', 0.8, 92, 'stun', 0.6], ['Giggles in the dark', 0, 95, 'fear', 0.4]], { pr: 'apeiron', spirit: 0.25, res: { slash: 1.25, pierce: 0.75 } }),
     wailing_woman: E('Wailing Woman', 110, 13, 3, 6, 50, [0, 0], [['Clawing grief', 1.2, 86, 'bleed'], ['Tears like ice', 0.9, 90, 'weaken', 0.7], ['Wail', 0, 95, 'fear', 0.5]], { pr: 'apeiron', spirit: 0.25, res: { slash: 1.25, blunt: 0.75 } }),
     hanged_man: E('Hanged Man', 120, 14, 4, 5, 60, [0, 0], [['Heavy swing', 1.3, 82], ['Noose', 1, 86, 'stun', 0.8], ['The rope creaks', 0, 100, 'charge', 0.6]], { pr: 'kratos', spirit: 0.25, res: { slash: 1.3, blunt: 0.75 }, big: ['Drop', 2.4, 95] }),
     // the cellar under the backyard: a teran grown out of the dead (and the children's eidolons keep coming out of it)
     bloated_mass: E('Bloated Mass', 225, 14, 5, 3, 160, [0, 0], [['Crushing bulk', 1.3, 84], ['Bile', 0.8, 92, 'weaken', 0.8], ['Gurgling roar', 0, 95, 'fear', 0.5], ['Feeds', 0, 100, 'heal', 0.25], ['Heaves itself up', 0, 100, 'charge', 0.6], ['Something small crawls out of it', 0, 100, 'summon:child_spirit', 0.3]],
-      { boss: true, kind: 'teran', spirit: 0.25, res: { slash: 1.25, blunt: 0.8 }, pr: 'metanoia', big: ['Collapse', 2.4, 95] }),
+      { boss: true, kind: 'teran', size: 1.5, spirit: 0.25, res: { slash: 1.25, blunt: 0.8 }, pr: 'metanoia', big: ['Collapse', 2.4, 95] }),
     // Chapter 2, the dive bar: a daemon who sets people on each other. Something blocks the view of her principle
     mv_daemon: E('Mindless Violence Daemon', 170, 12, 3, 9, 0, [0, 0], [['Backhand', 1.1, 90], ['Bottle to the head', 1.4, 78, 'stun', 0.7], ['Whispers what you fear', 0, 95, 'fear', 0.6], ['Bored sneer', 0.8, 92, 'weaken', 0.6]], { boss: true, small: true, hidePr: true, res: { pierce: 1.25, blunt: 0.8 } }),
     mv_true: E('Mindless Violence Daemon', 260, 16, 6, 11, 320, [120, 160], [['Raking claws', 1.25, 88, 'bleed'], ['Tail lash', 1.1, 86, 'stun', 0.8], ['Four hands at once', 0.8, 88, 'double'], ['Screams your worst fear', 0, 100, 'fear', 0.5], ['Drinks in the violence', 0, 100, 'heal', 0.25], ['Her miasma swells', 0, 100, 'charge', 0.6]],
-      { boss: true, hidePr: true, miasma: true, res: { pierce: 1.25, blunt: 0.8 }, big: ['Mindless frenzy', 2.6, 97] }),
+      { boss: true, hidePr: true, miasma: true, size: 1.08, res: { pierce: 1.25, blunt: 0.8 }, big: ['Mindless frenzy', 2.6, 97] }),
     // Chapter 3, the old cemetery: witches. People who took up black magic: no principle of their own, but every
     // one carries a consecrated weapon of some principle (arms: a random one each fight), and it follows the ring
     witch_velvet: E('Velvet Witch', 88, 12, 3, 6, 34, [14, 24], [['Cane-sword', 1.15, 86], ['Hex of rot', 0, 90, 'weaken', 0.6], ['Communes with the dead', 0, 100, 'heal', 0.4]], { arms: true, kind: 'witch' }),
@@ -392,6 +418,18 @@ PV.data = (() => {
       { boss: true, pr: 'metanoia', shift: ['kratos', 2, 2], spirit: 0.25, res: { slash: 1.25, pierce: 0.75 }, big: ['The scream', 2.4, 96] }),
     masked_boss: E('The Kingpin', 230, 15, 6, 9, 400, [300, 400], [['Crushing blow', 1.6, 80, 'stun'], ['Gold-chain lash', 0.8, 95, 'blind'], ['Rally', 0, 100, 'summon:assassin', 0.4], ['Slow stare', 0, 100, 'fear', 0.4]], { boss: true }),
   };
+  // what some of them carry (combat.js itemMove): the same bandages, pills, spray and firecrackers you buy. Used once each;
+  // whatever's left when they go down is yours
+  const CARRY = { street_thug: { bandage: 1 }, gang_member: { painkillers: 1 }, rioter: { firecracker: 1 }, gang_leader: { painkillers: 2 }, club_brawler: { bandage: 1 }, debt_collector: { spray: 1 }, informant: { spray: 1 }, hacker: { spray: 1 }, yakuza_enforcer: { painkillers: 1 }, private_security: { bandage: 1, firecracker: 1 }, fanatic_cultist: { bandage: 1 }, hitman: { painkillers: 1 }, corrupt_cop: { spray: 1, bandage: 1 }, assassin: { painkillers: 1 }, sniper: { bandage: 1 }, executive: { painkillers: 2 }, masked_boss: { painkillers: 2 }, witch_velvet: { salve: 1 }, witch_lace: { spray: 1 }, witch_leather: { firecracker: 1 }, witch_goth: { salve: 1 }, witch_fang: { painkillers: 1 } };
+  Object.entries(CARRY).forEach(([id, it]) => (ENEMIES[id].items = it));
+  // the difficulty pass: every enemy tougher than its line above says, so a fight takes items and a plan (blocking what's
+  // coming, hitting weak spots) and not just the attack button. The prologue's two are left as they are: they teach the game
+  const TOUGH = { hp: 1.15, boss: 1.22, witch: 1.4, atk: 1.08 };
+  Object.entries(ENEMIES).forEach(([id, e]) => {
+    if (id === 'possessed' || id === 'possessed2') return;
+    e.hp = Math.round(e.hp * (e.kind === 'witch' ? TOUGH.witch : e.boss ? TOUGH.boss : TOUGH.hp));
+    if (e.atk >= 9) e.atk = Math.round(e.atk * TOUGH.atk + (e.kind === 'witch' ? 1 : 0));
+  });
 
   // the damage type of each enemy attack the player takes (everything else is blunt)
   const ATK_TYPE = {
@@ -501,5 +539,5 @@ PV.data = (() => {
   };
 
 
-  return { TYPES, BASIC, WEAPONS, SWEEP, GEAR, SLOTS, SKILLS, ABILITIES, AB_GROUPS, kindOf, ALLIES, ALLY_SKILLS, ITEMS, ENEMIES, ATK_TYPE, LOOT, BOSS_LOOT, DISTRICTS, PRINCIPLES, RING, BEATS, principleMul, weakTo, infernal, P_HUMAN, ATTRS, PR_ATTR, OATH_BONUS, WEAPON_BONUS, JOBS, OATH_SKILLS };
+  return { COMBOS, COMBO_SP, TYPES, BASIC, WEAPONS, SWEEP, GEAR, SLOTS, SKILLS, ABILITIES, AB_GROUPS, kindOf, ALLIES, ALLY_SKILLS, ITEMS, ENEMIES, ATK_TYPE, LOOT, BOSS_LOOT, DISTRICTS, PRINCIPLES, RING, BEATS, principleMul, weakTo, infernal, P_HUMAN, ATTRS, PR_ATTR, OATH_BONUS, WEAPON_BONUS, JOBS, OATH_SKILLS };
 })();

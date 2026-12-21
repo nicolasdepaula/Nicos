@@ -139,6 +139,19 @@ img,canvas{image-rendering:pixelated}
 .cutin.ally{--c1:#1d4a8f;--c2:#7fd4ff}
 .cutin.boss{--c1:#16121e;--c2:#e2463c}
 .cutin.boss .pic{background-size:contain;background-position:50% 20%;height:170%;-webkit-mask-image:none;image-rendering:auto}
+/* a combo (ui.js comboCut): two splash arts slash in from either side, the name across the middle */
+.combo{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden;background:rgba(0,0,0,0);animation:comboDim var(--d) ease forwards}
+.combo .cs{position:absolute;top:0;bottom:0;width:62%;background-size:cover;background-repeat:no-repeat;border:0 solid #f2c14e;filter:drop-shadow(0 0 0 #000)}
+.combo .cs.a{left:0;clip-path:polygon(0 0,100% 0,72% 100%,0 100%);animation:comboA var(--d) cubic-bezier(.2,.9,.3,1) forwards}
+.combo .cs.b{right:0;clip-path:polygon(28% 0,100% 0,100% 100%,0 100%);animation:comboB var(--d) cubic-bezier(.2,.9,.3,1) forwards}
+.combo .ct{position:absolute;left:0;right:0;top:62%;text-align:center;transform:skewY(-5deg);background:linear-gradient(90deg,transparent,rgba(120,20,20,.92) 18%,rgba(120,20,20,.92) 82%,transparent);border-top:3px solid #f2c14e;border-bottom:3px solid #f2c14e;padding:.3em 0;opacity:0;animation:comboT var(--d) ease forwards}
+body.cutting .log,body.cutting .toasts{opacity:0;transition:opacity .2s}
+.combo .ct small{display:block;color:#f2c14e;letter-spacing:.2em;text-transform:uppercase;font-size:clamp(13px,2.2vw,20px)}
+.combo .ct b{display:block;color:#fff;font-size:clamp(28px,6vw,60px);text-transform:uppercase;font-style:italic;text-shadow:3px 3px 0 #000}
+@keyframes comboA{0%{transform:translateX(-105%)}18%{transform:translateX(0)}82%{transform:translateX(2%)}100%{transform:translateX(-105%)}}
+@keyframes comboB{0%{transform:translateX(105%)}24%{transform:translateX(0)}82%{transform:translateX(-2%)}100%{transform:translateX(105%)}}
+@keyframes comboT{0%,22%{opacity:0;transform:skewY(-5deg) scale(1.4)}32%,84%{opacity:1;transform:skewY(-5deg) scale(1)}100%{opacity:0}}
+@keyframes comboDim{0%{background:rgba(0,0,0,0)}15%,85%{background:rgba(0,0,0,.6)}100%{background:rgba(0,0,0,0)}}
 @keyframes cutBand{0%{transform:skewY(-7deg) translateX(-110%)}22%{transform:skewY(-7deg) translateX(0)}78%{transform:skewY(-7deg) translateX(3%)}100%{transform:skewY(-7deg) translateX(115%)}}
 @keyframes cutDim{0%{opacity:0}20%,80%{opacity:.45}100%{opacity:0}}
 
@@ -186,7 +199,7 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .menu .help{font-size:15px;min-height:0;padding:2px 8px}
   body.full .menu .help{min-height:3.7em} /* the title menu: hold the help box steady so a tap lands where it began */
   /* things drawn over a smaller stage */
-  .tag{font-size:13px}.tag .bar{width:48px;height:5px}.tag .st{font-size:12px}
+  .tag{font-size:13px}.tag .bar{width:48px;height:5px}.tag .st{font-size:12px}.tag .it{font-size:11px}
   .float{font-size:18px}.float.crit{font-size:22px}
   .talk{min-height:0;gap:8px;padding:4px 8px 6px;bottom:2%}
   .talk p{font-size:16px}.talk h4{font-size:14px}.talk canvas{max-height:36px}
@@ -214,6 +227,18 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .menu button.head{min-height:0;padding:6px 8px 0;color:var(--gold)!important;justify-content:flex-start;font-size:16px}
 .menu button.head span::before{content:none!important}
 .tag .wk{color:#7fe07f}
+/* a fight: what each enemy means to do this round, and the round's turn order (combat.js) */
+.tag .it{display:block;font-size:14px;color:#e8d9c0;opacity:.92}
+.tag .it.big{color:#ff7a6a;font-weight:bold}
+.tag .it.hex{color:#c9a8ff}
+.tag .it.off{color:#999}
+.order{position:absolute;left:1%;top:9%;display:flex;gap:4px;align-items:center;font-size:14px;white-space:nowrap;pointer-events:none;max-width:62%;overflow:hidden}
+.order span{padding:1px 7px;border-radius:9px;background:rgba(10,8,16,.72);border:1px solid rgba(255,255,255,.14);color:#ddd}
+.order span.us{border-color:rgba(120,190,255,.5)}
+.order span.them{border-color:rgba(255,120,110,.5)}
+.order span.now{background:rgba(232,190,90,.9);color:#1a1208;border-color:#f3d27a;font-weight:bold}
+.order i{color:#aaa;font-style:normal;font-size:12px}
+@media(orientation:landscape) and (max-height:540px){.order{font-size:11px;top:16%}}
 /* faces keep their shape whenever a max-height shrinks them (phone layouts) */
 .talk canvas{width:auto!important;height:auto!important}
 .talk canvas{max-height:64px}
@@ -890,3 +915,21 @@ button.row2.own[disabled]{opacity:1}button.row2.own .tx small{color:var(--gold)}
 .talk.n .pf{border-color:#c9a77a}
 .talk.n h4{color:#f0d6a8}
 .vn .card.n{border-color:#c9a77a}
+/* tabs at the top of a list menu (the shops): chips in a row or two, the open one gold */
+.menu .mtabs{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;padding:2px 2px 4px}
+.menu .mtabs.t2{padding-top:0;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:2px}
+.menu .mtabs button.tab{flex:1 1 auto;min-height:0!important;padding:6px 10px!important;border-radius:999px;justify-content:center;gap:6px;font-size:15px}
+.menu .mtabs.t2 button.tab{font-size:13px;padding:4px 8px!important}
+.menu .mtabs button.tab small{opacity:.7}
+.menu .mtabs button.tab.on{background:linear-gradient(180deg,#f6cf6b,#d89a2a);color:#1a1208}
+.menu .mtabs button.tab.on small{color:#3a2a10}
+.menu .mtabs button.tab span::before{content:none!important}
+.menu .mtabs button.tab span{flex:none}
+.menu .mtabs{flex-wrap:nowrap}.menu .mtabs button.tab{flex:1 1 0;min-width:0}
+.menu .mtabs.t2 button.tab{flex:1 1 0;min-width:0;padding:4px 4px!important}
+@media(orientation:landscape) and (max-height:540px){
+  .menu .mtabs{gap:3px;padding:0 0 3px}
+  .menu .mtabs button.tab{font-size:12px;padding:3px 6px!important}
+  .menu .mtabs.t2 button.tab{font-size:11px;padding:2px 3px!important;gap:3px}
+}
+.loader .tipbox p{transition:opacity .35s}.loader .tipbox p.out{opacity:0}

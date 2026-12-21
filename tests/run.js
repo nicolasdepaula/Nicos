@@ -141,7 +141,7 @@ const TESTS = {
     bot.errors.length = 0; // the unreadable save is reported, as it should be
   },
 
-  // free battle with two partners: three fighters, turns in order, and the save left alone
+  // free battle with two partners: three fighters, each moving once a round, and the save left alone
   async free(bot) {
     await bot.seed((s) => Object.assign(s, { ch: 2, chStep: 'teran', lvl: 6, metKaz: 1, allyId: 'kaz', ally: { hp: 40, sp: 18 } }));
     await wait(1500);
@@ -155,7 +155,8 @@ const TESTS = {
     const turns = [];
     const ok = await playUntil(bot, async (h3) => { const w = h3.split(' · ')[0]; if (/^Round|^Kaz$|^Isabella$/.test(w) && turns[turns.length - 1] !== w) turns.push(w); return h3 === 'Free battle'; }, { ms: 120000 });
     if (!ok) throw new Error('free battle never ended');
-    if (turns.slice(0, 3).join(' > ') !== 'Round 1 > Kaz > Isabella') throw new Error('turn order: ' + turns.slice(0, 4).join(' > '));
+    // turns go by Agility, so any order is fine as long as each fighter moves once in the first round
+    if (turns.slice(0, 3).sort().join(' > ') !== 'Isabella > Kaz > Round 1') throw new Error('turn order: ' + turns.slice(0, 4).join(' > '));
     await bot.click(/Main menu/); await wait(500);
     if ((await bot.p.evaluate((k) => localStorage.getItem(k), KEY)) !== before) throw new Error('free battle changed the save');
   },

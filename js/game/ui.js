@@ -22,7 +22,7 @@ function log(html, clear) {
   while (el.children.length > 40) el.firstChild.remove();
   el.scrollTop = el.scrollHeight;
 }
-// items: [{label, sub, on, disabled, help, back}]
+// items: [{label, sub, on, disabled, help, back, head, icon, tab, sel}]
 // menus: a short one is a bar along the bottom of the picture, a long one (gear, skills,
 // shop) a panel down the right side, a story choice a column of full sentences
 function menu(title, items, kind) {
@@ -37,8 +37,10 @@ function menu(title, items, kind) {
   if (items.length && (key !== el.dataset.key || el.dataset.was === '0')) { el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); }
   el.dataset.key = key; el.dataset.was = items.length ? '1' : '0';
   el.style.setProperty('--n', items.filter((it) => !it.head).length);
-  el.innerHTML = (title ? `<h3>${esc(title)}</h3>` : '') + items.map((it, i) =>
-    `<button style="--i:${Math.min(i, 12)}" data-i="${i}" ${it.disabled ? 'disabled' : ''} ${it.back ? 'data-back' : ''}${it.head ? ' class="head"' : ''}>${it.icon ? `<img class="ic" src="${it.icon}" alt="">` : ''}<span>${esc(it.label)}</span>${it.sub !== undefined ? `<small>${esc(it.sub)}</small>` : ''}</button>`).join('') + '<div class="help"></div>';
+  const btn = (it, i) => `<button style="--i:${Math.min(i, 12)}" data-i="${i}" ${it.disabled ? 'disabled' : ''} ${it.back ? 'data-back' : ''}${it.head ? ' class="head"' : it.tab ? ` class="tab${it.sel ? ' on' : ''}"` : ''}>${it.icon ? `<img class="ic" src="${it.icon}" alt="">` : ''}<span>${esc(it.label)}</span>${it.sub !== undefined ? `<small>${esc(it.sub)}</small>` : ''}</button>`;
+  // tabs (it.tab: 1 or 2, it.sel on the open one) go in rows of their own above the rest (the shops)
+  const tabRow = (n) => { const r = items.map((it, i) => (it.tab === n ? btn(it, i) : '')).join(''); return r ? `<div class="mtabs t${n}">${r}</div>` : ''; };
+  el.innerHTML = (title ? `<h3>${esc(title)}</h3>` : '') + tabRow(1) + tabRow(2) + items.map((it, i) => (it.tab ? '' : btn(it, i))).join('') + '<div class="help"></div>';
   const help = el.querySelector('.help');
   el.querySelectorAll('button').forEach((b) => {
     const it = items[+b.dataset.i];
@@ -46,7 +48,7 @@ function menu(title, items, kind) {
     b.addEventListener('focus', show); b.addEventListener('mouseenter', show);
     b.addEventListener('click', () => { if (it.disabled) return; sfx('blip'); it.on(); });
   });
-  const first = el.querySelector('button:not([disabled])');
+  const first = el.querySelector('button:not([disabled]):not(.tab)') || el.querySelector('button:not([disabled])');
   first && first.focus({ preventScroll: true });
 }
 document.addEventListener('keydown', (e) => {
@@ -281,6 +283,19 @@ function cutIn(kind, opt) {
   return sleep(dur * 1000).then(() => el.remove());
 }
 
+
+// a combo's cut-in: the hero's splash art and the partner's, slashing in from either side, and the combo's name
+function comboCut(w, c) {
+  if (!stage) return Promise.resolve();
+  vnHide();
+  const el = document.createElement('div'), dur = 2.1 / OPT.speed;
+  el.className = 'combo'; el.style.setProperty('--d', dur + 's');
+  const pic = (k) => { const im = A.img['art_' + k]; return im ? `background-image:url(${im.src});background-position:${SPLASH_POS[k] || '50% 25%'}` : ''; };
+  el.innerHTML = `<div class="cs a" style="${pic(heroSplash())}"></div><div class="cs b" style="${pic(AL(w).splash)}"></div><div class="ct"><small>${esc(S.name)} &amp; ${esc(AL(w).name)}</small><b>${esc(c.name)}</b></div>`;
+  stage.wrap.append(el); document.body.classList.add('cutting'); // the log and toasts step aside so the faces show
+  sfx('crit');
+  return sleep(dur * 1000).then(() => { el.remove(); document.body.classList.remove('cutting'); });
+}
 
 // ------------------------------------------------------------------ staging: story pictures, focus, fades, chapter cards
 // show a story artwork over the whole picture (null: back to the scene and sprites)

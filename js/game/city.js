@@ -26,7 +26,7 @@ const matesKnown = () => MATES3.filter((w) => !MET_LATER.includes(w) || S.seen[w
 const MATE_NAME = { kaz: 'Kaz', isabella: 'Isabella', grenkov: 'Mr. Grenkov', blanche: 'Blanche', purrsec: 'Purrsec', wren: 'Wren', billy: 'Billy', winnie: 'Winnie' };
 const MATE_HIM = { kaz: 'him', isabella: 'her', grenkov: 'him', blanche: 'her', purrsec: 'her', wren: 'her', billy: 'him', winnie: 'her' };
 // the four places that never move (x, y: share of the map's width and height)
-const MAP_FIXED = { home: [0.343, 0.744], blanche: [0.197, 0.426], purrsec: [0.859, 0.347], grenkov: [0.618, 0.496] };
+const MAP_FIXED = { home: [0.343, 0.744], blanche: [0.197, 0.426], purrsec: [0.859, 0.347], grenkov: [0.618, 0.496], rat: [0.715, 0.715] }; // rat: the Drowned Rat (Ilmondo, at night)
 // where colleagues and missions turn up: [x, y, name, picture by day, picture by night]
 const MAP_SPOTS = [
   [0.49, 0.17, 'the palace gardens', 'cityday', 'nightcity'],
@@ -121,24 +121,28 @@ const JOB_PLACES = {
 // and it comes for you mob-handed, for less. ans is always the first option (shown shuffled)
 const CASES = {
   site: { name: 'Who lays out the tools?', txt: 'The new crew find their tools laid out every morning, cleaned and oiled. Nobody on the crew does it. Find out who, and why.',
+    spots: [['The site office', 0], ['Under the scaffold', 1], ['The foreman\'s cabin', 2], ['The skip', 'h', 'Under the rubble in the skip: a crowbar and a bag of stripped <b>copper wire</b>, hidden. Somebody on the crew is stealing.'], ['The cement mixer', 't'], ['The tool shed', 'f']],
     clues: ['In the site office, an old punch clock nobody uses. Behind it, a card for <b>R. Doyle</b>, punched in at 4:10 every morning. The last punch is from this morning.',
       'Under the scaffold, a toolbox older than anything else on the site. On the lid, the initials <b>R.D.</b> Everything inside is spotless.',
       'Pinned up in the foreman\'s cabin, a yellow safety notice from 1961: <b>a man fell from the third level</b>. The scaffold had never been checked.'],
     q: 'Who keeps laying out the tools?', opts: ['Ray Doyle, the man who fell in 1961: he\'s still starting his shift', 'The foreman, covering up the old accident', 'Someone on the new crew, putting back what he stole'],
     right: 'You say his name out loud: Ray Doyle. Up on the third level, something stops moving, and listens.', wrong: 'You say it out loud. The cold disagrees: it gets worse, and it brings friends.' },
   alley: { name: 'Small wet footprints', txt: 'A newsagent on Cutler Street keeps finding small, wet footprints behind his shop, going round in circles. Find out where they come from.',
+    spots: [['The storm drain', 0], ['The shop window', 1], ['The back step', 2], ['The laundromat bins', 'h', 'Behind the laundromat next door: a heap of wet socks, child-size, and <b>a dryer that runs by itself</b> at night.'], ['The cellar hatch', 't'], ['The fire escape', 'f']],
     clues: ['The footprints are small and bare. Every time, they start at <b>the storm drain</b> behind the shop, and go back into it.',
       'Taped inside the newsagent\'s window, faded almost white: a missing poster from 1987. A boy of seven, <b>last seen by the canal</b>.',
       'The newsagent admits he leaves a sweet on the back step at night, "for luck". Every morning it\'s gone, and the wrapper is <b>wet</b>.'],
     q: 'Where is the child coming from?', opts: ['The storm drain: it runs down to the old canal', 'The newsagent\'s cellar', 'The laundromat next door'],
     right: 'You kneel by the drain and say you\'ve found him. The water down there goes very still. Then something small climbs up out of it.', wrong: 'You get it wrong, and something knows. Small wet footprints come at you from every side.' },
   bar: { name: 'Last orders', txt: 'The landlord of the Drowned Rat hears a glass sliding along the bar after closing, at the same time every night. Find out who\'s drinking.',
+    spots: [['Behind the bar', 0], ['The stool at the end', 1], ['The landlord', 2], ['The cash tin', 'h', 'In the cash tin, a ledger. Old Tom\'s tab: $14.20, circled in red over and over: <b>NEVER PAID</b>.'], ['The cellar', 't'], ['The jukebox', 'f']],
     clues: ['Behind the bar, a slate of tabs nobody paid, going back decades. At the top, chalked over and over so it never fades: <b>OLD TOM: ONE MORE</b>.',
       'The stool at the end of the bar is the only one nobody sits on. The regulars call it "Tom\'s". The seat is <b>ice cold</b>.',
       'The landlord admits it: his father ran the place before him, and always poured <b>one last whisky</b> at closing and left it on the bar. He stopped after the funeral.'],
     q: 'What does it want?', opts: ['Its last drink: pour Old Tom\'s whisky and say goodnight', 'The tab, paid off', 'The stool, taken away'],
     right: 'You pour a whisky and set it at the end of the bar. "Last orders, Tom." The glass slides an inch, very gently. Then the rest of them come out to see.', wrong: 'Whatever you meant to settle, it wasn\'t that. The bottles start rattling on the shelves.' },
   cemetery: { name: 'Candles among the graves', txt: 'Someone keeps leaving black candles on the same graves in the old cemetery. Winnie thinks a coven is planning something. Find out where they\'ll meet.',
+    spots: [['The candle graves', 0], ['The muddy path', 1], ['A leaning headstone', 2], ['The mausoleum door', 'h', 'On the mausoleum door: fresh black wax, and <b>a chalk circle</b>, half rubbed out.'], ['The open grave', 't'], ['The groundskeeper\'s hut', 'f']],
     clues: ['Black candles, burnt right down, on three graves in a row. The row points at <b>the far wall</b>.',
       'Fresh footprints in the mud, heels and boots, all going the same way: toward <b>the old chapel ruin</b>.',
       'A torn flyer stuck to a headstone: "Midnight. Bring wine. Wear black. <b>Don\'t tell the hammer girl.</b>"'],
@@ -146,6 +150,13 @@ const CASES = {
     right: 'The chapel ruin, at midnight. You\'re there first. When they arrive, wine and all, they are not pleased to see you.', wrong: 'Wrong place. You hear them laughing behind you, all of them, and they\'ve had time to get ready.' },
 };
 const CLUES_NEED = 3;
+// an investigation's search: each spot is a clue (its index in clues), a false lead ('h', with its own text; it points at a
+// wrong answer), a trap ('t': something wakes) or a find ('f': something useful). Every search makes the place colder:
+// at COLD_MAX, something wakes up. j.seen: the spots searched; j.notes: what you've written down (clue indexes, or 'h')
+const COLD_MAX = 3;
+const invInit = (j) => { if (!j.seen) { j.seen = {}; j.notes = []; j.cold = 0; for (let i = 0; i < (j.clues || 0); i++) { const k = CASES[j.inv].spots.findIndex((s) => s[1] === i); j.seen[k] = 1; j.notes.push(i); } } return j; };
+const realClues = (j) => j.notes.filter((n) => n !== 'h').length;
+const noteText = (j, n) => (n === 'h' ? CASES[j.inv].spots.find((s) => s[1] === 'h')[2] : CASES[j.inv].clues[n]);
 const jobLv = () => Math.max(0, S.lvl - 7); // how much harder (and better paid) than at the start of chapter 3
 function makeJob(spot) {
   const pl = pick(Object.keys(JOB_PLACES).filter((k) => !JOB_PLACES[k].after || S.seen[JOB_PLACES[k].after])), P0 = JOB_PLACES[pl], heavy = !!P0.big && S.lvl >= 8 && Math.random() < 0.4;
@@ -206,10 +217,13 @@ function jobHub3(msg) {
   save();
   log(msg || pick(P0.idle), true);
   if (j.inv) {
-    log(`<b>Mission:</b> ${esc(j.name)}. <u>${j.clues}/${CLUES_NEED} clues</u>`);
-    const C = CASES[j.inv];
-    menu(P0.where, [j.clues < CLUES_NEED ? { label: 'Look for clues', sub: `${j.clues}/${CLUES_NEED}`, help: `${C.txt} Poking around wakes things up: expect a fight or two.`, on: explore3 }
-      : { label: 'Say what it is', sub: 'the answer', help: `You've found enough: ${C.q.toLowerCase()} Get it right and you go straight to the source.`, on: solve3 }]);
+    invInit(j); const C = CASES[j.inv], left = C.spots.length - Object.keys(j.seen).length;
+    log(`<b>Mission:</b> ${esc(j.name)}. <u>${j.notes.length} ${j.notes.length === 1 ? 'note' : 'notes'}</u> · the cold: ${'❄'.repeat(j.cold)}${'·'.repeat(COLD_MAX - j.cold)}`);
+    menu(P0.where, [
+      { label: 'Search', sub: left ? `${left} places left` : 'nothing left', disabled: !left, help: `${C.txt} Every place you search makes it colder. When the cold peaks, something wakes up.`, on: search3 },
+      { label: 'Your notes', sub: `${j.notes.length}`, disabled: !j.notes.length, help: 'What you\'ve found so far.', on: notes3 },
+      { label: 'Say what it is', sub: j.notes.length >= 2 ? 'the answer' : 'need 2 notes', disabled: j.notes.length < 2, help: `${C.q} Get it right and you go straight to the source, for a bonus (a bigger one if you found every real clue). Get it wrong and the whole place turns on you.`, on: solve3 },
+    ]);
     quitOk = true; return;
   }
   log(`<b>Mission:</b> ${esc(j.name)}. <u>${j.n}/${j.goal} ${P0.witch ? 'sent running' : 'laid to rest'}</u>`);
@@ -217,12 +231,49 @@ function jobHub3(msg) {
   quitOk = true;
 }
 // an investigation's clues so far, as a list (in the deduction's help)
-const cluesSoFar = (j) => CASES[j.inv].clues.slice(0, j.clues).map((c, i) => `${i + 1}. ${c.replace(/<\/?b>/g, '')}`).join(' ');
+const cluesSoFar = (j) => invInit(j).notes.map((n, i) => `${i + 1}. ${noteText(j, n).replace(/<\/?b>/g, '')}`).join(' ');
+// your notebook, in the log
+function notes3() {
+  const j = S.task;
+  log(`<b>Your notes:</b>${j.notes.map((n) => `<br>· ${noteText(j, n)}`).join('')}`);
+}
+// where to look: the places you haven't searched yet, in no particular order
+function search3() {
+  const j = invInit(S.task), C = CASES[j.inv];
+  const order = j.order || (j.order = shuffled(C.spots.map((_, i) => i)));
+  menu('Where do you look?', order.filter((i) => !j.seen[i]).map((i) => ({ label: C.spots[i][0], help: `The cold: ${j.cold}/${COLD_MAX}.${j.cold === COLD_MAX - 1 ? ' One more search and something wakes.' : ''}`, on: () => look3(i) }))
+    .concat([{ label: 'Back', back: true, on: () => jobHub3() }]), 'choice');
+}
+async function look3(i) {
+  menu('', []);
+  const j = S.task, C = CASES[j.inv], P0 = JOB_PLACES[j.pl], [where, kind, txt] = C.spots[i];
+  j.seen[i] = 1; j.cold++; save();
+  let msg;
+  if (typeof kind === 'number' || kind === 'h') { j.notes.push(kind === 'h' ? 'h' : kind); sfx('up'); msg = `<b>${esc(where)}.</b> ${kind === 'h' ? txt : C.clues[kind]} <u>(noted)</u>`; }
+  else if (kind === 'f') { const [t, give, what] = pick(FINDS); give(); sfx('up'); msg = `<b>${esc(where)}.</b> ${t} <b>Found: ${what}.</b>`; }
+  else msg = `<b>${esc(where)}.</b> You lean in, and the dark leans back.`;
+  if (kind === 't' || j.cold >= COLD_MAX) { // something wakes up
+    j.cold = 0; save(); log(msg); await sleep(600);
+    const n = pick([1, 2]), ids = Array.from({ length: n }, () => pick(P0.foes));
+    log(kind === 't' ? `It was waiting for you.` : pick(P0.cold)); await sleep(600);
+    return battle(ids, { district: Math.min(4, Math.max(1, Math.floor((S.lvl - 5) / 2))), scene: P0.scene, hpMul: 1 + 0.08 * jobLv(), again: true,
+      onWin: () => jobHub3(`${P0.witch ? 'They run for it.' : `${n > 1 ? 'They fade' : 'It fades'} into cold smoke.`} The air warms up a little. Now, where were you?`),
+      onLose: () => { j.at = 0; S.hp = Math.ceil(stat('maxHp') / 2); S.sp = stat('maxSp'); save(); spend(2, `<em>You come to on a bench, soaked through, hours later. Your notes are still in your pocket.</em>`); },
+      onFlee: () => jobHub3(`You back off and catch your breath. Your notes are still in your pocket.`) });
+  }
+  jobHub3(msg);
+}
+// a lucky find, while searching or exploring
+const FINDS = [
+  [`Tucked behind a pipe: a small glass bottle with a cross scratched into the cap.`, () => (S.items.holy_water = (S.items.holy_water || 0) + 1), 'Holy water'],
+  [`A first-aid box, forgotten and still sealed.`, () => (S.items.painkillers = (S.items.painkillers || 0) + 1), 'Painkillers'],
+  [`A soggy envelope with a few notes still in it. Nobody's coming back for it.`, () => { S.cash += rnd(8, 20); }, 'a few dollars'],
+];
 // the answer: three options, shuffled. Right: the source alone, and a bonus. Wrong: a crowd, and less pay
 async function solve3() {
   const j = S.task, C = CASES[j.inv], P0 = JOB_PLACES[j.pl];
   const opts = shuffled(C.opts.map((t, i) => ({ t, ok: i === 0 })));
-  log(`<b>${esc(C.q)}</b> ${CASES[j.inv].clues.map((c) => `<br>· ${c}`).join('')}`);
+  log(`<b>${esc(C.q)}</b>${invInit(j).notes.map((n) => `<br>· ${noteText(j, n)}`).join('')}`);
   menu(C.q, opts.map((o) => ({ label: o.t, help: cluesSoFar(j), on: async () => {
     menu('', []);
     j.right = o.ok; save();
@@ -230,8 +281,8 @@ async function solve3() {
     await sleep(1100);
     const foes = P0.foes, big = P0.big && S.lvl >= 8 ? P0.big : null;
     const ids = o.ok ? (big ? [big] : [pick(foes), pick(foes)]) : (big ? [big, pick(foes), pick(foes)] : [pick(foes), pick(foes), pick(foes)]);
-    battle(ids, { district: Math.min(4, Math.max(1, Math.floor((S.lvl - 5) / 2))), scene: P0.scene, hpMul: (1 + 0.08 * jobLv()) * (o.ok ? 1 : 1.15), boss: !!big,
-      onWin: () => { if (o.ok) j.reward = Math.round(j.reward * 1.4); else j.reward = Math.round(j.reward * 0.75); save(); jobDone3(); },
+    battle(ids, { district: Math.min(4, Math.max(1, Math.floor((S.lvl - 5) / 2))), scene: P0.scene, hpMul: (1 + 0.08 * jobLv()) * (o.ok ? 1 : 1.15), boss: !!big, again: true,
+      onWin: () => { if (o.ok) j.reward = Math.round(j.reward * (realClues(j) >= CLUES_NEED ? 1.4 : 1.25)); else j.reward = Math.round(j.reward * 0.75); save(); jobDone3(); },
       onLose: () => { j.at = 0; j.right = null; S.hp = Math.ceil(stat('maxHp') / 2); S.sp = stat('maxSp'); save(); spend(2, `<em>You come to on a bench, soaked through, hours later. You still know what you know: the job is waiting.</em>`); },
       onFlee: () => jobHub3(`You back off and catch your breath. You know the answer now; it'll keep.`),
     });
@@ -241,10 +292,6 @@ async function explore3() {
   menu('', []);
   const j = S.task, P0 = JOB_PLACES[j.pl], last = j.heavy && j.n === j.goal - 1;
   // an investigation: a clue, more often than not; otherwise the poking about wakes something up
-  if (j.inv && (Math.random() < 0.6 || j.woke)) {
-    j.woke = false; const C = CASES[j.inv], t = C.clues[j.clues]; j.clues++; sfx('up'); save();
-    return jobHub3(`<b>Clue ${j.clues}/${CLUES_NEED}.</b> ${t}${j.clues >= CLUES_NEED ? ' <u>That\'s enough to go on.</u>' : ''}`);
-  }
   if (!last && !j.inv && Math.random() < 0.2) { // nothing to fight: something useful, or just the cold
     const finds = [
       [`Tucked behind a pipe: a small glass bottle with a cross scratched into the cap.`, () => (S.items.holy_water = (S.items.holy_water || 0) + 1), 'Holy water'],
@@ -266,6 +313,7 @@ async function explore3() {
       if (j.n >= j.goal) return jobDone3();
       jobHub3(P0.witch ? `${n > 1 ? 'They scatter' : 'She runs'} into the dark between the graves. <b>${j.n}/${j.goal}</b> sent running.` : `${n > 1 ? 'They fade' : 'It fades'} into cold smoke. <b>${j.n}/${j.goal}</b> laid to rest.`);
     },
+    again: true,
     onLose: () => { j.at = 0; S.hp = Math.ceil(stat('maxHp') / 2); S.sp = stat('maxSp'); save(); spend(2, `<em>You come to on a bench, soaked through, hours later. The job is still waiting.</em>`); },
     onFlee: () => jobHub3(`You back off and catch your breath. The cold doesn't follow. Not yet.`),
   });
@@ -447,6 +495,7 @@ function cityMap(msg) {
   if (!S.day) S.day = newDay(1);
   if (S.task && S.task.at) return jobHub3(); // mid-mission (from a save)
   if (S.chStep === 'out' && trainReady()) return laundryDay(); // the eighth day, after a job that ran into it
+  if (ilmGiftNow()) return ilmGift(); // Gus, outside the Drowned Rat, with a deck of cards
   const night = S.day.t === 2;
   clearStage('room', { art: null }); setArt(night ? 'map_night' : 'map_day', 600);
   save();
@@ -462,7 +511,7 @@ function mapPin(key, [x, y], label, c, extra = '') {
   return `<button class="pin${extra}" data-k="${key}" style="left:${(x * 100).toFixed(1)}%;top:${(y * 100).toFixed(1)}%;--c:${c}"><i class="ico"><i class="ic"></i></i><span>${esc(label)}</span></button>`;
 }
 // what each pin shows: [picture key, x, y (the point to centre, as a share), zoom] or a face
-const PIN_CROP = { vellgate: ['nightcity', 0.5, 0.55, 1.6], grenkov: ['missions', 0.82, 0.15, 3.4], blanche: ['blanche', 0.81, 0.16, 3.4], purrsec: ['purrshop', 0.66, 0.29, 3.2], home: ['morning', 0.25, 0.42, 3], homeN: ['home', 0.28, 0.38, 3] };
+const PIN_CROP = { vellgate: ['nightcity', 0.5, 0.55, 1.6], grenkov: ['missions', 0.82, 0.15, 3.4], blanche: ['blanche', 0.81, 0.16, 3.4], purrsec: ['purrshop', 0.66, 0.29, 3.2], home: ['morning', 0.25, 0.42, 3], homeN: ['home', 0.28, 0.38, 3], rat: ['barbg', 0.5, 0.5, 1.4] };
 // the weather over the map: rain streaks, a sun flare (a moon glow at night), or cloud shadows drifting by
 function mapWeather(cv) {
   if (!cv) return;
@@ -532,6 +581,7 @@ function drawMap() {
     mapPin('purrsec', MAP_FIXED.purrsec, 'Purrsec\'s', '#b48cff'),
     mapPin('grenkov', MAP_FIXED.grenkov, sleepy ? 'Asleep' : 'Mr. Grenkov', '#f2c14e', sleepy ? ' off' : ''),
   ];
+  if (S.ilm && night) pins.push(mapPin('rat', MAP_FIXED.rat, 'The Drowned Rat', '#d98a4a'));
   if (S.chStep === 'caller' && night) pins.push(mapPin('vellgate', MAP_SPOTS[VELLGATE], 'The Vellgate', '#ffb86b', ' hot')); // where she said she'd be
   if (j) pins.push(mapPin('job', MAP_SPOTS[j.spot], 'Mission', '#ff6a5a', ' hot'));
   if (folkHere()) { const e = ENCOUNTERS[S.day.folk.id]; pins.push(mapPin('folk', MAP_SPOTS[S.day.folk.spot], encLabel(e), '#d9b98a', ' hot')); }
@@ -580,6 +630,7 @@ async function mapGo(k) {
   if (k === 'purrsec') return ask('Purrsec\'s', `Downtown, next to the bus stop. Weapons and gear, no questions. Takes the ${per}.`, () => visitShop3('purrsec'));
   if (k === 'job') return ask(S.task.name, `${JOB_PLACES[S.task.pl].where}. ${S.task.txt} ${S.task.n ? `${S.task.n}/${S.task.goal} done. ` : ''}Takes ${jobCost()}. Once you're there, no leaving until it's done.`, goJob3, 'Take the job', `⏱ Takes ${jobCost()}, ${afterK(2)}.   💰 Pays $${S.task.reward} and ${S.task.xp} XP.${S.task.urgent ? '   ⚠ Today only.' : ''}`);
   if (k === 'folk') return folkGo();
+  if (k === 'rat') return ask('The Drowned Rat', `The back table, and a game of Ilmondo. ${S.ilm.w + S.ilm.l ? `You've won ${S.ilm.w} and lost ${S.ilm.l}.` : 'Gus said he\'d teach you.'} A game takes the night; looking in doesn't.`, ratVisit, 'Go in', '⏱ Free to look in. A game takes the night.');
   if (k === 'vellgate') return vellgate();
   if (k === 'oldman') return ask('The old man', `By the fountain in the park, on a bench: the old man from Hollin Road. He looks like he's waiting for someone. Spend the ${per} with him?`, oldMan3, 'Go and say hello');
   if (k === 'mate') { const m = S.day.mate; if (m.x2 && !affNext(m.who)) return ask(MATE_NAME[m.who], `${MATE_NAME[m.who]} is at ${MAP_SPOTS[m.spot][2]}, and in a great mood today. Time together counts double today: two hearts instead of one. Spend the ${per} with ${MATE_HIM[m.who]}?`, hangout, 'Spend time'); return ask(MATE_NAME[m.who], affNow(m.who) ? `${MATE_NAME[m.who]} has something in mind today, and wants you along. A special one. Spend the ${per} with ${MATE_HIM[m.who]}?` : affNext(m.who) ? `${MATE_NAME[m.who]} is at ${MAP_SPOTS[m.spot][2]}. ${cap(MATE_HIM[m.who] === 'him' ? 'he' : 'she')} has something in mind for the two of you, but it's for the ${PERIODS[AFF_T[m.who]][0]}. Spend the ${per} with ${MATE_HIM[m.who]} anyway? (No heart this time.)` : `${MATE_NAME[m.who]} is at ${MAP_SPOTS[m.spot][2]}, and has a little time. Spend the ${per} with ${MATE_HIM[m.who]}?`, hangout, 'Spend time'); }

@@ -56,8 +56,7 @@ const P = {
   ],
   tips: {
     1: [['tip', '', 'Tap Punch or Kick, then who to hit. Punch is free and almost never misses. Kick hits harder, but misses more.']],
-    2: [['tip', '', 'Under each enemy\'s name: what they\'ll do on their turn. When it\'s a big one, Block: it halves the damage you take this round and gives you 3 SP back.']],
-    3: [['tip', '', 'Every hit is blunt, slash or pierce, and bare fists are blunt: they can daze. People take them all the same. The things you\'ll hunt later don\'t: hit one where it\'s WEAK and it goes down, and you get ONE MORE action.']],
+    2: [['tip', '', 'Under each enemy\'s name: what they\'ll do on their turn. Plan around it.']],
   },
   boss: () => [
     ['narr', '', 'Your knuckles are split and your lip is bleeding, but the two of them are down. For one stupid second, you feel like a hero.'],
@@ -2717,4 +2716,39 @@ const P = {
     ['(Keep scrolling.)', '', [['narr', '', 'You scroll until the screen blurs. Somewhere around four in the morning, the phone slips out of your hand.']]],
     ['(Stare at the ceiling.)', '', [['narr', '', 'There is a crack in the ceiling shaped like a grin. You have never noticed it before. You wish you hadn\'t.']]],
   ],
+  // Ilmondo, the card game at the Drowned Rat (js/game/ilmondo.js). Gus: the bouncer, one of the regulars
+  // the Violence daemon turned on you and Kaz that night
+  ilm: {
+    gift: () => [
+      ['narr', '', `On your way past the Drowned Rat, the door bangs open and a hand the size of a shovel hauls you in out of the rain. The bouncer. You remember him. From the way he's looking at you, he remembers you too.`],
+      ['e:club_brawler:???', '', `Oi. Hoodie. Hold up a minute.`],
+      ['hero', 'stern', `...If this is about the jukebox, I already said sorry.`],
+      ['e:club_brawler:Gus', '', `Gus. And no. Landlord's still finding bits of that jukebox, mind you.`],
+      ['e:club_brawler:Gus', '', `Whatever got into us that night, it had all of us. Me too. You and the other lad sorted it. Nobody's thrown a punch in there since. Lot of bored men, now.`],
+      ['e:club_brawler:Gus', '', `So we play cards. Ilmondo. Older than the pub, they say. Six suits, like them saints of yours, or whatever they are.`],
+      ['narr', '', `He holds out a battered deck in a rubber band. The cards are soft with use. On the top one, in faded gold: ILMONDO.`],
+      ['e:club_brawler:Gus', '', `Beginner's deck. Was mine. Come in any night and I'll teach you. Then the lads'll take your money off you, fair and square.`],
+      ['hero', 'grin', `We'll see about that.`],
+      ['e:club_brawler:Gus', '', `That's the spirit. Any night. Bring cash.`],
+    ],
+    rules: () => [
+      ['narr', '', `Gus sweeps a pile of beer mats off the back table and deals with hands like shovels.`],
+      ['e:club_brawler:Gus', '', `Right. You've got twenty-one points. So have I. First one down to nothing buys the round.`],
+      ['e:club_brawler:Gus', '', `Every card's got an attack and a defence. Put down two a turn, at most, and they hold the line for you.`],
+      ['e:club_brawler:Gus', '', `Catch is, you start small. First turn, only cards worth one: attack and defence added up. Second turn, two. And so on.`],
+      ['e:club_brawler:Gus', '', `Your cards hit my cards. Only when my side of the table's empty can you go for my points. And a card can't attack the turn it's put down, unless it's a red one.`],
+      ['e:club_brawler:Gus', '', `Every suit's got its trick. Tap a card to read it. Go on, you start.`],
+    ],
+    apprentice: () => [
+      ['e:club_brawler:Gus', '', `Ha! Beginner's luck. Well. Fair's fair.`],
+      ['e:club_brawler:Gus', '', `Every player gets one card that's only theirs. Nobody knows who prints them. This one turned up in the box last week, and I knew straight off whose it was.`],
+      ['narr', '', `He slides it across the table. A lad in a hoodie, sitting on the edge of a cliff, watching the sun go down over a ruined city. THE APPRENTICE.`],
+      ['hero', 'shock', `...That's me.`],
+      ['e:club_brawler:Gus', '', `Weak as water. But it'll always be in your hand when you start. Like a lucky coin.`],
+    ],
+    gusWon: `Not bad, for a first go. Same time tomorrow? I'll go easy on you. Easier.`,
+    hello: [`Sit down, sit down. Your money's as good as anyone's.`, `Oh, it's you. The one who wrecked the jukebox.`, `Cut the deck. No, the other way.`, `Fancy losing a few bucks?`, `Deal me in. I'm feeling lucky tonight.`],
+    won: [`Better luck next time, hoodie.`, `Thanks for the drink money.`, `You'll get there. Not tonight, though.`, `Same time tomorrow? I could use the cash.`],
+    lost: [`...Huh. Again. Double or nothing?`, `Fine. Fine! Take it.`, `Where'd you learn to play like that?`, `I want a rematch. Tomorrow.`],
+  },
 };

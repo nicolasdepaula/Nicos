@@ -371,52 +371,52 @@ PV.data = (() => {
     street_thug: E('Street Thug', 22, 5, 1, 4, 8, [3, 10], [['Wild swing', 1, 80], ['Headbutt', 1.3, 65, 'stun', 1]]),
     gang_member: E('Hoodlum', 26, 6, 1, 5, 10, [5, 12], [['Staff smash', 1.2, 75], ['Jab', 0.8, 92]]),
     rioter: E('Rioter', 24, 6, 0, 6, 9, [2, 9], [['Broken bottle', 1.25, 70, 'bleed'], ['Brick toss', 1, 78]]),
-    madman: E('Punk', 30, 7, 0, 3, 12, [0, 6], [['Spiked fist', 1.15, 72, 'bleed'], ['Frenzied flailing', 0.6, 85, 'double'], ['Unhinged scream', 0, 100, 'fear', 0.5]]),
+    madman: E('Punk', 30, 7, 0, 3, 12, [0, 6], [['Spiked fist', 1.15, 72, 'bleed'], ['Flailing', 0.6, 85, 'double'], ['Scream', 0, 100, 'fear', 0.5]]),
     gang_leader: E('The Biker', 75, 8, 3, 6, 50, [40, 60], [['Chain swing', 1.35, 85], ['Call the boys', 0, 100, 'summon:gang_member', 0.6], ['Boot stomp', 1.1, 80, 'stun', 0.6]], { boss: true }),
     club_brawler: E('Club Bouncer', 34, 8, 2, 5, 14, [6, 14], [['Haymaker', 1.4, 70], ['Grapple', 0.8, 85, 'stun']]),
     debt_collector: E('Dealer', 30, 8, 2, 6, 14, [8, 18], [['Knife slash', 1.1, 85, 'bleed'], ['"Pay up."', 0, 90, 'steal', 0.6]]),
-    informant: E('Pickpocket', 22, 6, 1, 9, 13, [10, 20], [['Cheap shot', 1, 90], ['Sand in your eyes', 0, 80, 'blind', 0.6]], { coward: true }),
+    informant: E('Pickpocket', 22, 6, 1, 9, 13, [10, 20], [['Cheap shot', 1, 90], ['Sand toss', 0, 80, 'blind', 0.6]], { coward: true }),
     hacker: E('Hacker', 22, 5, 1, 8, 13, [8, 16], [['Taser', 0.9, 85, 'stun'], ['Doxxed you', 0, 90, 'weaken', 0.6]], { coward: true }),
     yakuza_enforcer: E('Yakuza Lieutenant', 100, 10, 4, 8, 85, [70, 90], [['Tanto slash', 1.2, 90, 'bleed'], ['Iai strike', 2, 60], ['Composure', 0, 100, 'heal', 0.4]], { boss: true }),
     private_security: E('Mercenary', 38, 9, 4, 5, 18, [8, 16], [['Rifle butt', 1.1, 85], ['Flashbang', 0, 80, 'blind', 0.6]]),
     fanatic_cultist: E('Cult Follower', 34, 9, 1, 6, 17, [2, 10], [['Ritual dagger', 1, 85, 'bleed'], ['Chant', 0, 100, 'rage', 0.5]]),
     hitman: E('Triad Enforcer', 36, 11, 3, 7, 22, [15, 30], [['Iron palm', 1, 88], ['Meat cleaver', 1.8, 60, 'bleed']]),
-    chemist: E('The Chemist', 115, 10, 3, 6, 110, [90, 120], [['Acid flask', 1.3, 80, 'bleed'], ['Toxic fumes', 0.7, 95, 'weaken'], ['Huffs something', 0, 100, 'heal', 0.4]], { boss: true }),
+    chemist: E('The Chemist', 115, 10, 3, 6, 110, [90, 120], [['Acid flask', 1.3, 80, 'bleed'], ['Toxic fumes', 0.7, 95, 'weaken'], ['Huffs', 0, 100, 'heal', 0.4]], { boss: true }),
     corrupt_cop: E('Corrupt Cop', 44, 10, 5, 5, 24, [12, 25], [['Nightstick', 1.2, 85], ['Cuffs', 0.4, 75, 'stun']]),
-    assassin: E('Gang Girl', 36, 12, 2, 11, 26, [15, 30], [['Butterfly knife', 0.7, 90, 'double'], ['Box cutter', 1.3, 70, 'bleed']]),
+    assassin: E('Gang Girl', 36, 12, 2, 11, 26, [15, 30], [['Knife flick', 0.7, 90, 'double'], ['Box cutter', 1.3, 70, 'bleed']]),
     sniper: E('Sniper Operative', 30, 14, 2, 7, 25, [15, 30], [['Aimed shot', 2, 55, 'bleed'], ['Quick shot', 1, 75]]),
     serial_killer: E('The Slasher', 145, 13, 4, 8, 150, [100, 140], [['Cleaver', 1.5, 80, 'bleed'], ['Giggles', 0, 100, 'fear', 0.5], ['Hack and hack', 0.75, 85, 'double']], { boss: true }),
     executive: E('Executive Fixer', 125, 9, 6, 5, 160, [200, 260], [['Golf club', 1.4, 82], ['Call security', 0, 100, 'summon:private_security', 0.6], ['Lawyer up', 0, 100, 'heal', 0.4]], { boss: true }),
     // the prologue: the big thug with the aura. First he can't be hurt; then, with Sayu, he can
-    possessed: E('???', 400, 17, 9, 7, 0, [0, 0], [['Crushing grip', 1.5, 92], ['Backhand', 1.25, 96], ['Something whispers', 0, 100, 'fear', 0.3]], { boss: true, sprite: 'boss_enforcer', aura: true, res: { slash: 0.15, blunt: 0.15, pierce: 0.15 }, pr: 'kratos' , human: true, size: 1.06 }),
-    possessed2: E('The Big One', 115, 12, 2, 5, 30, [25, 35], [['Crushing grip', 1.2, 80], ['Backhand', 0.9, 90], ['Something whispers', 0, 100, 'fear', 0.4]], { pr: 'kratos', boss: true, sprite: 'boss_enforcer', aura: true , human: true, size: 1.06 }),
+    possessed: E('???', 400, 17, 9, 7, 0, [0, 0], [['Crushing grip', 1.5, 92], ['Backhand', 1.25, 96], ['Whispers', 0, 100, 'fear', 0.3]], { boss: true, sprite: 'boss_enforcer', aura: true, res: { slash: 0.15, blunt: 0.15, pierce: 0.15 }, pr: 'kratos' , human: true, size: 1.06 }),
+    possessed2: E('The Big One', 115, 12, 2, 5, 30, [25, 35], [['Crushing grip', 1.2, 80], ['Backhand', 0.9, 90], ['Whispers', 0, 100, 'fear', 0.4]], { pr: 'kratos', boss: true, sprite: 'boss_enforcer', aura: true , human: true, size: 1.06 }),
     // Chapter 1, the Chainer Street site. spirit: the share of damage they take from anything
     // that isn't consecrated (fists, ordinary weapons). charge: a wind-up, then this blow next turn
     restless_worker: E('Restless Worker', 30, 7, 1, 5, 14, [0, 0], [['Cold grasp', 1, 88], ['Lunge', 1.3, 72], ['Wail', 0, 90, 'fear', 0.5]], { pr: 'apeiron', spirit: 0.25, res: { blunt: 1.25, pierce: 0.75 } }),
-    possessed_worker: E('The Foreman', 195, 14, 3, 5, 70, [20, 30], [['Shovel swing', 1.3, 84, 'stun'], ['Grab and bite', 1, 88, 'bleed'], ['Raises the shovel', 0, 100, 'charge', 0.8], ['Dead man\'s groan', 0, 100, 'fear', 0.4]], { pr: 'kratos', boss: true, aura: true, spirit: 0.5, big: ['Overhead smash', 2.7, 97] , human: true }),
+    possessed_worker: E('The Foreman', 195, 14, 3, 5, 70, [20, 30], [['Shovel swing', 1.3, 84, 'stun'], ['Grab and bite', 1, 88, 'bleed'], ['Wind-up', 0, 100, 'charge', 0.8], ['Groan', 0, 100, 'fear', 0.4]], { pr: 'kratos', boss: true, aura: true, spirit: 0.5, big: ['Overhead', 2.7, 97] , human: true }),
     // Chapter 1, the house on Hollin Road: the children (many), a woman and a man (once each)
-    child_spirit: E('Child Spirit', 34, 10, 2, 7, 14, [0, 0], [['Cold little hands', 1, 90], ['Pulls your sleeve', 0.8, 92, 'stun', 0.6], ['Giggles in the dark', 0, 95, 'fear', 0.4]], { pr: 'apeiron', spirit: 0.25, res: { slash: 1.25, pierce: 0.75 } }),
-    wailing_woman: E('Wailing Woman', 110, 13, 3, 6, 50, [0, 0], [['Clawing grief', 1.2, 86, 'bleed'], ['Tears like ice', 0.9, 90, 'weaken', 0.7], ['Wail', 0, 95, 'fear', 0.5]], { pr: 'apeiron', spirit: 0.25, res: { slash: 1.25, blunt: 0.75 } }),
-    hanged_man: E('Hanged Man', 120, 14, 4, 5, 60, [0, 0], [['Heavy swing', 1.3, 82], ['Noose', 1, 86, 'stun', 0.8], ['The rope creaks', 0, 100, 'charge', 0.6]], { pr: 'kratos', spirit: 0.25, res: { slash: 1.3, blunt: 0.75 }, big: ['Drop', 2.4, 95] }),
+    child_spirit: E('Child Spirit', 34, 10, 2, 7, 14, [0, 0], [['Cold hands', 1, 90], ['Tug', 0.8, 92, 'stun', 0.6], ['Giggles', 0, 95, 'fear', 0.4]], { pr: 'apeiron', spirit: 0.25, res: { slash: 1.25, pierce: 0.75 } }),
+    wailing_woman: E('Wailing Woman', 110, 13, 3, 6, 50, [0, 0], [['Clawing grief', 1.2, 86, 'bleed'], ['Icy tears', 0.9, 90, 'weaken', 0.7], ['Wail', 0, 95, 'fear', 0.5]], { pr: 'apeiron', spirit: 0.25, res: { slash: 1.25, blunt: 0.75 } }),
+    hanged_man: E('Hanged Man', 120, 14, 4, 5, 60, [0, 0], [['Heavy swing', 1.3, 82], ['Noose', 1, 86, 'stun', 0.8], ['Rope creak', 0, 100, 'charge', 0.6]], { pr: 'kratos', spirit: 0.25, res: { slash: 1.3, blunt: 0.75 }, big: ['Drop', 2.4, 95] }),
     // the cellar under the backyard: a teran grown out of the dead (and the children's eidolons keep coming out of it)
-    bloated_mass: E('Bloated Mass', 225, 14, 5, 3, 160, [0, 0], [['Crushing bulk', 1.3, 84], ['Bile', 0.8, 92, 'weaken', 0.8], ['Gurgling roar', 0, 95, 'fear', 0.5], ['Feeds', 0, 100, 'heal', 0.25], ['Heaves itself up', 0, 100, 'charge', 0.6], ['Something small crawls out of it', 0, 100, 'summon:child_spirit', 0.3]],
+    bloated_mass: E('Bloated Mass', 225, 14, 5, 3, 160, [0, 0], [['Crushing bulk', 1.3, 84], ['Bile', 0.8, 92, 'weaken', 0.8], ['Gurgling roar', 0, 95, 'fear', 0.5], ['Feeds', 0, 100, 'heal', 0.25], ['Heave', 0, 100, 'charge', 0.6], ['Spawn', 0, 100, 'summon:child_spirit', 0.3]],
       { boss: true, kind: 'teran', size: 1.5, spirit: 0.25, res: { slash: 1.25, blunt: 0.8 }, pr: 'metanoia', big: ['Collapse', 2.4, 95] }),
     // Chapter 2, the dive bar: a daemon who sets people on each other. Something blocks the view of her principle
-    mv_daemon: E('Mindless Violence Daemon', 170, 12, 3, 9, 0, [0, 0], [['Backhand', 1.1, 90], ['Bottle to the head', 1.4, 78, 'stun', 0.7], ['Whispers what you fear', 0, 95, 'fear', 0.6], ['Bored sneer', 0.8, 92, 'weaken', 0.6]], { boss: true, small: true, hidePr: true, res: { pierce: 1.25, blunt: 0.8 } }),
-    mv_true: E('Mindless Violence Daemon', 260, 16, 6, 11, 320, [120, 160], [['Raking claws', 1.25, 88, 'bleed'], ['Tail lash', 1.1, 86, 'stun', 0.8], ['Four hands at once', 0.8, 88, 'double'], ['Screams your worst fear', 0, 100, 'fear', 0.5], ['Drinks in the violence', 0, 100, 'heal', 0.25], ['Her miasma swells', 0, 100, 'charge', 0.6]],
-      { boss: true, hidePr: true, miasma: true, size: 1.08, res: { pierce: 1.25, blunt: 0.8 }, big: ['Mindless frenzy', 2.6, 97] }),
+    mv_daemon: E('Mindless Violence Daemon', 170, 12, 3, 9, 0, [0, 0], [['Backhand', 1.1, 90], ['Bottle smash', 1.4, 78, 'stun', 0.7], ['Dread whisper', 0, 95, 'fear', 0.6], ['Bored sneer', 0.8, 92, 'weaken', 0.6]], { boss: true, small: true, hidePr: true, res: { pierce: 1.25, blunt: 0.8 } }),
+    mv_true: E('Mindless Violence Daemon', 260, 16, 6, 11, 320, [120, 160], [['Raking claws', 1.25, 88, 'bleed'], ['Tail lash', 1.1, 86, 'stun', 0.8], ['Four hands', 0.8, 88, 'double'], ['Worst fear', 0, 100, 'fear', 0.5], ['Bloodlust', 0, 100, 'heal', 0.25], ['Miasma', 0, 100, 'charge', 0.6]],
+      { boss: true, hidePr: true, miasma: true, size: 1.08, res: { pierce: 1.25, blunt: 0.8 }, big: ['Frenzy', 2.6, 97] }),
     // Chapter 3, the old cemetery: witches. People who took up black magic: no principle of their own, but every
     // one carries a consecrated weapon of some principle (arms: a random one each fight), and it follows the ring
-    witch_velvet: E('Velvet Witch', 88, 12, 3, 6, 34, [14, 24], [['Cane-sword', 1.15, 86], ['Hex of rot', 0, 90, 'weaken', 0.6], ['Communes with the dead', 0, 100, 'heal', 0.4]], { arms: true, kind: 'witch' }),
+    witch_velvet: E('Velvet Witch', 88, 12, 3, 6, 34, [14, 24], [['Cane-sword', 1.15, 86], ['Hex of rot', 0, 90, 'weaken', 0.6], ['Grave rite', 0, 100, 'heal', 0.4]], { arms: true, kind: 'witch' }),
     witch_lace: E('Lace Witch', 74, 11, 2, 8, 30, [12, 22], [['Hatpin', 1, 92, 'bleed'], ['Doll curse', 0, 90, 'fear', 0.6], ['Lullaby hex', 0, 85, 'blind', 0.5]], { arms: true, kind: 'witch' }),
-    witch_leather: E('Leather Witch', 82, 12, 2, 9, 32, [12, 24], [['Chain lash', 0.75, 90, 'double'], ['Kiss of the grave', 0, 90, 'weaken', 0.5], ['Dark chant', 0, 100, 'rage', 0.5]], { arms: true, kind: 'witch' }),
+    witch_leather: E('Leather Witch', 82, 12, 2, 9, 32, [12, 24], [['Chain lash', 0.75, 90, 'double'], ['Grave kiss', 0, 90, 'weaken', 0.5], ['Dark chant', 0, 100, 'rage', 0.5]], { arms: true, kind: 'witch' }),
     witch_goth: E('Goth Witch', 70, 12, 2, 8, 28, [10, 20], [['Athame', 1.1, 88, 'bleed'], ['Grave dust', 0, 85, 'blind', 0.6]], { arms: true, kind: 'witch' }),
-    witch_fang: E('Fang Witch', 86, 13, 3, 7, 34, [12, 24], [['Iron stake', 1.2, 84], ['Bone charm', 0, 90, 'fear', 0.5], ['Draws the dark in', 0, 100, 'charge', 0.5]], { arms: true, kind: 'witch', big: ['Black rite', 2.2, 95] }),
+    witch_fang: E('Fang Witch', 86, 13, 3, 7, 34, [12, 24], [['Iron stake', 1.2, 84], ['Bone charm', 0, 90, 'fear', 0.5], ['Dark breath', 0, 100, 'charge', 0.5]], { arms: true, kind: 'witch', big: ['Black rite', 2.2, 95] }),
     // chapter 3, the second night in the old cemetery: a child's eidolon, called back when witches opened its tomb.
     // shift: it changes its principle, [to, rounds as itself, rounds as the other] (combat.js shiftPr)
-    infant_revenant: E('Infant Revenant', 400, 16, 4, 9, 240, [0, 0], [['Cold little hands', 1.2, 90, 'weaken'], ['Clutches and bites', 1.45, 84, 'bleed'], ['Cries for its mother', 0, 100, 'fear', 0.5], ['Drinks the dark', 0, 100, 'heal', 0.3], ['Draws a long breath', 0, 100, 'charge', 0.55]],
+    infant_revenant: E('Infant Revenant', 400, 16, 4, 9, 240, [0, 0], [['Cold hands', 1.2, 90, 'weaken'], ['Clutch & bite', 1.45, 84, 'bleed'], ['Cries', 0, 100, 'fear', 0.5], ['Feeds', 0, 100, 'heal', 0.3], ['Deep breath', 0, 100, 'charge', 0.55]],
       { boss: true, pr: 'metanoia', shift: ['kratos', 2, 2], spirit: 0.25, res: { slash: 1.25, pierce: 0.75 }, big: ['The scream', 2.4, 96] }),
-    masked_boss: E('The Kingpin', 230, 15, 6, 9, 400, [300, 400], [['Crushing blow', 1.6, 80, 'stun'], ['Gold-chain lash', 0.8, 95, 'blind'], ['Rally', 0, 100, 'summon:assassin', 0.4], ['Slow stare', 0, 100, 'fear', 0.4]], { boss: true }),
+    masked_boss: E('The Kingpin', 230, 15, 6, 9, 400, [300, 400], [['Crushing blow', 1.6, 80, 'stun'], ['Chain lash', 0.8, 95, 'blind'], ['Rally', 0, 100, 'summon:assassin', 0.4], ['Slow stare', 0, 100, 'fear', 0.4]], { boss: true }),
   };
   // what some of them carry (combat.js itemMove): the same bandages, pills, spray and firecrackers you buy. Used once each;
   // whatever's left when they go down is yours
@@ -434,7 +434,7 @@ PV.data = (() => {
   // the damage type of each enemy attack the player takes (everything else is blunt)
   const ATK_TYPE = {
     'Knife slash': 'slash', 'Tanto slash': 'slash', 'Iai strike': 'slash', 'Ritual dagger': 'pierce', 'Meat cleaver': 'slash',
-    'Butterfly knife': 'slash', 'Box cutter': 'slash', 'Aimed shot': 'pierce', 'Quick shot': 'pierce', 'Cleaver': 'slash',
+    'Knife flick': 'slash', 'Box cutter': 'slash', 'Aimed shot': 'pierce', 'Quick shot': 'pierce', 'Cleaver': 'slash',
     'Hack and hack': 'slash', 'Clawing grief': 'slash', 'Bile': 'pierce', 'Broken bottle': 'slash', 'Spiked fist': 'pierce', 'Acid flask': 'slash', 'Taser': 'pierce', 'Grab and bite': 'pierce',
     'Cane-sword': 'slash', 'Hatpin': 'pierce', 'Athame': 'pierce', 'Iron stake': 'pierce',
   };

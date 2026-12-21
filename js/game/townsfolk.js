@@ -25,7 +25,7 @@ async function giveGear(k, from) {
 }
 const gift = (from, title, body) => { sfx('up'); save(); drawHud(); return popup({ kicker: `From ${from}`, title, body }); };
 // a scuffle in the street: people, not spirits (no weapons, no oaths). Resolves 'win', 'lose' or 'fled'
-const folkFight = (ids) => new Promise((res) => battle(ids, { scene: 'alley', district: 1, humane: true, hpMul: 1 + 0.15 * jobLv(),
+const folkFight = (ids) => new Promise((res) => battle(ids, { scene: 'alley', district: 1, humane: true, again: true, hpMul: 1 + 0.15 * jobLv(),
   onWin: () => res('win'), onFlee: () => res('fled'),
   onLose: () => { S.hp = Math.ceil(stat('maxHp') / 2); save(); res('lose'); } }));
 // back on the street after a fight: the same picture as before it

@@ -560,7 +560,7 @@ async function jobExplore() {
   const n = Math.min(m.goal - cur.n, pick(m.sizes));
   log(pick(m.cold));
   await sleep(700);
-  battle(Array.from({ length: n }, () => pick(m.foes)), { district: 0, scene: m.place,
+  battle(Array.from({ length: n }, () => pick(m.foes)), { district: 0, scene: m.place, again: true,
     onWin: () => {
       cur.n = Math.min(m.goal, cur.n + n); save();
       if (cur.n >= m.goal) return jobDone(m);

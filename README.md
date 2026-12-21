@@ -46,6 +46,7 @@ to `tests/out/FAIL_<name>.png`.
 | `js/game/story-*.js` | The prologue and chapters 1 to 3: the scenes, hubs and story fights |
 | `js/game/city.js` | After "Fool's Errand" (`S.ch` 3): the city map, the day (morning, afternoon, night), missions (urgent ones too), time with friends and their bond perks, the weather, the old man's visit, the party picker and the map guide |
 | `js/game/townsfolk.js` | The townsfolk you run into on the city map (one a day at most, no time spent): who they are, what they give, and the encounters (their lines are `P.folk`; faces from `tools/build_npcs.py`, speaker `'n:<id>'`) |
+| `js/game/ilmondo.js` | Ilmondo, the card game at the Drowned Rat (after chapter 2, at night): the cards, the rules engine and its AI, the table, the deck builder and the regulars you play (their lines are `P.ilm`) |
 | `js/game/combat.js` | Fights: setup (every `battle()` option is listed above it), turns, moves, damage, rewards |
 | `js/game/menu.js` | The ☰ menu: options, party, gear, abilities, items, journal, codex |
 | `js/game/boot.js` | Music, phone comforts, and the start-up. Loads last |

@@ -190,7 +190,7 @@ const TIP_MS = 4500; // how long a tip stays up on a loading screen before the n
 // the six principles in a ring, turning; the one in the middle spins and becomes the next
 function loaderHTML() {
   return `<div class="loader"><div class="wheel">${D.RING.map((p, i) => `<img class="r" style="--a:${i * 60}deg" src="assets/principles/${p}.png" alt="">`).join('')}<img class="mid" src="assets/principles/${D.RING[0]}.png" alt=""></div>
-    <div class="tipbox"><small>Tip</small><p>${esc(tipFor())}</p></div><p class="pct">Loading the city… <span id="prog">0%</span></p></div>`;
+    <div class="tipbox"><small>Tip</small><p>${esc(tipFor())}</p></div><p class="pct">Loading… <span id="prog">0%</span></p></div>`;
 }
 function spinLoader(el) {
   let i = 0;
@@ -312,7 +312,7 @@ function slotMenu(mode) {
 // ------------------------------------------------------------------ new game: name and reason
 function newHero() {
   document.body.classList.remove('play', 'full');
-  let name = 'Marshall', job = 'courier';
+  let name = 'Marshall', job = 'courier', dif = 'normal';
   scr.innerHTML = `<div class="cc">
     <section class="preview box"><h2>Who are you?</h2>
       <img class="splash" src="assets/scenes/splash.jpg" alt="">
@@ -325,14 +325,17 @@ function newHero() {
       `<div class="jobq">No family, and no school since the money ran out. What do you do for a living?</div>` +
       `<div class="motives jobs">${Object.entries(D.JOBS).map(([id, j]) => `<button data-job="${id}" class="${id === job ? 'on' : ''}"><b>${esc(j.name)}</b>+2 ${esc(an(j.attr))}</button>`).join('')}</div>` +
       `<p class="jobtxt">${esc(J.txt)} <b>+2 ${esc(an(J.attr))}.</b></p>` +
+      `<div class="difs">${Object.entries(DIFFS).map(([id, d]) => `<button data-dif="${id}" class="${id === dif ? 'on' : ''}">${esc(d.name)}</button>`).join('')}</div>` +
+      `<p class="jobtxt diftxt">${esc(DIFFS[dif].txt)} <b>You can change it later in Options.</b></p>` +
       `<label class="skip"><input type="checkbox" id="skip"> Skip the prologue</label>` +
       `<div class="actions"><button class="btn" id="back">Back</button><button class="btn go" id="go">Hit the streets</button></div>`;
     const nm = $('#nm'); nm.addEventListener('input', () => (name = nm.value));
     opts.querySelectorAll('[data-job]').forEach((b) => (b.onclick = () => { job = b.dataset.job; sfx('blip'); render(); }));
+    opts.querySelectorAll('[data-dif]').forEach((b) => (b.onclick = () => { dif = b.dataset.dif; sfx('blip'); render(); }));
     $('#go').onclick = () => {
       name = (name || '').trim() || 'Marshall';
       const skip = $('#skip').checked;
-      S = newState(name.slice(0, 14), skip, job);
+      S = newState(name.slice(0, 14), skip, job, dif);
       save(); intro();
     };
     $('#back').onclick = title;

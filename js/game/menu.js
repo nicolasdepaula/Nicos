@@ -266,7 +266,7 @@ function objective() {
     if (S.chStep === 'library') return ['Required Reading', 'Mr. Grenkov\'s library: choose your abilities (☰ → Party → you → Abilities), then go back downstairs.'];
     if (S.chStep === 'vellgate') return ['The Vellgate', 'The stranger is Winnie Speyer, an exorcist and a friend of Grenkov\'s, and Kaz has come along. She has a mission for you.'];
     if (S.chStep === 'cemetery') return ['Witches in the old cemetery', 'Someone keeps raiding the old cemetery behind the rail yards. Search it with Winnie and Kaz, and deal with any witches you find.'];
-    if (S.task) return [S.task.name, `${JOB_PLACES[S.task.pl].where}. ${S.task.txt} ${S.task.inv ? `${S.task.clues}/${CLUES_NEED} clues so far.` : `${S.task.n}/${S.task.goal} so far.`} Reward: $${S.task.reward}. It's on your map.`];
+    if (S.task) return [S.task.name, `${JOB_PLACES[S.task.pl].where}. ${S.task.txt} ${S.task.inv ? `${(S.task.notes || []).length} notes so far.` : `${S.task.n}/${S.task.goal} so far.`} Reward: $${S.task.reward}. It's on your map.`];
     if (S.chStep === 'caller') return ['The Vellgate, tonight', 'A stranger with a happy voice says Grenkov told her to take you on a mission. She\'ll be waiting tonight at the Vellgate, the grand terminal on the river.'];
     if (S.chStep === 'cem2') return S.cem && S.cem.in ? ['The mausoleum', 'Something was let out of a tomb in the old cemetery. Find it in the mausoleum before it grows.'] : ['Back to the cemetery', 'Opened tombs upset the dead. Tonight, in the rain, Winnie and Kaz are going back to the old cemetery with you, before something comes out of one.'];
     if (S.chStep === 'roam2') return ['After the revenant', 'Blanche put the three of you back together. Somebody is still opening graves in the old cemetery. (The story continues soon.) Until then, the days are yours.'];
@@ -471,6 +471,7 @@ const optRows = () => [
   ['text', 'Text speed', optName(TEXTS, OPT.text), () => (OPT.text = cyc(TEXTS, OPT.text))],
   ['speed', 'Battle speed', optName(SPEEDS, OPT.speed), () => (OPT.speed = cyc(SPEEDS, OPT.speed))],
   ['full', 'Fullscreen', isFull() ? 'On' : 'Off', toggleFull, !canFull()],
+  ['diff', 'Difficulty', diff().name, () => { const ks = Object.keys(DIFFS); S.diff = ks[(ks.indexOf(S.diff) + 1) % ks.length]; save(); }, !S || FREE],
 ];
 function optionsView(body) {
   const qok = quitOk && !B;

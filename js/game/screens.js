@@ -212,7 +212,10 @@ function loading(ms = 1700) {
 let FREE = null;
 const FREE_FOES = { mixed: 'Mixed', street: 'Street', spirits: 'Spirits' };
 const FREE_ALLY = { sayu: { torso: 'leather_jacket', feet: 'combat_boots' }, isabella: { weapon: 'colada' }, kaz: { weapon: 'thorn_bat', hands: 'combat_gloves' }, grenkov: { weapon: 'grenkov_cane', torso: 'leather_jacket' }, blanche: { weapon: 'blanche_scalpel', feet: 'combat_boots' } };
-const FREE_IDS = [null, 'sayu', 'isabella', 'kaz', 'grenkov', 'blanche'];
+const FREE_IDS = [null, 'sayu', 'isabella', 'kaz', 'grenkov', 'blanche', 'winnie'];
+FREE_ALLY.winnie = { weapon: 'witchbreaker' };
+// who can be picked: Winnie once the save has hunted witches with her
+const freeIds = () => FREE_IDS.filter((id) => id !== 'winnie' || (JSON.parse(FREE.base).seen || {}).witches);
 async function freeBattle() {
   const last = lastSave();
   let base = last && loadSave(last.n);
@@ -227,7 +230,7 @@ async function freeBattle() {
   freeMenu(`<b>Free battle.</b> ${esc(base.name)} leads, at level ${base.lvl}, with everything ${last ? 'from your latest save' : 'a few nights on the job gets you'}. Pick up to two partners and who to fight. No XP, no money, nothing saved.`);
 }
 // the next companion in the list for a partner slot, skipping whoever has the other one
-const nextFree = (cur, other) => { let i = FREE_IDS.indexOf(cur); do i = (i + 1) % FREE_IDS.length; while (FREE_IDS[i] && FREE_IDS[i] === other); return FREE_IDS[i]; };
+const nextFree = (cur, other) => { const ids = freeIds(); let i = ids.indexOf(cur); do i = (i + 1) % ids.length; while (ids[i] && ids[i] === other); return ids[i]; };
 function freeReset() {
   S = JSON.parse(FREE.base); S.tut = 0; if (FREE.seenExposed) S.seen.exposed = 1;
   S.eq.ally2 = S.eq.ally2 || noGear(); S.ally2 = null;
@@ -244,7 +247,7 @@ function freeMenu(msg) {
   if (msg) log(msg, true);
   const name = (id) => (id ? D.ALLIES[id].name : 'Nobody');
   menu('Free battle', [
-    { label: 'Partner', sub: name(FREE.ally), help: `Who fights beside ${S.name}: Sayu, Isabella, Kaz, or nobody. Tap to change.`,
+    { label: 'Partner', sub: name(FREE.ally), help: `Who fights beside ${S.name}: ${freeIds().filter(Boolean).map((id) => D.ALLIES[id].name.split(' ')[0]).join(', ')}, or nobody. Tap to change.`,
       on: () => { FREE.ally = nextFree(FREE.ally, FREE.ally2); if (!FREE.ally) FREE.ally2 = null; sfx('blip'); freeMenu(); } },
     { label: 'Second partner', sub: FREE.ally ? name(FREE.ally2) : '—', disabled: !FREE.ally, help: 'A third fighter: anyone not already picked, or nobody. Tap to change.',
       on: () => { FREE.ally2 = nextFree(FREE.ally2, FREE.ally); sfx('blip'); freeMenu(); } },

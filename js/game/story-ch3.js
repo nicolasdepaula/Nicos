@@ -147,7 +147,7 @@ async function leaveLibrary() {
 
 // ------------------------------------------------------------------ Day 12: the stranger's call
 // A woman with an odd, happy voice: Grenkov told her to take his apprentice on a mission. Tonight, the
-// Vellgate. (On wakeUp3; the meeting itself is still to come.)
+// Vellgate. (Called from wakeUp3; the meeting is vellgate(), below.)
 async function strangerCall() {
   menu('', []);
   await talk(P.stranger()); vnHide(); menu('', []);
@@ -284,7 +284,7 @@ async function cemFight(k) {
   const n = +k[1], ids = WITCHES.slice().sort(() => Math.random() - 0.5).slice(0, n), two = S.cem.night === 2;
   await talk(two ? P.cem2Fight(k) : P.cemFight(k)); vnHide(); menu('', []);
   const snap = { hp: S.hp, sp: S.sp, items: { ...S.items }, ally: { ...S.ally }, ally2: { ...S.ally2 } };
-  const go = () => battle(ids, { district: 2, scene: 'cemetery', story: true, hpMul: 1 + 0.06 * Math.max(0, S.lvl - 8),
+  const go = () => battle(ids, { scene: 'cemetery', story: true, scale: true,
     showcase: k === 'w2' && !two ? { 1: 'darkroom', 2: 'soundproof', 3: 'insanity' } : null,
     onWin: async () => {
       matesIn().forEach((w) => { if (S[w].hp <= 0) S[w].hp = Math.ceil(aStat('maxHp', w) * 0.25); }); // back on their feet, just
@@ -445,7 +445,7 @@ async function revenant() {
   await talk(P.revSeen()); vnHide(); menu('', []);
   S.seen.revenant = 1; save(); codexCheck();
   const snap = { hp: S.hp, sp: S.sp, items: { ...S.items }, ally: { ...S.ally }, ally2: { ...S.ally2 } };
-  const go = () => battle(['infant_revenant'], { district: 2, scene: 'mausoleum', story: true, bossSub: 'Revenant · The old cemetery', hpMul: 1 + 0.06 * Math.max(0, S.lvl - 8),
+  const go = () => battle(['infant_revenant'], { scene: 'mausoleum', story: true, bossSub: 'Revenant · The old cemetery', scale: true,
     onShift: async (f, changed) => { if (changed && !S.cem.shifted) { S.cem.shifted = 1; await talk(P.revShift()); vnHide(); } },
     onWin: revWon, onLose: () => cemRetry(snap, go) });
   go();

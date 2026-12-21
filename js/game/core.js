@@ -135,7 +135,27 @@ const FIGHT_SFX = {
   wall: (t) => { sNoise(t, 0.55, 0.45, 'lowpass', 500, 90); sTone(t, 0.5, 0.4, 'sine', 70, 35); [0.12, 0.25, 0.33].forEach((d) => sNoise(t + d, 0.08, 0.2, 'bandpass', 1200, 700, 2)); },
   mirror: (t) => { [1760, 2637, 3520, 2217].forEach((f, i) => sTone(t + i * 0.06, 0.9, 0.05, 'sine', f, f)); sNoise(t, 0.5, 0.08, 'highpass', 6000, 9000); },
   heal: (t) => [523, 659, 784, 1046].forEach((f, i) => sTone(t + i * 0.07, 0.5, 0.06, 'sine', f, f * 1.003)),
+  // and the story's: doors, glass, a kettle, a monitor, whatever is breathing in the dark
+  creak: (t) => { for (let i = 0; i < 16; i++) sNoise(t + i * 0.055 + Math.random() * 0.015, 0.05, 0.1 + 0.05 * Math.random(), 'bandpass', 420 + i * 26 + Math.random() * 90, 380 + i * 24, 14); sTone(t + 0.95, 0.12, 0.2, 'sine', 95, 50); },
+  slam: (t) => { sTone(t, 0.3, 0.6, 'sine', 110, 34); sNoise(t, 0.16, 0.5, 'lowpass', 1100, 160); sNoise(t + 0.14, 0.05, 0.12, 'bandpass', 2400, 1800, 4); },
+  buzzer: (t) => { sTone(t, 0.7, 0.05, 'square', 118, 117); sTone(t, 0.7, 0.04, 'sawtooth', 236, 234); sNoise(t + 0.72, 0.04, 0.25, 'bandpass', 1900, 1400, 3); },
+  glass: (t) => { [0, 0.07, 0.19, 0.24, 0.4].forEach((d) => { sNoise(t + d, 0.09, 0.16, 'highpass', 5200, 7800); sTone(t + d, 0.14, 0.025, 'sine', 2600 + Math.random() * 2600, 2400); }); },
+  clap: (t) => [0, 0.75, 1.5, 2.25].forEach((d) => { sNoise(t + d, 0.07, 0.4, 'bandpass', 1500, 900, 1.4); sNoise(t + d + 0.02, 0.2, 0.06, 'bandpass', 1100, 600, 1); }),
+  pop: (t) => [0, 0.32, 0.55, 1.05].forEach((d) => { sNoise(t + d, 0.06, 0.4, 'highpass', 2600, 900); sTone(t + d, 0.16, 0.05, 'sawtooth', 120, 60); }),
+  beep: (t) => [0, 1.05, 2.1].forEach((d) => sTone(t + d, 0.16, 0.05, 'sine', 988, 988)),
+  kettle: (t) => { sTone(t, 1.6, 0.035, 'sine', 1500, 2350); sTone(t + 0.1, 1.5, 0.02, 'sine', 1520, 2390); sNoise(t, 1.6, 0.05, 'highpass', 3000, 5200); },
+  drip: (t) => [0, 0.9, 1.5].forEach((d) => { sTone(t + d, 0.09, 0.12, 'sine', 700, 1700); sTone(t + d + 0.1, 0.16, 0.03, 'sine', 1300, 1700); }),
+  thump: (t) => [0, 0.27, 0.54, 0.81, 1.08].forEach((d) => { sTone(t + d, 0.18, 0.55, 'sine', 90, 36); sNoise(t + d, 0.05, 0.12, 'lowpass', 500, 200); }),
+  bell: (t) => [0, 1.5].forEach((d) => [[196, 0.16], [392, 0.09], [470, 0.06], [588, 0.05], [784, 0.03]].forEach(([f, v]) => sTone(t + d, 2.6, v, 'sine', f, f * 0.999))),
+  aura: (t) => { sTone(t, 1.2, 0.5, 'sine', 36, 74); sTone(t + 0.15, 1.1, 0.12, 'sawtooth', 58, 43); sNoise(t, 1.3, 0.3, 'lowpass', 140, 620); },
+  scream: (t) => { [[620, 1480], [660, 1390], [930, 1980]].forEach(([a, b], i) => { sTone(t + i * 0.02, 0.5, 0.05, 'sawtooth', a, b); sTone(t + 0.45, 1.1, 0.09, 'sawtooth', b, a * 0.7); }); sNoise(t, 1.5, 0.22, 'bandpass', 1300, 2600, 2.5); },
 };
+// the picture jolts for a moment: a blow, a slammed door, something big arriving
+function quake(ms = 500) {
+  const cv = stage && stage.cv; if (!cv || !cv.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const n = Math.max(4, Math.round(ms / 60)), k = (i) => (1 - i / n) * 7;
+  cv.animate(Array.from({ length: n + 1 }, (_, i) => ({ transform: `scale(1.02) translate(${i === n ? 0 : (i % 2 ? 1 : -1) * k(i)}px, ${i === n ? 0 : ((i % 3) - 1) * k(i) * 0.6}px)` })).concat([{ transform: 'none' }]), { duration: ms, easing: 'linear' });
+}
 
 // ------------------------------------------------------------------ the rain, heard: a loop of noise that swells and fades with what's on screen
 // level: 0 none, 1 drizzle (or the rain outside a window), 2 a storm

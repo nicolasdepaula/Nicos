@@ -26,9 +26,9 @@ const P = {
     ['narr', '', 'Fifth Street, a little after midnight. The rain has stopped pretending to be light. You walk home alone, hood up, head down.', () => setArt('walk', 2200)],
     ['narr', '', S.job && D.JOBS[S.job] ? D.JOBS[S.job].walk : 'Another late shift, done.'],
     ['narr', '', `Nobody waits up for you. Nobody has in years.`],
-    ['narr', '', 'Your phone buzzes. 3% battery, and a coupon for a pizza place that closed in March. At least the universe is consistent.'],
+    ['narr', '', 'Your phone buzzes. 3% battery, and a coupon for a pizza place that closed in March. At least the universe is consistent.', () => sfx('blip')],
     ['hero', 'stern', `Two more blocks. Don't look at anyone. Don't stop. Don't be interesting.`],
-    ['narr', '', 'Three shapes peel off the laundromat wall and fall into step around you. One of them is very, very big.', () => setArt(null)],
+    ['narr', '', 'Three shapes peel off the laundromat wall and fall into step around you. One of them is very, very big.', () => { setArt(null); sfx('step'); }],
   ],
   thugs: () => [
     ['e:street_thug:Thug', '', `Evening, sunshine. Nice shoes. Nice jacket. Bet there's a nice phone in there too.`],
@@ -45,7 +45,7 @@ const P = {
       ['e:gang_member:Hoodlum', '', `I read.`],
     ]],
     ['(Say nothing. Keep walking.)', '', [
-      ['narr', '', 'You make it two whole steps. Then a hand closes on your hood and yanks you back like a dog on a leash.'],
+      ['narr', '', 'You make it two whole steps. Then a hand closes on your hood and yanks you back like a dog on a leash.', () => sfx('hit')],
       ['e:street_thug:Thug', '', `Rude. We were talking to you.`],
     ]],
   ],
@@ -60,7 +60,7 @@ const P = {
   },
   boss: () => [
     ['narr', '', 'Your knuckles are split and your lip is bleeding, but the two of them are down. For one stupid second, you feel like a hero.'],
-    ['narr', '', 'Then the big one steps out of the dark. The air around him bends, like heat over a road. Red. Moving. Breathing.'],
+    ['narr', '', 'Then the big one steps out of the dark. The air around him bends, like heat over a road. Red. Moving. Breathing.', () => (sfx('aura'), quake(500))],
     ['e:possessed', '', 'Not bad. Not bad at all, little man.'],
     ['e:possessed', '', 'Now hold still. This won\'t take long. It never does.'],
     ['hero', 'shock', `What... what is that? Around him...`],
@@ -101,7 +101,7 @@ const P = {
   ],
   saw2: () => [
     ['sayu', 'stern', `Listen. If you can see that, then there's someone you really need to—`],
-    ['narr', '', 'Heavy footsteps. Slow. Wet. Coming back up the street.', () => setArt(null)],
+    ['narr', '', 'Heavy footsteps. Slow. Wet. Coming back up the street.', () => { setArt(null); sfx('step'); }],
     ['sayu', 'stern', `...Oh, you have GOT to be kidding me.`],
   ],
   back: () => [
@@ -125,7 +125,7 @@ const P = {
   ],
   tips2: { 1: [['sayu', 'smile', `Hit him with everything you've got. He hits like a truck, so when he hurts you, I'll put you back together. All the way. Promise.`]] },
   after: () => [
-    ['narr', '', 'He drops to his knees. Something tears loose from his back: pale, screaming without a sound. It claws at the air, rises over the rooftops, and then it is gone.', () => setArt('ghosts')],
+    ['narr', '', 'He drops to his knees. Something tears loose from his back: pale, screaming without a sound. It claws at the air, rises over the rooftops, and then it is gone.', () => { setArt('ghosts'); sfx('aura'); quake(700); }],
     ['e:possessed2:The Big One', '', `...Wh-where am I? Why am I wet? My head...`],
     ['sayu', 'smile', `Go home, big guy. Drink some water. Call your mum.`],
     ['narr', '', 'He stares at her, then at you, then stumbles off into the rain without a word.'],
@@ -202,7 +202,7 @@ const P = {
     ['memory', 'happy', `And if Kaz is there too, say hi to Kaz for me!`],
     ['hero', 'stern', `Kaz. Grenkov. A girl with glowing hands who thinks she's medium.`],
     ['hero', 'grin', `"Sayu Hirano sent you." ...Yeah. Okay.`],
-    ['narr', '', `You drag yourself off the couch, find a jacket that mostly smells clean, and grab your keys. Somewhere in the Old Town there's a big green door, and you have a lot of questions for whoever is behind it.`],
+    ['narr', '', `You drag yourself off the couch, find a jacket that mostly smells clean, and grab your keys. Somewhere in Old Town there's a big green door, and you have a lot of questions for whoever is behind it.`],
   ],
   // ---- Chapter 1
   day: () => [
@@ -214,11 +214,11 @@ const P = {
   ],
   dayAsk: () => [
     ['(Look out of the window.)', '', [['narr', '', `Glass towers and cranes slide past, then the long grey back of the river, then brick and chimneys and iron lamp posts. It's like the bus is driving backwards in time.`]]],
-    ['(Look up Lantern Row on your phone.)', '', [['narr', '', `A narrow street in the Old Town. Two stars on one review: "Lovely old houses. Strange noises at night. Would not live there." The phone dies right after. Classic.`]]],
+    ['(Look up Lantern Row on your phone.)', '', [['narr', '', `A narrow street in Old Town. Two stars on one review: "Lovely old houses. Strange noises at night. Would not live there." The phone dies right after. Classic.`]]],
     ['(Rehearse what to say.)', '', [['hero', 'stern', `"Hi, a girl with glowing hands sent me, I saw red smoke, please explain." ...Nailed it.`]]],
   ],
   day2: () => [
-    ['narr', '', `The driver takes the bridge like he has a personal grudge against it. Three stops later, the Old Town closes around the bus like a hand.`],
+    ['narr', '', `The driver takes the bridge like he has a personal grudge against it. Three stops later, Old Town closes around the bus like a hand.`],
   ],
   row: () => [
     ['narr', '', `Lantern Row. Tall stone houses, wet cobbles, a bicycle chained to a lamp post that probably remembers horses. The drizzle softens everything to watercolour.`],
@@ -240,7 +240,7 @@ const P = {
     ['narr', '', `Still nothing. You raise your fist for a third time, and—`],
   ],
   door: () => [
-    ['narr', '', `The door swings open before your knuckles land. A man fills the gap: tired eyes, messy fair hair, a coat that has seen a few fights of its own. He keeps the door between you, like a shield.`],
+    ['narr', '', `The door swings open before your knuckles land. A man fills the gap: tired eyes, messy fair hair, a coat that has seen a few fights of its own. He keeps the door between you, like a shield.`, () => sfx('creak')],
     ['door', '', `...Yes?`],
     ['hero', 'stern', `Hi. Uh. Sorry. I'm looking for Mr. Grenkov?`],
     ['door', '', `Never heard of him.`],
@@ -253,7 +253,7 @@ const P = {
     [`Is there a Kaz here, maybe?`, 'grin', [['narr', '', `His eyes narrow. Just a fraction.`], ['door', '', `Don't know any Kaz. Don't know any anybody.`]]],
   ],
   door2: () => [
-    ['narr', '', `He starts to close the door.`],
+    ['narr', '', `He starts to close the door.`, () => sfx('creak')],
     ['hero', 'shock', `Wait! Sayu Hirano sent me.`],
     ['narr', '', `The door stops. For the first time, he really looks at you: your face, your hands, the places where last night's bruises should be.`],
     ['door', '', `...Say that again. Quieter.`],
@@ -278,7 +278,7 @@ const P = {
     ['door', '', `Come in. Wipe your feet. Don't touch anything that hums.`],
     ['door', '', `And you'll have tea. Everyone has tea.`],
     ['hero', 'stern', `(She did warn me about the tea.)`],
-    ['narr', '', `He steps aside and opens the door wide enough for you, and not one inch more. It closes behind you with a heavy, final click.`],
+    ['narr', '', `He steps aside and opens the door wide enough for you, and not one inch more. It closes behind you with a heavy, final click.`, () => sfx('slam')],
   ],
   // ---- Chapter 1, inside: tea, truth, an offer
   in1: () => [
@@ -415,7 +415,7 @@ const P = {
   // ten minutes on foot: the city, then the site
   walk: () => [
     ['narr', '', `Lantern Row tips you back out into the city. Ten minutes on foot, he said.`],
-    ['narr', '', `The drizzle thins as you walk, and somewhere between the old town and the new blocks it gives up altogether. Raincourt blinks up at a pale sky like it forgot what one was.`],
+    ['narr', '', `The drizzle thins as you walk, and somewhere between Old Town and the new blocks it gives up altogether. Raincourt blinks up at a pale sky like it forgot what one was.`],
     ['hero', 'stern', `Apprentice. ...I'm an apprentice now. Of what, exactly?`],
     ['narr', '', `Chainer Street. You can see the scaffolding from two blocks away.`],
   ],
@@ -436,7 +436,7 @@ const P = {
     ['narr', '', `It's coming from the scaffolding. You find a ladder and climb.`],
   ],
   scaffold: () => [
-    ['narr', '', `Up on the boards, a girl in a school blazer stands with a sword in her hand. Facing her, something that used to be a workman lurches out of the archway: pale, torn, trailing smoke.`],
+    ['narr', '', `Up on the boards, a young woman in a dark blazer stands with a sword in her hand. Facing her, something that used to be a workman lurches out of the archway: pale, torn, trailing smoke.`],
     ['hero', 'shock', `...No. No, no, no. Not again.`],
     ['narr', '', `And then you see the other sword. Gold rings on the hilt, same as hers, glowing red. Hanging in the air at her shoulder. Nobody is holding it.`],
     ['hero', 'shock', `Your sword is FLOATING. Why is your sword floating?!`],
@@ -451,7 +451,7 @@ const P = {
       ['isabella', 'stern', `So you use the right tools. Holy water first. It burns them.`],
       ['tip', '', `Isabella fights this one alone. Open Items and use the Holy water.`]],
     2: [['isabella', 'calm', `Lesson two. Every trained exorcist has oath skills: techniques that are theirs and nobody else's.`],
-      ['isabella', 'stern', `And no, you can't have any. Not one of them, not without striking an oath first.`],
+      ['isabella', 'stern', `And no, you can't have any. Not one of them, not without swearing an oath first.`],
       ['hero', 'stern', `An oath? To who? What kind of oath?`],
       ['isabella', 'stern', `I don't have time for that now. Watch.`],
       ['isabella', 'calm', `This is Colada. All of it: the one in my hand, and the ones that come when I call them.`],
@@ -462,7 +462,7 @@ const P = {
     ['narr', '', `The workman comes apart into cold smoke. The second sword turns once in the air, slow, and settles at her shoulder again like a hawk.`],
     ['hero', 'shock', `It's still FLOATING.`],
     ['isabella', 'calm', `It's a set. Swords come in sets, in my family. Close your mouth.`],
-    ['narr', '', `Then the archway breathes out again. Three more shapes shuffle out of the dark, caps pulled low, hands reaching.`],
+    ['narr', '', `Then the archway breathes out again. Three more shapes shuffle out of the dark, caps pulled low, hands reaching.`, () => sfx('aura')],
     ['isabella', 'stern', `...Three of them.`],
     ['isabella', 'stern', `Apprentice. Catch.`],
     ['narr', '', `Something spins through the air at you. You catch it more by luck than skill: a plain-handled knife, its blade etched with tiny letters you can't read.`],
@@ -481,7 +481,7 @@ const P = {
     ['hero', 'stern', `Is that... is that it?`],
     ['isabella', 'squint', `No. Those were the small ones. Something was keeping them here.`],
     ['narr', '', `Down in the yard, a pallet of stone blocks shifts. Then a hand comes over the edge of the platform. A work glove. An orange vest. A yellow hard hat, cracked down the middle.`],
-    ['narr', '', `He hauls himself up onto the scaffold. A workman. Or he was, months ago. The thing wearing him now burns red around the edges.`],
+    ['narr', '', `He hauls himself up onto the scaffold. A workman. Or he was, months ago. The thing wearing him now burns red around the edges.`, () => (sfx('aura'), quake(600))],
     ['isabella', 'stern', `A corpse. One of them found a body to wear.`],
     ['isabella', 'angry', `That makes it much stronger. Don't let it get its hands on you. And when it winds up, block, or get behind me.`],
   ],
@@ -539,12 +539,12 @@ const P = {
   ],
   // back at 9 Lantern Row: what an oath is
   oaths: () => [
-    ['narr', '', `The green door opens before you can knock. Grenkov looks the two of you up and down, like he's counting fingers.`],
+    ['narr', '', `The green door opens before you can knock. Grenkov looks the two of you up and down, like he's counting fingers.`, () => sfx('creak')],
     ['grenkov', 'squint', `Both of you. All your fingers. Good. Sit. The tea is still warm. More or less.`],
     ['isabella', 'calm', `Six eidolons, and the one that was holding them there. The Chainer Street site is clean.`],
     ['grenkov', 'grin', `Of course it is.`],
     ['grenkov', 'calm', `And you, apprentice? Still want the job?`],
-    ['hero', 'stern', `...Isabella said I can't have any oath skills without striking an oath. Then she said she didn't have time to explain.`],
+    ['hero', 'stern', `...Isabella said I can't have any oath skills without swearing an oath. Then she said she didn't have time to explain.`],
     ['isabella', 'stern', `I didn't.`],
     ['grenkov', 'calm', `An oath is a pact. Sworn with an angel.`],
     ['hero', 'shock', `An ANGEL? Like... an actual angel? Wings, halo, the whole thing?`],
@@ -599,11 +599,11 @@ const P = {
   // out of the house: rain, the bus to the commercial district
   bus: () => [
     ['narr', '', `By the time you're out of the door, the sunshine has changed its mind. Rain, steady and grey, the whole city shining with it.`],
-    ['narr', '', `You catch the bus across the Vell. The old town slides away behind you: stone, chimneys, domes. Ahead, glass towers, the newer city.`],
+    ['narr', '', `You catch the bus across the Vell. Old Town slides away behind you: stone, chimneys, domes. Ahead, glass towers, the newer city.`],
     ['hero', 'stern', `Commercial district. Never been to a doctor's office there. Never been able to afford one.`],
   ],
   busstop: () => [
-    ['narr', '', `The bus hisses to a stop between glass shopfronts and banners. You jump off into the rain, and there she is, leaning against the shelter, hands in her pockets.`],
+    ['narr', '', `The bus hisses to a stop between glass shopfronts and banners. You jump off into the rain, and there she is, leaning against the shelter, hands in her pockets.`, () => sfx('hiss')],
     ['isabella', 'calm', `Apprentice.`],
     ['hero', 'shock', `Isabella? I thought we were meeting at Blanche's.`],
     ['isabella', 'calm', `This is the closest stop. I knew you'd get off here, so I waited.`],
@@ -630,7 +630,7 @@ const P = {
     ['bintercom', 'calm', `Hello?`],
     ['isabella', 'calm', `It's me.`],
     ['bintercom', 'shock', `ISABELLA?! Oh my goodness! Come up, come up, come up! Second floor, my office! And don't you dare take the stairs slowly!`],
-    ['narr', '', `The door buzzes open. Isabella sighs like someone about to walk into bad weather.`],
+    ['narr', '', `The door buzzes open. Isabella sighs like someone about to walk into bad weather.`, () => sfx('buzzer')],
   ],
   hug: () => [
     ['narr', '', `The office door is barely open before a woman in a white coat crosses the room and wraps Isabella in a hug that lifts her onto her toes.`],
@@ -708,7 +708,7 @@ const P = {
     ['narr', '', `She steps over the tape. After a moment, so do you.`],
   ],
   houseIn: () => [
-    ['narr', '', `The door gives with a long groan. Inside, the air is cold and perfectly still. It smells of damp paper and old wood. Somewhere upstairs, a floorboard creaks, and stops.`],
+    ['narr', '', `The door gives with a long groan. Inside, the air is cold and perfectly still. It smells of damp paper and old wood. Somewhere upstairs, a floorboard creaks, and stops.`, () => sfx('creak')],
     ['isabella', 'calm', `Normally, this is where partners split up. One takes upstairs, one takes downstairs. Divide and conquer.`],
     ['hero', 'stern', `Okay. Which one do I...`],
     ['isabella', 'stern', `Not tonight. I don't want to see you dead. We stay together.`],
@@ -760,10 +760,10 @@ const P = {
     ['isabella', 'stern', `This is it. This is where they come from.`],
     ['hero', 'stern', `So we just... open it?`],
     ['isabella', 'stern', `We open it. Stay behind me, and keep that knife up.`],
-    ['narr', '', `You pull together. The hinges scream. Under the door, stone steps lead down into the dark.`],
+    ['narr', '', `You pull together. The hinges scream. Under the door, stone steps lead down into the dark.`, () => (sfx('creak'), quake(400))],
   ],
   cellar: () => [
-    ['narr', '', `The steps lead down to a low room of stone and old timber. Shelves, crates, a barrel. Water drips somewhere you can't see.`, () => setArt('cellar', 1400)],
+    ['narr', '', `The steps lead down to a low room of stone and old timber. Shelves, crates, a barrel. Water drips somewhere you can't see.`, () => { setArt('cellar', 1400); sfx('drip'); }],
     ['hero', 'hurt', `Oh, god. That smell.`],
     ['hero', 'hurt', `What IS that?`],
     ['isabella', 'stern', `Breathe through your mouth. Short breaths.`],
@@ -787,7 +787,7 @@ const P = {
     ['isabella', 'stern', `It's born from corpses, several of them, grown together into one. Leave enough of the dead in one place long enough, and something like that crawls out of them.`],
     ['narr', '', `The mass heaves itself upright. Eyes open all over it, far too many, and a mouth splits wide across its middle.`, () => setArt('shed', 1000)],
     ['isabella', 'angry', `And it isn't alone. Weapon up!`],
-    ['narr', '', `Two small, cold figures step out from behind it.`],
+    ['narr', '', `Two small, cold figures step out from behind it.`, () => sfx('aura')],
   ],
   // mid-fight against the Bloated Mass: who noticed first (her blow barely lands, or your knife bites deep)
   principles: (k) => [
@@ -925,7 +925,7 @@ const P = {
   // Kaz: the new teapot, Sayu's brother, and a partner for the third mission
   kazCall: () => [
     ['grenkov', 'shock', `KAZ!`],
-    ['narr', '', `Footsteps on the stairs, unhurried. Somewhere in the back of the house, a cup rattles on a saucer.`],
+    ['narr', '', `Footsteps on the stairs, unhurried. Somewhere in the back of the house, a cup rattles on a saucer.`, () => sfx('step')],
   ],
   kaz: () => [
     ['kaz', 'calm', `You called, Mr. Grenkov? I brought the new teapot. The old one finally cracked. This one has flowers on it... it was the only one they had. Sorry.`],
@@ -976,7 +976,7 @@ const P = {
   ],
   // a few stops later: her store is right by the bus stop
   kazStop: () => [
-    ['narr', '', `Stop after stop, the city outside gets taller and greyer. Office blocks, shuttered arcades, wet neon. Kaz stretches and presses the bell.`],
+    ['narr', '', `Stop after stop, the city outside gets taller and greyer. Office blocks, shuttered arcades, wet neon. Kaz stretches and presses the bell.`, () => sfx('chime')],
     ['kaz', 'calm', `This is us. The store's right by the stop, so we won't get too wet.`],
     ['hero', 'stern', `An arms dealer. Next to a bus stop.`],
     ['kaz', 'smile', `It's easier to hide where everyone's already looking. You'll see.`],
@@ -990,7 +990,7 @@ const P = {
     ['keys', 'Click-clack. Clack. Click-click-clack.'],
   ],
   purrsec: () => [
-    ['narr', '', `A basement behind a phone-repair shop. Shelves of boxes, humming servers, a desk lamp, and a little pixel alien in purple neon. Behind three laptops, a girl in a beanie doesn't look up.`],
+    ['narr', '', `A basement behind a phone-repair shop. Shelves of boxes, humming servers, a desk lamp, and a little pixel alien in purple neon. Behind three laptops, a girl in a beanie doesn't look up.`, () => sfx('keys')],
     ['kaz', 'smile', `Afternoon. I brought someone.`],
     ['purrsec', 'bored', `Hirano. You're dripping on my floor.`],
     ['kaz', 'calm', `Sorry. It's raining.`],
@@ -1087,12 +1087,7 @@ const P = {
     ['hero', 'shock', `Are you serious? Look at them!`],
     ['kaz', 'calm', `They're people. Strange ones, right now, but people. A consecrated blade, an oath: they're made to tear something out of a body. With nothing inside, all they do is hurt the person. You could kill someone who's done nothing wrong.`],
     ['kaz', 'calm', `It isn't worth it. Fists and feet. Knock them down, don't break them. I'll do the same.`],
-    ['tip', '', `Humans: fight bare-handed. Kick always works, and Weapon → Bare hands puts your weapon away for Punch. Weapon attacks and oath skills will be stopped.`],
-  ],
-  humane: (who, oath) => who !== 'hero' ? [
-    ['kaz', 'calm', oath ? `No oath. Not on people. I'll use my feet.` : `...Right. Not the bat. I'd never forgive myself.`],
-  ] : [
-    ['kaz', 'stern', oath ? pick([`No oath on people. Not even a little.`, `Hey. Not that. It'd go straight through them.`]) : pick([`Hey. No. Not on people. Fists or feet, please.`, `${S.name}. Put that away. Kick him if you have to.`, `Not with that. You'll kill someone.`])],
+    ['tip', '', `These are people: Punch and Kick only. Your weapons and oath skills stay out of it.`],
   ],
   barWave: (k) => [
     [
@@ -1108,7 +1103,7 @@ const P = {
     ],
   ][k],
   barWhat: () => [
-    ['narr', '', `Quiet. The whole bar is down: groaning, out cold, or curled up under the tables. Glass crunches under your shoes.`],
+    ['narr', '', `Quiet. The whole bar is down: groaning, out cold, or curled up under the tables. Glass crunches under your shoes.`, () => sfx('glass')],
     ['hero', 'stern', `Okay. What the hell was that?`],
     ['kaz', 'calm', `I don't know.`],
     ['kaz', 'calm', `I checked every one of them while we fought. Nothing inside. Not a trace.`],
@@ -1118,7 +1113,7 @@ const P = {
     ['kaz', 'calm', `Then they'd have gone for each other too. They didn't. Only us.`],
     ['kaz', 'calm', `Something did this to them. I just can't see what.`],
     ['narr', '', `Across the room, the jukebox clicks. A new record drops.`],
-    ['narr', '', `Somebody is clapping. Slowly.`],
+    ['narr', '', `Somebody is clapping. Slowly.`, () => sfx('clap')],
   ],
   mvdSpeech: () => [
     ['narr', '', `By the jukebox, a woman leans on the glass as if she's been there all night. Leather jacket, a glass of something, not a scratch on her. She looks like someone watching a show she's seen before.`],
@@ -1136,7 +1131,7 @@ const P = {
     ['kaz', 'stern', `...You're not human.`],
     ['daemon', 'calm', `Poor things. They really thought they were fighting demons.`],
     ['daemon', 'calm', `Little did they know the daemon was right beside them all along. Buying the next round.`],
-    ['narr', '', `She sets the glass down. The air around her bends, like heat over a road in summer.`],
+    ['narr', '', `She sets the glass down. The air around her bends, like heat over a road in summer.`, () => sfx('aura')],
     ['kaz', 'stern', `A daemon. That's why I couldn't feel anything. She's been hiding it.`],
     ['daemon', 'calm', `Call me Mindless Violence. Everyone does, eventually.`, () => { S.metMvd = 1; }],
   ],
@@ -1155,7 +1150,7 @@ const P = {
     ['daemon', 'angry', `I didn't want to do this here. It's so ugly.`],
   ],
   mvdTrue: (used) => [
-    ['narr', '', `The neon tubes pop, one by one, and go dark. Something cold and heavy spills across the floor, thick as smoke.`],
+    ['narr', '', `The neon tubes pop, one by one, and go dark. Something cold and heavy spills across the floor, thick as smoke.`, () => (sfx('pop'), quake(500))],
     ['narr', '', `When your eyes adjust, she isn't standing by the jukebox anymore. Something else is.`],
     ['daemon', 'grin', `Ugh. Look at me. I hate this form. Do you know how hard it is to find a jacket for four arms?`],
     ['daemon', 'grin', `Still. It does make things go so much faster. Let's be quick about it.`],
@@ -1299,7 +1294,7 @@ const P = {
   ],
   // waking up at Blanche's
   wakeUp: (pr) => [
-    ['narr', '', `Light. A hum, somewhere close: a monitor, keeping time. The smell of antiseptic and, faintly, of flowers.`],
+    ['narr', '', `Light. A hum, somewhere close: a monitor, keeping time. The smell of antiseptic and, faintly, of flowers.`, () => sfx('beep')],
     ['blanche', 'happy', `There he is! Oh, sweetheart. Good morning. Well. Afternoon. Don't sit up! Don't do anything. How do you feel? Don't answer that, you'll strain something.`],
     ['kaz', 'smile', `Hey. Welcome back.`],
     ['hero', 'hurt', `...Blanche? How long was I out?`],
@@ -1331,7 +1326,7 @@ const P = {
       ['hero', 'stern', `(Blanche says it's a promise, and you keep it every day. Even the boring ones. Kaz says some days it carries you.)`],
       ['hero', 'smile', `("${vow[1][2]}")`],
       ['hero', 'smile', `(...Yeah. I meant it.)`],
-      ['narr', '', `The monitor keeps time. Kaz's phone clicks, very softly. For the first time in a long time, you sleep, and there's no red smoke waiting behind your eyes.`],
+      ['narr', '', `The monitor keeps time. Kaz's phone clicks, very softly. For the first time in a long time, you sleep, and there's no red smoke waiting behind your eyes.`, () => sfx('beep')],
     ];
   },
   // Chapter 3: Kaz calls, and a change of clothes
@@ -1370,7 +1365,7 @@ const P = {
     ['hero', 'grin', `New rank, new job. I feel like a change of clothes.`],
   ],
   newLook2: (pr) => [
-    ['narr', '', `Ten minutes later, the front door clicks shut behind you, and the street gets its first look at the new you.`],
+    ['narr', '', `Ten minutes later, the front door clicks shut behind you, and the street gets its first look at the new you.`, () => sfx('slam')],
     ...({
       kratos: [['narr', '', `A black jacket, heavy at the shoulders, a pale cross on the back. It looks like something that walks a churchyard at night and doesn't like what it finds.`]],
       metanoia: [['narr', '', `A grey hoodie with a stone-coloured pattern down the back like folded wings. You look like something that sits on a roof and watches, patient, all night.`]],
@@ -1403,7 +1398,7 @@ const P = {
     ['narr', '', `A third knock. A fourth, with the side of your fist, the way the police do it on television.`, () => { sfx('knock'); setTimeout(() => sfx('knock'), 300); }],
     ['narr', '', `Not a curtain twitches.`],
     ['hero', 'shock', `(Okay. That's not like him. He opens the door before you knock. Every single time.)`],
-    ['narr', '', `You try the handle, not really expecting anything. It turns. The door swings in on a dark hall.`],
+    ['narr', '', `You try the handle, not really expecting anything. It turns. The door swings in on a dark hall.`, () => sfx('creak')],
     ['hero', 'stern', `(Unlocked. Grenkov. Who checks the bolts twice and the window latches three times.)`],
     ['hero', 'stern', `(...I don't like this.)`],
   ],
@@ -1420,7 +1415,7 @@ const P = {
     ['(Creep towards the noise.)', '', [['narr', '', `Every floorboard in this house creaks. You find all of them.`]]],
   ],
   libEmpty2: () => [
-    ['narr', '', `It's coming from a door at the end of the back corridor. Light under it, and steam. THUMP-THUMP-THUMP-THUMP.`],
+    ['narr', '', `It's coming from a door at the end of the back corridor. Light under it, and steam. THUMP-THUMP-THUMP-THUMP.`, () => sfx('thump')],
     ['hero', 'stern', `(Okay. On three. One...)`],
     ['narr', '', `You don't get to three. You throw the door open.`],
   ],
@@ -1436,7 +1431,7 @@ const P = {
   ],
   libLater: () => [
     ['narr', '', `You're back in the parlour, on the chair with the loose leg, staring very hard at the bookshelves.`],
-    ['narr', '', `The door opens. Mr. Grenkov comes in fully dressed: shirt, tie, the coat with the patches. His hair is still damp. He sits down across from you as if nothing has happened.`],
+    ['narr', '', `The door opens. Mr. Grenkov comes in fully dressed: shirt, tie, the coat with the patches. His hair is still damp. He sits down across from you as if nothing has happened.`, () => sfx('creak')],
     ['grenkov', 'calm', `Neophyte.`],
     ['hero', 'stern', `Mr. Grenkov.`],
     ['narr', '', `A long silence. Far away, the washing machine thumps.`],
@@ -1463,7 +1458,7 @@ const P = {
     ['grenkov', 'stern', `Go and see. The first door on the left. Not the second. Never the second.`],
   ],
   libUp: () => [
-    ['narr', '', `The first door on the left opens, and you stop dead on the threshold.`],
+    ['narr', '', `The first door on the left opens, and you stop dead on the threshold.`, () => sfx('creak')],
     ['narr', '', `Shelves, three storeys of them, under a vaulted ceiling. Ladders on rails. A chandelier with every candle lit, lamps glowing on a long table, globes and maps. It's warm. It smells of paper and polish. There isn't a single cobweb.`],
     ['hero', 'shock', `...Whoa.`],
     ['hero', 'shock', `How is THIS in the same house as the parlour? Downstairs looks like a haunted junk shop. This is... nice. This is actually really nice.`],
@@ -1473,7 +1468,7 @@ const P = {
     ['grenkov', 'stern', `Choose your books, and read them. Come down when you are done, and not before.`],
   ],
   libBye: () => [
-    ['narr', '', `When you look up from the last page, the candles have burned low and the windows have gone dark. Somewhere below, a kettle starts to whistle.`],
+    ['narr', '', `When you look up from the last page, the candles have burned low and the windows have gone dark. Somewhere below, a kettle starts to whistle.`, () => sfx('kettle')],
     ['grenkov', 'calm', `Enough for one day, neophyte. Your eyes are going square.`],
     ['grenkov', 'calm', `Go home. Sleep. I will be in touch soon. I have a mission in mind for you. A potentially interesting one.`],
     ['hero', 'stern', `"In touch." You don't have a phone.`],
@@ -1500,7 +1495,7 @@ const P = {
   // that night: the Vellgate, a short walk from his door
   vellOut: () => [
     ['narr', '', `You wait for night to fall. The Vellgate is barely ten minutes from your door: down your street, across the tram lines, along the river. A short walk, even in the rain.`],
-    ['narr', '', `Vellgate Central Station. When it opened, people came from all over the country just to stand under its roof: iron and glass, and a clock you can read from the far bank of the Vell. The marvel of its day.`],
+    ['narr', '', `Vellgate Central Station. When it opened, people came from all over the country just to stand under its roof: iron and glass, and a clock you can read from the far bank of the Vell. The marvel of its day.`, () => sfx('bell')],
     ['narr', '', `These days it's better known as the biggest shelter in Raincourt. Once the evening trains are gone and the commuters thin out, the people with nowhere else to go come in out of the rain, and the halls are theirs until morning.`],
     ['hero', 'stern', `(Bench, sleeping bag, bench, sleeping bag. The city's finest landmark, and it's fully booked. Raincourt must be doing great.)`],
   ],
@@ -1527,7 +1522,7 @@ const P = {
   ],
   // inside, the great hall: by exclusion
   vellIn: () => [
-    ['narr', '', `Inside, the great hall is nearly empty. Your footsteps come back to you off the glass roof, and the departures board clicks through the last trains of the night.`],
+    ['narr', '', `Inside, the great hall is nearly empty. Your footsteps come back to you off the glass roof, and the departures board clicks through the last trains of the night.`, () => sfx('step')],
     ['kaz', 'calm', `Done. Sorry that took a while. Somebody wanted to tell me about his knees.`],
   ],
   vellIn2: () => [
@@ -1671,7 +1666,7 @@ const P = {
       ['winnie', 'smug', `...No? Okay. The hard way.`],
     ],
     w3: [
-      ['narr', '', `Three of them this time, in a ring around a headstone, chanting. When they see you, every candle goes out at once.`],
+      ['narr', '', `Three of them this time, in a ring around a headstone, chanting. When they see you, every candle goes out at once.`, () => sfx('aura')],
       ['kaz', 'calm', `Three.`],
       ['winnie', 'smug', `Three's a party.`],
     ],
@@ -1746,7 +1741,7 @@ const P = {
   ],
   // the next morning: Winnie, on the phone (he never gave her his number)
   winnieCall: () => [
-    ['narr', '', `The phone goes off on your chest at a quarter past nine. Not a number you know.`],
+    ['narr', '', `The phone goes off on your chest at a quarter past nine. Not a number you know.`, () => ring()],
     ['winnie', 'smile', `Good morning, apprentice! Are you up? You sound up. Sort of.`],
     ['hero', 'shock', `Winnie? How did you get this number?`],
     ['winnie', 'wink', `Grigori. He has it written down in that very nice pen. He has everyone written down, you know. It's a bit worrying.`],
@@ -1760,14 +1755,14 @@ const P = {
   ],
   // the morning after the Infant Revenant: Blanche, then Purrsec, ring about new stock (S.seen.stock)
   stockCalls: () => [
-    ['narr', '', `The phone buzzes before you've finished your coffee. BLANCHE, the screen says, with a little heart she must have put there herself.`],
+    ['narr', '', `The phone buzzes before you've finished your coffee. BLANCHE, the screen says, with a little heart she must have put there herself.`, () => ring()],
     ['blaphone', 'happy', `Sweetheart! You're awake! Are you sitting up? How are the ribs? Did you eat? You didn't eat. I can hear you not eating.`],
     ['hero', 'hurt', `Morning, Blanche. The ribs are... there.`],
     ['blaphone', 'stern', `Three in the morning, the three of you on my doorstep, bleeding on my good mat. A revenant, darling. A baby one, and look what it did to you.`],
     ['blaphone', 'calm', `So I made some calls and restocked. Proper things, now: draughts that mend what bandages can't, my own cordial, chrism straight from a bishop, blessed salt by the bag.`],
     ['blaphone', 'smile', `Come by when you can. And eat something first. That's a doctor's order, not a suggestion.`],
     ['hero', 'smile', `Yes, Doctor.`],
-    ['narr', '', `She hangs up. The phone buzzes again almost at once. No name this time: just a small grey cat.`],
+    ['narr', '', `She hangs up. The phone buzzes again almost at once. No name this time: just a small grey cat.`, () => sfx('blip')],
     ['purrsec', 'bored', `It's me. Don't say my name on the phone.`],
     ['hero', 'stern', `I wasn't going to.`],
     ['purrsec', 'calm', `Kaz says you three tangled with a revenant and nearly lost. To an infant. That's embarrassing for everybody.`],
@@ -1860,7 +1855,7 @@ const P = {
   // the small sarcophagus
   revSeen: () => [
     ['narr', '', `The crying stops. In the smallest sarcophagus, under the rags of a christening gown, something sits up.`],
-    ['narr', '', `Grey skin. Blue light where its eyes should be. Its mouth opens wider than a mouth should, and it screams.`],
+    ['narr', '', `Grey skin. Blue light where its eyes should be. Its mouth opens wider than a mouth should, and it screams.`, () => (sfx('scream'), quake(900))],
     ['hero', 'shock', `What the hell is THAT?!`],
     ['winnie', 'shout', `That's a revenant! A baby one! It's newborn, it's still small. This is the bud, boys. Nip it!`],
     ['kaz', 'stern', `Small?!`],
@@ -1958,7 +1953,7 @@ const P = {
     // Tobi, at the skate park: two older boys, and his board
     tobi: () => [[
       ['narr', '', `A kid in a beanie is sitting on the kerb, crying with his whole face, trying to look like he isn't.`],
-      ['n:tobi', 'sad', `I'm fine. I'm FINE. It's just... two guys from the high school took my board. Said I could have it back for twenty quid. I don't have twenty quid.`],
+      ['n:tobi', 'sad', `I'm fine. I'm FINE. It's just... two guys from the high school took my board. Said I could have it back for twenty bucks. I don't have twenty bucks.`],
       ['n:tobi', 'sad', `It was my brother's. He's in the army. He said I could have it till he gets back.`],
       ['hero', 'stern', `Where are they?`],
       ['n:tobi', 'sad', `...Round the back. But they're really big. Like, almost as big as you.`],
@@ -2104,7 +2099,7 @@ const P = {
       ['hero', 'smile', `...Dani. Wow. Hi.`],
       ['n:dani', 'sad', `You just stopped coming. One day you were there, then you weren't. Teachers wouldn't say anything. We thought you'd moved, or...`],
       ['hero', 'stern', `I had to work. Things happened. It's a long story.`],
-      ['n:dani', 'happy', `Yeah. Yeah, no, course. Hey, you know what? I still owe you twenty quid. From that bet. About the fire drill.`],
+      ['n:dani', 'happy', `Yeah. Yeah, no, course. Hey, you know what? I still owe you twenty bucks. From that bet. About the fire drill.`],
       ['hero', 'shock', `That was years ago.`],
       ['n:dani', 'happy', `A bet's a bet! Here. And come find me sometime, yeah? For real. People asked about you, you know.`],
     ]],
@@ -2164,7 +2159,7 @@ const P = {
   // Wren Calloway, the Raincourt Courier: the first night of the free days, she's been following you home.
   // Her voice: excited, fast, sure she's about to crack it (VOICES.md)
   wrenMeet: () => [
-    ['narr', '', `Halfway home, you get the feeling. The back-of-the-neck one. Footsteps behind you that stop when yours do.`],
+    ['narr', '', `Halfway home, you get the feeling. The back-of-the-neck one. Footsteps behind you that stop when yours do.`, () => sfx('step')],
     ['narr', '', `You turn the corner, wait three seconds, and look back.`, () => setArt('wren_tail', 700)],
     ['narr', '', `A woman in a brown blazer is pressed against the wall, reading a travel magazine. Upside down. At night. In the rain.`],
     ['hero', 'stern', `...Your magazine's upside down.`],
@@ -2248,6 +2243,7 @@ const P = {
     // Wren: an "interview" on a café terrace, and what she actually believes
     wren: () => [[
       ['narr', '', `Wren's message: "INTERVIEW. Café on the square, Old Town, 3pm. Strictly professional!! I'm buying!!"`],
+      ...(S.day && S.day.w === 'sun' ? [] : [['narr', '', `It's been grey all day. At five to three the clouds over Old Town give up, all at once, as if she'd arranged that too.`, () => { if (S.day) S.day.w = 'sun'; }]]),
       ['narr', '', `She's already there, at a table in the sun, with two coffees and a little recorder sitting between them like a third guest.`, () => setArt('aff_wren', 900)],
       ['wren', 'smile', `You came! I knew you'd come. I had a bet with myself, and I won. Sit, sit, sit!`],
       ['wren', 'calm', `Okay. Recording. Interview with an anonymous source, Old Town, afternoon. Source, describe the night of the Drowned Rat. Every detail. Go.`],
@@ -2418,7 +2414,7 @@ const P = {
       ['kaz', 'smile', `Same time next month? I'll get the tickets. ...Sorry. I'm still laughing.`],
     ]],
     purrsec: () => [[
-      ['narr', '', `Past midnight, your phone buzzes. A number with no name: "BASEMENT. NOW. NOT A REQUEST."`],
+      ['narr', '', `Past midnight, your phone buzzes. A number with no name: "BASEMENT. NOW. NOT A REQUEST."`, () => sfx('blip')],
       ['narr', '', `You've never seen Purrsec's basement like this. Every drawer is open. Every box is upside down. The lucky cat on the desk keeps waving, unbothered.`, () => setArt('aff_purrsec', 900)],
       ['purrsec', 'yell', `Don't just stand there! Help me look!`],
       ['hero', 'shock', `Look for what?`],
@@ -2461,7 +2457,7 @@ const P = {
       ['blaphone', 'smile', () => `Sweetheart! Of course I have time for you. ${cap(where)}? I'll bring something to eat. You're not eating, are you. I can hear it.`],
     ],
     purrsec: (where) => [
-      ['narr', '', `You text Purrsec: "Want to hang out?" Nothing for ten minutes. Then: "why". Then: "fine". Then a pin, dropped on ${where}.`],
+      ['narr', '', `You text Purrsec: "Want to hang out?" Nothing for ten minutes. Then: "why". Then: "fine". Then a pin on your map: ${where}.`],
     ],
     wren: (where) => [
       ['narr', '', `You text Wren: "Free?" She replies before you've put the phone down.`],
@@ -2472,11 +2468,11 @@ const P = {
       ['billytext', 'grin', () => `"BRO. always. shift ends in 10. ${where}?? bringing croissants, don't argue"`],
     ],
     winnie: (where) => [
-      ['narr', '', `You text Winnie: "Free?" Your phone rings four seconds later.`],
+      ['narr', '', `You text Winnie: "Free?" Your phone rings four seconds later.`, () => ring()],
       ['winnie', 'laugh', () => `Always! Well, not always. Right now, though! ${cap(where)}? I'll bring my hammer. Joking! Not joking.`],
     ],
     grenkov: (where) => [
-      ['narr', '', `No phone at 9 Lantern Row, so you knock. The green door opens before your second knock lands.`],
+      ['narr', '', `No phone at 9 Lantern Row, so you knock. The green door opens before your second knock lands.`, () => sfx('knock')],
       ['grenkov', 'stern', () => `Neophyte. You knocked like a bailiff. ...Very well. A walk. ${cap(where)}, I think. Let me fetch my coat. It is not mine, of course.`],
     ],
   },
@@ -2600,7 +2596,7 @@ const P = {
         ['narr', '', `By the time you're back where you started, your head feels emptier too. In the good way.`],
       ],
       () => [
-        ['kaz', 'calm', `Blanche says I can walk now, as long as I don't do anything. So. This is me, not doing anything.`],
+        ['kaz', 'calm', S.seen.witches ? `Blanche says I'm allowed one day a week where I don't do anything. So. This is me, not doing anything.` : `Blanche says I can walk now, as long as I don't do anything. So. This is me, not doing anything.`],
         ['hero', 'grin', `You're very good at it.`],
         ['kaz', 'smile', `Thank you. I've practised.`],
         ['kaz', 'calm', `...Thanks for the Drowned Rat. I don't think I said it. I should have.`],

@@ -215,7 +215,7 @@ function ilmOpen() {
   ilmEl.querySelector('.help').onclick = () => ilmRules();
   ilmEl.querySelector('.quit').onclick = async () => {
     if (!G || G.over) return;
-    if (await popup({ kicker: 'Ilmondo', title: 'Fold?', body: 'You give up this game, and lose it (and the stake).', buttons: [{ label: 'Fold', primary: true, value: true }, { label: 'Keep playing', value: false }] })) { G.me.pts = 0; ilmCheck(); }
+    if (await popup({ kicker: 'Ilmondo', title: 'Fold?', body: `You give up this game, and lose it${ilmStake(G.foe) ? ', and the stake with it' : ''}.`, buttons: [{ label: 'Fold', primary: true, value: true }, { label: 'Keep playing', value: false }] })) { G.me.pts = 0; ilmCheck(); }
   };
   ilmEl.querySelector('.pts.op').onclick = () => ilmTap('face');
 }

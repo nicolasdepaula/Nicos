@@ -4,7 +4,7 @@
 window.DX = window.DX || {};
 DX.codex = (() => {
   // ---------------------------------------------------------------- terms
-  // [id, group, name, at, text]
+  // [id, group, name, at, text (or a function of the save)]
   const TERMS = [
     // the world
     ['raincourt', 'The city', 'Raincourt', 0, `Three million people, eleven bridges, and rain that never quite stops. A hundred years ago the mills and shipyards along the river Vell made it the workshop of the whole country. The mills are gone; the money moved downtown, into glass towers and cranes that never seem to finish anything.`],
@@ -28,18 +28,20 @@ DX.codex = (() => {
     ['yelahiah', 'The unseen', 'Yelahiah', 10, `The angel Isabella is sworn to, as the de Torquemada have been for generations. "It's tradition," she says, like it's a family recipe.`],
     ['torquemada', 'The unseen', 'The de Torquemada', 10, `One of the most prestigious families in the exorcist world. Half the old books on Mr. Grenkov's shelves have one of them scribbled in the margins. Isabella would rather you didn't bring it up.`],
     ['exweapons', 'The unseen', 'Exorcist weapons', 13, `More than consecrated steel, according to Isabella: "Steel doesn't come when you call it." The de Torquemada keep two. Isabella carries one, Colada: a sword, and the swords that come when she calls them; the other is with her sister, the head of the house.`],
-    ['chapter', 'The unseen', 'The Raincourt exorcists', 20, `Not many. Mr. Grenkov is the senior exorcist of the city; Blanche is his second, and in charge when he's away. After them come two more you haven't met yet, the most experienced of the rest. Sayu and Kaz joined together, young; Sayu is a step above both Kaz and Isabella, who came to the city a few years ago and was the newest, until you.`],
+    ['chapter', 'The unseen', 'The Raincourt exorcists', 20, (S) => `Not many. Mr. Grenkov is the senior exorcist of the city; Blanche is his second, and in charge when he's away. After them come two more, the most experienced of the rest: ${S.seen && S.seen.winnie ? 'Winnie, the witch hunter, and one you haven\'t met yet' : 'you haven\'t met either of them yet'}. Sayu and Kaz joined together, young; Sayu is a step above both Kaz and Isabella, who came to the city a few years ago and was the newest, until you.`],
     ['missions', 'The unseen', 'Missions', 13, `They take time: hours, sometimes all night. Once you're in, you don't leave until the job is done: a half-cleared place is worse than an untouched one. First you investigate: how many eidolons, what kind, and why they're there. Something always holds them.`],
-    ['consecrated', 'The unseen', 'Consecrated steel', 4, `Blessed blades, like Isabella's Colada and the knife she lent you. They cut what shouldn't be there: spirits take full damage from them, and the possessed too. Not sold anywhere.`],
+    ['consecrated', 'The unseen', 'Consecrated steel', 4, `Blessed blades, like Isabella's Colada and the knife she lent you. They cut what shouldn't be there: spirits take full damage from them, and the possessed too. No ordinary shop sells it. Purrsec isn't an ordinary shop.`],
     ['holywater', 'The unseen', 'Holy water', 4, `Does nothing at all to the living, except make them wet. To a spirit, or to whatever is wearing a body, it burns: 22 damage, from the fight menu. Blanche sells it.`],
     ['witches', 'The unseen', 'Witches', (S) => !!(S.seen && S.seen.witches), `Not old women on broomsticks: anyone, of any age, who decided black magic was a good idea. People who call on spirits, make monsters or summon daemons are all witches, to an exorcist. They're only human, with no principle of their own, but they carry consecrated weapons, and those follow the ring like anything else. Some are sorry after a good bonk on the head. Some are too far gone. Winnie Speyer is the best witch hunter in Raincourt, and will tell you so.`],
     ['revenants', 'The unseen', 'Revenants', (S) => !!(S.seen && S.seen.revenant), `Eidolons that come back. Most of the dead stay put; open the wrong tomb with black magic and some don't. A revenant can change its principle in the middle of a fight, back and forth, and it gets stronger every night it's left alone. Caught early, it's a bad night. Caught late, it's a disaster.`],
     // fighting
-    ['hpsp', 'Fighting', 'HP and SP', 0, `HP is how much punishment you can take; at 0 you go down. SP is your energy: skills cost it, and Block gets 3 of it back. Bandages and painkillers heal HP, energy drinks restore SP. Blanche heals you both for free.`],
-    ['turns', 'Fighting', 'Turns', 0, `You act first, then your companions (up to two, in order), then the enemies. The enemies go for anyone standing, a little more often for you. Pick an attack, a skill, an item, Block (take half damage and get 3 SP back) or Flee. Bosses don't let you flee, and dazed or downed enemies can't chase you.`],
+    ['hpsp', 'Fighting', 'HP and SP', 0, `HP is how much punishment you can take; at 0 you go down. SP is your energy: skills cost it, and Block gets 3 of it back. Bandages and painkillers heal HP, energy drinks restore SP. Blanche heals the whole party for free.`],
+    ['turns', 'Fighting', 'Turns', 0, `Everyone in the fight moves once a round, and whoever has the most Agility goes first; the strip along the top shows the order. Under each enemy's name is what it means to do, so read that before you pick an attack, a skill, an item, Block (half damage, and 3 SP back) or Flee. Bosses don't let you flee, and dazed or downed enemies can't chase you.`],
+    ['weakhit', 'Fighting', 'Weak spots and All-out attacks', 0, `Hit an ordinary enemy where it's weak (a damage type it can't take, or a principle that beats its own) and it goes Down: it loses its turn, and you get one more move straight away. Put every one of them Down and you can finish with an All-out attack: everyone piles in at once. A boss never goes Down, but it still gives you that extra move, once a round.`],
+    ['combos', 'Fighting', 'Combos', (S) => Object.keys(S.affEv || {}).length > 0, `At five hearts, a friend who fights beside you learns to fight with you, not just near you. Once a fight, for 8 SP each, the two of you can pull off a combo together: it's at the bottom of your Oath Skills.`],
     ['types', 'Fighting', 'Damage types', 0, `Every ordinary attack is Slash, Blunt or Pierce. Slash can make them bleed; Blunt can daze them; Pierce goes through armour and crits more. People (thugs, you, other exorcists) take all three the same: only gear changes that, and some pieces resist one type in particular. Eidolons, terans and daemons each take more of some types and less of others. Find out by hitting them: weak spots show up on their tag and in the enemy notes. Mid-fight, tap an enemy to read its notes.`],
     ['supernatural', 'Fighting', 'Supernatural attacks', 0, `Oath skills, and everything an eidolon, teran or daemon does, are supernatural, whether they hit like a fist or like nothing on earth. Against an ordinary person they're super effective (half as much again). Against an infernal creature, or an exorcist, they follow the principles instead: strong against two, weak against two. So until you swear an oath, a spirit's every blow hits you hard. Fists and plain steel carry no principle; consecrated weapons carry their own.`],
-    ['status', 'Fighting', 'Status effects', 0, `Bleeding: damage every turn (bandages stop it). Dazed or knocked down: loses a turn, and is easier to hit. Blind: misses a lot. Shaking hands: your aim gets worse. Weakened: you hit softer. Enraged: an enemy hits harder. Silenced: an enemy can't hex, chant or call for help, only swing. Some bosses wind up a huge blow first: Block when you see it coming.`],
+    ['status', 'Fighting', 'Status effects', 0, `Bleeding and poison: damage every turn (bandages stop bleeding). Dazed or knocked down: loses a turn, and is easier to hit. Blind: misses a lot. Shaking hands: your aim gets worse. Weakened: you hit softer. Enraged: an enemy hits harder. Silenced: an enemy can't hex, chant or call for help, only swing. Some bosses wind up a huge blow first: Block when you see it coming.`],
     ['levels', 'Fighting', 'Levels and new moves', 0, `Fights give XP. Each level makes you and your companions stronger and gives you an attribute point (☰ → Party → you → Status). New moves come on their own at certain levels: what's coming is listed under each of you, in Status. A glowing ! on the menu means you have a point to spend.`],
     ['abilities', 'Fighting', 'Abilities', (S) => !!(S.seen && S.seen.library), `Passive strengths, learned from the books in Mr. Grenkov's library: one ability point every second level, spent in ☰ → Party → you → Abilities. Each book can be read five times over. The first four ranks add up; the fifth teaches its special. Not to be confused with oath skills: those are lent by an angel, and used in a fight.`],
     ['gear', 'Fighting', 'Gear', 0, `Six slots each: weapon, head, torso, legs, hands, feet. Gear drops from fights and the streets, and shops sell it. Equip it from ☰ → Party → Gear; the list shows what each piece would change.`],
@@ -53,7 +55,7 @@ DX.codex = (() => {
     gang_member: ['Human', `A hoodlum with a staff and too much confidence.`],
     rioter: ['Human', `Bottle in one hand, brick in the other. Throws both.`],
     madman: ['Human', `Spiked gloves and a scream that rattles your teeth. Flails twice when cornered.`],
-    gang_leader: ['Human · boss', `Holds court behind the laundromat and calls the boys when it goes badly, and stamps on whoever's down.`],
+    gang_leader: ['Human · boss', `Holds court behind the laundromat, calls the boys when it goes badly, and stamps on whoever is down.`],
     club_brawler: ['Human', `Built like a door and about as easy to move. Grabs you first, then hits you.`],
     debt_collector: ['Human', `Knife in one pocket, your wallet in the other, given half a chance.`],
     informant: ['Human', `Fast hands, faster feet, and sand for your eyes. Runs when it goes badly.`],
@@ -67,7 +69,7 @@ DX.codex = (() => {
     assassin: ['Human', `Butterfly knife, box cutter, no hesitation. Quick.`],
     sniper: ['Human', `Deadly at range, clumsy up close. Get to him before he lines up the shot.`],
     serial_killer: ['Human · boss', `People keep vanishing near the old butcher shop. He giggles. The cleaver finds you.`],
-    executive: ['Human · boss', `Forty floors up, with a golf club and a team of lawyers. Calls security, then his lawyers.`],
+    executive: ['Human · boss', `Forty floors up, with a golf club. Calls security first, then his lawyers.`],
     masked_boss: ['Human · boss', `Gold chains, a slow stare, and every gang in Raincourt on the payroll.`],
     possessed: ['Possessed', `The big man from the alley, with something inside him. Red aura, crushing grip. Nothing you did that night even scratched him.`],
     possessed2: ['Possessed', `The same big man, still wearing his passenger. With Sayu's blue light on you, he could finally be hurt. Afterwards, he had no idea where he was.`],
@@ -170,11 +172,14 @@ DX.codex = (() => {
         [0, `Trains karate every evening at a dojo downtown, and has a championship coming up. Believes in carbs, kata and you, roughly in that order. Has never once asked what you actually do at night, and never will.`],
         [(S) => !!(S.affEv || {}).billy, `Wears a black belt, frayed from years of tying, and still calls himself an apprentice: "The black belt's just the beginning of the journey, man. Day one." His sensei has trained for forty years and says the same.`],
       ] },
-    { id: 'winnie', name: 'Winnie', sheet: 'winnie', at: (S) => !!(S.seen && S.seen.winnie), role: () => 'Exorcist', oath: 'Hasn\'t said. You didn\'t get the chance to ask.',
-      facts: [['Full name', 'Winnie Speyer'], ['Met', 'The Vellgate, at night'], ['Knows', 'Mr. Grenkov, and Kaz (a little too well, by his face)']],
+    { id: 'winnie', name: 'Winnie', sheet: 'winnie', at: (S) => !!(S.seen && S.seen.winnie), role: (S) => (S.seen.witches ? 'Exorcist · witch hunter' : 'Exorcist'), pr: (S) => (S.seen.witches ? 'gnosis' : null), oath: '???',
+      facts: [['Full name', 'Winnie Speyer'], ['Met', 'The Vellgate, at night'], ['Fights with', (S) => (S.seen.witches ? 'The Witchbreaker, a Gnosis warhammer' : 'A very large hammer')]],
       bio: [
-        [0, `An exorcist, and a friend of Mr. Grenkov's, who called you out of nowhere to take "Grenkov's apprentice" on a mission. Said you'd know her right away because she's very clever. She was waiting at the Vellgate behind a cardboard sign that read APPRENTICE! HERE!, in a hall with barely anyone in it.`],
+        [0, `An exorcist, and a friend of Mr. Grenkov's, who rang you out of nowhere to take "Grenkov's apprentice" on a mission. She was waiting at the Vellgate behind a cardboard sign that read APPRENTICE! HERE!, in a hall with barely anyone in it.`],
         [0, `Red hair, gold chains, a laugh you can hear from across the concourse, and an odd, happy energy that doesn't switch off. Likes teasing Kaz far more than Kaz likes being teased.`],
+        [(S) => !!S.seen.witches, `The best witch hunter in Raincourt, and she'll be the first to tell you. Mr. Grenkov named her hammer the Witchbreaker. She wanted to call it Mr. Bonk. Her oath skills take people's senses away: the lights go out, or the sound does, or worse.`],
+        [(S) => !!S.seen.revenant, `She stood between you and the thing in the mausoleum without a joke, for once. The jokes came back on the way to Blanche's.`],
+        [(S) => !!(S.affEv || {}).winnie, `Gets invited to every witch party in town, because she looks like she'd be fun at a ritual, and goes back later with the hammer. Why she hates them so much, she'll tell you one day. Maybe.`],
       ] },
   ];
 

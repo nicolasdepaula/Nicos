@@ -23,33 +23,33 @@ DX.data = (() => {
 
   // weapons (sprites: assets/weapons, cut by tools/build_weapons.py).
   // atk: added to STR. hits: [type, attack name, power, accuracy]. ranged weapons are thrown
-  // or shot (no swing). price 0 = can't be bought: found or dropped only.
+  // or shot (no swing). price: what it's worth (Purrsec pays 40% of it for one you don't want; none: a keepsake, not for sale).
   const W = (name, atk, hits, extra = {}) => ({ name, atk, hits, price: 0, ...extra });
   const WEAPONS = {
     knuckles: W('Brass knuckles', 3, [['blunt', 'Knuckle punch', 1, 95]], { price: 35, txt: 'Your punch, with metal in it.' }),
     switchblade: W('Switchblade', 3, [['slash', 'Slash', 1, 92], ['pierce', 'Stab', 0.95, 88]], { price: 45, crit: 5, txt: 'Small, quick, nasty. Slash or stab.' }),
     hunting_knife: W('Hunting knife', 5, [['slash', 'Saw cut', 1.05, 90], ['pierce', 'Stab', 1, 88]], { price: 85, txt: 'Serrated edge, solid point.' }),
-    dagger: W('Dagger', 5, [['pierce', 'Thrust', 1.05, 92], ['slash', 'Cut', 0.9, 92]], { crit: 8, txt: 'Made for finding the gaps.' }),
+    dagger: W('Dagger', 5, [['pierce', 'Thrust', 1.05, 92], ['slash', 'Cut', 0.9, 92]], { price: 90, crit: 8, txt: 'Made for finding the gaps.' }),
     club: W('Wooden club', 5, [['blunt', 'Smash', 1, 88]], { price: 40, txt: 'Heavy wood. Honest work.' }),
     nail_bat: W('Nail bat', 7, [['blunt', 'Smash', 1, 86], ['pierce', 'Nail rake', 0.8, 90]], { price: 110, txt: 'A bat someone put a lot of thought into.' }),
     sling: W('Sling', 4, [['blunt', 'Sling stone', 1, 84]], { price: 50, agi: 1, txt: 'A stone at speed. Never runs out of ammo.' }),
     throwing_knife: W('Throwing knives', 5, [['pierce', 'Throw', 1, 90]], { price: 95, agi: 1, crit: 6, txt: 'Balanced to fly straight.' }),
     whip: W('Bullwhip', 6, [['slash', 'Lash', 1, 88]], { price: 120, agi: 1, sweep: true, txt: 'Reaches everyone. Lashes hit all enemies.' }),
-    kunai: W('Kunai', 6, [['pierce', 'Stab', 1, 92], ['pierce', 'Throw', 0.9, 95]], { crit: 8, txt: 'Stab up close or throw it.' }),
+    kunai: W('Kunai', 6, [['pierce', 'Stab', 1, 92], ['pierce', 'Throw', 0.9, 95]], { price: 120, crit: 8, txt: 'Stab up close or throw it.' }),
     mace: W('Spiked mace', 9, [['blunt', 'Crush', 1, 82], ['pierce', 'Spike', 0.85, 86]], { price: 210, agi: -1, txt: 'Spikes on a heavy head.' }),
-    // exorcists' steel: consecrated, so it cuts spirits (holy). Not sold anywhere
+    // exorcists' steel: consecrated, so it cuts spirits (holy)
     blessed_knife: W('Blessed knife', 4, [['slash', 'Slash', 1, 92], ['pierce', 'Stab', 0.95, 88]], { holy: true, pr: 'apeiron', sprite: 'dagger', crit: 5, txt: 'Isabella\'s spare. Consecrated steel, blessed in Apeiron: it cuts what shouldn\'t be there.' }),
     // Isabella's sword, and only hers (ALLIES.isabella.bound): one of a set. The others come when she calls them
     colada: W('Colada', 9, [['slash', 'Slash', 1, 92], ['pierce', 'Thrust', 0.9, 90]], { holy: true, pr: 'kratos', own: 'isabella', txt: 'Isabella\'s. Old, gold-hilted, ringed, and one of a set: the rest come when she calls them. It never leaves her hand.' }),
     sabre: W('Sabre', 9, [['slash', 'Slash', 1, 90]], { price: 230, txt: 'A curved blade for long, clean cuts.' }),
-    chain: W('Chain flail', 9, [['blunt', 'Swing', 1, 84]], { agi: -1, sweep: true, txt: 'A steel ball on a chain. Swings can hit everyone.' }),
+    chain: W('Chain flail', 9, [['blunt', 'Swing', 1, 84]], { price: 220, agi: -1, sweep: true, txt: 'A steel ball on a chain. Swings can hit everyone.' }),
     spear: W('Spear', 10, [['pierce', 'Thrust', 1, 90], ['slash', 'Sweep', 0.75, 86]], { price: 260, sweep: true, txt: 'Reach. Thrust one, or sweep them all.' }),
     bow: W('Hunting bow', 10, [['pierce', 'Shoot', 1.05, 88]], { price: 280, crit: 6, txt: 'Silent and deadly at range.' }),
-    axe: W('Battle axe', 13, [['slash', 'Cleave', 1, 80], ['blunt', 'Haft smash', 0.75, 88]], { agi: -2, txt: 'Cleave, or ram them with the haft.' }),
-    crossbow: W('Crossbow', 13, [['pierce', 'Bolt', 1.1, 90]], { agi: -1, crit: 6, txt: 'Slow to load, brutal on impact.' }),
-    sledgehammer: W('Sledgehammer', 15, [['blunt', 'Pulverise', 1.1, 76]], { agi: -2, stun: 15, txt: 'Slow. Then very fast. Then silence.' }),
-    broadsword: W('Broadsword', 14, [['slash', 'Slash', 1, 88], ['pierce', 'Thrust', 0.95, 88]], { txt: 'An old blade from a collector\'s wall.' }),
-    machete: W('Bloodied machete', 7, [['slash', 'Hack', 1.05, 88]], { sprite: 'hunting_knife', txt: 'From the house on Hollin Road. Old blood, dried black on the blade. Ordinary steel: spirits barely feel it.' }),
+    axe: W('Battle axe', 13, [['slash', 'Cleave', 1, 80], ['blunt', 'Haft smash', 0.75, 88]], { price: 300, agi: -2, txt: 'Cleave, or ram them with the haft.' }),
+    crossbow: W('Crossbow', 13, [['pierce', 'Bolt', 1.1, 90]], { price: 340, agi: -1, crit: 6, txt: 'Slow to load, brutal on impact.' }),
+    sledgehammer: W('Sledgehammer', 15, [['blunt', 'Pulverise', 1.1, 76]], { price: 340, agi: -2, stun: 15, txt: 'Slow. Then very fast. Then silence.' }),
+    broadsword: W('Broadsword', 14, [['slash', 'Slash', 1, 88], ['pierce', 'Thrust', 0.95, 88]], { price: 330, txt: 'An old blade from a collector\'s wall.' }),
+    machete: W('Bloodied machete', 7, [['slash', 'Hack', 1.05, 88]], { price: 50, sprite: 'hunting_knife', txt: 'From the house on Hollin Road. Old blood, dried black on the blade. Ordinary steel: spirits barely feel it.' }),
     // Purrsec's: consecrated, with a principle worked in, off the dark web (dealer: her price; nobody else sells them)
     warded_knuckles: W('Warded knuckles', 5, [['blunt', 'Knuckle punch', 1, 95]], { holy: true, pr: 'harmonia', sprite: 'knuckles', def: 1, dealer: 110, txt: 'Brass, engraved with a Harmonia ward on every knuckle. Consecrated: spirits feel it. Strong against Kratos and Genesis.' }),
     gnosis_kunai: W('Gnosis kunai', 6, [['pierce', 'Stab', 1, 92], ['pierce', 'Throw', 0.9, 95]], { holy: true, pr: 'gnosis', sprite: 'kunai', crit: 8, dealer: 140, txt: 'A Gnosis eye etched in the blade: it finds the weak spot for you. Consecrated. Strong against Apeiron and Metanoia, like most eidolons around here.' }),
@@ -61,36 +61,36 @@ DX.data = (() => {
     // Purrsec's better stock, from chapter 3 (late: only once you're sworn). Dearer, and stronger
     grim_sabre: W('Grim sabre', 11, [['slash', 'Slash', 1, 90], ['pierce', 'Thrust', 0.9, 90]], { holy: true, pr: 'kratos', sprite: 'sabre', crit: 4, dealer: 340, late: true, txt: 'A black-hilted sabre with a Kratos seal on the guard. Consecrated. Strong against Genesis and Gnosis.' }),
     yew_bow: W('Yew longbow', 11, [['pierce', 'Shoot', 1.05, 90]], { holy: true, pr: 'genesis', sprite: 'bow', crit: 6, dealer: 360, late: true, txt: 'Churchyard yew, strung with Genesis-blessed gut. Consecrated. Strong against Gnosis and Apeiron.' }),
-    bell_mace: W('Bell-iron mace', 11, [['blunt', 'Toll', 1, 86], ['pierce', 'Spike', 0.85, 88]], { holy: true, pr: 'harmonia', sprite: 'mace', def: 1, dealer: 380, late: true, txt: 'Cast from a melted church bell, Harmonia ward and all. It rings when it lands. Consecrated. Strong against Kratos and Genesis.' }),
+    bell_mace: W('Bell-iron mace', 12, [['blunt', 'Toll', 1, 88], ['pierce', 'Spike', 0.85, 88]], { holy: true, pr: 'harmonia', sprite: 'mace', def: 1, dealer: 380, late: true, txt: 'Cast from a melted church bell, Harmonia ward and all. It rings when it lands. Consecrated. Strong against Kratos and Genesis.' }),
     pilgrim_spear: W('Pilgrim\'s spear', 11, [['pierce', 'Thrust', 1, 90], ['slash', 'Sweep', 0.75, 88]], { holy: true, pr: 'apeiron', sprite: 'spear', sweep: true, dealer: 400, late: true, txt: 'A walking staff with an Apeiron blade on the end. Thrust one, or sweep them all. Consecrated. Strong against Metanoia and Harmonia.' }),
     penitent_chain: W('Penitent\'s flail', 11, [['blunt', 'Swing', 1, 86]], { holy: true, pr: 'metanoia', sprite: 'chain', sweep: true, dealer: 420, late: true, txt: 'A rosary of iron beads on a chain, Metanoia-blessed. Swings can hit everyone. Consecrated. Strong against Harmonia and Kratos.' }),
-    glass_crossbow: W('Rose-window crossbow', 14, [['pierce', 'Bolt', 1.1, 92]], { holy: true, pr: 'gnosis', sprite: 'crossbow', crit: 8, agi: -1, dealer: 480, late: true, txt: 'Bolts tipped with coloured church glass, every one a Gnosis eye. Consecrated. Strong against Apeiron and Metanoia.' }),
+    glass_crossbow: W('Rose-window crossbow', 13, [['pierce', 'Bolt', 1.05, 90]], { holy: true, pr: 'gnosis', sprite: 'crossbow', crit: 8, agi: -1, dealer: 480, late: true, txt: 'Bolts tipped with coloured church glass, every one a Gnosis eye. Consecrated. Strong against Apeiron and Metanoia.' }),
     // Purrsec's best (tools/build_weapons.py, the second sheet): in stock once the Infant Revenant is down (rev).
     // All consecrated, each in one principle; the description ends with what it's strong against
     ...((N) => ({
       // Harmonia
-      gilt_knuckles: N('Gilded knuckles', 9, [['blunt', 'Knuckle punch', 1.05, 96]], 'harmonia', 520, { def: 1, crit: 4 }, 'Brass knuckles chased with gold leaf and a Harmonia ward on the palm bar. Worn over the fist.'),
-      bolas: N('Bolas', 11, [['blunt', 'Tangle', 0.95, 88]], 'harmonia', 560, { agi: 1, stun: 20 }, 'Two iron weights on a plaited cord. Thrown low, they wrap round legs and bring the thing down.'),
-      quarterstaff: N('Ash quarterstaff', 12, [['blunt', 'Strike', 1, 92], ['blunt', 'Sweep', 0.7, 88]], 'harmonia', 640, { def: 2, agi: 1, sweep: true }, 'Six feet of brass-capped ash. Strike one, or sweep the floor out from under all of them. Good for guarding, too.'),
+      gilt_knuckles: N('Gilded knuckles', 12, [['blunt', 'Knuckle punch', 1.05, 96]], 'harmonia', 520, { def: 1, crit: 4 }, 'Brass knuckles chased with gold leaf and a Harmonia ward on the palm bar. Worn over the fist.'),
+      bolas: N('Bolas', 12, [['blunt', 'Tangle', 1, 88]], 'harmonia', 560, { agi: 1, stun: 20 }, 'Two iron weights on a plaited cord. Thrown low, they wrap round legs and bring the thing down.'),
+      quarterstaff: N('Ash quarterstaff', 13, [['blunt', 'Strike', 1, 92], ['blunt', 'Sweep', 0.7, 88]], 'harmonia', 640, { def: 2, agi: 1, sweep: true }, 'Six feet of brass-capped ash. Strike one, or sweep the floor out from under all of them. Good for guarding, too.'),
       flanged_mace: N('Flanged mace', 16, [['blunt', 'Crush', 1.05, 86], ['pierce', 'Flange', 0.85, 88]], 'harmonia', 980, { def: 2, agi: -1 }, 'A gilt-flanged head on a leather grip, the kind a bishop\'s guard carried. Heavy, and it holds a line.'),
       // Kratos
       saw_cleaver: N('Saw-backed cleaver', 14, [['slash', 'Hack', 1.1, 86]], 'kratos', 720, { crit: 6 }, 'A butcher\'s cleaver with teeth filed into the spine. Ugly work, and it bleeds them.'),
-      crusader_sword: N('Crusader\'s longsword', 17, [['slash', 'Slash', 1, 90], ['pierce', 'Thrust', 0.95, 90]], 'kratos', 1100, { def: 1 }, 'A cross-hilted longsword with a red cloth knotted under the guard. Older than the city, she says. She might be right.'),
+      crusader_sword: N('Crusader\'s longsword', 18, [['slash', 'Slash', 1.1, 90], ['pierce', 'Thrust', 0.95, 90]], 'kratos', 1100, { def: 1 }, 'A cross-hilted longsword with a red cloth knotted under the guard. Older than the city, she says. She might be right.'),
       arbalest: N('Arbalest', 18, [['pierce', 'Heavy bolt', 1.15, 90]], 'kratos', 1150, { crit: 8, agi: -2 }, 'A siege crossbow cut down to carry. Wound by a crank, and every bolt goes through whatever it meets.'),
       chapel_maul: N('Chapel maul', 20, [['blunt', 'Pulverise', 1.15, 78]], 'kratos', 1250, { stun: 20, agi: -2 }, 'A stone-faced warhammer with a cross cut into the head and a red rag on the haft. Slow, then very final.'),
       // Genesis
-      slingshot: N('Brass slingshot', 10, [['blunt', 'Shot', 1, 90]], 'genesis', 500, { agi: 2, crit: 4 }, 'A forked brass frame and blessed lead shot. Light, fast, and it never runs dry.'),
+      slingshot: N('Brass slingshot', 12, [['blunt', 'Shot', 1, 92]], 'genesis', 500, { agi: 2, crit: 4 }, 'A forked brass frame and blessed lead shot. Light, fast, and it never runs dry.'),
       bound_club: N('Iron-bound club', 13, [['blunt', 'Smash', 1.05, 88]], 'genesis', 600, { def: 1, stun: 10 }, 'Blackthorn wrapped in iron bands and wire, with a few thorns left in for luck.'),
       braided_whip: N('Braided whip', 13, [['slash', 'Lash', 1, 90]], 'genesis', 880, { agi: 1, sweep: true }, 'Twelve feet of plaited leather with a red tassel at the grip. Reaches everyone: lashes hit all enemies.'),
       shrine_blade: N('Shrine blade', 14, [['slash', 'Draw cut', 1.05, 92], ['pierce', 'Thrust', 0.9, 92]], 'genesis', 860, { crit: 10, agi: 1 }, 'A straight short sword with a red tassel on the pommel, from a shrine that closed. Quick out of the scabbard.'),
       recurve: N('Recurve bow', 15, [['pierce', 'Shoot', 1.1, 92]], 'genesis', 900, { crit: 8 }, 'Horn and brass, strung tight, with a red cloth on the grip. Flies further and harder than any yew.'),
       // Gnosis
-      rondel: N('Gilded rondel', 11, [['pierce', 'Thrust', 1.05, 94], ['slash', 'Cut', 0.9, 92]], 'gnosis', 580, { crit: 12 }, 'A knight\'s dagger with a gilt guard, made for the gap in the armour. It finds the gap in other things, too.'),
-      seal_kunai: N('Sealed kunai', 12, [['pierce', 'Stab', 1, 94], ['pierce', 'Throw', 0.95, 96]], 'gnosis', 640, { crit: 10, agi: 1 }, 'A heavier kunai with a seal wound round the grip. Stab up close, or throw it: it comes back to the hand.'),
-      shuriken: N('Shuriken', 12, [['pierce', 'Throw', 1, 94], ['pierce', 'Scatter', 0.6, 90]], 'gnosis', 720, { crit: 8, agi: 2, sweep: true }, 'A stack of steel stars, each with a Gnosis eye at its centre. Throw one, or scatter them at everyone.'),
+      rondel: N('Gilded rondel', 13, [['pierce', 'Thrust', 1.05, 94], ['slash', 'Cut', 0.9, 92]], 'gnosis', 580, { crit: 12 }, 'A knight\'s dagger with a gilt guard, made for the gap in the armour. It finds the gap in other things, too.'),
+      seal_kunai: N('Sealed kunai', 13, [['pierce', 'Stab', 1, 94], ['pierce', 'Throw', 0.95, 96]], 'gnosis', 640, { crit: 10, agi: 1 }, 'A heavier kunai with a seal wound round the grip. Stab up close, or throw it: it comes back to the hand.'),
+      shuriken: N('Shuriken', 13, [['pierce', 'Throw', 1, 94], ['pierce', 'Scatter', 0.65, 90]], 'gnosis', 720, { crit: 8, agi: 2, sweep: true }, 'A stack of steel stars, each with a Gnosis eye at its centre. Throw one, or scatter them at everyone.'),
       rapier: N('Rapier', 16, [['pierce', 'Lunge', 1.1, 94]], 'gnosis', 1050, { crit: 12, agi: 1, acc: 4 }, 'A swept brass hilt and a long, thin blade. One point, very precisely placed.'),
       // Apeiron
-      kusarigama: N('Kusarigama', 14, [['slash', 'Sickle', 1, 90], ['blunt', 'Chain', 0.7, 86]], 'apeiron', 820, { sweep: true }, 'A sickle on a weighted chain. Cut one, or whirl the chain through all of them.'),
+      kusarigama: N('Kusarigama', 15, [['slash', 'Sickle', 1.05, 90], ['blunt', 'Chain', 0.75, 88]], 'apeiron', 820, { sweep: true }, 'A sickle on a weighted chain. Cut one, or whirl the chain through all of them.'),
       javelin: N('Javelin', 15, [['pierce', 'Throw', 1.1, 90], ['pierce', 'Thrust', 0.95, 90]], 'apeiron', 860, { crit: 6 }, 'A short spear with a red pennant under the head. Throw it, or keep it and stab.'),
       shamshir: N('Shamshir', 16, [['slash', 'Slash', 1.05, 92]], 'apeiron', 1000, { crit: 10, agi: 1 }, 'A deep-curved blade with a jewelled pommel. Made for long cuts from the saddle; works fine on foot.'),
       halberd: N('Halberd', 19, [['slash', 'Cleave', 1.05, 84], ['pierce', 'Sweep', 0.75, 86]], 'apeiron', 1200, { agi: -2, sweep: true }, 'An axe, a spike and a hook on a long haft. Cleave one, or sweep them all back.'),
@@ -107,7 +107,7 @@ DX.data = (() => {
     // the companions' own: not for sale
     grenkov_cane: W('Blackthorn cane', 8, [['blunt', 'Rap', 1, 92]], { holy: true, pr: 'harmonia', sprite: 'club', def: 1, txt: 'Mr. Grenkov\'s walking stick. Older than he is, and blessed more often.' }),
     blanche_scalpel: W('Silver scalpel', 6, [['pierce', 'Incision', 1, 95], ['slash', 'Cut', 0.9, 94]], { holy: true, pr: 'genesis', sprite: 'dagger', crit: 8, txt: 'Blanche\'s. Sterile, sharp, and blessed by a bishop who owed her a favour.' }),
-    katana: W('Katana', 16, [['slash', 'Iai cut', 1.05, 92], ['pierce', 'Thrust', 0.9, 92]], { crit: 8, txt: 'The Lieutenant\'s blade. Perfectly balanced.' }),
+    katana: W('Katana', 16, [['slash', 'Iai cut', 1.05, 92], ['pierce', 'Thrust', 0.9, 92]], { price: 460, crit: 8, txt: 'Somebody\'s grandfather\'s, once. Perfectly balanced.' }),
   };
   // weapon attacks that hit everyone (whip, chain, the spear's sweep)
   const SWEEP = { 'Lash': 0.7, 'Swing': 0.7, 'Sweep': 1, 'Scatter': 1, 'Chain': 1 };
@@ -121,7 +121,7 @@ DX.data = (() => {
     balaclava: G('head', 'Balaclava', 30, { agi: 1, crit: 4 }, 'Nobody knows who you are.'),
     bike_helmet: G('head', 'Bike helmet', 45, { def: 3, agi: -1, res: { blunt: 0.15 } }, 'Ugly, but your skull stays inside it.'),
     hockey_mask: G('head', 'Hockey mask', 70, { def: 2, maxSp: 3, res: { blunt: 0.1 } }, 'Scary. Some of them hesitate.'),
-    gas_mask: G('head', 'Gas mask', 0, { def: 2, maxHp: 10, res: { pierce: 0.1 } }, 'Off the Chemist. Smells like his lab.'),
+    gas_mask: G('head', 'Gas mask', 80, { def: 2, maxHp: 10, res: { pierce: 0.1 } }, 'Army surplus. Smells of rubber and bad decisions.'),
     riot_helmet: G('head', 'Riot helmet', 160, { def: 5, agi: -2, res: { blunt: 0.2, pierce: 0.1 } }, 'Police issue. Don\'t ask.'),
     // torso
     hoodie: G('torso', 'Thick hoodie', 15, { def: 1, maxHp: 4 }, 'Your old reliable.'),
@@ -129,7 +129,7 @@ DX.data = (() => {
     leather_jacket: G('torso', 'Leather jacket', 75, { def: 3, res: { slash: 0.15 } }, 'Thick hide turns a blade.'),
     padded_vest: G('torso', 'Padded vest', 90, { def: 3, maxHp: 10, agi: -1, res: { blunt: 0.15 } }, 'Soaks up punches.'),
     stab_vest: G('torso', 'Stab vest', 170, { def: 4, agi: -1, res: { slash: 0.3, pierce: 0.15 } }, 'Better safe than sorry.'),
-    kevlar: G('torso', 'Kevlar vest', 0, { def: 6, agi: -2, res: { pierce: 0.35, slash: 0.1 } }, 'Off the Fixer\'s security. Stops almost anything sharp.'),
+    kevlar: G('torso', 'Kevlar vest', 260, { def: 6, agi: -2, res: { pierce: 0.35, slash: 0.1 } }, 'Ex-security, one careful owner. Stops almost anything sharp.'),
     // legs
     jeans: G('legs', 'Heavy jeans', 15, { def: 1 }, 'Rough denim.'),
     cargo: G('legs', 'Cargo pants', 35, { def: 1, maxSp: 2 }, 'Pockets full of snacks.'),
@@ -143,10 +143,10 @@ DX.data = (() => {
     tactical_gloves: G('hands', 'Tactical gloves', 120, { str: 2, def: 1, acc: 5 }, 'Reinforced knuckles, good grip.'),
     combat_gloves: G('hands', 'Combat gloves', 0, { str: 2, def: 1, acc: 3 }, 'A gift from Kaz, off Purrsec\'s shelf. Padded knuckles, reinforced seams: the same pair he wears.'),
     // Purrsec's warded set (chapter 3 on): consecrated thread in every seam
-    warded_hood: G('head', 'Warded hood', 190, { def: 3, maxSp: 4, res: { pierce: 0.1 } }, 'Purrsec\'s: a hood lined with warded thread. Keeps the rain and the whispers out.'),
+    warded_hood: G('head', 'Warded hood', 190, { def: 4, maxSp: 4, res: { pierce: 0.1 } }, 'Purrsec\'s: a hood lined with warded thread. Keeps the rain and the whispers out.'),
     warded_coat: G('torso', 'Warded coat', 290, { def: 5, maxHp: 14, res: { slash: 0.2, pierce: 0.15 } }, 'Purrsec\'s: a long coat with ward-stitched panels. Heavy, and worth it.'),
     warded_trousers: G('legs', 'Warded trousers', 210, { def: 3, agi: 1, res: { slash: 0.15 } }, 'Purrsec\'s: reinforced at the knee, warded at the hem.'),
-    warded_gloves: G('hands', 'Warded gloves', 230, { str: 2, def: 2, acc: 5 }, 'Purrsec\'s: knuckle plates with a ward under each one.'),
+    warded_gloves: G('hands', 'Warded gloves', 230, { str: 3, def: 2, acc: 5 }, 'Purrsec\'s: knuckle plates with a ward under each one.'),
     warded_boots: G('feet', 'Warded boots', 220, { def: 2, agi: 2, kick: 0.3 }, 'Purrsec\'s: light boots, steel toes, a ward pressed into each sole.'),
     // Purrsec's best (rev), once the Infant Revenant is down: the Vigil set, consecrated by a priest who owes her a favour,
     // and the heavy pieces for whoever stands in front
@@ -156,7 +156,7 @@ DX.data = (() => {
     brigandine: G('torso', 'Brigandine', 720, { def: 10, agi: -2, res: { slash: 0.35, pierce: 0.25, blunt: 0.1 }, rev: true }, 'Riveted plates under velvet, a saint\'s relic pressed into every rivet. For whoever stands in front.'),
     vigil_trousers: G('legs', 'Vigil trousers', 420, { def: 5, agi: 2, res: { slash: 0.2 }, rev: true }, 'Purrsec\'s best: warded seams, armoured knees, and they still let you run.'),
     greaves: G('legs', 'Pilgrim greaves', 460, { def: 6, maxHp: 14, res: { blunt: 0.15, slash: 0.1 }, rev: true }, 'Steel shin plates under the trousers. Walked the whole way to somewhere holy once.'),
-    vigil_gloves: G('hands', 'Vigil gloves', 440, { str: 3, def: 2, acc: 8, rev: true }, 'Purrsec\'s best: a ward on every knuckle plate and a grip that never slips in the rain.'),
+    vigil_gloves: G('hands', 'Vigil gloves', 440, { str: 4, def: 3, acc: 8, rev: true }, 'Purrsec\'s best: a ward on every knuckle plate and a grip that never slips in the rain.'),
     penance_gauntlets: G('hands', 'Penance gauntlets', 540, { str: 5, def: 3, agi: -1, crit: 5, rev: true }, 'Iron, heavy, and blessed. Every punch is somebody\'s penance.'),
     vigil_boots: G('feet', 'Vigil boots', 440, { def: 3, agi: 4, kick: 0.35, rev: true }, 'Purrsec\'s best: light boots, a ward pressed into each sole. Quick on wet stone.'),
     hobnails: G('feet', 'Hobnailed boots', 420, { def: 4, agi: -1, kick: 0.7, rev: true }, 'Iron nails in the soles, blessed one by one. Kicks that crack stone.'),
@@ -179,9 +179,9 @@ DX.data = (() => {
     heavy: { name: 'Heavy Blow', lvl: 1, sp: 4, pow: 1.9, acc: 72, stun: 20, pose: 'punch', txt: 'Everything you have, in one hit. Can daze.' },
     shove: { name: 'Shove', lvl: 1, sp: 1, pow: 0.4, acc: 92, knock: 50, type: 'blunt', pose: 'punch', txt: 'Knock them off balance. They may lose their turn.' },
     flurry: { name: 'Flurry', lvl: 3, sp: 5, pow: 0.55, acc: 84, hits: 3, pose: 'punch', txt: 'Three fast strikes.' },
-    intimidate: { name: 'Intimidate', lvl: 3, sp: 2, kind: 'intimidate', txt: 'Make a beaten enemy run. Bosses don\'t scare.' },
+    intimidate: { name: 'Intimidate', lvl: 3, sp: 2, kind: 'intimidate', txt: 'Send a badly hurt enemy running. Bosses don\'t scare.' },
     sweep: { name: 'Leg Sweep', lvl: 5, sp: 4, pow: 0.7, acc: 82, all: true, knock: 35, type: 'blunt', pose: 'kick', kick: true, txt: 'Kick every enemy\'s legs out. Can knock them down.' },
-    rush: { name: 'Justice Rush', lvl: 6, sp: 9, pow: 2.7, acc: 92, stun: 30, pose: 'special', txt: 'Your signature. Rarely misses.' },
+    rush: { name: 'Reckoning', lvl: 6, sp: 9, pow: 2.2, acc: 92, stun: 30, pose: 'special', txt: 'A running blow with everything behind it, oath included. Rarely misses.' },
     twin: { name: 'Twin Strike', lvl: 6, sp: 5, kind: 'twin', pose: 'punch', txt: 'Hit with every damage type your weapon has, back to back (twice with one type).' },
   };
 
@@ -333,22 +333,22 @@ DX.data = (() => {
   const ITEMS = {
     bandage: { name: 'Bandage', price: 6, txt: 'Heal 20 HP and stop bleeding.', use: { hp: 20, cure: 'bleed' } },
     painkillers: { name: 'Painkillers', price: 15, txt: 'Heal 45 HP.', use: { hp: 45 } },
-    energy: { name: 'Energy drink', price: 5, txt: 'Restore 8 SP.', use: { sp: 8 } },
+    energy: { name: 'Energy drink', price: 7, txt: 'Restore 8 SP.', use: { sp: 8 } },
     spray: { name: 'Pepper spray', price: 12, txt: 'Blind one enemy for 3 turns.', battle: true, use: { blind: 3 } },
     holy_water: { name: 'Holy water', price: 10, txt: '22 damage to a spirit, or to whatever is wearing a body. Does nothing to the living.', battle: true, use: { holy: 22 } },
-    firecracker: { name: 'Firecracker', price: 14, txt: '12 damage to every enemy.', battle: true, use: { aoe: 12 } },
+    firecracker: { name: 'Firecracker', price: 14, txt: '15 damage to every enemy.', battle: true, use: { aoe: 15 } },
     // Blanche's, from chapter 3 (late): stronger, dearer, and holy water blessed in one principle
     salve: { name: 'Blessed salve', price: 40, late: true, txt: 'Heal 90 HP and stop bleeding.', use: { hp: 90, cure: 'bleed' } },
-    tonic: { name: 'Vigil tonic', price: 32, late: true, txt: 'Restore 20 SP.', use: { sp: 20 } },
+    tonic: { name: 'Vigil tonic', price: 28, late: true, txt: 'Restore 20 SP.', use: { sp: 20 } },
     ...Object.fromEntries([['kratos', 'Kratos'], ['metanoia', 'Metanoia'], ['harmonia', 'Harmonia'], ['genesis', 'Genesis'], ['gnosis', 'Gnosis'], ['apeiron', 'Apeiron']].map(([pr, n]) => ['water_' + pr,
       { name: `${n} water`, price: 34, late: true, txt: `Holy water blessed in ${n}: 40 damage to a spirit, half again against what ${n} beats, much less against what beats it.`, battle: true, use: { holy: 40, pr } }])),
     // Blanche's best, once the Infant Revenant is down (rev): she restocked for what's coming
     mending: { name: 'Mending draught', price: 70, rev: true, txt: 'Heal 150 HP and stop bleeding.', use: { hp: 150, cure: 'bleed' } },
-    night_oil: { name: 'Midnight oil', price: 58, rev: true, txt: 'Restore 35 SP.', use: { sp: 35 } },
-    cordial: { name: 'Abelard\'s cordial', price: 120, rev: true, txt: 'Blanche\'s own recipe, and she won\'t say what\'s in it. Heal 100 HP and restore 25 SP.', use: { hp: 100, sp: 25 } },
-    sal_volatile: { name: 'Sal volatile', price: 26, rev: true, txt: 'Smelling salts. Restore 10 SP and shake off fear.', use: { sp: 10, cure: 'fear' } },
-    chrism: { name: 'Chrism', price: 60, rev: true, txt: 'Holy oil, consecrated by a bishop: 75 damage to a spirit, or to whatever is wearing a body.', battle: true, use: { holy: 75 } },
-    blessed_salt: { name: 'Blessed salt', price: 50, rev: true, txt: 'A fistful of blessed salt, thrown wide: 30 damage to every enemy.', battle: true, use: { aoe: 30 } },
+    night_oil: { name: 'Midnight oil', price: 50, rev: true, txt: 'Restore 35 SP.', use: { sp: 35 } },
+    cordial: { name: 'Abelard\'s cordial', price: 110, rev: true, txt: 'Blanche\'s own recipe, and she won\'t say what\'s in it. Heal 100 HP and restore 25 SP.', use: { hp: 100, sp: 25 } },
+    sal_volatile: { name: 'Sal volatile', price: 26, rev: true, txt: 'Smelling salts. Restore 12 SP and shake off fear.', use: { sp: 12, cure: 'fear' } },
+    chrism: { name: 'Chrism', price: 60, rev: true, txt: 'Holy oil, consecrated by a bishop: 90 damage to a spirit, or to whatever is wearing a body.', battle: true, use: { holy: 90 } },
+    blessed_salt: { name: 'Blessed salt', price: 50, rev: true, txt: 'A fistful of blessed salt, thrown wide: 45 damage to every enemy.', battle: true, use: { aoe: 45 } },
   };
 
   // two-person combos (combat.js combo()): the hero and a companion whose heart-5 event is done, once a fight, sp from each.
@@ -396,14 +396,14 @@ DX.data = (() => {
     possessed_worker: E('The Foreman', 195, 14, 3, 5, 70, [20, 30], [['Shovel swing', 1.3, 84, 'stun'], ['Grab and bite', 1, 88, 'bleed'], ['Wind-up', 0, 100, 'charge', 0.8], ['Groan', 0, 100, 'fear', 0.4]], { pr: 'kratos', boss: true, aura: true, spirit: 0.5, big: ['Overhead', 2.7, 97] , human: true }),
     // Chapter 1, the house on Hollin Road: the children (many), a woman and a man (once each)
     child_spirit: E('Child Spirit', 34, 10, 2, 7, 14, [0, 0], [['Cold hands', 1, 90], ['Tug', 0.8, 92, 'stun', 0.6], ['Giggles', 0, 95, 'fear', 0.4]], { pr: 'apeiron', spirit: 0.25, res: { slash: 1.25, pierce: 0.75 } }),
-    wailing_woman: E('Wailing Woman', 110, 13, 3, 6, 50, [0, 0], [['Clawing grief', 1.2, 86, 'bleed'], ['Icy tears', 0.9, 90, 'weaken', 0.7], ['Wail', 0, 95, 'fear', 0.5]], { pr: 'apeiron', spirit: 0.25, res: { slash: 1.25, blunt: 0.75 } }),
-    hanged_man: E('Hanged Man', 120, 14, 4, 5, 60, [0, 0], [['Heavy swing', 1.3, 82], ['Noose', 1, 86, 'stun', 0.8], ['Rope creak', 0, 100, 'charge', 0.6]], { pr: 'kratos', spirit: 0.25, res: { slash: 1.3, blunt: 0.75 }, big: ['Drop', 2.4, 95] }),
+    wailing_woman: E('Wailing Woman', 140, 14, 3, 6, 50, [0, 0], [['Clawing grief', 1.2, 86, 'bleed'], ['Icy tears', 0.9, 90, 'weaken', 0.7], ['Wail', 0, 95, 'fear', 0.5]], { pr: 'apeiron', spirit: 0.25, res: { slash: 1.25, blunt: 0.75 } }),
+    hanged_man: E('Hanged Man', 150, 15, 4, 5, 60, [0, 0], [['Heavy swing', 1.3, 82], ['Noose', 1, 86, 'stun', 0.8], ['Rope creak', 0, 100, 'charge', 0.6]], { pr: 'kratos', spirit: 0.25, res: { slash: 1.3, blunt: 0.75 }, big: ['Drop', 2.4, 95] }),
     // the cellar under the backyard: a teran grown out of the dead (and the children's eidolons keep coming out of it)
-    bloated_mass: E('Bloated Mass', 225, 14, 5, 3, 160, [0, 0], [['Crushing bulk', 1.3, 84], ['Bile', 0.8, 92, 'weaken', 0.8], ['Gurgling roar', 0, 95, 'fear', 0.5], ['Feeds', 0, 100, 'heal', 0.25], ['Heave', 0, 100, 'charge', 0.6], ['Spawn', 0, 100, 'summon:child_spirit', 0.3]],
+    bloated_mass: E('Bloated Mass', 250, 14, 5, 3, 160, [0, 0], [['Crushing bulk', 1.3, 84], ['Bile', 0.8, 92, 'weaken', 0.8], ['Gurgling roar', 0, 95, 'fear', 0.5], ['Feeds', 0, 100, 'heal', 0.25], ['Heave', 0, 100, 'charge', 0.6], ['Spawn', 0, 100, 'summon:child_spirit', 0.3]],
       { boss: true, kind: 'teran', size: 1.5, spirit: 0.25, res: { slash: 1.25, blunt: 0.8 }, pr: 'metanoia', big: ['Collapse', 2.4, 95] }),
     // Chapter 2, the dive bar: a daemon who sets people on each other. Something blocks the view of her principle
-    mv_daemon: E('Mindless Violence Daemon', 170, 12, 3, 9, 0, [0, 0], [['Backhand', 1.1, 90], ['Bottle smash', 1.4, 78, 'stun', 0.7], ['Dread whisper', 0, 95, 'fear', 0.6], ['Bored sneer', 0.8, 92, 'weaken', 0.6]], { boss: true, small: true, hidePr: true, res: { pierce: 1.25, blunt: 0.8 } }),
-    mv_true: E('Mindless Violence Daemon', 260, 16, 6, 11, 320, [120, 160], [['Raking claws', 1.25, 88, 'bleed'], ['Tail lash', 1.1, 86, 'stun', 0.8], ['Four hands', 0.8, 88, 'double'], ['Worst fear', 0, 100, 'fear', 0.5], ['Bloodlust', 0, 100, 'heal', 0.25], ['Miasma', 0, 100, 'charge', 0.6]],
+    mv_daemon: E('Mindless Violence Daemon', 300, 15, 3, 10, 0, [0, 0], [['Backhand', 1.1, 90], ['Bottle smash', 1.4, 78, 'stun', 0.7], ['Dread whisper', 0, 95, 'fear', 0.6], ['Bored sneer', 0.8, 92, 'weaken', 0.6]], { boss: true, small: true, hidePr: true, res: { pierce: 1.25, blunt: 0.8 } }),
+    mv_true: E('Mindless Violence Daemon', 480, 26, 6, 12, 320, [120, 160], [['Raking claws', 1.25, 88, 'bleed'], ['Tail lash', 1.1, 86, 'stun', 0.8], ['Four hands', 0.8, 88, 'double'], ['Worst fear', 0, 100, 'fear', 0.5], ['Bloodlust', 0, 100, 'heal', 0.25], ['Miasma', 0, 100, 'charge', 0.6]],
       { boss: true, hidePr: true, miasma: true, size: 1.08, res: { pierce: 1.25, blunt: 0.8 }, big: ['Frenzy', 2.6, 97] }),
     // Chapter 3, the old cemetery: witches. People who took up black magic: no principle of their own, but every
     // one carries a consecrated weapon of some principle (arms: a random one each fight), and it follows the ring
@@ -414,7 +414,7 @@ DX.data = (() => {
     witch_fang: E('Fang Witch', 86, 13, 3, 7, 34, [12, 24], [['Iron stake', 1.2, 84], ['Bone charm', 0, 90, 'fear', 0.5], ['Dark breath', 0, 100, 'charge', 0.5]], { arms: true, kind: 'witch', big: ['Black rite', 2.2, 95] }),
     // chapter 3, the second night in the old cemetery: a child's eidolon, called back when witches opened its tomb.
     // shift: it changes its principle, [to, rounds as itself, rounds as the other] (combat.js shiftPr)
-    infant_revenant: E('Infant Revenant', 400, 16, 4, 9, 240, [0, 0], [['Cold hands', 1.2, 90, 'weaken'], ['Clutch & bite', 1.45, 84, 'bleed'], ['Cries', 0, 100, 'fear', 0.5], ['Feeds', 0, 100, 'heal', 0.3], ['Deep breath', 0, 100, 'charge', 0.55]],
+    infant_revenant: E('Infant Revenant', 720, 20, 5, 12, 240, [0, 0], [['Cold hands', 1.2, 90, 'weaken'], ['Clutch & bite', 1.45, 84, 'bleed'], ['Cries', 0, 100, 'fear', 0.5], ['Feeds', 0, 100, 'heal', 0.3], ['Deep breath', 0, 100, 'charge', 0.55]],
       { boss: true, pr: 'metanoia', shift: ['kratos', 2, 2], spirit: 0.25, res: { slash: 1.25, pierce: 0.75 }, big: ['The scream', 2.4, 96] }),
     masked_boss: E('The Kingpin', 230, 15, 6, 9, 400, [300, 400], [['Crushing blow', 1.6, 80, 'stun'], ['Chain lash', 0.8, 95, 'blind'], ['Rally', 0, 100, 'summon:assassin', 0.4], ['Slow stare', 0, 100, 'fear', 0.4]], { boss: true }),
   };
@@ -424,12 +424,20 @@ DX.data = (() => {
   Object.entries(CARRY).forEach(([id, it]) => (ENEMIES[id].items = it));
   // the difficulty pass: every enemy tougher than its line above says, so a fight takes items and a plan (blocking what's
   // coming, hitting weak spots) and not just the attack button. The prologue's two are left as they are: they teach the game
-  const TOUGH = { hp: 1.15, boss: 1.22, witch: 1.4, atk: 1.08 };
+  const TOUGH = { hp: 1.15, boss: 1.22, witch: 1.8, atk: 1.08 };
   Object.entries(ENEMIES).forEach(([id, e]) => {
     if (id === 'possessed' || id === 'possessed2') return;
     e.hp = Math.round(e.hp * (e.kind === 'witch' ? TOUGH.witch : e.boss ? TOUGH.boss : TOUGH.hp));
-    if (e.atk >= 9) e.atk = Math.round(e.atk * TOUGH.atk + (e.kind === 'witch' ? 1 : 0));
+    if (e.atk >= 9) e.atk = Math.round(e.atk * TOUGH.atk + (e.kind === 'witch' ? 3 : 0));
   });
+
+  // the level each one is written for. In a fight that scales (battle()'s opt.scale: missions, free roam, free battle, the
+  // cemetery) they grow with you from there: GROW, per level past it (hp and xp: a share of what they have; the rest: points)
+  const LV = { rioter: 2, madman: 3, gang_leader: 4, club_brawler: 4, debt_collector: 5, informant: 4, hacker: 4, yakuza_enforcer: 7, private_security: 6, fanatic_cultist: 6, hitman: 7, chemist: 8, corrupt_cop: 8, assassin: 8, sniper: 8,
+    serial_killer: 10, executive: 10, masked_boss: 13, restless_worker: 2, child_spirit: 4, wailing_woman: 4, hanged_man: 4, possessed_worker: 3, bloated_mass: 5, mv_daemon: 7, mv_true: 7,
+    witch_velvet: 8, witch_lace: 8, witch_leather: 8, witch_goth: 8, witch_fang: 8, infant_revenant: 9 };
+  Object.entries(ENEMIES).forEach(([id, e]) => (e.lv = LV[id] || 1));
+  const GROW = { hp: 0.36, xp: 0.12, atk: 2.3, def: 0.6, agi: 1.3 };
 
   // the damage type of each enemy attack the player takes (everything else is blunt)
   const ATK_TYPE = {
@@ -439,23 +447,24 @@ DX.data = (() => {
     'Cane-sword': 'slash', 'Hatpin': 'pierce', 'Athame': 'pierce', 'Iron stake': 'pierce',
   };
 
-  // what can drop after a fight, by district (bosses drop their own thing)
+  // what can drop after a fight that isn't part of the story, by tier (battle()'s opt.tier)
   const LOOT = [
     ['club', 'knuckles', 'beanie', 'hoodie', 'jeans', 'sneakers', 'fingerless', 'sling'],
     ['hunting_knife', 'nail_bat', 'balaclava', 'track_jacket', 'track_pants', 'hand_wraps', 'skate_shoes', 'throwing_knife'],
-    ['dagger', 'whip', 'bike_helmet', 'leather_jacket', 'cargo', 'leather_gloves', 'combat_boots', 'spear', 'mace'],
-    ['kunai', 'sabre', 'hockey_mask', 'padded_vest', 'knee_pads', 'running_shoes', 'bow', 'broadsword'],
-    ['crossbow', 'axe', 'riot_helmet', 'stab_vest', 'armoured_trousers', 'tactical_gloves', 'steel_toes', 'sledgehammer'],
+    ['dagger', 'whip', 'bike_helmet', 'leather_jacket', 'cargo', 'leather_gloves', 'combat_boots', 'weighted_gloves', 'spear', 'mace'],
+    ['kunai', 'sabre', 'hockey_mask', 'gas_mask', 'padded_vest', 'knee_pads', 'running_shoes', 'bow', 'chain', 'broadsword'],
+    ['crossbow', 'axe', 'riot_helmet', 'stab_vest', 'kevlar', 'armoured_trousers', 'tactical_gloves', 'steel_toes', 'sledgehammer', 'katana'],
   ];
-  const BOSS_LOOT = { gang_leader: 'chain', yakuza_enforcer: 'katana', chemist: 'gas_mask', serial_killer: 'axe', executive: 'kevlar' };
 
-  const DISTRICTS = [
-    { id: 'alley', name: 'Back Alleys', scene: 'alley', pool: ['street_thug', 'gang_member', 'rioter', 'madman'] },
-    { id: 'neon', name: 'Neon Strip', scene: 'neon', pool: ['club_brawler', 'debt_collector', 'informant', 'hacker'] },
-    { id: 'docks', name: 'The Docks', scene: 'docks', pool: ['private_security', 'fanatic_cultist', 'hitman', 'madman'] },
-    { id: 'oldtown', name: 'Old Town', scene: 'oldtown', pool: ['corrupt_cop', 'assassin', 'sniper', 'informant'] },
-    { id: 'tower', name: 'Spire Tower', scene: 'tower', pool: ['private_security', 'hitman', 'sniper', 'assassin'] },
+  // free battle's human enemies, by tier: the street, and the ones in charge of it
+  const STREET = [
+    ['street_thug', 'gang_member', 'rioter', 'madman'],
+    ['club_brawler', 'debt_collector', 'informant', 'hacker'],
+    ['private_security', 'fanatic_cultist', 'hitman', 'madman'],
+    ['corrupt_cop', 'assassin', 'sniper', 'informant'],
+    ['private_security', 'hitman', 'sniper', 'assassin'],
   ];
+  const STREET_BOSSES = [['gang_leader'], ['gang_leader', 'yakuza_enforcer'], ['yakuza_enforcer', 'chemist'], ['serial_killer', 'executive'], ['serial_killer', 'executive', 'masked_boss']];
 
   // ---- principles: every eidolon, teran and daemon has one, and an exorcist gets one with their oath.
   // A ring where each beats the next two: Harmonia > Kratos > Genesis > Gnosis > Apeiron > Metanoia >
@@ -539,5 +548,5 @@ DX.data = (() => {
   };
 
 
-  return { COMBOS, COMBO_SP, TYPES, BASIC, WEAPONS, SWEEP, GEAR, SLOTS, SKILLS, ABILITIES, AB_GROUPS, kindOf, ALLIES, ALLY_SKILLS, ITEMS, ENEMIES, ATK_TYPE, LOOT, BOSS_LOOT, DISTRICTS, PRINCIPLES, RING, BEATS, principleMul, weakTo, infernal, P_HUMAN, ATTRS, PR_ATTR, OATH_BONUS, WEAPON_BONUS, JOBS, OATH_SKILLS };
+  return { COMBOS, COMBO_SP, TYPES, BASIC, WEAPONS, SWEEP, GEAR, SLOTS, SKILLS, ABILITIES, AB_GROUPS, kindOf, ALLIES, ALLY_SKILLS, ITEMS, ENEMIES, GROW, ATK_TYPE, LOOT, STREET, STREET_BOSSES, PRINCIPLES, RING, BEATS, principleMul, weakTo, infernal, P_HUMAN, ATTRS, PR_ATTR, OATH_BONUS, WEAPON_BONUS, JOBS, OATH_SKILLS };
 })();

@@ -167,7 +167,7 @@ function gearPick(pane, who) {
   const row = (id, act) => { const ic = iconOf(id); return `<button class="row2" data-k="${act}-${id}" data-act="${act}" data-id="${id}"><span class="ic">${ic ? `<img src="${ic}" alt="">` : ''}</span>
     <span class="tx"><small>${act === 'off' ? 'Take off' : 'Equip'}</small><b>${esc(itemOf(id).name)}</b><em>${esc(statLine(id))}</em>${act === 'on' ? `${diffLine(id, cur)}<p>${esc(itemOf(id).txt)}</p>` : ''}</span>${S.inv[id] > 1 && act === 'on' ? `<i class="pill">x${S.inv[id]}</i>` : ''}</button>`; };
   pane.innerHTML = `<h4><button class="mini" data-k="gb" data-act="back">‹ ${esc(label)}</button></h4><div class="rows">${cur ? row(cur, 'off') : ''}${ids.map((id) => row(id, 'on')).join('')}</div>
-    ${ids.length ? '' : '<p class="note">Nothing spare for this slot yet. Shops, fights and the streets have more.</p>'}`;
+    ${ids.length ? '' : '<p class="note">Nothing spare for this slot yet. Purrsec sells some, and some turns up on the job.</p>'}`;
   on(pane, '[data-act]', (b) => {
     if (b.dataset.act === 'on') { equip(who, slot, b.dataset.id); sfx('up'); toast(`${esc(whoName(who))} equips the <b>${esc(itemOf(b.dataset.id).name)}</b>.`, 2200); }
     else if (b.dataset.act === 'off') { equip(who, slot, null); sfx('blip'); }
@@ -386,7 +386,7 @@ function codexView(body) {
 }
 function termCard(det, id) {
   const [, group, name, , txt] = CX.TERMS.find((t) => t[0] === id);
-  det.innerHTML = `<small class="kick">${esc(group)}</small><h2>${esc(name)}</h2><p class="lore">${esc(txt)}</p>${id === 'principles' ? prChart() : ''}`;
+  det.innerHTML = `<small class="kick">${esc(group)}</small><h2>${esc(name)}</h2><p class="lore">${esc(val(txt))}</p>${id === 'principles' ? prChart() : ''}`;
 }
 // a principle, and (once Isabella has explained them) what it beats and what beats it
 function prLine(p) {
@@ -406,16 +406,14 @@ function foeCard(det, id) {
     const m = hum ? 1 : kn[t], v = m === undefined ? '?' : m > 1.05 ? 'Weak' : m < 0.95 ? 'Resists' : 'Normal';
     return `<div class="${v === 'Weak' ? 'wk' : v === 'Resists' ? 'rs' : ''}"><small>${D.TYPES[t].name}</small><b>${v}</b></div>`;
   }).join('');
-  const drop = D.BOSS_LOOT[id] && itemOf(D.BOSS_LOOT[id]);
   det.innerHTML = `<div class="foe"><div class="fig${e.aura ? ' aura' : ''}"><canvas width="1" height="1"></canvas></div><div class="fx">
     <small class="kick">${esc(CX.ENEMIES[id][0])}</small><h2>${esc(foeName(id))}${prIcon(e.pr, 'big')}</h2><p class="lore">${esc(CX.ENEMIES[id][1])}</p>
-    ${e.pr ? prLine(e.pr) : e.hidePr ? '<p class="note">Principle: <b>unknown</b>. Something blocks the view.</p>' : ''}
+    ${e.pr ? prLine(e.pr) + (e.spirit && !e.boss ? '<p class="note">Usually, anyway: Grenkov\'s notes say when it\'s another.</p>' : '') : e.hidePr ? '<p class="note">Principle: <b>unknown</b>. Something blocks the view.</p>' : ''}
     <p class="note">${won ? `Beaten ${d.won} time${d.won > 1 ? 's' : ''}.` : id === 'possessed' ? 'Not beaten. Not that night.' : 'Not beaten yet: win a fight against one to learn more.'}</p></div></div>
-    ${won ? `<h4>Stats</h4><div class="stats">${[['HP', e.hp], ['ATK', e.atk], ['DEF', e.def], ['AGI', e.agi], ['XP', e.xp], ['Cash', e.cash[1] ? `$${e.cash[0]}–${e.cash[1]}` : '—']].map(([l, v]) => `<div><small>${l}</small><b>${v}</b></div>`).join('')}</div>` : ''}
+    ${won ? `<h4>Stats</h4><div class="stats">${[['HP', e.hp], ['Might', e.atk], ['Guard', e.def], ['Agility', e.agi], ['XP', e.xp], ['Cash', e.cash[1] ? `$${e.cash[0]}–${e.cash[1]}` : '—']].map(([l, v]) => `<div><small>${l}</small><b>${v}</b></div>`).join('')}</div>` : ''}
     <h4>Takes</h4><div class="stats takes">${takes}</div><p class="note">${hum ? `Only human: every damage type lands the same, and supernatural attacks (oath skills) are super effective.` : `Supernatural: its every move is too. Against you, it follows the principles if you're sworn to one; if you aren't, it's super effective.`}</p>
     ${e.spirit ? `<p class="note">A spirit: fists and ordinary weapons do ${Math.round(e.spirit * 100)}% damage. Consecrated steel and holy water do full.</p>` : ''}
-    ${won ? `<h4>Moves</h4><div class="moves">${e.a.map(([n]) => `<div class="mv"><b>${esc(n)}</b></div>`).concat(e.big ? [`<div class="mv"><b>${esc(e.big[0])}</b><small>after a wind-up</small></div>`] : []).join('')}</div>
-    ${drop ? `<p class="note">Drops: <b>${esc(drop.name)}</b></p>` : ''}` : ''}`;
+    ${won ? `<h4>Moves</h4><div class="moves">${e.a.map(([n]) => `<div class="mv"><b>${esc(n)}</b></div>`).concat(e.big ? [`<div class="mv"><b>${esc(e.big[0])}</b><small>after a wind-up</small></div>`] : []).join('')}</div>` : ''}`;
   pixelCanvas(det.querySelector('.fig canvas'), A.enemy(id), 230);
 }
 const PSHEET = { hero: 'hero', sayu: 'aoife', grenkov: 'grenkov', isabella: 'isabella', blanche: 'blanche', kaz: 'kaz', purrsec: 'purrsec', wren: 'wren', billy: 'billy', winnie: 'winnie' };

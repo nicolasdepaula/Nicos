@@ -1,6 +1,6 @@
 # Downtown Exorcist
 
-A pixel-art RPG about a broke teenager in the rain-soaked city of Raincourt who finds out that some of
+A story-driven RPG about a broke young man in the rain-soaked city of Raincourt who finds out that some of
 its monsters are real, and ends up apprenticed to the people who put them down. Visual-novel
 story scenes, turn-based fights with a party of up to three, and six principles that beat each other.
 It runs as a static web page: no build step, no server code.

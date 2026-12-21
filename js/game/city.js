@@ -29,19 +29,20 @@ const MATE_HIM = { kaz: 'him', isabella: 'her', grenkov: 'him', blanche: 'her', 
 const MAP_FIXED = { home: [0.343, 0.744], blanche: [0.197, 0.426], purrsec: [0.859, 0.347], grenkov: [0.618, 0.496], rat: [0.715, 0.715] }; // rat: the Drowned Rat (Ilmondo, at night)
 // where colleagues and missions turn up: [x, y, name, picture by day, picture by night]
 const MAP_SPOTS = [
-  [0.49, 0.17, 'the palace gardens', 'cityday', 'nightcity'],
-  [0.11, 0.37, 'the old mansion on the west side', 'lantern', 'street'],
-  [0.27, 0.60, 'the west bridge', 'cityday', 'nightcity'],
-  [0.49, 0.71, 'the fountain in the park', 'cityday', 'nightcity'],
-  [0.64, 0.83, 'the docks', 'cityday', 'street'],
-  [0.84, 0.85, 'the old factories', 'lantern', 'street'],
-  [0.80, 0.64, 'the east bank', 'cityday', 'nightcity'],
-  [0.74, 0.14, 'the financial district', 'avenue', 'avenue'],
-  [0.215, 0.79, 'Vellgate Central Station', 'avenue', 'street'],
-  [0.08, 0.13, 'the lake up north', 'cityday', 'nightcity'],
-  [0.45, 0.36, 'Old Town', 'lantern', 'street'],
-  [0.93, 0.56, 'the far end of the river', 'cityday', 'nightcity'],
+  [0.49, 0.17, 'the palace gardens', 'cityday', 'nightcity', 'in'],
+  [0.11, 0.37, 'the old mansion on the west side', 'lantern', 'street', 'by'],
+  [0.27, 0.60, 'the west bridge', 'cityday', 'nightcity', 'on'],
+  [0.49, 0.71, 'the fountain in the park', 'cityday', 'nightcity', 'by'],
+  [0.64, 0.83, 'the docks', 'cityday', 'street', 'at'],
+  [0.84, 0.85, 'the old factories', 'lantern', 'street', 'by'],
+  [0.80, 0.64, 'the east bank', 'cityday', 'nightcity', 'on'],
+  [0.74, 0.14, 'the financial district', 'avenue', 'avenue', 'in'],
+  [0.215, 0.79, 'Vellgate Central Station', 'avenue', 'street', 'at'],
+  [0.08, 0.13, 'the lake up north', 'cityday', 'nightcity', 'by'],
+  [0.45, 0.36, 'Old Town', 'lantern', 'street', 'in'],
+  [0.93, 0.56, 'the far end of the river', 'cityday', 'nightcity', 'at'],
 ];
+const spotAt = (i) => `${MAP_SPOTS[i][5]} ${MAP_SPOTS[i][2]}`; // "in Old Town", "by the lake up north"
 const VELLGATE = 8; // Vellgate Central, the grand terminal on the river (the stranger's meeting place, from day 12)
 // what the clock on the map says under the day: the countdown to day 8, or the night's appointment
 const clockNote = () => (S.chStep === 'out' ? [trainWhen(), trainReady()] : S.chStep === 'caller' ? ['Tonight: the Vellgate', S.day.t === 2] : ['', false]);
@@ -161,13 +162,13 @@ const jobLv = () => Math.max(0, S.lvl - 7); // how much harder (and better paid)
 function makeJob(spot) {
   const pl = pick(Object.keys(JOB_PLACES).filter((k) => !JOB_PLACES[k].after || S.seen[JOB_PLACES[k].after])), P0 = JOB_PLACES[pl], heavy = !!P0.big && S.lvl >= 8 && Math.random() < 0.4;
   const inv = !heavy && CASES[pl] && Math.random() < 0.4 ? pl : null; // an investigation: clues first, then a question
-  const goal = heavy ? rnd(2, 3) : inv ? CLUES_NEED : rnd(3, 5), witch = P0.witch ? 1.25 : 1;
-  return { pl, spot, heavy, goal, n: 0, at: 0, inv, clues: 0,
+  const goal = heavy ? rnd(4, 5) : inv ? CLUES_NEED : rnd(5, 7), witch = P0.witch ? 1.25 : 1;
+  return { pl, spot, heavy, goal, n: 0, at: 0, inv, clues: 0, pr: P0.witch ? null : pick(D.RING), // the spirits' principle this time: so the right weapon (and company) changes from job to job
     name: heavy ? `Something heavier: ${P0.where.replace(/^The /, 'the ')}` : inv ? CASES[inv].name : pick(P0.names),
     txt: heavy ? `${pick(P0.txt)} And something bigger than an eidolon, Grenkov thinks.` : inv ? CASES[inv].txt : pick(P0.txt),
     // pay: enough that the best of Purrsec's new stock is four to six jobs away, at the level you'd be by then
-    reward: Math.round(((heavy ? 90 : inv ? 75 : 55) + goal * 10) * witch * (1 + 0.2 * jobLv())),
-    xp: Math.round(((heavy ? 160 : inv ? 130 : 100) + goal * 12) * witch * (1 + 0.25 * jobLv())) };
+    reward: Math.round(((heavy ? 85 : inv ? 75 : 45) + goal * 9) * witch * (1 + 0.2 * jobLv())),
+    xp: Math.round(((heavy ? 145 : inv ? 130 : 95) + goal * 10) * witch * (1 + 0.25 * jobLv())) };
 }
 // what a choice on the map costs, said before you make it
 const afterK = (k) => (S.day.t + k >= 3 ? (S.day.t + k > 3 ? 'and you sleep it off' : 'then home to sleep') : `then it's ${PERIODS[S.day.t + k][0]}`);
@@ -185,8 +186,8 @@ async function visitGren3() {
 function board3() {
   vnHide();
   if (view.art !== 'missions') setArt('missions', 700);
-  const list = S.day.offers.map((j) => ({ label: j.name, sub: `$${j.reward}${j.urgent ? ' · today only' : ''}`, disabled: !!S.task,
-    help: `${JOB_PLACES[j.pl].where}. ${j.txt} Reward: $${j.reward} and ${j.xp} XP. Doing it takes two periods of the day.${j.urgent ? ' It can\'t wait: start it before the day is over, or Grenkov gives it to someone else.' : ''}${S.task ? ' (One at a time: finish the one you have first.)' : ''}`,
+  const list = S.day.offers.map((j) => ({ label: j.name, sub: `$${j.reward}${j.urgent ? ' · today only' : ''}`, disabled: !!S.task, icon: j.pr ? `assets/principles/${j.pr}.png` : null,
+    help: `${JOB_PLACES[j.pl].where}. ${j.txt} ${jobPr(j)} Reward: $${j.reward} and ${j.xp} XP. Doing it takes two periods of the day.${j.urgent ? ' It can\'t wait: start it before the day is over, or Grenkov gives it to someone else.' : ''}${S.task ? ' (One at a time: finish the one you have first.)' : ''}`,
     on: () => take3(j) }));
   if (!list.length) list.push({ label: 'Nothing left today', disabled: true, help: 'Come back tomorrow: he\'ll have new ones.' });
   if (S.task) list.unshift({ label: S.task.name, sub: 'yours', disabled: true, help: `${JOB_PLACES[S.task.pl].where}. ${S.task.txt} It's on your map.` });
@@ -198,7 +199,7 @@ function board3() {
 async function take3(j) {
   menu('', []);
   S.task = j; S.day.offers = S.day.offers.filter((o) => o !== j); sfx('up'); save();
-  await popup({ kicker: 'Mission taken', title: j.name, body: j.txt, foot: `${JOB_PLACES[j.pl].where}: it's on your map. Reward: $${j.reward}.` });
+  await popup({ kicker: 'Mission taken', title: j.name, body: `${j.txt} ${jobPr(j)}`, foot: `${JOB_PLACES[j.pl].where}: it's on your map. Reward: $${j.reward}.` });
   board3();
 }
 // on the job: no leaving until it's done (or you are)
@@ -216,13 +217,14 @@ function jobHub3(msg) {
   if (view.art !== P0.art) setArt(P0.art, 700);
   save();
   log(msg || pick(P0.idle), true);
+  if (j.pr) log(`The cold here is ${prIcon(j.pr)} <b>${prName(j.pr)}</b>.`);
   if (j.inv) {
     invInit(j); const C = CASES[j.inv], left = C.spots.length - Object.keys(j.seen).length;
     log(`<b>Mission:</b> ${esc(j.name)}. <u>${j.notes.length} ${j.notes.length === 1 ? 'note' : 'notes'}</u> · the cold: ${'❄'.repeat(j.cold)}${'·'.repeat(COLD_MAX - j.cold)}`);
     menu(P0.where, [
       { label: 'Search', sub: left ? `${left} places left` : 'nothing left', disabled: !left, help: `${C.txt} Every place you search makes it colder. When the cold peaks, something wakes up.`, on: search3 },
       { label: 'Your notes', sub: `${j.notes.length}`, disabled: !j.notes.length, help: 'What you\'ve found so far.', on: notes3 },
-      { label: 'Say what it is', sub: j.notes.length >= 2 ? 'the answer' : 'need 2 notes', disabled: j.notes.length < 2, help: `${C.q} Get it right and you go straight to the source, for a bonus (a bigger one if you found every real clue). Get it wrong and the whole place turns on you.`, on: solve3 },
+      { label: 'Solve it', sub: j.notes.length >= 2 ? 'ready' : 'need 2 notes', disabled: j.notes.length < 2, help: `${C.q} Get it right and you go straight to the source, for a bonus (a bigger one if you found every real clue). Get it wrong and the whole place turns on you.`, on: solve3 },
     ]);
     quitOk = true; return;
   }
@@ -250,24 +252,29 @@ async function look3(i) {
   j.seen[i] = 1; j.cold++; save();
   let msg;
   if (typeof kind === 'number' || kind === 'h') { j.notes.push(kind === 'h' ? 'h' : kind); sfx('up'); msg = `<b>${esc(where)}.</b> ${kind === 'h' ? txt : C.clues[kind]} <u>(noted)</u>`; }
-  else if (kind === 'f') { const [t, give, what] = pick(FINDS); give(); sfx('up'); msg = `<b>${esc(where)}.</b> ${t} <b>Found: ${what}.</b>`; }
+  else if (kind === 'f') { const [t, give, what] = pick(FINDS), got = give(); sfx('up'); drawHud(); msg = `<b>${esc(where)}.</b> ${t} <b>Found: ${got || what}.</b>`; }
   else msg = `<b>${esc(where)}.</b> You lean in, and the dark leans back.`;
   if (kind === 't' || j.cold >= COLD_MAX) { // something wakes up
     j.cold = 0; save(); log(msg); await sleep(600);
-    const n = pick([1, 2]), ids = Array.from({ length: n }, () => pick(P0.foes));
+    const n = pick(matesIn().length > 1 ? [2, 3] : [1, 2]), ids = Array.from({ length: n }, () => pick(P0.foes));
     log(kind === 't' ? `It was waiting for you.` : pick(P0.cold)); await sleep(600);
-    return battle(ids, { district: Math.min(4, Math.max(1, Math.floor((S.lvl - 5) / 2))), scene: P0.scene, hpMul: 1 + 0.08 * jobLv(), again: true,
+    return battle(ids, { ...jobFight(j),
       onWin: () => jobHub3(`${P0.witch ? 'They run for it.' : `${n > 1 ? 'They fade' : 'It fades'} into cold smoke.`} The air warms up a little. Now, where were you?`),
       onLose: () => { j.at = 0; S.hp = Math.ceil(stat('maxHp') / 2); S.sp = stat('maxSp'); save(); spend(2, `<em>You come to on a bench, soaked through, hours later. Your notes are still in your pocket.</em>`); },
       onFlee: () => jobHub3(`You back off and catch your breath. Your notes are still in your pocket.`) });
   }
   jobHub3(msg);
 }
-// a lucky find, while searching or exploring
+// what every fight on a job has in common: what it can drop (D.LOOT: better as you level), enemies that grow with you,
+// and the principle of that job's spirits
+const jobFight = (j) => ({ tier: Math.min(4, Math.max(1, Math.floor((S.lvl - 5) / 2))), scene: JOB_PLACES[j.pl].scene, scale: true, eidPr: j.pr || null, again: true });
+// "Kratos. Harmonia or Metanoia would do nicely.": what Grenkov's note says about them
+const jobPr = (j) => (j.pr ? `The note says ${prName(j.pr)}: ${D.weakTo(j.pr).map(prName).join(' and ')} beat it.` : JOB_PLACES[j.pl].witch ? 'Witches: every one carries a consecrated weapon.' : '');
+// a lucky find, while searching or exploring: what it says, what it does (returns its own words for it, or the third is used)
 const FINDS = [
-  [`Tucked behind a pipe: a small glass bottle with a cross scratched into the cap.`, () => (S.items.holy_water = (S.items.holy_water || 0) + 1), 'Holy water'],
-  [`A first-aid box, forgotten and still sealed.`, () => (S.items.painkillers = (S.items.painkillers || 0) + 1), 'Painkillers'],
-  [`A soggy envelope with a few notes still in it. Nobody's coming back for it.`, () => { S.cash += rnd(8, 20); }, 'a few dollars'],
+  [`Tucked behind a pipe: a small glass bottle with a cross scratched into the cap.`, () => { S.items.holy_water = (S.items.holy_water || 0) + 1; }, 'Holy water'],
+  [`A first-aid box, forgotten and still sealed.`, () => { S.items.painkillers = (S.items.painkillers || 0) + 1; }, 'Painkillers'],
+  [`A soggy envelope with a few notes still in it. Nobody's coming back for it.`, () => { const n = rnd(10, 24) + 3 * jobLv(); S.cash += n; return `$${n}`; }, ''],
 ];
 // the answer: three options, shuffled. Right: the source alone, and a bonus. Wrong: a crowd, and less pay
 async function solve3() {
@@ -280,8 +287,8 @@ async function solve3() {
     log(o.ok ? `<b>${esc(C.right)}</b>` : `<em>${esc(C.wrong)}</em>`); sfx(o.ok ? 'up' : 'hurt');
     await sleep(1100);
     const foes = P0.foes, big = P0.big && S.lvl >= 8 ? P0.big : null;
-    const ids = o.ok ? (big ? [big] : [pick(foes), pick(foes)]) : (big ? [big, pick(foes), pick(foes)] : [pick(foes), pick(foes), pick(foes)]);
-    battle(ids, { district: Math.min(4, Math.max(1, Math.floor((S.lvl - 5) / 2))), scene: P0.scene, hpMul: (1 + 0.08 * jobLv()) * (o.ok ? 1 : 1.15), boss: !!big, again: true,
+    const ids = o.ok ? (big ? [big, pick(foes)] : [pick(foes), pick(foes)]) : (big ? [big, pick(foes), pick(foes)] : [pick(foes), pick(foes), pick(foes)]);
+    battle(ids, { ...jobFight(j), hpMul: o.ok ? 1 : 1.15, boss: !!big,
       onWin: () => { if (o.ok) j.reward = Math.round(j.reward * (realClues(j) >= CLUES_NEED ? 1.4 : 1.25)); else j.reward = Math.round(j.reward * 0.75); save(); jobDone3(); },
       onLose: () => { j.at = 0; j.right = null; S.hp = Math.ceil(stat('maxHp') / 2); S.sp = stat('maxSp'); save(); spend(2, `<em>You come to on a bench, soaked through, hours later. You still know what you know: the job is waiting.</em>`); },
       onFlee: () => jobHub3(`You back off and catch your breath. You know the answer now; it'll keep.`),
@@ -291,29 +298,21 @@ async function solve3() {
 async function explore3() {
   menu('', []);
   const j = S.task, P0 = JOB_PLACES[j.pl], last = j.heavy && j.n === j.goal - 1;
-  // an investigation: a clue, more often than not; otherwise the poking about wakes something up
-  if (!last && !j.inv && Math.random() < 0.2) { // nothing to fight: something useful, or just the cold
-    const finds = [
-      [`Tucked behind a pipe: a small glass bottle with a cross scratched into the cap.`, () => (S.items.holy_water = (S.items.holy_water || 0) + 1), 'Holy water'],
-      [`A first-aid box, forgotten and still sealed.`, () => (S.items.painkillers = (S.items.painkillers || 0) + 1), 'Painkillers'],
-      [`A soggy envelope with a few notes still in it. Nobody's coming back for it.`, () => { S.cash += rnd(8, 20); }, ''],
-      [`A cold draught from nowhere. Nothing there. You stare into the dark a little longer anyway.`, () => {}, ''],
-    ];
-    const [t, give, what] = pick(finds); give(); if (what) sfx('up');
-    return jobHub3(t + (what ? ` <b>Found: ${what}.</b>` : ''));
+  if (!last && Math.random() < 0.2) { // nothing to fight: something useful, or just the cold
+    if (Math.random() < 0.25) return jobHub3('A cold draught from nowhere. Nothing there. You stare into the dark a little longer anyway.');
+    const [t, give, what] = pick(FINDS), got = give(); sfx('up'); drawHud();
+    return jobHub3(`${t} <b>Found: ${got || what}.</b>`);
   }
-  const n = last ? 1 : j.inv ? pick([1, 2]) : Math.min(j.goal - j.n, pick([1, 1, 2, 2, 3]));
-  const ids = last ? [P0.big].concat(Math.random() < 0.5 ? [pick(P0.foes)] : []) : Array.from({ length: n }, () => pick(P0.foes));
+  const n = last ? 1 : Math.min(j.goal - j.n, pick(matesIn().length > 1 ? [2, 2, 3] : [1, 2, 2]));
+  const ids = last ? [P0.big].concat(Array.from({ length: matesIn().length }, () => pick(P0.foes))) : Array.from({ length: n }, () => pick(P0.foes));
   log(last ? `The cold gets worse. Much worse. Whatever's been keeping the others here is close.` : pick(P0.cold));
   await sleep(700);
-  battle(ids, { district: Math.min(4, Math.max(1, Math.floor((S.lvl - 5) / 2))), scene: P0.scene, hpMul: 1 + 0.08 * jobLv(), boss: last,
+  battle(ids, { ...jobFight(j), boss: last,
     onWin: () => {
-      if (j.inv) { j.woke = true; save(); return jobHub3(`${P0.witch ? 'They run for it.' : `${n > 1 ? 'They fade' : 'It fades'} into cold smoke.`} Now, where were you?`); } // the next look is a clue, for sure
       j.n = Math.min(j.goal, j.n + n); save();
       if (j.n >= j.goal) return jobDone3();
       jobHub3(P0.witch ? `${n > 1 ? 'They scatter' : 'She runs'} into the dark between the graves. <b>${j.n}/${j.goal}</b> sent running.` : `${n > 1 ? 'They fade' : 'It fades'} into cold smoke. <b>${j.n}/${j.goal}</b> laid to rest.`);
     },
-    again: true,
     onLose: () => { j.at = 0; S.hp = Math.ceil(stat('maxHp') / 2); S.sp = stat('maxSp'); save(); spend(2, `<em>You come to on a bench, soaked through, hours later. The job is still waiting.</em>`); },
     onFlee: () => jobHub3(`You back off and catch your breath. The cold doesn't follow. Not yet.`),
   });
@@ -321,7 +320,7 @@ async function explore3() {
 async function jobDone3() {
   const j = S.task, tip = perk('wren') ? Math.round(j.reward * 0.1) : 0; // Wren pays her sources
   S.task = null; S.cash += j.reward + tip; S.jobs3 = (S.jobs3 || 0) + 1; sfx('up'); save();
-  await popup({ kicker: 'Mission complete', title: j.name, body: `${j.inv ? (j.right ? 'You worked it out, and Grenkov is impressed (he doesn\'t say so): a bonus on top. ' : 'You got there in the end, the hard way. Grenkov docks you a little for the mess. ') : ''}The place is quiet again. Mr. Grenkov's reward: $${j.reward}${tip ? `, and $${tip} from Wren for "the tip-off"` : ''}, and the experience: ${j.xp} XP.`, foot: `$${S.cash} in your pocket.` });
+  await popup({ kicker: 'Mission complete', title: j.name, body: `${j.inv ? (j.right ? 'You worked it out, and Grenkov is impressed (he doesn\'t say so): a bonus on top. ' : 'You got there in the end, the hard way. Grenkov docks you a little for the mess. ') : ''}The place is quiet again. Mr. Grenkov pays you $${j.reward}${tip ? `, Wren sends $${tip} for "the tip-off"` : ''}, and the work itself is worth ${j.xp} XP.`, foot: `$${S.cash} in your pocket.` });
   gainXp(j.xp); drawHud(); save();
   spend(2, `Job done. <b>+$${j.reward + tip}</b>, <b>+${j.xp} XP</b>.`);
 }
@@ -413,11 +412,11 @@ async function hangout(m = S.day.mate) {
   menu('', []);
   const d = await blackIn(1200); mapOff();
   clearStage('avenue', { art: null }); setArt(night ? sp[4] : sp[3], 1);
-  log(`${sp[2][0].toUpperCase() + sp[2].slice(1)}, with ${name}.`, true);
+  log(`${cap(spotAt(m.spot))}, with ${name}.`, true);
   blackOut(d, 1400, false); await sleep(1200);
   const scenes = P.hangs[m.who], prev = S.hang[m.who], k = pick(scenes.map((_, i) => i).filter((i) => i !== prev || scenes.length < 2));
   S.hang[m.who] = k;
-  await talk([...(m.invited ? P.meetUp[m.who](sp[2]) : [['narr', '', `You find ${name} at ${sp[2]}.`]]), ...scenes[k]()]);
+  await talk([...(m.invited ? P.meetUp[m.who](sp[2]) : [['narr', '', `You find ${name} ${spotAt(m.spot)}.`]]), ...scenes[k]()]);
   vnHide(); menu('', []);
   const gain = m.x2 && !affNext(m.who) ? 2 : 1;
   m.done = 1; if (m.invited) S.day.met = (S.day.met || []).concat(m.who);
@@ -633,7 +632,7 @@ async function mapGo(k) {
   if (k === 'rat') return ask('The Drowned Rat', `The back table, and a game of Ilmondo. ${S.ilm.w + S.ilm.l ? `You've won ${S.ilm.w} and lost ${S.ilm.l}.` : 'Gus said he\'d teach you.'} A game takes the night; looking in doesn't.`, ratVisit, 'Go in', '⏱ Free to look in. A game takes the night.');
   if (k === 'vellgate') return vellgate();
   if (k === 'oldman') return ask('The old man', `By the fountain in the park, on a bench: the old man from Hollin Road. He looks like he's waiting for someone. Spend the ${per} with him?`, oldMan3, 'Go and say hello');
-  if (k === 'mate') { const m = S.day.mate; if (m.x2 && !affNext(m.who)) return ask(MATE_NAME[m.who], `${MATE_NAME[m.who]} is at ${MAP_SPOTS[m.spot][2]}, and in a great mood today. Time together counts double today: two hearts instead of one. Spend the ${per} with ${MATE_HIM[m.who]}?`, hangout, 'Spend time'); return ask(MATE_NAME[m.who], affNow(m.who) ? `${MATE_NAME[m.who]} has something in mind today, and wants you along. A special one. Spend the ${per} with ${MATE_HIM[m.who]}?` : affNext(m.who) ? `${MATE_NAME[m.who]} is at ${MAP_SPOTS[m.spot][2]}. ${cap(MATE_HIM[m.who] === 'him' ? 'he' : 'she')} has something in mind for the two of you, but it's for the ${PERIODS[AFF_T[m.who]][0]}. Spend the ${per} with ${MATE_HIM[m.who]} anyway? (No heart this time.)` : `${MATE_NAME[m.who]} is at ${MAP_SPOTS[m.spot][2]}, and has a little time. Spend the ${per} with ${MATE_HIM[m.who]}?`, hangout, 'Spend time'); }
+  if (k === 'mate') { const m = S.day.mate; if (m.x2 && !affNext(m.who)) return ask(MATE_NAME[m.who], `${MATE_NAME[m.who]} is ${spotAt(m.spot)}, and in a great mood today. Time together counts double today: two hearts instead of one. Spend the ${per} with ${MATE_HIM[m.who]}?`, hangout, 'Spend time'); return ask(MATE_NAME[m.who], affNow(m.who) ? `${MATE_NAME[m.who]} has something in mind today, and wants you along. A special one. Spend the ${per} with ${MATE_HIM[m.who]}?` : affNext(m.who) ? `${MATE_NAME[m.who]} is ${spotAt(m.spot)}. ${cap(MATE_HIM[m.who] === 'him' ? 'he' : 'she')} has something in mind for the two of you, but it's for the ${PERIODS[AFF_T[m.who]][0]}. Spend the ${per} with ${MATE_HIM[m.who]} anyway? (No heart this time.)` : `${MATE_NAME[m.who]} is ${spotAt(m.spot)}, and has a little time. Spend the ${per} with ${MATE_HIM[m.who]}?`, hangout, 'Spend time'); }
 }
 
 // ------------------------------------------------------------------ the party: you and up to two exorcists
@@ -708,7 +707,7 @@ const GUIDE = [
   ['[data-k="purrsec"]', 'Purrsec\'s', 'One period. New stock for sworn exorcists: <b>principle weapons</b> and a <b>warded</b> set of gear. Dearer, and worth it.'],
   ['[data-k="mate"]', 'Friends', 'Some days, one of the others has a little free time: a pink pin. Spending a period with them brings you closer <span class="hearts">♥</span>. Something happens when you\'re close enough.'],
   ['[data-k="home"]', 'Home', 'Rest for a period to get back to full, or call it a day early.'],
-  ['.pbtn', 'Your party', 'You don\'t have to go alone any more. Take up to <b>two</b> exorcists: Isabella, Kaz, Mr. Grenkov or Blanche. Principles matter in a fight, so there\'s a ★ suggested pair for your oath, but it\'s only a suggestion: pick the people you like.'],
+  ['.pbtn', 'Your party', () => `You don\'t have to go alone any more. Take up to <b>two</b> exorcists: ${partyIds().map((id) => MATE_NAME[id]).join(', ')}. Principles matter in a fight, so there\'s a ★ suggested pair for your oath, but it\'s only a suggestion: pick the people you like.`],
 ];
 async function guide3(i = 0) {
   document.querySelectorAll('.cmap .spot').forEach((e) => e.classList.remove('spot'));
@@ -716,7 +715,7 @@ async function guide3(i = 0) {
   const [sel, title, html] = GUIDE[i], last = i === GUIDE.length - 1;
   if (sel) document.querySelectorAll('.cmap ' + sel.split(',').join(',.cmap ')).forEach((e) => e.classList.add('spot'));
   if (sel && !document.querySelector('.cmap .spot')) return guide3(i + 1); // nothing to point at today
-  const v = popup({ kicker: `Guide · ${i + 1}/${GUIDE.length}`, title, html, buttons: last ? [{ label: 'Pick my party', primary: true, value: 'party' }, { label: 'Later', value: 'end' }] : [{ label: 'Next', primary: true, value: 'next' }, { label: 'Skip', value: 'end' }] });
+  const v = popup({ kicker: `Guide · ${i + 1}/${GUIDE.length}`, title, html: typeof html === 'function' ? html() : html, buttons: last ? [{ label: 'Pick my party', primary: true, value: 'party' }, { label: 'Later', value: 'end' }] : [{ label: 'Next', primary: true, value: 'next' }, { label: 'Skip', value: 'end' }] });
   const el = [...document.querySelectorAll('.popup')].pop(), at = document.querySelector('.cmap .spot');
   el.classList.add('guide');
   if (at) { const r = at.getBoundingClientRect(); el.classList.add(r.left + r.width / 2 < innerWidth / 2 ? 'right' : 'left'); }

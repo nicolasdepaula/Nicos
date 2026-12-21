@@ -1,7 +1,7 @@
 {
   "name": "downtown-exorcist",
   "private": true,
-  "description": "Downtown Exorcist: a pixel-art exorcist RPG that runs as a static web page.",
+  "description": "Downtown Exorcist: a story-driven exorcist RPG that runs as a static web page.",
   "scripts": {
     "serve": "node tests/server.js",
     "lint": "node tools/lint.js",

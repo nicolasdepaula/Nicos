@@ -40,6 +40,9 @@ const ACH = [
   ['apprentice', 'Apprentice', 'Finish the job on Chainer Street.', (s) => s.ch >= 2 || (s.ch === 1 && STEPS[1].indexOf(s.chStep) >= STEPS[1].indexOf('call'))],
   ['ch1', 'Laid to rest', 'Finish Chapter 1.', (s) => s.ch >= 2],
   ['ch2', 'Sworn', 'Finish Chapter 2.', (s) => s.ch >= 3],
+  ['library', 'Required reading', 'Be let into the library upstairs.', (s) => !!(s.seen && s.seen.library)],
+  ['coven', 'Witch hunt', 'Clear the witches out of the old cemetery.', (s) => s.ch === 3 && STEPS[3].indexOf(s.chStep) >= STEPS[3].indexOf('cem2')],
+  ['revenant', 'Rest now', 'Lay the Infant Revenant to rest.', (s) => s.ch === 3 && s.chStep === 'roam2'],
   ['partners', 'Partners', 'Kaz joins the party.', (s) => !!s.metKaz],
   ['dealer', 'Every good exorcist has one', 'Meet the arms dealer downtown.', (s) => !!s.metPurr],
   ['firstwin', 'First blood', 'Win a fight.', (s) => s.wins >= 1],
@@ -48,6 +51,10 @@ const ACH = [
   ['allout', 'All together now', 'Knock every enemy down and finish with an all-out attack.'],
   ['combo', 'Better together', 'Pull off a combo with a partner you\'ve bonded with.'],
   ['void', 'Every last drop', 'Kaz unleashes his Void Burst.'],
+  ['jobs10', 'Steady work', 'Finish 10 of Mr. Grenkov\'s jobs in Chapter 3.', (s) => (s.jobs3 || 0) >= 10],
+  ['friend', 'Five hearts', 'Reach five hearts with someone.', (s) => Object.values(s.aff || {}).some((n) => n >= 5)],
+  ['ilmwin', 'House rules', 'Win your first game of Ilmondo at the Drowned Rat.', (s) => !!(s.ilm && s.ilm.w > 0)],
+  ['ilmall', 'King of the back table', 'Beat everyone at the Drowned Rat at Ilmondo.', (s) => !!s.ilm && Object.keys(ILM_FOES).every((f) => s.ilm.beat[f] > 0)],
   ['sparring', 'Sparring partner', 'Win a free battle.'],
   ['refund', 'No refunds', 'Ask Sayu if you can return your ticket.', null, { hidden: 1 }],
   ['maam', 'Don\'t call me that', 'Call Isabella "ma\'am".', null, { hidden: 1 }],
@@ -172,7 +179,6 @@ const TIPS = [
   [`Every eidolon, teran and daemon has a principle. Each principle beats the next two around the ring, and loses to the two before it.`],
   [`The ring of principles: Harmonia, Kratos, Genesis, Gnosis, Apeiron, Metanoia, and back to Harmonia.`],
   [`A weapon's principle goes with its attacks, whoever holds it.`],
-  [`Each level gives you an attribute point. Spend it in the ☰ menu: Party, then you, then Status.`],
   [`Everything you learn about people, enemies and the trade goes in the codex, in the ☰ menu.`],
   [`Free battle, on the main menu: pick a team and practise against random enemies. Nothing is saved.`],
   [`Mr. Grenkov doesn't own a phone. The only way to find out about new missions is to visit 9 Lantern Row.`],
@@ -223,7 +229,7 @@ function loading(ms = 1700) {
 // ------------------------------------------------------------------ free battle: your team against random enemies, nothing saved
 // FREE: { base (the save it's built from, or a stand-in), ally (partner id or null), foes }
 let FREE = null;
-const FREE_FOES = { mixed: 'Mixed', street: 'Street', spirits: 'Spirits', witches: 'Witches' };
+const FREE_FOES = { mixed: 'Mixed', street: 'Street', spirits: 'Spirits', witches: 'Witches', bosses: 'A boss' };
 const FREE_ALLY = { sayu: { torso: 'leather_jacket', feet: 'combat_boots' }, isabella: { weapon: 'colada' }, kaz: { weapon: 'thorn_bat', hands: 'combat_gloves' }, grenkov: { weapon: 'grenkov_cane', torso: 'leather_jacket' }, blanche: { weapon: 'blanche_scalpel', feet: 'combat_boots' } };
 const FREE_IDS = [null, 'sayu', 'isabella', 'kaz', 'grenkov', 'blanche', 'winnie'];
 FREE_ALLY.winnie = { weapon: 'witchbreaker' };
@@ -231,6 +237,9 @@ FREE_ALLY.winnie = { weapon: 'witchbreaker' };
 const freeIds = () => FREE_IDS.filter((id) => id !== 'winnie' || freeWitches());
 // and the witches can be fought too, once the save has met them
 const freeWitches = () => !!(JSON.parse(FREE.base).seen || {}).witches;
+// the story's bosses you've beaten in the save can be fought again
+const FREE_BOSSES = { possessed_worker: 'site', bloated_mass: 'cellar', mv_true: 'bar', infant_revenant: 'mausoleum' };
+const freeBosses = () => { const dex = JSON.parse(FREE.base).dex || {}; return Object.keys(FREE_BOSSES).filter((id) => dex[id] && dex[id].won > 0); };
 const freeFoesNext = () => { const ks = Object.keys(FREE_FOES).filter((k) => k !== 'witches' || freeWitches()); return ks[(ks.indexOf(FREE.foes) + 1) % ks.length]; };
 async function freeBattle() {
   const last = lastSave();
@@ -267,9 +276,9 @@ function freeMenu(msg) {
       on: () => { FREE.ally = nextFree(FREE.ally, FREE.ally2); if (!FREE.ally) FREE.ally2 = null; sfx('blip'); freeMenu(); } },
     { label: 'Second partner', sub: FREE.ally ? name(FREE.ally2) : '—', disabled: !FREE.ally, help: 'A third fighter: anyone not already picked, or nobody. Tap to change.',
       on: () => { FREE.ally2 = nextFree(FREE.ally2, FREE.ally); sfx('blip'); freeMenu(); } },
-    { label: 'Enemies', sub: FREE_FOES[FREE.foes], help: `Street: thugs and worse. Spirits: eidolons (bring consecrated steel, or holy water). ${freeWitches() ? 'Witches: the cemetery\'s coven, two or three at a time. ' : ''}Mixed: a bit of everything. Tap to change.`,
+    { label: 'Enemies', sub: FREE_FOES[FREE.foes], help: `Street: thugs and worse. Spirits: eidolons (bring consecrated steel, or holy water). ${freeWitches() ? 'Witches: the cemetery\'s coven, two or three at a time. ' : ''}A boss: one of the city's crime bosses${freeBosses().length ? ', or one of the story bosses you\'ve beaten' : ''}. Mixed: a bit of everything. Tap to change.`,
       on: () => { FREE.foes = freeFoesNext(); sfx('blip'); freeMenu(); } },
-    { label: 'Fight!', help: 'One to three random enemies. Everyone is back to full afterwards.', on: freeFight },
+    { label: 'Fight!', help: FREE.foes === 'bosses' ? 'One boss, tougher the more of you there are. No running away.' : 'One to three random enemies. Everyone is back to full afterwards.', on: freeFight },
     { label: 'Main menu', back: true, help: 'Back to the title.', on: async () => { FREE = null; S = null; title(); } },
   ]);
   quitOk = true;
@@ -277,16 +286,19 @@ function freeMenu(msg) {
 function freeFight() {
   const lvl = S.lvl, tier = Math.min(4, Math.max(0, Math.floor((lvl - 1) / 3)));
   const ghosts = lvl >= 6 ? ['restless_worker', 'child_spirit', 'child_spirit', 'restless_worker'] : ['restless_worker', 'child_spirit'];
-  const street = D.DISTRICTS[tier].pool;
-  let n = pick([1, 2, 2, 3]), ids;
+  const street = D.STREET[tier];
+  let n = pick([1, 2, 2, 3]), ids, boss = null;
   const mixed = () => { const r = Math.random(); return freeWitches() && r < 0.3 ? WITCHES : r < 0.65 ? street : ghosts; };
   if (FREE.foes === 'spirits' && lvl >= 5 && Math.random() < 0.2) ids = [pick(['wailing_woman', 'hanged_man'])]; // one of the big ones, alone
+  else if (FREE.foes === 'bosses') { const own = freeBosses(); boss = pick(own.length && Math.random() < 0.6 ? own : D.STREET_BOSSES[tier]); ids = [boss]; }
   else if (FREE.foes === 'witches') ids = Array.from({ length: pick([2, 2, 3]) }, () => pick(WITCHES)); // a coven: never fewer than two
   else ids = Array.from({ length: n }, () => pick(FREE.foes === 'street' ? street : FREE.foes === 'spirits' ? ghosts : mixed()));
   const house = ids.some((id) => ['child_spirit', 'wailing_woman', 'hanged_man'].includes(id)), site = ids.includes('restless_worker');
-  const scene = ids.every((id) => D.ENEMIES[id].kind === 'witch') ? 'cemetery' : house && !site ? 'house' : site && ids.every((id) => D.ENEMIES[id].spirit) ? 'site' : 'alley';
+  const scene = FREE_BOSSES[boss] || ids.every((id) => D.ENEMIES[id].kind === 'witch') ? 'cemetery' : house && !site ? 'house' : site && ids.every((id) => D.ENEMIES[id].spirit) ? 'site' : 'alley';
+  // a boss is tougher the more of you there are, and the higher your level
+  const hpMul = boss ? 1 + 0.25 * (party().length - 1) : 1;
   menu('', []);
-  battle(ids, { district: tier, scene, practice: true,
+  battle(ids, { scene, practice: true, boss: !!boss, hpMul, scale: true,
     onWin: () => (ach('sparring'), freeMenu(`<b>You win.</b> Nobody saw it, nobody paid you, and you learned nothing. Again?`)),
     onLose: () => freeMenu(`<em>You go down.</em> It's only practice: everyone's back on their feet. Again?`),
     onFlee: () => freeMenu(`You back off. No shame in it, here. Again?`) });
@@ -297,7 +309,7 @@ const chapterOf = (s) => (!s.ch || s.tut === 1 ? 'Prologue' : `Chapter ${s.ch}`)
 const slotLine = (s) => `${chapterOf(s)} · Lv ${s.lvl} · ${hms(s.play || 0)} played${s.saved ? ` · saved ${new Date(s.saved).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}` : ''}`;
 function slotMenu(mode) {
   const list = slotList().map(({ n, s }) => ({
-    label: s ? `${n} · ${s.name}` : `${n} · Empty`, sub: s ? `${chapterOf(s)} · Lv ${s.lvl}` : mode === 'new' ? 'free' : '',
+    label: s ? `${n} · ${s.name}` : `${n} · Empty`, sub: s ? `${chapterOf(s)} · Lv ${s.lvl}` : '',
     disabled: mode === 'load' && !s, help: s ? slotLine(s) : 'An empty slot.',
     on: async () => {
       if (mode === 'load') { await loading(); setSlot(n); S = loadSave(n); await A.dress(S.outfit); return hub(); }
@@ -328,7 +340,7 @@ function newHero() {
       `<div class="difs">${Object.entries(DIFFS).map(([id, d]) => `<button data-dif="${id}" class="${id === dif ? 'on' : ''}">${esc(d.name)}</button>`).join('')}</div>` +
       `<p class="jobtxt diftxt">${esc(DIFFS[dif].txt)} <b>You can change it later in Options.</b></p>` +
       `<label class="skip"><input type="checkbox" id="skip"> Skip the prologue</label>` +
-      `<div class="actions"><button class="btn" id="back">Back</button><button class="btn go" id="go">Hit the streets</button></div>`;
+      `<div class="actions"><button class="btn" id="back">Back</button><button class="btn go" id="go">Begin</button></div>`;
     const nm = $('#nm'); nm.addEventListener('input', () => (name = nm.value));
     opts.querySelectorAll('[data-job]').forEach((b) => (b.onclick = () => { job = b.dataset.job; sfx('blip'); render(); }));
     opts.querySelectorAll('[data-dif]').forEach((b) => (b.onclick = () => { dif = b.dataset.dif; sfx('blip'); render(); }));

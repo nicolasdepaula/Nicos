@@ -140,7 +140,7 @@ async function walkToSite(dark) {
 function lessonFight() {
   setAlly('isabella', { weapon: 'colada' }); joinAlly();
   S.items.holy_water = Math.max(3, S.items.holy_water || 0); drawHud();
-  battle(['restless_worker'], { district: 0, scene: 'site', story: true, solo: true, colada: 'atk', tips: P.tipsA, script: { 1: 'Items', 2: 'Oath Skills' },
+  battle(['restless_worker'], { scene: 'site', story: true, solo: true, colada: 'atk', tips: P.tipsA, script: { 1: 'Items', 2: 'Oath Skills' },
     onWin: workers, onLose: () => { gameLayout(); lessonFight(); } });
 }
 async function workers() {
@@ -155,7 +155,7 @@ async function workers() {
 }
 function secondWave() {
   fullHeal(); drawHud();
-  battle(['restless_worker', 'restless_worker', 'restless_worker'], { district: 0, scene: 'site', story: true, tips: P.tipsB,
+  battle(['restless_worker', 'restless_worker', 'restless_worker'], { scene: 'site', story: true, tips: P.tipsB,
     onWin: foremanIntro, onLose: () => fallen(secondWave) });
 }
 async function foremanIntro() {
@@ -169,7 +169,7 @@ async function foremanIntro() {
 function foremanFight() {
   if (!allyIn()) joinAlly();
   fullHeal(); drawHud();
-  battle(['possessed_worker'], { district: 0, scene: 'site', story: true, boss: true, bossSub: 'Boss · Chainer Street', tips: P.tipsC, hold: true, focusAlly: true, // the eidolon in him goes for the sworn exorcist first
+  battle(['possessed_worker'], { scene: 'site', story: true, boss: true, bossSub: 'Boss · Chainer Street', tips: P.tipsC, hold: true, focusAlly: true, // the eidolon in him goes for the sworn exorcist first
     onWin: afterForeman, onLose: () => fallen(foremanFight) });
 }
 // down: she shouts, and you get to try again
@@ -239,7 +239,7 @@ async function explore() {
   const n = Math.min(left, pick([1, 1, 2, 2, 3]));
   log(pick([`The air turns cold around a stack of pallets. Shapes in caps rise out of the puddles.`, `In the old building's archway, something shuffles out of the dark to meet you.`, `Up on the scaffold, the boards creak under feet that aren't there.`]));
   await sleep(700);
-  battle(Array(n).fill('restless_worker'), { district: 0, scene: 'site',
+  battle(Array(n).fill('restless_worker'), { scene: 'site',
     onWin: () => {
       S.mission = Math.min(MISSION, (S.mission || 0) + n);
       // no resting on the job, so the site is generous with bandages (this part of the game only)
@@ -510,7 +510,7 @@ async function houseFight(ids, one, extra = {}) {
   await sleep(700);
   // a checkpoint: losing puts you back here (a little patched up), to try the same fight again
   const snap = { hp: S.hp, sp: S.sp, ahp: S.ally.hp, asp: S.ally.sp, items: { ...S.items } };
-  const go = () => battle(ids, { district: 0, scene: extra.scene || 'house', story: true, boss: !!extra.boss, bossSub: extra.bossSub,
+  const go = () => battle(ids, { scene: extra.scene || 'house', story: true, boss: !!extra.boss, bossSub: extra.bossSub,
     onWin: async () => {
       h.kills += ids.length; h.kids = (h.kids || 0) + ids.filter((x) => x === 'child_spirit').length;
       if (one) h[one] = 1;

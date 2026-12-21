@@ -25,7 +25,7 @@ async function prologue() {
   await ask('What do you say?', P.thugsAsk());
   await talk(P.thugs2());
   battle(['street_thug', 'gang_member'], {
-    district: 0, story: true, boss: true, protect: true, hpMul: 0.7, tips: P.tips,
+    story: true, boss: true, protect: true, hpMul: 0.7, tips: P.tips,
     phase2: async () => {
       await sleep(700);
       await talk(P.boss());
@@ -71,7 +71,7 @@ function fightBack() {
   if (!allyIn()) joinAlly();
   S.hp = stat('maxHp');
   battle(['possessed2'], {
-    district: 0, story: true, boss: true, allyAuto: true, blessed: true, tips: P.tips2, focusHero: true, opener: true,
+    story: true, boss: true, allyAuto: true, blessed: true, tips: P.tips2, focusHero: true, opener: true,
     onWin: exorcised,
     onLose: async () => {
       glow(1600);

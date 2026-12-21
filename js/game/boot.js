@@ -6,14 +6,16 @@
 // ------------------------------------------------------------------ music (js/music.js)
 // what's on screen picks the track: fights (bosses, spirits), the haunted house, the city at night, the day
 const NIGHT_ART = new Set(['street', 'walk', 'reach', 'fight', 'city', 'ghosts', 'sit', 'home', 'splash', 'splash_kratos', 'splash_metanoia', 'splash_harmonia', 'splash_genesis', 'splash_gnosis', 'splash_apeiron']);
-const EERIE = new Set(['leave', 'nightcity', 'hhouse', 'hinside', 'photo', 'yard', 'trapdoor', 'cellar', 'cellar_dark', 'shed']);
+const EERIE = new Set(['leave', 'nightcity', 'hhouse', 'hinside', 'photo', 'yard', 'trapdoor', 'cellar', 'cellar_dark', 'shed', 'cemetery', 'tombs', 'mausoleum', 'revenant', 'cemparty', 'cemhurt', 'barmad', 'jukebox', 'truedaemon', 'aftermath']);
+const STATION = new Set(['vellgate', 'vellhall', 'winniesign', 'kazmeals', 'wren_tail', 'bar', 'kazbus']); // out at night, but nothing's wrong (yet)
 function pickTrack() {
   if (!S) return 'title';
   if (view.hush) return null; // a silence the story asks for
   if ($('.cmap')) return S.day && S.day.t === 2 ? 'citynight' : 'cityday'; // the city map
   if (/^aff_/.test(view.art || '')) return 'tender'; // time with one of them
   if (B) return B.foes.some((f) => f.boss && f.hp > 0) ? 'boss' : B.foes.some((f) => f.spirit) ? 'ghost' : 'battle';
-  if (['house', 'yard', 'cellar'].includes(view.scene) || EERIE.has(view.art)) return 'eerie';
+  if (['house', 'yard', 'cellar', 'cemetery', 'mausoleum'].includes(view.scene) || EERIE.has(view.art)) return 'eerie';
+  if (STATION.has(view.art)) return 'citynight';
   if (NIGHT_ART.has(view.art) || !S.ch) return 'title';
   return 'calm';
 }

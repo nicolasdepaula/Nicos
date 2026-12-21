@@ -224,7 +224,7 @@ async function toBar(dark) {
 const BAR_WAVES = [['street_thug', 'gang_member', 'madman'], ['rioter', 'debt_collector', 'assassin'], ['informant', 'club_brawler', 'hitman']];
 function barWave(k) {
   const snap = { hp: S.hp, sp: S.sp, ahp: S.ally.hp, asp: S.ally.sp, items: { ...S.items } };
-  const go = () => battle(BAR_WAVES[k], { district: 0, scene: 'bar', story: true, humane: true, hpMul: 1.3,
+  const go = () => battle(BAR_WAVES[k], { scene: 'bar', story: true, humane: true, hpMul: 1.3,
     onWin: async () => {
       if (k < BAR_WAVES.length - 1) { // a breath between rounds
         S.hp = Math.min(stat('maxHp'), S.hp + Math.round(stat('maxHp') * 0.2)); if (S.ally.hp > 0) S.ally.hp = Math.min(aStat('maxHp'), S.ally.hp + Math.round(aStat('maxHp') * 0.2)); else S.ally.hp = Math.round(aStat('maxHp') * 0.2);
@@ -278,7 +278,7 @@ async function daemonHub(dark) {
 function daemonFight() {
   view.miasma = null;
   const snap = { hp: S.hp, sp: S.sp, ahp: S.ally.hp, asp: S.ally.sp, items: { ...S.items } };
-  const go = () => battle(['mv_daemon'], { district: 0, scene: 'bar', story: true, boss: true, bossSub: 'Boss · The Drowned Rat', floor: true, voidPct: 0.75, breakAt: 0.25,
+  const go = () => battle(['mv_daemon'], { scene: 'bar', story: true, boss: true, bossSub: 'Boss · The Drowned Rat', floor: true, voidPct: 0.75, breakAt: 0.25,
     tips: { 1: P.mvdTips() },
     breakTalk: (st) => P.mvdHurt(st.spent),
     onBreak: (st) => daemonTrue(st.spent),
@@ -304,7 +304,7 @@ async function daemonTrue(spent) {
 // phase two: she's very strong, and Kaz can't really fight anymore
 function daemonTrueFight() {
   const snap = { hp: S.hp, sp: S.sp, ahp: S.ally.hp, asp: S.ally.sp, items: { ...S.items } };
-  const go = () => { view.miasma = null; view.fightMiasma = !S.oath; battle(['mv_true'], { district: 0, scene: 'bar', story: true, boss: true, bossSub: 'Boss · Her true form', allySpent: true,
+  const go = () => { view.miasma = null; view.fightMiasma = !S.oath; battle(['mv_true'], { scene: 'bar', story: true, boss: true, bossSub: 'Boss · Her true form', allySpent: true,
     oath: !S.oath, floor: !S.oath, protect: !S.oath, foePr: S.oath ? D.BEATS[S.oath][0] : null,
     onWin: barEnd,
     onLose: () => retryMenu(P.mvdFallen(), snap, go),
@@ -378,7 +378,7 @@ async function oathScene() {
   const at = D.ATTRS.find((a) => a[2] === pr), sk = D.OATH_SKILLS[pr];
   menu('', []);
   await popup({ kicker: 'Oath sworn', title: `${P1}`,
-    html: `Your strongest attribute, ${at[1]}, called ${ANGELS[pr][1]}, an angel of ${P1}. <b>+${D.OATH_BONUS} ${at[1]}</b> for good, and you're back on your feet: full HP and SP.<br><br><b>Oath Skills</b> (and your skill tree's moves, from now on)<br>${sk.map((k) => `<b>${esc(k.name)}</b> (${k.sp} SP): ${esc(k.txt)}`).join('<br>')}` });
+    html: `Your strongest attribute, ${at[1]}, called ${ANGELS[pr][1]}, an angel of ${P1}. <b>+${D.OATH_BONUS} ${at[1]}</b> for good, and you're back on your feet: full HP and SP.<br><br><b>Oath Skills</b> (beside the moves you've picked up levelling, which open now too)<br>${sk.map((k) => `<b>${esc(k.name)}</b> (${k.sp} SP): ${esc(k.txt)}`).join('<br>')}` });
   setArt(null, 1200); view.fightMiasma = false; await sleep(1300);
   stage.ov.style.visibility = ''; if (lg) lg.style.visibility = '';
   B.foes.forEach((f) => { if (f.boss) { f.pr = dpr; f.hidePr = false; f.tag._h = null; } });
@@ -466,17 +466,22 @@ function purrShop(done) {
         purrShop(done);
       } };
   };
-  const top = purrTab.top, sub = purrTab[top];
+  // what you'd rather have cash for: anything in the bag with a price (gifts and keepsakes have none)
+  const worth = (k) => Math.round((priceOf(k) || (D.WEAPONS[k] || {}).price || 0) * 0.4), bag2 = Object.keys(S.inv).filter((k) => S.inv[k] > 0 && itemOf(k) && worth(k) > 0);
+  const sellRow = (k) => ({ label: itemOf(k).name, sub: `+$${worth(k)}${S.inv[k] > 1 ? ` · have ${S.inv[k]}` : ''}`, icon: iconOf(k), help: `${statLine(k)}. ${itemOf(k).txt} Purrsec gives you $${worth(k)} for it.`,
+    on: () => { S.inv[k]--; S.cash += worth(k); sfx('up'); drawHud(); save(); log(`Sold: <b>${esc(itemOf(k).name)}</b>, for $${worth(k)}. ${pick(['"I know a guy," Purrsec says.', '"Don\'t ask where it goes."', '"This? Fine. You\'re lucky I\'m bored."', 'She drops it in a box marked JUNK, then moves the box somewhere safe.'])} $${S.cash} in your pocket.`); purrShop(done); } });
+  const top = purrTab.top, sub = purrTab[top], selling = top === 'sell';
   const subs = top === 'weapon' ? [['blunt', 'Blunt'], ['slash', 'Slash'], ['pierce', 'Pierce']] : D.SLOTS.filter(([sl]) => sl !== 'weapon');
-  const inTab = (k) => (top === 'weapon' ? D.WEAPONS[k] && D.WEAPONS[k].hits.some((h) => h[0] === sub) : D.GEAR[k] && D.GEAR[k].slot === sub);
+  const inTab = (k) => (selling ? false : top === 'weapon' ? D.WEAPONS[k] && D.WEAPONS[k].hits.some((h) => h[0] === sub) : D.GEAR[k] && D.GEAR[k].slot === sub);
   const shown = (top === 'weapon' ? weapons : gear).filter(inTab).sort((x, y) => (itemOf(y).rev ? 1 : 0) - (itemOf(x).rev ? 1 : 0) || priceOf(x) - priceOf(y));
   const count = (s) => (top === 'weapon' ? weapons.filter((k) => D.WEAPONS[k].hits.some((h) => h[0] === s)) : gear.filter((k) => D.GEAR[k].slot === s)).length;
   const go = (f) => () => { f(); purrShop(done); };
   const list = [
     { label: 'Weapons', tab: 1, sel: top === 'weapon', help: 'Principle weapons: consecrated, and each one lifts its principle\'s attribute.', on: go(() => (purrTab.top = 'weapon')) },
     { label: 'Gear', tab: 1, sel: top === 'gear', help: 'Clothes and armour, by where they go.', on: go(() => (purrTab.top = 'gear')) },
-    ...subs.map(([s2, n]) => ({ label: n, sub: String(count(s2)), tab: 2, sel: sub === s2, help: top === 'weapon' ? `${n} weapons (some do two kinds of damage, and show under both).` : `${n}: what she has for it.`, on: go(() => (purrTab[top] = s2)) })),
-    ...(shown.length ? shown.map(row) : [{ label: 'Nothing here yet', disabled: true, help: 'Purrsec has nothing for this. Come back later in the story.' }]),
+    { label: 'Sell', sub: String(bag2.length), tab: 1, sel: selling, help: 'What\'s in your bag and not on anybody. She pays less than half, and she\'s not sorry.', on: go(() => (purrTab.top = 'sell')) },
+    ...(selling ? [] : subs).map(([s2, n]) => ({ label: n, sub: String(count(s2)), tab: 2, sel: sub === s2, help: top === 'weapon' ? `${n} weapons (some do two kinds of damage, and show under both).` : `${n}: what she has for it.`, on: go(() => (purrTab[top] = s2)) })),
+    ...(selling ? (bag2.length ? bag2.sort((x, y) => worth(y) - worth(x)).map(sellRow) : [{ label: 'Nothing to sell', disabled: true, help: 'Only what\'s in your bag: take a thing off first. Gifts and keepsakes aren\'t for sale.' }]) : shown.length ? shown.map(row) : [{ label: 'Nothing here yet', disabled: true, help: 'Purrsec has nothing for this. Come back later in the story.' }]),
     { label: 'Done', back: true, help: 'Leave the store.', on: done },
   ];
   menu(`Purrsec's · $${S.cash}`, list);
@@ -560,7 +565,7 @@ async function jobExplore() {
   const n = Math.min(m.goal - cur.n, pick(m.sizes));
   log(pick(m.cold));
   await sleep(700);
-  battle(Array.from({ length: n }, () => pick(m.foes)), { district: 0, scene: m.place, again: true,
+  battle(Array.from({ length: n }, () => pick(m.foes)), { tier: 1, scene: m.place, again: true, scale: true,
     onWin: () => {
       cur.n = Math.min(m.goal, cur.n + n); save();
       if (cur.n >= m.goal) return jobDone(m);

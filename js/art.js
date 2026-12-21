@@ -3,15 +3,15 @@
 // The protagonist's sprites come from his reference sheet at the sheet's own resolution
 // (tools/build_protagonist.py). They are finer than the enemies' pixel art, so each carries
 // .res, the sheet pixels per art pixel, and the screen draws them smoothly at that density.
-PV.art = (() => {
-  const D = PV.data, SHEETS = { hero: ['protagonist', window.PV_HERO.sprites], aoife: ['aoife', window.PV_AOIFE.sprites], grenkov: ['grenkov', window.PV_GRENKOV.sprites], isabella: ['isabella', window.PV_ISABELLA.sprites], blanche: ['blanche', window.PV_BLANCHE.sprites], oldman: ['oldman', window.PV_OLDMAN.sprites], kaz: ['kaz', window.PV_KAZ.sprites], purrsec: ['purrsec', window.PV_PURRSEC.sprites], daemon: ['daemon', window.PV_DAEMON.sprites], wren: ['wren', window.PV_WREN.sprites], billy: ['billy', window.PV_BILLY.sprites], winnie: ['winnie', window.PV_WINNIE.sprites] };
+DX.art = (() => {
+  const D = DX.data, SHEETS = { hero: ['protagonist', window.DX_HERO.sprites], aoife: ['aoife', window.DX_AOIFE.sprites], grenkov: ['grenkov', window.DX_GRENKOV.sprites], isabella: ['isabella', window.DX_ISABELLA.sprites], blanche: ['blanche', window.DX_BLANCHE.sprites], oldman: ['oldman', window.DX_OLDMAN.sprites], kaz: ['kaz', window.DX_KAZ.sprites], purrsec: ['purrsec', window.DX_PURRSEC.sprites], daemon: ['daemon', window.DX_DAEMON.sprites], wren: ['wren', window.DX_WREN.sprites], billy: ['billy', window.DX_BILLY.sprites], winnie: ['winnie', window.DX_WINNIE.sprites] };
   const RES = 2.6; // sheet pixels per pixel of the drawing's own grid
   const img = {};
   const names = [];
   names.push(['fx_aura', 'assets/fx/aura.png'], ['fx_ghost', 'assets/fx/ghost.png'], ...['morning', 'afternoon', 'night'].map((t) => ['ic_' + t, `assets/fx/time_${t}.png`]), ...['map_day', 'map_night', 'home', 'walk', 'reach', 'ghosts', 'sit', 'city', 'street', 'splash', 'splash_kratos', 'splash_metanoia', 'splash_harmonia', 'splash_genesis', 'splash_gnosis', 'splash_apeiron', 'morning', 'fight', 'cityday', 'lantern', 'door', 'parlour', 'lesson', 'site', 'scaffold', 'meet', 'isabella', 'farewell', 'busstop', 'avenue', 'hug', 'blanche', 'clinic', 'nightcity', 'hhouse', 'hinside', 'photo', 'yard', 'trapdoor', 'cellar', 'cellar_dark', 'shed', 'leave', 'missions', 'cereal', 'kaz', 'kazbus', 'purrsec', 'purrshop', 'kazsplash', 'oath_isabella', 'oath_kaz', 'oath_winnie', 'grenkovsplash', 'blanchesplash', 'winniesplash', 'aff_grenkov', 'aff_isabella', 'aff_blanche', 'aff_kaz', 'aff_purrsec', 'aff_wren', 'wren_tail', 'aff_billy', 'aff_winnie', 'billy_cafe', 'bar', 'barmad', 'barbg', 'jukebox', 'truedaemon', 'aftermath', 'recovery', 'laundry', 'library_gren', 'library', 'vellgate', 'kazmeals', 'vellhall', 'winniesign', 'cemetery', 'tombs', 'cemparty', 'mausoleum', 'revenant', 'cemhurt', 'ilm_table'].map((k) => ['art_' + k, 'assets/scenes/' + k + '.jpg']));
   // enemies from the finer sheets (assets/enemies/hd.js, tools/build_enemies_hd.py) also have a painted portrait, and may be
   // a sprite no enemy id has (the prologue's possessed thug: boss_enforcer)
-  const HD = window.PV_ENEMY_HD;
+  const HD = window.DX_ENEMY_HD;
   const enemyIds = [...new Set(Object.keys(D.ENEMIES).filter((k) => !D.ENEMIES[k].sprite).concat(Object.keys(HD)))];
   enemyIds.forEach((k) => ['', '_hit', '_down'].forEach((st) => names.push(['enemy_' + k + st, `assets/enemies/${k}${st}.png`])));
   Object.keys(HD).forEach((k) => names.push(['enemy_' + k + '_portrait', `assets/enemies/${k}_portrait.jpg`]));
@@ -26,11 +26,11 @@ PV.art = (() => {
   });
   // the townsfolk (js/game/townsfolk.js): two painted faces each, all in one sheet, A.face('happy' | 'sad', 'npc_<id>')
   names.push(['npc_facesheet', 'assets/npcs/faces.jpg']);
-  Object.entries(window.PV_NPCS).forEach(([id, list]) => Object.entries(list).forEach(([k, v]) => cuts.push([`npc_${id}_${k}`, 'npc_facesheet', v])));
+  Object.entries(window.DX_NPCS).forEach(([id, list]) => Object.entries(list).forEach(([k, v]) => cuts.push([`npc_${id}_${k}`, 'npc_facesheet', v])));
 
-  // any picture by its path. Most sprites are packed, a few sheets per folder (tools/pack_sheets.py): PV_ATLAS says
+  // any picture by its path. Most sprites are packed, a few sheets per folder (tools/pack_sheets.py): DX_ATLAS says
   // which sheet holds a path and where, and the sprite is cut out of it (a canvas). Each sheet loads once.
-  const ATLAS = window.PV_ATLAS || {}, files = {};
+  const ATLAS = window.DX_ATLAS || {}, files = {};
   function file(src) {
     if (!files[src]) files[src] = new Promise((res) => {
       const im = new Image();
@@ -64,9 +64,9 @@ PV.art = (() => {
   let outfit = null;
   const worn = {};
   function dress(o) {
-    if (!o || !window.PV_OUTFITS[o]) { outfit = null; return Promise.resolve(); }
+    if (!o || !window.DX_OUTFITS[o]) { outfit = null; return Promise.resolve(); }
     if (worn[o]) { outfit = o; return Promise.resolve(); }
-    const list = window.PV_OUTFITS[o], keys = Object.keys(list), faces = keys.filter((k) => packed(list[k]));
+    const list = window.DX_OUTFITS[o], keys = Object.keys(list), faces = keys.filter((k) => packed(list[k]));
     worn[o] = Promise.all(keys.filter((k) => !packed(list[k])).map((k) => get(`assets/outfits/${o}/${k}.png`).then((im) => (img[`hero_${o}_${k}`] = im)))
       .concat(faces.length ? [get(`assets/outfits/${o}/faces.png`).then((sh) => faces.forEach((k) => (img[`hero_${o}_${k}`] = cut(sh, list[k]))))] : []));
     return worn[o].then(() => { outfit = o; });

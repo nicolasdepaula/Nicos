@@ -480,7 +480,7 @@ def packed(dry=False):
     sprites = os.path.join(ROOT, "sprites.js")
     if not os.path.exists(sprites):
         return []
-    atlas = json.loads(re.search(r"window\.PV_ATLAS = (\{.*?\});\n", open(sprites).read(), re.S).group(1))
+    atlas = json.loads(re.search(r"window\.DX_ATLAS = (\{.*?\});\n", open(sprites).read(), re.S).group(1))
     sheets = {}
     for key, (sheet, *box) in sorted(atlas.items()):
         if not SKIP.search(key):

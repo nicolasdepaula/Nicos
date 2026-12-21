@@ -4,7 +4,7 @@ Every PNG sprite in the folders below goes into a sheet (an atlas): one per fold
 angel (they are loaded one at a time). A sheet is at most MAX pixels each way; a folder that needs more gets
 sheet2.png and so on. assets/sprites.js maps each sprite's old path to its place:
 
-    window.PV_ATLAS = {"assets/aoife/standard.png": ["assets/aoife/sheet.png", x, y, w, h], ...}
+    window.DX_ATLAS = {"assets/aoife/standard.png": ["assets/aoife/sheet.png", x, y, w, h], ...}
 
 and js/art.js (A.get) cuts it out of its sheet when asked for that path. The single files are deleted.
 sprites.js also carries every folder's manifest.js and assets/enemies/hd.js, so the game loads one script for
@@ -45,7 +45,7 @@ def group_of(folder, name):
 def read_atlas():
     if not os.path.exists(ATLAS):
         return {}
-    m = re.search(r"window\.PV_ATLAS = (\{.*?\});\n", open(ATLAS).read(), re.S)
+    m = re.search(r"window\.DX_ATLAS = (\{.*?\});\n", open(ATLAS).read(), re.S)
     return json.loads(m.group(1)) if m else {}
 
 
@@ -125,7 +125,7 @@ def main():
         for name in MANIFESTS:
             out.write(open(os.path.join(A, name, "manifest.js")).read().rstrip() + "\n")
         out.write(open(os.path.join(A, "enemies", "hd.js")).read().rstrip() + "\n")
-        out.write("window.PV_ATLAS = " + json.dumps(new_atlas, separators=(",", ":")) + ";\n")
+        out.write("window.DX_ATLAS = " + json.dumps(new_atlas, separators=(",", ":")) + ";\n")
     print(len(new_atlas), "sprites in", len(written), "sheets")
 
 

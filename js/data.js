@@ -1,6 +1,6 @@
 // Game data: character options, moves, items, enemies, districts.
-window.PV = window.PV || {};
-PV.data = (() => {
+window.DX = window.DX || {};
+DX.data = (() => {
 
   // ---------------------------------------------------------------- damage types
   // slash: can make them bleed. blunt: can daze them. pierce: goes through half their DEF

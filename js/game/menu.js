@@ -232,7 +232,7 @@ function useItem(k, who = 'hero') {
 // ------------------------------------------------------------------ journal and codex
 // what to do next, the chapters so far, and the numbers; then the codex: terms, enemy
 // notes and people, each unlocked when the story gets there (js/codex.js)
-const CX = PV.codex, prog = () => CX.prog(S);
+const CX = DX.codex, prog = () => CX.prog(S);
 function metFoe(id) { const d = (S.dex[id] = S.dex[id] || { won: 0 }); return d; }
 const termsOn = () => CX.TERMS.filter((t) => CX.reached(S, t[3]));
 const peopleOn = () => CX.PEOPLE.filter((p) => CX.reached(S, p.at));
@@ -466,7 +466,7 @@ const cyc = (list, v) => list[(list.findIndex(([x]) => x === v) + 1) % list.leng
 const optName = (list, v) => (list.find(([x]) => x === v) || list[0])[1];
 const optRows = () => [
   ['sound', 'Sound', OPT.sound ? 'On' : 'Off', () => (OPT.sound = !OPT.sound)],
-  ['music', 'Music', optName(MUSIC, OPT.music), () => { OPT.music = cyc(MUSIC, OPT.music); PV.music.volume(OPT.music); musicTick(); }],
+  ['music', 'Music', optName(MUSIC, OPT.music), () => { OPT.music = cyc(MUSIC, OPT.music); DX.music.volume(OPT.music); musicTick(); }],
   ['haptics', 'Vibration', OPT.haptics ? 'On' : 'Off', () => { OPT.haptics = !OPT.haptics; buzz('up'); }, !navigator.vibrate],
   ['text', 'Text speed', optName(TEXTS, OPT.text), () => (OPT.text = cyc(TEXTS, OPT.text))],
   ['speed', 'Battle speed', optName(SPEEDS, OPT.speed), () => (OPT.speed = cyc(SPEEDS, OPT.speed))],

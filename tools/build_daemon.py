@@ -77,7 +77,7 @@ def main():
             manifest["face_" + mood] = [w, FACE_H]
     with open(os.path.join(FACES, "manifest.js"), "w") as fh:
         fh.write("// The Mindless Violence Daemon: face close-ups (cut by tools/build_daemon.py)\n")
-        fh.write("window.PV_DAEMON = " + json.dumps({"sprites": manifest}) + ";\n")
+        fh.write("window.DX_DAEMON = " + json.dumps({"sprites": manifest}) + ";\n")
     print("ok", manifest)
 
 

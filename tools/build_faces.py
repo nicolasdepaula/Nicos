@@ -71,7 +71,7 @@ def build(who):
     sheet.save(os.path.join(OUT, "faces.png"), optimize=True)
     with open(os.path.join(OUT, "manifest.js"), "w") as f:
         f.write(f"// {name}'s face close-ups: where each sits in faces.png (from art/{who}_faces.png, by tools/build_faces.py)\n")
-        f.write(f"window.PV_{who.upper()} = " + json.dumps({"sprites": man}) + ";\n")
+        f.write(f"window.DX_{who.upper()} = " + json.dumps({"sprites": man}) + ";\n")
 
 
 if __name__ == "__main__":

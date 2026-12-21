@@ -43,10 +43,10 @@ to `tests/out/FAIL_<name>.png`.
 | File | What's in it |
 |---|---|
 | `index.html` | The page. Loads the scripts below, in order |
-| `js/data.js` | `PV.data` (`D`): weapons, gear, moves, ability books, companions, items, enemies, principles, jobs, oath skills |
-| `js/codex.js` | `PV.codex`: the codex (terms, people, enemy notes) and what unlocks each entry |
-| `js/art.js` | `PV.art` (`A`): loads every image; sprites, faces, scenes, weapon icons |
-| `js/music.js` | `PV.music`: the soundtrack (synth tracks, picked in `boot.js` by what's on screen) |
+| `js/data.js` | `DX.data` (`D`): weapons, gear, moves, ability books, companions, items, enemies, principles, jobs, oath skills |
+| `js/codex.js` | `DX.codex`: the codex (terms, people, enemy notes) and what unlocks each entry |
+| `js/art.js` | `DX.art` (`A`): loads every image; sprites, faces, scenes, weapon icons |
+| `js/music.js` | `DX.music`: the soundtrack (synth tracks, picked in `boot.js` by what's on screen) |
 | `js/game/core.js` | Shared helpers, options, sound (blips, fight sounds, the rain loop), safeguards, the save and the storage keys, everyone's stats |
 | `js/game/stage.js` | The canvas and render loop: scenes, story pictures, fighters, effects |
 | `js/game/ui.js` | Layout, the log, menus, dialogue (`talk`, `ask`, `choose`), cut-ins, picture staging |
@@ -80,5 +80,5 @@ Everything lives in the browser's localStorage, under the keys in `STORE` (`js/g
 starting `downtown-exorcist-`: three save slots (`-save-1` to `-save-3`, each with a `-bak` copy of
 the save before it), the slot in use, options, achievements and the gallery. `SAVE_V` is the save's
 format. When the save's shape changes, either add a line to `readSave()` that brings older saves up
-to date, or raise `SAVE_V` (older saves then stop loading). Keys from the old working title
-(`pixel-vigilante-*`, `pv-*`) are removed on load; `npm test storage` checks that and the backup.
+to date, or raise `SAVE_V` (older saves then stop loading). `npm test storage` checks that a save that can't be read falls back to its
+backup.

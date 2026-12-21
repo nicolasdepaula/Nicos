@@ -1,10 +1,10 @@
 // Background music: small original tracks played by a WebAudio synth (no audio files).
 // Each track is a loop of bars, one chord a bar, sixteen steps a bar: a pad holding the chord,
 // a bass line, an arpeggio or music box, and drums for the fights. Switching tracks crossfades.
-//   PV.music.play(ctx, name)   start (or switch to) a track; name null = silence
-//   PV.music.volume(v)         0..1
-window.PV = window.PV || {};
-PV.music = (() => {
+//   DX.music.play(ctx, name)   start (or switch to) a track; name null = silence
+//   DX.music.volume(v)         0..1
+window.DX = window.DX || {};
+DX.music = (() => {
   const N = (m) => 440 * 2 ** ((m - 69) / 12);
   // chords as MIDI notes, low to high
   const C = {

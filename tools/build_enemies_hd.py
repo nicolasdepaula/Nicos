@@ -151,7 +151,7 @@ def main():
     with open(os.path.join(OUT, "hd.js"), "w") as f:
         f.write("// enemies drawn from the finer sheets (art/enemies, by tools/build_enemies_hd.py): sheet pixels per art pixel.\n")
         f.write("// Each also has a painted portrait, <id>_portrait.jpg, for when they speak\n")
-        f.write("window.PV_ENEMY_HD = " + json.dumps(hd) + ";\n")
+        f.write("window.DX_ENEMY_HD = " + json.dumps(hd) + ";\n")
 
 
 if __name__ == "__main__":

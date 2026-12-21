@@ -47,10 +47,10 @@ def extra(man):
 def main():
     if os.environ.get("ONLY") == "extra":  # just the extras, into the manifest as it is
         text = open(os.path.join(OUT, "manifest.js")).read()
-        head, body = text.split("window.PV_NPCS = ", 1)
+        head, body = text.split("window.DX_NPCS = ", 1)
         man = json.loads(body.strip().rstrip(";"))
         extra(man)
-        open(os.path.join(OUT, "manifest.js"), "w").write(head + "window.PV_NPCS = " + json.dumps(man) + ";\n")
+        open(os.path.join(OUT, "manifest.js"), "w").write(head + "window.DX_NPCS = " + json.dumps(man) + ";\n")
         return
     im = Image.open(SRC).convert("RGB")
     man = {}
@@ -69,7 +69,7 @@ def main():
     extra(man)
     with open(os.path.join(OUT, "manifest.js"), "w") as f:
         f.write("// the townsfolk's faces, laughing and sad (cut from art/npc_faces.png by tools/build_npcs.py)\n")
-        f.write("window.PV_NPCS = " + json.dumps(man) + ";\n")
+        f.write("window.DX_NPCS = " + json.dumps(man) + ";\n")
 
 
 if __name__ == "__main__":

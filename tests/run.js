@@ -3,6 +3,7 @@
 //   npm test quick        just the fast ones (boot, steps, storage, free)
 //   npm test bar steps    only the tests named (folk: every townsfolk encounter on the city map)
 //   SHOTS=1 npm test ...  also save screenshots to tests/out/
+//   JOBS=1 npm test ...   one at a time (four run side by side otherwise, each in its own browser profile)
 // Needs Playwright and its Chromium (npm i -D playwright && npx playwright install chromium);
 // a globally installed one is used if the project doesn't have its own.
 const path = require('path'), fs = require('fs'), { execSync } = require('child_process');
@@ -98,11 +99,12 @@ const TESTS = {
     await bot.shot('title');
   },
 
-  // every chapter step loads from a save and gets as far as something to click
-  async steps(bot) {
+  // every chapter step loads from a save and gets as far as something to click. part: [which, of how many],
+  // so the steps can be shared out between pages
+  async steps(bot, [part, parts] = [0, 1]) {
     const steps = await bot.p.evaluate(() => STEPS);
     const all = [[0, null, { tut: 1 }]].concat(...Object.entries(steps).map(([ch, list]) => list.map((st) => [+ch, st])));
-    for (const [ch, st, extra] of all) {
+    for (const [ch, st, extra] of all.filter((_, i) => i % parts === part)) {
       await bot.seed((s, a) => {
         Object.assign(s, { ch: a.ch || 1, chStep: a.st, tut: 0, lvl: 6, metKaz: a.ch >= 2 ? 1 : 0, purr: a.ch >= 2 ? 1 : 0, blanche: a.ch >= 2 || STEPS[1].indexOf(a.st) > STEPS[1].indexOf('blanche') ? 1 : 0 }, a.extra || {});
         if (a.ch >= 2) { s.allyId = 'kaz'; s.eq.ally = { ...s.eq.ally, weapon: 'thorn_bat' }; }
@@ -114,25 +116,15 @@ const TESTS = {
     }
   },
 
-  // the keys from the old working title are cleared out (options carried over), and a save that
-  // can't be read falls back to the copy kept before it
+  // a save that can't be read falls back to the copy kept before it, and every key kept starts with the game's name
   async storage(bot) {
-    await bot.p.evaluate(() => {
-      localStorage.setItem('pixel-vigilante-v1', JSON.stringify({ v: 1, name: 'Old' }));
-      localStorage.setItem('pv-ach', '{"a":1}');
-      localStorage.setItem('pixel-vigilante-options', localStorage.getItem('downtown-exorcist-options'));
-      localStorage.removeItem('downtown-exorcist-options');
-    });
-    await bot.p.reload(); await bot.p.waitForSelector('.menu button', { timeout: 20000 });
-    const keys = await bot.p.evaluate(() => Object.keys(localStorage).sort());
-    if (keys.some((k) => !k.startsWith('downtown-exorcist-'))) throw new Error('old keys left: ' + keys);
-    if (!keys.includes('downtown-exorcist-options') || (await bot.p.evaluate(() => OPT.speed)) !== 5) throw new Error('options not carried over: ' + keys);
-    if ((await bot.buttons()).some((b) => /^Continue/.test(b.t) && !b.d)) throw new Error('a wiped save can still be continued');
+    if ((await bot.buttons()).some((b) => /^Continue/.test(b.t) && !b.d)) throw new Error('nothing saved, and still something to continue');
     // two saves in a row, so there's a backup; then the main one gets mangled
     await bot.seed((s) => Object.assign(s, { ch: 1, chStep: 'offer' }));
     await bot.p.evaluate(() => { if (!S) S = loadSave(); save(); });
     const ks = await bot.p.evaluate(() => Object.keys(localStorage).join(','));
     if (!ks.includes('-bak')) throw new Error('no backup kept: ' + ks);
+    if (ks.split(',').some((k) => !k.startsWith('downtown-exorcist-'))) throw new Error('a stray key: ' + ks);
     await bot.p.evaluate((k) => localStorage.setItem(k, '{not json'), KEY);
     await bot.p.reload(); await bot.p.waitForSelector('.menu button', { timeout: 20000 });
     if (!(await bot.click(/^Continue/))) throw new Error('no backup to continue from');
@@ -252,20 +244,27 @@ const QUICK = ['boot', 'steps', 'storage', 'free'];
   const bad = names.filter((n) => !TESTS[n]); if (bad.length) { console.error('No such test: ' + bad.join(', ') + '. Tests: ' + Object.keys(TESTS).join(', ')); process.exit(2); }
   const server = await start(), base = `http://127.0.0.1:${server.address().port}/`;
   const browser = await playwright().chromium.launch();
+  // the jobs, a few at a time: every test is one, and steps is five. Each has its own page and its own storage
+  const JOBS = Math.max(1, +process.env.JOBS || 4);
+  const jobs = names.flatMap((n) => (n === 'steps' ? [0, 1, 2, 3, 4].map((k) => ({ n, label: `steps ${k + 1}/5`, arg: [k, 5] })) : [{ n, label: n }]));
+  const LONG = ['witches', 'bar', 'prologue', 'folk']; // the longest first, so nothing long is left to run on its own at the end
+  jobs.sort((x, y) => (LONG.indexOf(x.n) + 1 || 99) - (LONG.indexOf(y.n) + 1 || 99));
   let failed = 0;
-  for (const name of names) {
-    const t0 = Date.now(); let bot;
+  const run = async ({ n, label, arg }) => {
+    const t0 = Date.now(), file = label.replace(/\W+/g, '_'); let bot;
     try {
-      bot = await open(browser, base, name);
-      await TESTS[name](bot);
+      bot = await open(browser, base, n);
+      await TESTS[n](bot, arg);
       if (bot.errors.length) throw new Error(bot.errors.join('\n    '));
-      console.log(`✓ ${name} (${Math.round((Date.now() - t0) / 1000)}s)`);
+      console.log(`✓ ${label} (${Math.round((Date.now() - t0) / 1000)}s)`);
     } catch (e) {
-      failed++; console.log(`✗ ${name}: ${e.message}`);
-      if (bot) { fs.mkdirSync(OUT, { recursive: true }); await bot.p.screenshot({ path: path.join(OUT, `FAIL_${name}.png`) }).catch(() => {}); console.log(`    screenshot: tests/out/FAIL_${name}.png`); }
+      failed++; console.log(`✗ ${label}: ${e.message}`);
+      if (bot) { fs.mkdirSync(OUT, { recursive: true }); await bot.p.screenshot({ path: path.join(OUT, `FAIL_${file}.png`) }).catch(() => {}); console.log(`    screenshot: tests/out/FAIL_${file}.png`); }
     } finally { if (bot) await bot.p.context().close().catch(() => {}); }
-  }
+  };
+  const total = jobs.length;
+  await Promise.all(Array.from({ length: JOBS }, async () => { while (jobs.length) await run(jobs.shift()); }));
   await browser.close(); server.close();
-  console.log(failed ? `\n${failed} of ${names.length} failed` : `\nall ${names.length} passed`);
+  console.log(failed ? `\n${failed} of ${total} failed` : `\nall ${total} passed`);
   process.exit(failed ? 1 : 0);
 })();

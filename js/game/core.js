@@ -3,7 +3,7 @@
 // The game's scripts share one global scope, loaded in order by index.html (see README).
 'use strict';
 
-const D = PV.data, A = PV.art;
+const D = DX.data, A = DX.art;
 const $ = (s, el = document) => el.querySelector(s);
 const scr = $('#screen'), hud = $('#hud');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -17,14 +17,7 @@ const STORE = {
   gallery: 'downtown-exorcist-gallery', // the story pictures seen, across every save
   upright: 'downtown-exorcist-upright', // retired ("play upright anyway"): cleared at boot
 };
-// the keys from the game's old working title: the saves, achievements and gallery under them are
-// gone for good (a fresh start); the options carry over
-try {
-  const old = Object.keys(localStorage).filter((k) => k.startsWith('pixel-vigilante') || k.startsWith('pv-'));
-  const keep = { 'pixel-vigilante-options': STORE.options };
-  old.forEach((k) => { if (keep[k] && localStorage.getItem(keep[k]) === null) localStorage.setItem(keep[k], localStorage.getItem(k)); localStorage.removeItem(k); });
-  localStorage.removeItem(STORE.upright);
-} catch (e) { /* storage may be blocked */ }
+try { localStorage.removeItem(STORE.upright); } catch (e) { /* storage may be blocked */ }
 // ------------------------------------------------------------------ options (kept apart from the save)
 const OPT = Object.assign({ sound: true, music: 0.6, haptics: true, text: 1, speed: 1 }, (() => { try { return JSON.parse(localStorage.getItem(STORE.options)) || {}; } catch (e) { return {}; } })());
 const saveOpt = () => { try { localStorage.setItem(STORE.options, JSON.stringify(OPT)); } catch (e) { /* storage may be blocked */ } };

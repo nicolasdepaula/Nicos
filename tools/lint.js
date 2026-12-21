@@ -20,9 +20,9 @@ const rules = {
   'no-dupe-else-if': 2, 'no-cond-assign': 2, 'use-isnan': 2, 'valid-typeof': 2, 'no-sparse-arrays': 2, 'no-unsafe-finally': 2, 'no-func-assign': 2,
   'no-import-assign': 2, 'no-loss-of-precision': 2, 'no-unused-vars': [1, { args: 'none', caughtErrors: 'none', vars: 'local' }],
 };
-// what the asset manifests and the PV modules put on window
-const shared = { PV: 'writable' };
-for (const s of scripts) for (const m of fs.readFileSync(path.join(root, s), 'utf8').matchAll(/window\.(PV_\w+)\s*=/g)) shared[m[1]] = 'readonly';
+// what the asset manifests and the DX modules put on window
+const shared = { DX: 'writable' };
+for (const s of scripts) for (const m of fs.readFileSync(path.join(root, s), 'utf8').matchAll(/window\.(DX_\w+)\s*=/g)) shared[m[1]] = 'readonly';
 const config = (extra = {}) => [{ languageOptions: { ecmaVersion: 2023, sourceType: 'script', globals: { ...globals.browser, ...shared, ...extra } }, rules }];
 const linter = new Linter();
 

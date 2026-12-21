@@ -19,8 +19,8 @@ function pickTrack() {
 }
 function musicTick() {
   if (!actx || actx.state !== 'running') return;
-  PV.music.volume(OPT.music);
-  PV.music.play(actx, OPT.music > 0 ? pickTrack() : null);
+  DX.music.volume(OPT.music);
+  DX.music.play(actx, OPT.music > 0 ? pickTrack() : null);
   // the rain: what the stage shows, or the weather on the map
   rainSound(!S || view.hush ? 0 : $('.cmap') ? (typeof wx === 'function' && wx() === 'rain' ? 1 : 0) : view.wet || 0);
 }

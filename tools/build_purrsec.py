@@ -76,7 +76,7 @@ def main():
         print(name, (cx0 + x0, cy0 + y0, cx0 + x1, cy0 + y1), out.size)
     with open(os.path.join(OUT, "manifest.js"), "w") as f:
         f.write("// Purrsec, the arms dealer downtown: face close-ups only (cut from art/purrsec_faces.png by tools/build_purrsec.py)\n")
-        f.write("window.PV_PURRSEC = " + json.dumps({"sprites": man}) + ";\n")
+        f.write("window.DX_PURRSEC = " + json.dumps({"sprites": man}) + ";\n")
 
 
 if __name__ == "__main__":

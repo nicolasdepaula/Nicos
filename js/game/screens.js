@@ -32,7 +32,7 @@ function extras() {
     { label: 'Back', back: true, help: 'Back to the title screen.', on: title },
   ]);
 }
-// ------------------------------------------------------------------ achievements: kept across every save (localStorage pv-ach)
+// ------------------------------------------------------------------ achievements: kept across every save (STORE.achievements)
 // [id, name, how, check (a save, every time it's saved), extra]. hidden: name and how stay ??? until earned.
 // reward: what it unlocks (gallery: a secret picture's key)
 const ACH = [

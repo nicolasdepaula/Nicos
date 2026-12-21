@@ -268,7 +268,8 @@ function objective() {
     if (S.chStep === 'cemetery') return ['Witches in the old cemetery', 'Someone keeps raiding the old cemetery behind the rail yards. Search it with Winnie and Kaz, and deal with any witches you find.'];
     if (S.task) return [S.task.name, `${JOB_PLACES[S.task.pl].where}. ${S.task.txt} ${S.task.n}/${S.task.goal} so far. Reward: $${S.task.reward}. It's on your map.`];
     if (S.chStep === 'caller') return ['The Vellgate, tonight', 'A stranger with a happy voice says Grenkov told her to take you on a mission. She\'ll be waiting tonight at the Vellgate, the grand terminal on the river.'];
-    if (S.chStep === 'roam2') return ['Open graves', 'The witches swear they didn\'t open the graves in the old cemetery. Somebody did. (The story continues soon.) Until then, the days are yours.'];
+    if (S.chStep === 'cem2') return S.cem && S.cem.in ? ['The mausoleum', 'Something was let out of a tomb in the old cemetery. Find it in the mausoleum before it grows.'] : ['Back to the cemetery', 'Opened tombs upset the dead. Tonight, in the rain, Winnie and Kaz are going back to the old cemetery with you, before something comes out of one.'];
+    if (S.chStep === 'roam2') return ['After the revenant', 'Blanche put the three of you back together. Somebody is still opening graves in the old cemetery. (The story continues soon.) Until then, the days are yours.'];
     if (S.chStep === 'roam') return ['Free days', 'Mr. Grenkov says he\'ll be in touch soon, with a mission in mind. Until then: missions, friends, and the books in his library (☰ → Party → you → Abilities).'];
     return ['Seven days', `Mr. Grenkov starts your training on day ${TRAIN_DAY} (${trainWhen().toLowerCase()}). Until then: rest, practise, take his missions at 9 Lantern Row.`];
   }
@@ -312,7 +313,7 @@ const CHAPTERS = [['Prologue', 'The Messenger'], ['Chapter 1', 'Principles'], ['
 // how close you are to each of the others: hearts, and what comes next
 // the bonds: Marshall's phone, open on his contacts; the one picked shows beside it
 const CONTACT = { kaz: ['Kaz Hirano', 'Exorcist · Apeiron'], isabella: ['Isabella de Torquemada', 'Exorcist · Kratos'], grenkov: ['Mr. Grigori Grenkov', 'No phone. 9 Lantern Row: knock.'],
-  blanche: ['Dr. Blanche Abelard', '14 Stillwater Lane'], purrsec: ['"Purrsec"', 'Text only. Never call.'], wren: ['Wren Calloway', 'Raincourt Courier'], billy: ['Billy Keane', 'Bready or Not · karate'] };
+  blanche: ['Dr. Blanche Abelard', '14 Stillwater Lane'], purrsec: ['"Purrsec"', 'Text only. Never call.'], wren: ['Wren Calloway', 'Raincourt Courier'], billy: ['Billy Keane', 'Bready or Not · karate'], winnie: ['Winnie Speyer', 'Exorcist · Gnosis · witches'] };
 const PHONE_TIME = ['08:12', '15:47', '23:31'];
 function bondsView(body) {
   const known = matesKnown(), pickd = known.includes(DK.bond) ? DK.bond : known[0];
@@ -337,7 +338,7 @@ function bondsView(body) {
   on(body, '.ct', (b) => { sfx('blip'); DK.bond = b.dataset.w; renderDeck(); });
   on(body, '.meet', () => { sfx('blip'); meetUp(who); });
 }
-const D_AFF_TITLE = { wren: 'An interview at the café', billy: 'A pep talk at the dojo', grenkov: 'A teaset for Mr. Grenkov', isabella: 'Laps with Isabella', blanche: 'Lemon tart with Blanche', kaz: 'The comedy club queue', purrsec: 'The lost flash drive' };
+const D_AFF_TITLE = { wren: 'An interview at the café', billy: 'A pep talk at the dojo', grenkov: 'A teaset for Mr. Grenkov', isabella: 'Laps with Isabella', blanche: 'Lemon tart with Blanche', kaz: 'The comedy club queue', purrsec: 'The lost flash drive', winnie: 'Two tops, one opinion' };
 function journalView(body) {
   const [goal, more] = objective(), ch = S.ch || 0;
   const rec = [['Play time', hms(S.play || 0)], ['Level', S.lvl], ['Fights won', S.wins || 0], ['Taken down', S.kos], ['Codex', `${termsOn().length}/${CX.TERMS.length} terms · ${foesOn().length} enemies`]];

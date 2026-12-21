@@ -3,6 +3,9 @@ panels, each person twice side by side (laughing, then sad). The painted backdro
 game shows these faces in a rounded frame.
 
     python3 tools/build_npcs.py      -> assets/npcs/<id>/face_happy.jpg, face_sad.jpg + assets/npcs/manifest.js
+
+A few come from elsewhere (EXTRA): one face for both moods. ONLY=extra adds just those to the manifest
+that's already there. Then run pack_faces.py either way.
 """
 import json
 import os
@@ -23,10 +26,32 @@ WHO = [
     ["ollie", "vex", "abe", "pip", "dez"],
 ]
 IN = 3  # pixels trimmed inside each frame line
-SKIP = {"wren"}  # her panel: Wren Calloway has her own faces now (tools/build_wren.py)
+SKIP = {"wren"}
+# townsfolk with one face only, cut from a picture of theirs: (picture, crop box). Lace, the goth girl
+# from the old cemetery (once a witch): stoic, always (built from the Lace Witch's portrait, so run
+# build_enemies_hd.py first)
+EXTRA = {"lace": ("assets/enemies/witch_lace_portrait.jpg", (68, 0, 348, 420))}
+SIZE = (139, 208)  # the panels' size
+
+
+def extra(man):
+    for who, (pic, box) in EXTRA.items():
+        os.makedirs(os.path.join(OUT, who), exist_ok=True)
+        face = Image.open(os.path.join(ROOT, pic)).convert("RGB").crop(box).resize(SIZE, Image.LANCZOS)
+        man[who] = {}
+        for mood in ("happy", "sad"):
+            face.save(os.path.join(OUT, who, f"face_{mood}.jpg"), quality=88, optimize=True)
+            man[who]["face_" + mood] = list(face.size)  # her panel: Wren Calloway has her own faces now (tools/build_wren.py)
 
 
 def main():
+    if os.environ.get("ONLY") == "extra":  # just the extras, into the manifest as it is
+        text = open(os.path.join(OUT, "manifest.js")).read()
+        head, body = text.split("window.PV_NPCS = ", 1)
+        man = json.loads(body.strip().rstrip(";"))
+        extra(man)
+        open(os.path.join(OUT, "manifest.js"), "w").write(head + "window.PV_NPCS = " + json.dumps(man) + ";\n")
+        return
     im = Image.open(SRC).convert("RGB")
     man = {}
     for r, row in enumerate(WHO):
@@ -41,6 +66,7 @@ def main():
                 face = im.crop((x0 + IN, y0 + IN, x1 - IN, y1 - IN))
                 face.save(os.path.join(OUT, who, f"face_{mood}.jpg"), quality=88, optimize=True)
                 man[who]["face_" + mood] = list(face.size)
+    extra(man)
     with open(os.path.join(OUT, "manifest.js"), "w") as f:
         f.write("// the townsfolk's faces, laughing and sad (cut from art/npc_faces.png by tools/build_npcs.py)\n")
         f.write("window.PV_NPCS = " + json.dumps(man) + ";\n")

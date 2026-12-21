@@ -8,8 +8,9 @@
 // days (city.js); 'laundry' = day 8, "Required Reading": nobody answers at 9 Lantern Row (from the top);
 // 'library' = upstairs in Grenkov's library, choosing abilities; 'roam' = free days again; 'caller' = a
 // stranger has called: the Vellgate, tonight; 'vellgate' = that night, in the great hall with Winnie and
-// Kaz; 'cemetery' = the old cemetery, hunting witches with them; 'roam2' = free days again (the story stops
-// there for now)
+// Kaz; 'cemetery' = the old cemetery, hunting witches with them; 'cem2' = the next day: Winnie's call, and that
+// night the cemetery again, in the rain, the mausoleum and a revenant; 'roam2' = free days again (the story
+// stops there for now)
 // the hero's oath outfits (assets/outfits/<principle>/), worn from this chapter on: S.outfit
 const OUTFIT_NAME = { kratos: 'Church Grim', metanoia: 'Gargoyle', harmonia: 'Church Bells', genesis: 'Yew Tree', gnosis: 'Stained Glass', apeiron: 'Pilgrim' };
 // the hero's splash art (the gear and skill menus): his oath outfit's, once he wears one
@@ -38,6 +39,7 @@ async function chapter3(under) {
   if (S.chStep === 'library') { await A.dress(S.outfit); return libraryHub(under); }
   if (S.chStep === 'vellgate') { await A.dress(S.outfit); return vellBrief(under); }
   if (S.chStep === 'cemetery') { await A.dress(S.outfit); return S.cem && S.cem.prep ? cemPrep(under) : cemHub(under); }
+  if (S.chStep === 'cem2') { await A.dress(S.outfit); return cem2(under); }
   if (roaming()) { // free days in the city (city.js)
     await A.dress(S.outfit);
     if (S.chStep === 'out' && trainReady() && !(S.task && S.task.at)) return laundryDay(under); // the eighth day: straight to Lantern Row
@@ -201,13 +203,14 @@ function cemPrep(under) {
   vnHide();
   if (!$('.log')) gameLayout(); else drawHud();
   cemParty();
-  clearStage('vellhall', { art: null }); setArt(null, 1);
+  const two = S.cem && S.cem.night === 2;
+  if (two) { clearStage('room', { art: null }); setArt('home', 1); } else { clearStage('vellhall', { art: null }); setArt(null, 1); }
   if (under) blackOut(under, 1500, false);
-  log('The Vellgate. Winnie and Kaz are waiting by the clock.', true);
+  log(two ? 'Home, that evening. Rain on the window. Winnie said late.' : 'The Vellgate. Winnie and Kaz are waiting by the clock.', true);
   menu('Before the cemetery', [
     { label: 'Blanche\'s', help: 'Stillwater Lane, on the way. Free patching up for all three of you, and holy water, salves and tonics.', on: () => cemShop('blanche') },
     { label: 'Purrsec\'s', help: 'Downtown, by the bus stop. Weapons and gear.', on: () => cemShop('purrsec') },
-    { label: 'To the cemetery', help: 'Behind the rail yards. Once you\'re there, no leaving until the night is done.', on: () => { S.cem.prep = 0; save(); cemArrive(); } },
+    { label: 'To the cemetery', help: 'Behind the rail yards. Once you\'re there, no leaving until the night is done.', on: () => { S.cem.prep = 0; save(); if (two) cem2Arrive(); else cemArrive(); } },
   ]);
   quitOk = true;
 }
@@ -217,7 +220,7 @@ async function cemShop(who) {
   const back = async () => { menu('', []); cemPrep(await blackIn(1000)); };
   if (who === 'blanche') {
     clearStage('clinic', { art: null }); setArt('blanche', 1);
-    log(`Blanche looks at the three of you, and at the hammer. "Witches? Tonight? Sit down, all of you. Nobody leaves my office with so much as a hangnail."`, true);
+    log(S.cem.night === 2 ? `"Back to the cemetery? In this?" Blanche looks at the rain, then at the three of you. "Sit. All of you. And come straight here after, whatever happens."` : `Blanche looks at the three of you, and at the hammer. "Witches? Tonight? Sit down, all of you. Nobody leaves my office with so much as a hangnail."`, true);
     blackOut(d, 1200, false); blancheShop(back);
   } else {
     clearStage('parlour', { art: null }); setArt('purrshop', 1);
@@ -278,16 +281,16 @@ async function cemSearch() {
 }
 // a fight with one, two or three witches (two: always the first, and Winnie's showcase)
 async function cemFight(k) {
-  const n = +k[1], ids = WITCHES.slice().sort(() => Math.random() - 0.5).slice(0, n);
-  await talk(P.cemFight(k)); vnHide(); menu('', []);
+  const n = +k[1], ids = WITCHES.slice().sort(() => Math.random() - 0.5).slice(0, n), two = S.cem.night === 2;
+  await talk(two ? P.cem2Fight(k) : P.cemFight(k)); vnHide(); menu('', []);
   const snap = { hp: S.hp, sp: S.sp, items: { ...S.items }, ally: { ...S.ally }, ally2: { ...S.ally2 } };
   const go = () => battle(ids, { district: 2, scene: 'cemetery', story: true, hpMul: 1 + 0.06 * Math.max(0, S.lvl - 8),
-    showcase: k === 'w2' ? { 1: 'darkroom', 2: 'soundproof', 3: 'insanity' } : null,
+    showcase: k === 'w2' && !two ? { 1: 'darkroom', 2: 'soundproof', 3: 'insanity' } : null,
     onWin: async () => {
       matesIn().forEach((w) => { if (S[w].hp <= 0) S[w].hp = Math.ceil(aStat('maxHp', w) * 0.25); }); // back on their feet, just
       cemDone(k); drawHud();
-      await talk(P.cemWon(k)); vnHide(); menu('', []);
-      cemNext();
+      await talk(two ? P.cem2Won(k) : P.cemWon(k)); vnHide(); menu('', []);
+      if (two) cem2Next(); else cemNext();
     },
     onLose: () => cemRetry(snap, go) });
   go();
@@ -317,6 +320,137 @@ async function cemEnd() {
   blackOut(d, 1600, false); await sleep(1400);
   await talk(P.cemHome()); vnHide(); menu('', []);
   d = await blackIn(2000);
+  S.cem = { night: 2, call: 1 }; S.chStep = 'cem2';
+  S.day = newDay((S.day ? S.day.n : CALL_DAY) + 1); S.day.home = 1; fullHeal(); drawHud(); save();
+  cem2(d);
+}
+
+// ------------------------------------------------------------------ The next day: back to the cemetery
+// S.cem.night = 2. In the morning (S.cem.call), Winnie on the phone: open tombs upset the dead, so tonight they
+// go back. That evening (S.cem.prep), Blanche's and Purrsec's; then the cemetery in the rain. Outside, the same
+// as before (S.cem.left: CEM2_FINDS), until the mausoleum (S.cem.in: MAUS_FINDS inside), and in there, at the
+// end, the revenant. Then Blanche's, the black, and the free days
+const CEM2_FINDS = ['graves', 'candles', 'shed', 'w1', 'w2', 'maus'];
+const MAUS_FINDS = ['plaques', 'hands', 'cold', 'rev'];
+function cem2(under) {
+  if (!S.cem || S.cem.night !== 2) S.cem = { night: 2, call: 1 };
+  if (S.cem.call) return winnieCall(under);
+  if (S.cem.prep) return cemPrep(under);
+  if (S.cem.in) return mausHub(under);
+  return cem2Hub(under);
+}
+// the morning after: the phone, and a voice he knows this time
+async function winnieCall(dark) {
+  vnHide(); menu('', []);
+  if (!$('.log')) gameLayout(); else drawHud();
+  clearStage('room', { art: null }); setArt('morning', 1);
+  log(`<b>Day ${S.day.n} · Morning.</b>`, true);
+  if (dark) { blackOut(dark, 1800, false); await sleep(1500); }
+  await talk(P.winnieCall()); vnHide(); menu('', []);
+  S.cem.call = 0; S.cem.prep = 1; S.day.t = 2; save(); drawHud();
+  await popup({ kicker: 'Main story', title: 'The cemetery, tonight', stamp: '☎',
+    html: 'Winnie and Kaz will be at the old cemetery tonight, and so will you. The day goes by.<br><br>Before you go: Blanche\'s and Purrsec\'s, as often as you like.' });
+  const d = await blackIn(1400);
+  cemPrep(d);
+}
+async function cem2Arrive() {
+  menu('', []);
+  cemParty();
+  const d = await blackIn(1600);
+  S.cem.left = CEM2_FINDS.slice(); save();
+  clearStage('cemetery', { art: null }); setArt('cemetery', 1);
+  log('<b>The old cemetery.</b> The next night, in the rain.', true);
+  await blackOut(d, 2000);
+  await talk(P.cem2Arrive()); vnHide(); menu('', []);
+  codexCheck();
+  cem2Hub();
+}
+function cem2Hub(under) {
+  vnHide();
+  if (!$('.log')) gameLayout(); else drawHud();
+  cemParty();
+  if (!S.cem.left) S.cem.left = CEM2_FINDS.slice();
+  clearStage('cemetery', { art: null });
+  setArt('cemetery', under ? 1 : 700);
+  if (under) blackOut(under, 1500, false);
+  save();
+  const n = CEM2_FINDS.length - S.cem.left.length;
+  log(`The old cemetery, in the rain. ${n ? `Found so far: ${n}.` : 'Something here is awake.'}`, true);
+  menu('The old cemetery', [{ label: 'Search', sub: `${n} found`, help: 'Look around again, in the rain: what changed since last night, and who came back. (☰ for items between fights.)', on: cem2Search }]);
+  quitOk = true;
+}
+const cem2Next = () => cem2Hub();
+async function cem2Search() {
+  menu('', []);
+  const left = S.cem.left, found = CEM2_FINDS.length - left.length;
+  // the mausoleum turns up once you've looked around a bit (three finds), or when nothing else is left
+  let k = pick(found < 3 ? left.filter((x) => x !== 'maus') : left);
+  if (left.length === 1) k = left[0];
+  if (k[0] === 'w') return cemFight(k);
+  if (k === 'maus') return mausEnter();
+  await talk(P.cem2Find(k)); vnHide(); menu('', []);
+  const got = { shed: { bandage: 2, painkillers: 1 }, candles: { energy: 1 } }[k];
+  if (got) {
+    Object.entries(got).forEach(([id, n]) => (S.items[id] = (S.items[id] || 0) + n));
+    sfx('up'); toast(`<b>Found</b><span>${Object.entries(got).map(([id, n]) => `${n} × ${esc(D.ITEMS[id].name)}`).join(', ')}</span>`, 2200);
+  }
+  cemDone(k);
+  cem2Hub();
+}
+// the mausoleum: whatever's left outside can wait
+async function mausEnter() {
+  await talk(P.cem2Find('maus')); vnHide(); menu('', []);
+  const d = await blackIn(1200);
+  S.cem.in = 1; S.cem.left = MAUS_FINDS.slice(); save();
+  clearStage('mausoleum', { art: null }); setArt('mausoleum', 1);
+  log('<b>The mausoleum.</b> Out of the rain, at least.', true);
+  await blackOut(d, 1600);
+  await talk(P.mausIn()); vnHide(); menu('', []);
+  mausHub();
+}
+function mausHub(under) {
+  vnHide();
+  if (!$('.log')) gameLayout(); else drawHud();
+  cemParty();
+  clearStage('mausoleum', { art: null });
+  setArt('mausoleum', under ? 1 : 700);
+  if (under) blackOut(under, 1500, false);
+  save();
+  log('Inside the mausoleum. Water drips somewhere in the dark.', true);
+  menu('The mausoleum', [{ label: 'Look around', help: 'Slowly. Something in here is awake. (☰ for items: you may want to be at your best.)', on: mausSearch }]);
+  quitOk = true;
+}
+async function mausSearch() {
+  menu('', []);
+  const left = S.cem.left;
+  const k = left.length > 1 ? pick(left.filter((x) => x !== 'rev')) : 'rev'; // it's always the last thing you find
+  if (k === 'rev') return revenant();
+  await talk(P.mausFind(k)); vnHide(); menu('', []);
+  cemDone(k);
+  mausHub();
+}
+// the small sarcophagus, and what's in it. A very hard fight: it changes its principle (Winnie beats its own; for
+// two rounds in every four it takes one that beats hers)
+async function revenant() {
+  setArt('revenant', 900); await sleep(1000);
+  await talk(P.revSeen()); vnHide(); menu('', []);
+  S.seen.revenant = 1; save(); codexCheck();
+  const snap = { hp: S.hp, sp: S.sp, items: { ...S.items }, ally: { ...S.ally }, ally2: { ...S.ally2 } };
+  const go = () => battle(['infant_revenant'], { district: 2, scene: 'mausoleum', story: true, bossSub: 'Revenant · The old cemetery', hpMul: 1 + 0.06 * Math.max(0, S.lvl - 8),
+    onShift: async (f, changed) => { if (changed && !S.cem.shifted) { S.cem.shifted = 1; await talk(P.revShift()); vnHide(); } },
+    onWin: revWon, onLose: () => cemRetry(snap, go) });
+  go();
+}
+// beaten, and so are they: Blanche's, then the black, then the free days
+async function revWon() {
+  menu('', []);
+  clearStage('cemetery', { art: null }); setArt('cemhurt', 1400); await sleep(1500);
+  await talk(P.revAfter()); vnHide(); menu('', []);
+  const d = await blackIn(2200);
+  if (d) { // a few words on the black
+    d.innerHTML = '<div><small>Stillwater Lane, a little after three in the morning</small><b>Everything goes as planned.</b></div>';
+    await sleep(400); d.classList.add('on'); await sleep(3600); d.classList.add('off'); await sleep(1500);
+  }
   S.cem = null; S.chStep = 'roam2';
   S.day = newDay((S.day ? S.day.n : CALL_DAY) + 1); S.day.home = 1; fullHeal(); drawHud(); save();
   await popup({ kicker: 'Main story', title: 'To be continued', stamp: '…',

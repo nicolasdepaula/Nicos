@@ -214,7 +214,8 @@ const TESTS = {
   },
 
   // chapter 3: the Vellgate at night, Winnie's mission in the old cemetery (every find, three fights,
-  // her oath skills shown off in the first), and home to the next morning
+  // her oath skills shown off in the first); the next night, in the rain, the mausoleum and the revenant
+  // (which has to change its principle), and home to the free days
   async witches(bot) {
     await bot.seed((s) => {
       Object.assign(s, { ch: 3, chStep: 'caller', lvl: 11, oath: 'kratos', outfit: 'kratos', metG: 1, metKaz: 1, purr: 1, blanche: 1, allyId: 'isabella', cash: 200,
@@ -224,16 +225,19 @@ const TESTS = {
     });
     await bot.p.waitForFunction(() => !!S, null, { timeout: 15000 });
     await bot.p.evaluate(() => { document.querySelectorAll('.popup').forEach((e) => e.remove()); vellgate(); });
-    let shown = 0;
-    const ok = await playUntil(bot, async (h3) => h3 === 'Home', { ms: 600000, policy: async (h3) => {
+    let shown = 0, shifted = 0;
+    const ok = await playUntil(bot, async (h3) => h3 === 'Home', { ms: 900000, policy: async (h3) => {
       if (h3 === 'The old cemetery') { await bot.click(/^Search/); return true; }
+      if (h3 === 'The mausoleum') { await bot.click(/^Look around/); return true; }
+      if (await bot.p.evaluate(() => !!(B && B.foes.some((f) => f.id === 'infant_revenant' && f.pr === 'kratos')))) shifted = 1;
       if (h3 === 'Before the cemetery') { await bot.click(/^To the cemetery/); return true; }
       if (await bot.p.evaluate(() => !!(B && B.foes.some((f) => f.st.blind > 0 || f.st.silent > 0)))) shown = 1;
       return false;
     } });
-    const r = await bot.p.evaluate(() => ({ step: S.chStep, winnie: S.seen.winnie, witches: S.seen.witches, party: [S.allyId, S.allyId2], cem: S.cem, day: S.day.n }));
-    if (!ok || r.step !== 'roam2' || !r.winnie || !r.witches || r.party.join() !== 'winnie,kaz' || r.cem || r.day !== 13) throw new Error('the cemetery stopped at ' + JSON.stringify(r));
+    const r = await bot.p.evaluate(() => ({ step: S.chStep, winnie: S.seen.winnie, witches: S.seen.witches, revenant: S.seen.revenant, party: [S.allyId, S.allyId2], cem: S.cem, day: S.day.n }));
+    if (!ok || r.step !== 'roam2' || !r.winnie || !r.witches || !r.revenant || r.party.join() !== 'winnie,kaz' || r.cem || r.day !== 14) throw new Error('the cemetery stopped at ' + JSON.stringify(r));
     if (!shown) throw new Error('Winnie never blinded or silenced anyone');
+    if (!shifted) throw new Error('the revenant never changed its principle');
   },
 };
 const QUICK = ['boot', 'steps', 'storage', 'free'];

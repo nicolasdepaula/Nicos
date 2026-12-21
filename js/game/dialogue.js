@@ -1745,6 +1745,124 @@ const P = {
     ['hero', 'stern', `(Witches are real. Something is opening graves. And the witches are scared of it too.)`],
     ['narr', '', `You fall asleep on the couch with your shoes on. Again.`],
   ],
+  // the next morning: Winnie, on the phone (he never gave her his number)
+  winnieCall: () => [
+    ['narr', '', `The phone goes off on your chest at a quarter past nine. Not a number you know.`],
+    ['winnie', 'smile', `Good morning, apprentice! Are you up? You sound up. Sort of.`],
+    ['hero', 'shock', `Winnie? How did you get this number?`],
+    ['winnie', 'wink', `Grigori. He has it written down in that very nice pen. He has everyone written down, you know. It's a bit worrying.`],
+    ['hero', 'stern', `(Apparently my number is just... out there now.)`],
+    ['winnie', 'calm', `Listen. I've been thinking about last night, and I don't like it. All those open tombs.`],
+    ['winnie', 'calm', `Opening a grave is bad manners. Opening a grave with black magic is worse. The dead don't like it, and some of them get upset enough to do something about it.`],
+    ['hero', 'stern', `Do something like what?`],
+    ['winnie', 'smug', `Like getting up! So we're going back tonight, to make sure nobody does. I've called Kaz already. He said "mm".`],
+    ['winnie', 'smile', `Late tonight, the old cemetery. Bring a coat, it's going to rain. Bye!`],
+    ['narr', '', `She hangs up before you can say anything at all.`],
+  ],
+  // the second night: rain, and what she should have thought of yesterday
+  cem2Arrive: () => [
+    ['narr', '', `The rain has found the cemetery tonight. It runs off the angels' wings and pools in the open graves, and the path is all mud.`],
+    ['kaz', 'calm', `So. What are we expecting?`],
+    ['winnie', 'calm', `Hopefully nothing. But. There's one kind of eidolon that can come back to the world of the living when its tomb is opened with black magic.`],
+    ['winnie', 'calm', `Not just haunting it. Coming back. That's literally what a revenant is: something that returns.`, () => { S.seen.revenant = 1; }],
+    ['hero', 'shock', `And somebody opened about twenty tombs.`],
+    ['kaz', 'stern', `Revenants can get very strong. Very. The longer they're left, the worse they are.`],
+    ['kaz', 'calm', `But if you nip it in the bud, it's not a problem.`],
+    ['winnie', 'shout', `And I should have thought of it last night! I was so busy being angry about the graves that I didn't think about what was IN them. That's on me. Sorry, boys.`],
+    ['kaz', 'calm', `Mm. We're here now.`],
+    ['winnie', 'smile', `We are! So: same as last night. Look around, shout if anything shouts at you. And if anything small and cold grabs your ankle, shout louder.`],
+    ['tip', '', `Search the cemetery again. Whatever was let out is somewhere in here.`],
+  ],
+  // what turns up outside, the second night (maus: the way in)
+  cem2Find: (k) => ({
+    graves: [
+      ['narr', '', `Last night's open graves, half full of rainwater now. Something has been at the edges of one: the mud is scraped, as if from the inside.`],
+      ['winnie', 'calm', `...`],
+      ['kaz', 'stern', `That's not a shovel.`],
+    ],
+    candles: [
+      ['narr', '', `A ring of black candles on a flat tomb, drowned, and a chalk circle the rain has nearly washed off. They weren't here last night.`],
+      ['winnie', 'shout', `They came BACK? After I asked so nicely?`],
+      ['kaz', 'calm', `You hit one with a hammer.`],
+      ['winnie', 'smug', `Nicely.`],
+      ['narr', '', `Tucked behind the tomb: a can of energy drink, unopened. Somebody meant to stay up late.`],
+    ],
+    shed: [
+      ['narr', '', `The groundskeeper's shed, its door hanging off. Inside, among the rakes, a green first-aid tin that's seen better decades.`],
+      ['kaz', 'grin', `Take it. Something tells me we'll need it.`],
+    ],
+    maus: [
+      ['narr', '', `At the end of the path, the mausoleum. Last night its gate was chained. Tonight the chain lies in the mud, and the gate stands open.`],
+      ['kaz', 'stern', `That was shut.`],
+      ['winnie', 'calm', `Yes it was. Stay close, both of you.`],
+    ],
+  }[k]),
+  cem2Fight: (k) => ({
+    w1: [
+      ['narr', '', `A figure in a long coat, crouched over a grave with a torch in their teeth. They see Winnie, and they see the hammer.`],
+      ['winnie', 'shout', `Oh, you have GOT to be joking.`],
+    ],
+    w2: [
+      ['narr', '', `Two of them, under an umbrella, arguing in whispers over a book. They stop arguing.`],
+      ['kaz', 'calm', `Evening.`],
+    ],
+  }[k]),
+  cem2Won: (k) => ({
+    w1: [
+      ['winnie', 'calm', `Go home. And tell your friends the cemetery's closed.`],
+    ],
+    w2: [
+      ['narr', '', `They run, dropping the book in a puddle. It's a cookbook. Winnie decides not to ask.`],
+      ['hero', 'grin', `(Witches. In the rain. On a weeknight.)`],
+    ],
+  }[k]),
+  // inside the mausoleum
+  mausIn: () => [
+    ['narr', '', `Inside, the rain is only a sound. Stone tombs in rows down both sides, laurel wreaths carved on every one, and a sculpted figure asleep on the altar at the far end.`],
+    ['narr', '', `Two of the lids have been pushed off. There's something dark on the floor between them.`],
+    ['hero', 'stern', `Is that...`],
+    ['winnie', 'calm', `Don't touch anything. Look, don't touch.`],
+  ],
+  mausFind: (k) => ({
+    plaques: [
+      ['narr', '', `Names on the walls: one family, a hundred and fifty years of it. Grandparents, parents, a soldier. And down by the floor, a very small plaque, with only one date on it.`],
+      ['kaz', 'calm', `...Mm.`],
+    ],
+    hands: [
+      ['narr', '', `Marks on the stone. Smears, dark and old-looking, and in the middle of them, handprints. Very small handprints.`],
+      ['hero', 'shock', `Those are a baby's.`],
+      ['winnie', 'calm', `Yeah. I know.`],
+    ],
+    cold: [
+      ['narr', '', `It's colder at the back. Your breath fogs. Somewhere in the dark, very faint, something is crying.`],
+      ['kaz', 'stern', `You hear that?`],
+      ['winnie', 'calm', `Everybody get ready. I mean it.`],
+    ],
+  }[k]),
+  // the small sarcophagus
+  revSeen: () => [
+    ['narr', '', `The crying stops. In the smallest sarcophagus, under the rags of a christening gown, something sits up.`],
+    ['narr', '', `Grey skin. Blue light where its eyes should be. Its mouth opens wider than a mouth should, and it screams.`],
+    ['hero', 'shock', `What the hell is THAT?!`],
+    ['winnie', 'shout', `That's a revenant! A baby one! It's newborn, it's still small. This is the bud, boys. Nip it!`],
+    ['kaz', 'stern', `Small?!`],
+  ],
+  // mid-fight: it changes its principle
+  revShift: () => [
+    ['winnie', 'shout', `It changed! Its principle! It's not Metanoia any more, my hammer's just bouncing off!`],
+    ['winnie', 'calm', `Revenants can do that. Change their principle, and change it back. I didn't think a little one would be this good at it already.`],
+    ['kaz', 'stern', `Hold on until it changes back. Then hit it with everything.`],
+    ['tip', '', `The revenant changes its principle every two rounds. Watch the icon by its name: hit hardest when it's back to Metanoia, which Winnie's Gnosis beats.`],
+  ],
+  // after: the rain, and the walk out
+  revAfter: () => [
+    ['narr', '', `When it's over, the three of you walk out into the rain without saying anything. Nobody is walking very well.`],
+    ['narr', '', `Kaz is holding you up. Winnie has her arm wrapped in a bandage that is already red through.`],
+    ['hero', 'hurt', `...Was that the bud?`],
+    ['winnie', 'shout', `That was the BUD.`],
+    ['kaz', 'stern', `Blanche's. Now. Before we die.`],
+    ['winnie', 'smile', `...Agreed. She's going to be so cross with us.`],
+  ],
   // the day's over: home, and asleep
   dayEnd: () => pick([
     [['narr', '', `You drag yourself home through the rain.`, () => { view.scene = 'alley'; setArt('nightcity', 900); }], ['narr', '', `You drop onto the couch, and you're asleep before your shoes are off.`, () => { view.scene = 'room'; setArt('home', 900); }]],
@@ -1909,6 +2027,47 @@ const P = {
       ['n:walt', 'happy', `Don't you dare tell him I said that.`],
     ]],
     // Vex, a card reader in Old Town
+    // Odette, once a witch in the old cemetery: stoic, always (one face). first: the first time you meet her
+    lace: (first) => (first ? [[
+      ['narr', '', `Black lace, ribbons, platform boots, a parasol she doesn't need because it isn't raining. She doesn't smile. She doesn't blink much, either.`],
+      ['n:lace:The girl in lace', 'happy', `You were in the old cemetery. With the woman with the hammer.`],
+      ['hero', 'stern', `...You were one of them.`],
+      ['n:lace:The girl in lace', 'happy', `I was. She hit me on the head. It made me think.`],
+      ['n:lace', 'happy', `I've stopped. The witchcraft. I'm Odette. I'm just a girl who dresses like this now.`],
+      ['hero', 'shock', `Just like that?`],
+      ['n:lace', 'happy', `It was a very good hit.`],
+      ['n:lace', 'happy', `Also, we didn't open those graves. I want you to know that. We only took candle wax. And a little moss.`],
+      ['hero', 'stern', `(Winnie was right. Some of them do regret it after a good bonk on the head.)`],
+      ['n:lace', 'happy', `Goodbye. If you see her, tell her the lump has gone down. She'll want to know.`],
+    ]] : [pick([
+      [
+        ['n:lace', 'happy', `Hello.`],
+        ['hero', 'smile', `Hi, Odette. How are you?`],
+        ['n:lace', 'happy', `Content.`],
+        ['narr', '', `You wait. That's the whole answer.`],
+      ],
+      [
+        ['n:lace', 'happy', `I went to a café today. I ordered a black coffee. They put a heart in the foam.`],
+        ['hero', 'grin', `Did you drink it?`],
+        ['n:lace', 'happy', `I drank it. I didn't enjoy it. I want you to know both of those things.`],
+      ],
+      [
+        ['n:lace', 'happy', `A man asked me if I was going to a funeral.`],
+        ['hero', 'stern', `Were you?`],
+        ['n:lace', 'happy', `No. I'm going to the supermarket. I dress for the funeral every day, so I'm never caught out.`],
+      ],
+      [
+        ['n:lace', 'happy', `Is the hammer woman well?`],
+        ['hero', 'smile', `Winnie? She's fine. Loud.`],
+        ['n:lace', 'happy', `Good. I've been thinking of sending her a card. Black, with a skull on it. As thanks.`],
+      ],
+      [
+        ['narr', '', `Odette is feeding the pigeons, one crumb at a time, with enormous seriousness.`],
+        ['n:lace', 'happy', `They don't judge. Pigeons. They've seen everything.`],
+        ['hero', 'smile', `...That's weirdly nice.`],
+        ['n:lace', 'happy', `I'm weirdly nice. People don't expect it.`],
+      ],
+    ])]),
     vex: () => [[
       ['narr', '', `Under a shop awning, a girl in a deep hood sits behind a little folding table with a deck of cards. A sign: READINGS, $5. THE TRUTH IS EXTRA.`],
       ['n:vex', 'happy', `Ooh. You've got a busy face. Sit down. First one's five. You'll want the second one, but you won't be able to afford it.`],
@@ -2123,6 +2282,39 @@ const P = {
       ['narr', '', `You don't see who scores first. But a minute later, you hear Billy from across the room.`],
       ['billy', 'shout', `LET'S GOOOOOO!`],
     ]],
+    // Winnie: a night at her flat. Not a date. Not even an invitation, really: she needs a second opinion on a top
+    winnie: () => [[
+      ['narr', '', `A text from Winnie: "come over!!! tonight!!! it's important!!!" And an address on the far side of the Vell.`],
+      ['hero', 'smile', `(She's inviting me somewhere. At night. Three exclamation marks.)`],
+      ['narr', '', `Her flat is one room over a pawnshop: lanterns, posters, a rail of clothes, and the rain loud on the window. Winnie opens the door, hauls you in by the sleeve, and plants you on a stool.`],
+      ['winnie', 'laugh', `Right! This one, or this one?`, () => setArt('aff_winnie', 900)],
+      ['narr', '', `In one hand, a black top with a skull on it, artfully torn. In the other, a white one with red stripes.`],
+      ['hero', 'shock', `...This is the important thing?`],
+      ['winnie', 'smile', `It's VERY important. I'm going out tonight and I've been standing here for forty minutes. I need a boy's opinion. You're a boy. Opinion.`],
+      ['hero', 'stern', `Going out. Where are we going?`],
+      ['winnie', 'wink', `"We"? Oh, sweetie. No. I'm going. You're helping.`],
+      ['hero', 'stern', `(Of course.)`],
+    ], { ask: 'Which one?', opts: [
+      [`The skull. Obviously.`, 'stern', [['winnie', 'smug', `The skull! I KNEW it. You have taste. Somewhere. Deep down.`]]],
+      [`The stripes. You'll look like a person.`, 'smile', [['winnie', 'laugh', `Like a PERSON! Ha! That's the nicest rude thing anyone's said to me all week.`], ['winnie', 'smile', `...Stripes, then.`]]],
+      [`I really don't care.`, 'stern', [['winnie', 'shout', `WRONG answer! Pick!`], ['hero', 'stern', `...Skull.`], ['winnie', 'smug', `Thank you.`]]],
+    ] }, [
+      ['hero', 'stern', `So where are you going? Somewhere nice?`],
+      ['winnie', 'calm', `A party. In a cellar in the Hollows. Very exclusive. Lots of candles.`],
+      ['hero', 'shock', `Wait. A witch party?`],
+      ['winnie', 'smug', `I get invited to all of them. Look at me! I look like I'd be fun at a ritual. They take one look and hand me a cup of something green.`],
+      ['winnie', 'wink', `That's how I always know what they're up to. Who's buying grave dirt, who's been reading things they shouldn't. I'm very clever.`],
+      ['hero', 'stern', `And then you go back with a hammer.`],
+      ['winnie', 'smile', `Sometimes the very same night! It saves on bus fare.`],
+      ['hero', 'stern', `Winnie. Why do you hate them so much? Witches.`],
+      ['narr', '', `For a second, she doesn't say anything. She looks at the skull on the top in her hands, and not at you.`],
+      ['winnie', 'calm', `...One day, maybe, I'll tell you.`],
+      ['winnie', 'smile', `Not tonight! Tonight I'm going to be late. Out, out, out.`],
+      ['narr', '', `She shoos you to the door with the hanger, like a cat off a counter, and shuts it behind you. A moment later it opens again.`],
+      ['winnie', 'laugh', `Thanks for the opinion! It was a good one!`],
+      ['narr', '', `The door shuts. You stand on the landing for a while, listening to the rain.`],
+      ['hero', 'stern', `(I came all the way across the river for a T-shirt.)`],
+    ]],
     grenkov: () => [[
       ['narr', '', `That afternoon, Mr. Grenkov is waiting for you outside a china shop in Old Town. He is wearing his good coat. It looks exactly like his other coat.`],
       ['grenkov', 'calm', `Neophyte. Good. You are punctual. Today we buy a teaset.`],
@@ -2261,12 +2453,48 @@ const P = {
       ['narr', '', `You text Billy: "Free?"`],
       ['billytext', 'grin', () => `"BRO. always. shift ends in 10. ${where}?? bringing croissants, don't argue"`],
     ],
+    winnie: (where) => [
+      ['narr', '', `You text Winnie: "Free?" Your phone rings four seconds later.`],
+      ['winnie', 'laugh', () => `Always! Well, not always. Right now, though! ${cap(where)}? I'll bring my hammer. Joking! Not joking.`],
+    ],
     grenkov: (where) => [
       ['narr', '', `No phone at 9 Lantern Row, so you knock. The green door opens before your second knock lands.`],
       ['grenkov', 'stern', () => `Neophyte. You knocked like a bailiff. ...Very well. A walk. ${cap(where)}, I think. Let me fetch my coat. It is not mine, of course.`],
     ],
   },
   hangs: {
+    // Winnie: loud, sunny, and always halfway through a story about hitting something
+    winnie: [
+      () => [
+        ['winnie', 'smile', `Apprentice! Walk with me. I'm doing my rounds.`],
+        ['hero', 'stern', `Rounds?`],
+        ['winnie', 'wink', `Lampposts. Witches leave little marks on them, to find each other. Chalk circles, ribbons, a tiny bone, sometimes.`],
+        ['narr', '', `She stops at every lamppost on the street, peers at it, and scrubs at a chalk mark on the fourth one with her sleeve.`],
+        ['winnie', 'smug', `There. Now they'll all get lost. Ha!`],
+      ],
+      () => [
+        ['winnie', 'laugh', `I bought two ice creams and then I remembered I only have one mouth. Here.`],
+        ['hero', 'smile', `It's raining.`],
+        ['winnie', 'smile', `Ice cream doesn't care about rain. Ice cream is above rain.`],
+        ['narr', '', `You eat ice cream in the rain under the shop awning, and she tells you about the time she chased a warlock up a church tower and he got stuck in the bell.`],
+        ['hero', 'grin', `What did you do?`],
+        ['winnie', 'smug', `Rang it.`],
+      ],
+      () => [
+        ['narr', '', `Winnie is sitting on a bench polishing her hammer with a rag and a lot of love.`],
+        ['winnie', 'smile', `Sit! Hold this end. No, the other end. The heavy end is for hitting, not holding.`],
+        ['hero', 'stern', `Does it have a name?`],
+        ['winnie', 'calm', `The Witchbreaker. Grigori named it. I wanted to call it Mr. Bonk, but he said that was "beneath the dignity of the order".`],
+        ['winnie', 'wink', `I still call it Mr. Bonk. Don't tell him.`],
+      ],
+      () => [
+        ['winnie', 'smile', `Kaz says you've been training! Show me your stance.`],
+        ['narr', '', `You show her. She walks around you twice, then shoves you, gently, with one finger. You stagger three steps.`],
+        ['winnie', 'laugh', `Ha! Feet wider. Knees soft. Pretend you're on a bus.`],
+        ['hero', 'stern', `...That actually helps.`],
+        ['winnie', 'smug', `Everything I say actually helps. It's my thing.`],
+      ],
+    ],
     // Wren: every time, she's digging, and you're trying very hard not to say the word "exorcist"
     wren: [
       () => [

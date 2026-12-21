@@ -10,6 +10,7 @@
 const FOLK = {
   dani: 'Dani', rosa: 'Rosa', tobi: 'Tobi', marco: 'Marco', jess: 'Jess', carmen: 'Carmen', walt: 'Walt', theo: 'Theo', kit: 'Kit',
   edith: 'Edith', rook: 'The young man in the beanie', mia: 'Mia', sal: 'Sal', lena: 'Lena', ollie: 'Ollie', vex: 'Vex', abe: 'Abe', pip: 'Pip', dez: 'Dez',
+  lace: 'Odette',
 };
 const folkName = (id) => FOLK[id] || '???';
 
@@ -105,6 +106,16 @@ const ENCOUNTERS = {
   ollie: { who: 'ollie', mood: 'happy', t: [1, 2], once: true, label: 'A street magician', hook: 'On the pavement, a guy with blond curls is doing card tricks for anyone who\'ll stand still.',
     run: async () => { await playParts(P.folk.ollie()); await gift('Ollie', 'For the finale', `${giveItem('firecracker')}. He's not allowed to light them in the square any more.`); } },
 };
+// Odette: the girl in black lace, a witch in the old cemetery until Winnie's hammer changed her mind. A goth,
+// and very stoic: one face, whatever she feels. After the revenant, any afternoon or night, again and again
+ENCOUNTERS.lace = { who: 'lace', mood: 'happy', t: [1, 2], when: () => !!(S.seen && S.seen.revenant), label: () => (S.folk.lace ? 'Odette' : 'A girl in black lace'),
+  hook: () => (S.folk.lace ? 'Odette is sitting on a bench in all her lace, perfectly still, watching the pigeons with no expression at all.' : 'A girl in black lace and platform boots is standing very still, looking straight at you. You know that hatpin.'),
+  run: async () => {
+    const first = !S.folk.lace;
+    await playParts(P.folk.lace(first));
+    if (!first && Math.random() < 0.4) return gift('Odette', 'Something she doesn\'t need', `${giveItem(pick(['energy', 'bandage', 'painkillers']))}. "Take it. I'm trying to have fewer things."`);
+    return null;
+  } };
 const encLabel = (e) => (typeof e.label === 'function' ? e.label() : e.label);
 
 // a new day: maybe someone, at a spot nobody else is using. Not the same one two days running
@@ -119,7 +130,7 @@ function rollFolk(spot, last, taken = []) {
 const folkHere = () => { const f = S.day && S.day.folk; return !!f && !f.done && !!ENCOUNTERS[f.id] && ENCOUNTERS[f.id].t.includes(S.day.t); };
 async function folkGo() {
   const f = S.day.folk, e = ENCOUNTERS[f.id];
-  const go = await popup({ kicker: PERIODS[S.day.t][1], title: encLabel(e), body: `${e.hook} (${cap(MAP_SPOTS[f.spot][2])}.)`, foot: '⏱ A few minutes: it takes no time at all.',
+  const go = await popup({ kicker: PERIODS[S.day.t][1], title: encLabel(e), body: `${typeof e.hook === 'function' ? e.hook() : e.hook} (${cap(MAP_SPOTS[f.spot][2])}.)`, foot: '⏱ A few minutes: it takes no time at all.',
     buttons: [{ label: 'Go and see', primary: true, value: true }, { label: 'Not now', value: false }] });
   if (!go) return;
   menu('', []);

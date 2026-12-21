@@ -46,6 +46,7 @@ const newFoe = (id, x, hpMul = 1) => { const e = D.ENEMIES[id]; if (!e) throw ne
 //               (Void Burst takes that share of a boss's HP), hold (the beaten stay on screen after a win)
 //               colada ('atk' or 'def': companion 1's second Colada is already out when it starts)
 //               showcase {round: skill id} (Winnie shows off: on her turn that round she uses that oath skill)
+//               onShift(f, changed) (a foe with e.shift just changed its principle; changed: away from its own)
 function battle(ids, opt) {
   const xs = slots()[ids.length];
   B = { opt, round: 0, guard: {}, ps: {}, foes: ids.map((id, k) => newFoe(id, xs[k], opt.hpMul)) };
@@ -167,11 +168,25 @@ const spOf = (who) => mate(who).sp;
 // someone's status effects in this fight
 const bst = (who) => (who === 'ally' ? B.as : who === 'ally2' ? B.as2 : B.ps);
 
+// a foe that changes its principle (the revenant: e.shift = [the other one, rounds as itself, rounds as the
+// other]), back and forth from the first round. Said in the log; opt.onShift(f, changed) gets a word in
+async function shiftPr() {
+  for (const f of B.foes) {
+    const sh = D.ENEMIES[f.id].shift;
+    if (!sh || !(f.hp > 0)) continue;
+    const [alt, a, b] = sh, base = D.ENEMIES[f.id].pr, want = (B.round - 1) % (a + b) >= a ? alt : base;
+    if (f.pr === want) continue;
+    f.pr = want; if (f.tag) f.tag._h = null; f.fx.flash = performance.now() + 500; drawHud();
+    log(`<b>${esc(f.label)}</b> ${want === base ? 'changes back' : 'changes'}: ${prIcon(want)} <b>${prName(want)}</b> now.`);
+    if (B.opt.onShift) await B.opt.onShift(f, want !== base);
+  }
+}
 async function playerTurn() {
   vnHide();
   if (await breakCheck()) return;
   B.round++; B.guard = {}; B.taunt = false; B.aim = null; B.moved = {}; view.front = 'hero';
   drawHud();
+  await shiftPr();
   const tip = B.opt.tips && B.opt.tips[B.round];
   if (tip) await talk(tip);
   if (B.opt.oath && !S.oath && (S.hp < stat('maxHp') * 0.55 || matesIn().some((w) => S[w].hp < aStat('maxHp', w) * 0.45) || B.round >= 4)) await oathScene();
@@ -348,6 +363,7 @@ async function strike(m, t, F, prefix) {
   let dmg = (F.str + (m.armed && F.w ? F.w.atk : 0)) * m.pow * (m.sweepMul || 1) * (m.kick ? 1 + F.kick : 1) * (0.85 + Math.random() * 0.3) * (crit ? (deep ? 2 : 1.5) : 1);
   dmg *= mul * (1 + passive(type, F.who) + (hero ? abHit(m, type, sup, t) : 0));
   if (hero && F.braced) dmg *= 1.3; // Counterweight: the round after a block
+  if (perk('winnie') && D.kindOf(t) === 'witch') dmg *= 1.2; // Winnie's bond perk (city.js): she knows the witches
   if (hero && !m.armed && !sup && (m.pose === 'punch' || m.pose === 'kick') && perk('billy')) dmg *= 1.2; // Billy's bond perk (city.js): unarmed strikes
   dmg -= t.def * (raw ? 0.2 : type === 'pierce' ? 0.3 : 0.6);
   if (F.ps.weaken > 0) dmg *= 0.75;

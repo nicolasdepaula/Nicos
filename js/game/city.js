@@ -19,12 +19,12 @@ const trainLeft = () => TRAIN_DAY - ((S.day && S.day.n) || 1);
 const trainReady = () => trainLeft() <= 0;
 const trainWhen = () => (trainReady() ? 'Training: today' : trainLeft() === 1 ? 'Training: tomorrow' : `Training in ${trainLeft()} days`);
 const PERIODS = [['morning', 'Morning'], ['afternoon', 'Afternoon'], ['night', 'Night']];
-const MATES3 = ['kaz', 'isabella', 'grenkov', 'blanche', 'purrsec', 'wren', 'billy'];
+const MATES3 = ['kaz', 'isabella', 'grenkov', 'blanche', 'purrsec', 'wren', 'billy', 'winnie'];
 // the ones you know: Wren only once she's caught up with you (her first night, endDay)
-const MET_LATER = ['wren', 'billy']; // friends you meet during the free days: they join your phone once you have
+const MET_LATER = ['wren', 'billy', 'winnie']; // friends you meet during the free days: they join your phone once you have
 const matesKnown = () => MATES3.filter((w) => !MET_LATER.includes(w) || S.seen[w]);
-const MATE_NAME = { kaz: 'Kaz', isabella: 'Isabella', grenkov: 'Mr. Grenkov', blanche: 'Blanche', purrsec: 'Purrsec', wren: 'Wren', billy: 'Billy' };
-const MATE_HIM = { kaz: 'him', isabella: 'her', grenkov: 'him', blanche: 'her', purrsec: 'her', wren: 'her', billy: 'him' };
+const MATE_NAME = { kaz: 'Kaz', isabella: 'Isabella', grenkov: 'Mr. Grenkov', blanche: 'Blanche', purrsec: 'Purrsec', wren: 'Wren', billy: 'Billy', winnie: 'Winnie' };
+const MATE_HIM = { kaz: 'him', isabella: 'her', grenkov: 'him', blanche: 'her', purrsec: 'her', wren: 'her', billy: 'him', winnie: 'her' };
 // the four places that never move (x, y: share of the map's width and height)
 const MAP_FIXED = { home: [0.343, 0.744], blanche: [0.197, 0.426], purrsec: [0.859, 0.347], grenkov: [0.618, 0.496] };
 // where colleagues and missions turn up: [x, y, name, picture by day, picture by night]
@@ -227,14 +227,14 @@ const AFF_EVENT = 5;
 const affMax = (who) => (S.affEv[who] ? 10 : AFF_EVENT - 1); // time together stops at 4 until the event
 const affNext = (who) => (S.aff[who] || 0) === AFF_EVENT - 1 && !S.affEv[who]; // their event is next...
 const affNow = (who) => affNext(who) && S.day.t === AFF_T[who]; // ...and this is its time of day
-// when each event happens: Isabella runs at dawn, Grenkov, Blanche and Wren in the afternoon, Kaz and Purrsec at night
-const AFF_T = { isabella: 0, grenkov: 1, blanche: 1, wren: 1, kaz: 2, purrsec: 2, billy: 2 };
+// when each event happens: Isabella runs at dawn, Grenkov, Blanche and Wren in the afternoon, Kaz, Purrsec, Billy and Winnie at night
+const AFF_T = { isabella: 0, grenkov: 1, blanche: 1, wren: 1, kaz: 2, purrsec: 2, billy: 2, winnie: 2 };
 // what each first event earns you, for good: Grenkov an extra mission on his board, Blanche and
 // Purrsec a discount at their shops, Kaz more cash from won fights, Isabella more XP from them
-const PERK = { grenkov: 'One more mission on his board every day.', blanche: '10% off everything at her shop.', purrsec: '10% off everything at her store.', kaz: '+15% cash from every fight you win.', isabella: '+15% XP from every fight you win.', wren: '+10% on every mission\'s pay: she pays her sources, and she\'s decided you\'re one.', billy: '+20% damage with punches, kicks and every other unarmed strike.' };
+const PERK = { grenkov: 'One more mission on his board every day.', blanche: '10% off everything at her shop.', purrsec: '10% off everything at her store.', kaz: '+15% cash from every fight you win.', isabella: '+15% XP from every fight you win.', wren: '+10% on every mission\'s pay: she pays her sources, and she\'s decided you\'re one.', billy: '+20% damage with punches, kicks and every other unarmed strike.' , winnie: 'She hears about every witch party in town: the whole party does 20% more damage to witches.' };
 const perk = (who) => !!(S && S.affEv && S.affEv[who] && !FREE);
 const priceAt = (who, p) => (perk(who) ? Math.round(p * 0.9) : p);
-const AFF_WHERE = { grenkov: 'a china shop in Old Town', isabella: 'the park', blanche: 'a café on Stillwater Lane', kaz: 'a comedy club downtown', purrsec: 'her basement', wren: 'a café terrace in Old Town', billy: 'his dojo downtown' };
+const AFF_WHERE = { grenkov: 'a china shop in Old Town', isabella: 'the park', blanche: 'a café on Stillwater Lane', kaz: 'a comedy club downtown', purrsec: 'her basement', wren: 'a café terrace in Old Town', billy: 'his dojo downtown', winnie: 'her flat' };
 // play an event's parts: lines, choices, and the search
 async function playParts(parts) {
   for (const p of parts) {

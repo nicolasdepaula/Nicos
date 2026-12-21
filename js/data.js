@@ -340,6 +340,10 @@ PV.data = (() => {
     witch_leather: E('Leather Witch', 82, 12, 2, 9, 32, [12, 24], [['Chain lash', 0.75, 90, 'double'], ['Kiss of the grave', 0, 90, 'weaken', 0.5], ['Dark chant', 0, 100, 'rage', 0.5]], { arms: true, kind: 'witch' }),
     witch_goth: E('Goth Witch', 70, 12, 2, 8, 28, [10, 20], [['Athame', 1.1, 88, 'bleed'], ['Grave dust', 0, 85, 'blind', 0.6]], { arms: true, kind: 'witch' }),
     witch_fang: E('Fang Witch', 86, 13, 3, 7, 34, [12, 24], [['Iron stake', 1.2, 84], ['Bone charm', 0, 90, 'fear', 0.5], ['Draws the dark in', 0, 100, 'charge', 0.5]], { arms: true, kind: 'witch', big: ['Black rite', 2.2, 95] }),
+    // chapter 3, the second night in the old cemetery: a child's eidolon, called back when witches opened its tomb.
+    // shift: it changes its principle, [to, rounds as itself, rounds as the other] (combat.js shiftPr)
+    infant_revenant: E('Infant Revenant', 400, 16, 4, 9, 240, [0, 0], [['Cold little hands', 1.2, 90, 'weaken'], ['Clutches and bites', 1.45, 84, 'bleed'], ['Cries for its mother', 0, 100, 'fear', 0.5], ['Drinks the dark', 0, 100, 'heal', 0.3], ['Draws a long breath', 0, 100, 'charge', 0.55]],
+      { boss: true, pr: 'metanoia', shift: ['kratos', 2, 2], spirit: 0.25, res: { slash: 1.25, pierce: 0.75 }, big: ['The scream', 2.4, 96] }),
     masked_boss: E('The Kingpin', 230, 15, 6, 9, 400, [300, 400], [['Crushing blow', 1.6, 80, 'stun'], ['Gold-chain lash', 0.8, 95, 'blind'], ['Rally', 0, 100, 'summon:assassin', 0.4], ['Slow stare', 0, 100, 'fear', 0.4]], { boss: true }),
   };
 

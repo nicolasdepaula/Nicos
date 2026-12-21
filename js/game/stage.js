@@ -103,8 +103,8 @@ const HANDS = {
   winnie: { back: [122, 105], punch: [127, 35], kick: [90, 47], special: [112, 82] }, // her hammer
   outfit: { back: [123, -130], punch: [127, -185], kick: [84, -165], special: [125, -158] }, // the hero's oath outfits: y from the feet up (the special's swirl changes the top)
 };
-// small blades sit in the fist: smaller, drawn under the hand so the fingers close over the grip.
-// k: size against a normal weapon; ax, ay: where the grip is in the picture
+// how some weapons sit in the fist (every weapon is drawn under the hand): k, size against a normal weapon (small blades
+// smaller); ax, ay: where the grip is in the picture (the rest: a little above the pommel, 0.2, 0.82)
 const GRIP = { blessed_knife: { k: 0.55, ax: 0.27, ay: 0.73 }, thorn_bat: { k: 0.9, ax: 0.2, ay: 0.82 }, witchbreaker: { k: 0.9, ax: 0.2, ay: 0.8 } };
 const WTILT = { punch: 0.45, special: 0.25 };
 // Isabella's second Colada while it's out (Second Blade / Guardian Blade): hanging in the air beside her
@@ -268,7 +268,8 @@ function frame(t) {
         g.addColorStop(0, 'rgba(127,208,255,0.32)'); g.addColorStop(1, 'rgba(127,208,255,0)');
         x.fillStyle = g; x.fillRect(cx - r, cy - r, r * 2, r * 2);
       }
-      // the weapon in the right hand (not while using an item); a knife goes under the fist
+      // the weapon in the right hand (not while using an item): drawn under the sprite, so the fist closes over
+      // its grip (brass knuckles go on top: they're worn over the fist)
       const sh = sheetOf(who), hands = HANDS[sh] || (sh.startsWith('hero_') ? HANDS.outfit : {}), h0 = hands[pose], hand = h0 && [h0[0], h0[1] < 0 ? im.height + h0[1] : h0[1]];
       const wid = S && S.eq && (S.eq[who] || {}).weapon;
       const wi = wid && hand && A.weapon(wid), grip = GRIP[wid];
@@ -283,11 +284,12 @@ function frame(t) {
         else x.drawImage(wi, -ww * 0.2, -wh * 0.82, ww, wh);
         x.restore();
       };
-      if (grip) drawWeapon();
+      const over = wid === 'knuckles';
+      if (!over) drawWeapon();
       blit(x, im, px, py, sc);
       if (who === 'hero' && B && B.ps.blessed) { x.globalAlpha = 0.16 + Math.sin(t / 300) * 0.06; x.globalCompositeOperation = 'lighter'; blit(x, A.tint(im), px, py, sc); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; }
       if (fx.flash > t) { x.globalAlpha = 0.7; blit(x, A.white(im), px, py, sc); x.globalAlpha = 1; }
-      if (!grip) drawWeapon();
+      if (over) drawWeapon();
       drawColada(x, who, px + im.width * sc * 1.05, py + im.height * sc * 0.1, L.sc, t);
     };
     team.slice().sort((a, b) => view.pk[a].sc - view.pk[b].sc).forEach(drawOne); // the ones behind first
@@ -368,7 +370,7 @@ function frame(t) {
     x.restore();
   }
   const drizzle = DRIZZLE.has(artKey);
-  const outdoors = artKey !== 'home' && !SPLASH.has(artKey) && !INDOOR.has(artKey) && !INDOOR.has(view.scene) && !DRY.has(artKey) && !DRY.has(view.scene) && (view.scene !== 'room' || drizzle);
+  const outdoors = artKey !== 'home' && !SPLASH.has(artKey) && !INDOOR.has(artKey) && !INDOOR.has(view.scene) && !dry(artKey) && !dry(view.scene) && (view.scene !== 'room' || drizzle);
   view.wet = !artKey ? 0 : drizzle ? 1 : outdoors ? 2 : 0; // for the rain you hear (boot.js)
   if (drizzle) { // daytime: a thin, light drizzle, no storm (view.pour: proper daytime rain)
     x.strokeStyle = view.pour ? '#e6eeff5c' : '#e6eeff40'; x.lineWidth = 0.6; x.beginPath();
@@ -418,12 +420,14 @@ function drawScene(x, W, H) {
 }
 // places with a painting: one to talk (or just linger) in front of, and one to fight in
 const DRIZZLE = new Set(['cityday', 'lantern', 'door', 'farewell', 'busstop', 'avenue', 'aff_kaz']); // daytime pictures: drizzle, not storm
-const INDOOR = new Set(['parlour', 'lesson', 'hug', 'blanche', 'clinic', 'house', 'hinside', 'photo', 'cellar', 'cellar_dark', 'shed', 'cereal', 'missions', 'kaz', 'kazbus', 'purrsec', 'purrshop', 'bar', 'barmad', 'barbg', 'jukebox', 'truedaemon', 'aff_grenkov', 'aff_blanche', 'aff_purrsec', 'billy_cafe', 'aff_billy', 'vellhall', 'winniesign']);
+const INDOOR = new Set(['aff_winnie', 'mausoleum', 'revenant', 'parlour', 'lesson', 'hug', 'blanche', 'clinic', 'house', 'hinside', 'photo', 'cellar', 'cellar_dark', 'shed', 'cereal', 'missions', 'kaz', 'kazbus', 'purrsec', 'purrshop', 'bar', 'barmad', 'barbg', 'jukebox', 'truedaemon', 'aff_grenkov', 'aff_blanche', 'aff_purrsec', 'billy_cafe', 'aff_billy', 'vellhall', 'winniesign']);
 const WHOLE = new Set(['photo', 'trapdoor']); // pictures shown whole, on black, however wide the screen
+// dry(k): no rain on k. The old cemetery: dry the first night (the moon is out), pouring the second
+const dry = (k) => DRY.has(k) && !(k === 'cemetery' && S && S.chStep === 'cem2');
 const DRY = new Set(['aff_wren', 'site', 'scaffold', 'meet', 'aff_isabella', 'map_day', 'map_night', 'cemetery', 'tombs', 'cemparty']); // the rain has stopped (puddles, sun; the moon over the old cemetery)
 const SPLASH = new Set(['splash', 'splash_kratos', 'splash_metanoia', 'splash_harmonia', 'splash_genesis', 'splash_gnosis', 'splash_apeiron', 'isabella', 'kazsplash', 'grenkovsplash', 'blanchesplash', 'winniesplash']); // splash art behind the gear and skill menus
 const ART_Y = { hug: 0.05, busstop: 0.1 }; // where a cropped picture keeps its view (0 = top, default the middle)
-const PLACE_ART = { library: 'library', lantern: 'lantern', hollin: 'leave', alley: 'street', parlour: 'parlour', site: 'site', avenue: 'avenue', clinic: 'clinic', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg', vellhall: 'vellhall', cemetery: 'cemetery' }, FIGHT_ART = { alley: 'fight', site: 'site', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg', cemetery: 'cemetery' };
+const PLACE_ART = { library: 'library', lantern: 'lantern', hollin: 'leave', alley: 'street', parlour: 'parlour', site: 'site', avenue: 'avenue', clinic: 'clinic', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg', vellhall: 'vellhall', cemetery: 'cemetery', mausoleum: 'mausoleum' }, FIGHT_ART = { alley: 'fight', site: 'site', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg', cemetery: 'cemetery', mausoleum: 'mausoleum' };
 
 // copy a sprite into a canvas `cssH` CSS px tall, sized in CSS to match exactly. Plain art
 // gets a whole number of device pixels per art pixel; finer composites (.res) and anything

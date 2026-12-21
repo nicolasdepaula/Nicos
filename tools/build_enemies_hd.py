@@ -26,7 +26,8 @@ ERES = 2.3  # js/art.js: the old sheet's pixels per art pixel
 # how tall each one stands in the game, in the old sheet's pixels (their old sprites' heights; the
 # boss enforcer, the prologue's big possessed thug: as tall as they are, and twice as wide)
 HEIGHT = {"street_thug": 151, "gang_member": 154, "boss_enforcer": 155,
-          "witch_velvet": 156, "witch_lace": 142, "witch_leather": 150, "witch_goth": 146, "witch_fang": 152}
+          "witch_velvet": 156, "witch_lace": 142, "witch_leather": 150, "witch_goth": 146, "witch_fang": 152,
+          "infant_revenant": 104}
 CARDS = [(596, 963), (984, 1350), (1371, 1739)]  # standing, hit, defeated: the white cards' insides
 CARD_Y = (293, 825)
 PORTRAIT = (44, 242, 553, 818)  # inside the portrait's frame
@@ -40,6 +41,9 @@ LAYOUT = {
     "witch_leather": {"cut": True, "portrait": (0, 0, 700, 724), "cards": [(720, 0, 1030, 724), (1100, 0, 1580, 724), (1560, 350, 2172, 724)]},
     "witch_goth": {"portrait": (42, 172, 508, 680), "cards": [(560, 210, 1050, 690), (1100, 210, 1600, 690), (1640, 210, 2130, 690)]},
     "witch_fang": {"portrait": (40, 120, 552, 686), "cards": [(610, 160, 1040, 690), (1080, 160, 1590, 690), (1620, 160, 2140, 690)]},
+    # a ghost (ghost: True, cut by ghost() below): no portrait on the sheet, so one is cropped from a story
+    # scene (scene: art/scenes/<file>, and the box)
+    "infant_revenant": {"ghost": True, "scene": ("revenant.png", (600, 140, 1120, 660)), "cards": [(110, 212, 705, 695), (725, 212, 1320, 695), (1340, 212, 2125, 698)]},
 }
 BACKDROP = (58, 42, 44)  # behind a cut-out portrait: the framed portraits' dark sepia
 
@@ -75,6 +79,44 @@ def figure(c, mirror=True):
     return clean(np.ascontiguousarray(rgba[:, ::-1] if mirror else rgba))
 
 
+def ghost(c, shadow=True, tol=34):
+    """A ghost on its card, as RGBA, mirrored to face left. Its smoke is nearly the card's colour and drifts
+    apart from the body, so: the card is flooded from the edges with a tight tolerance, and every sizeable
+    piece is kept (not just the biggest). The hit burst goes; so does the floor shadow when shadow is set
+    (not for the defeated pose, where it reads as the ground)."""
+    c = c.astype(int)
+    paper = np.array([242, 231, 221])
+    dist = np.abs(c - paper).sum(2)
+    lab, n = nd.label(dist < tol)
+    edge = set(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]).tolist()) - {0}
+    bg = np.isin(lab, list(edge))
+    for _ in range(2):  # the pale fringe
+        bg |= nd.binary_dilation(bg) & ~bg & (dist < tol * 2)
+    fg = ~bg
+    lum, sat = c.mean(2), c.max(2) - c.min(2)
+    yel = (c[..., 0] > 190) & (c[..., 1] > 140) & (c[..., 2] < 110)  # the hit burst, and its outline
+    fg &= ~(nd.binary_dilation(yel, iterations=4) & (yel | (lum < 120)))
+    dark = fg & (lum < 140) & (sat < 45)
+    H = fg.shape[0]
+    for y in (range(int(H * 0.75), H) if shadow else []):  # the floor shadow: bottom rows that are mostly shadow
+        if fg[y].sum() and dark[y].sum() > 0.55 * fg[y].sum():
+            fg[y] &= ~dark[y]
+            for yy in range(max(0, y - 4), y):  # its pale top edge: nothing above it
+                fg[yy] &= fg[max(0, yy - 5)]
+    fg = nd.binary_opening(fg, iterations=1) | (fg & ~dark)
+    lab, n = nd.label(fg)
+    keep = np.zeros_like(fg)
+    for i, sl in enumerate(nd.find_objects(lab), 1):
+        m = lab[sl] == i
+        if m.sum() < 250 or sl[0].stop - sl[0].start < 8:
+            continue
+        keep[sl] |= m
+    ys, xs = np.where(keep)
+    sl = (slice(ys.min(), ys.max() + 1), slice(xs.min(), xs.max() + 1))
+    rgba = np.dstack([c[sl], np.where(keep[sl], 255, 0)]).astype(np.uint8)
+    return clean(np.ascontiguousarray(rgba[:, ::-1]))
+
+
 def main():
     hd = json.loads(open(os.path.join(OUT, "hd.js")).read().split(" = ", 1)[1].rstrip().rstrip(";")) if os.path.exists(os.path.join(OUT, "hd.js")) else {}
     only = os.environ.get("ONLY")  # ONLY=witch_goth,witch_fang: just these (the rest are already packed)
@@ -86,11 +128,17 @@ def main():
         a = np.array(im)
         lay = LAYOUT.get(eid)
         boxes = lay["cards"] if lay else [(x0, CARD_Y[0], x1, CARD_Y[1]) for x0, x1 in CARDS]
-        figs = [figure(a[y0:y1, x0:x1]) for x0, y0, x1, y1 in boxes]
+        if lay and lay.get("ghost"):
+            figs = [ghost(a[y0:y1, x0:x1], shadow=k < 2) for k, (x0, y0, x1, y1) in enumerate(boxes)]
+        else:
+            figs = [figure(a[y0:y1, x0:x1]) for x0, y0, x1, y1 in boxes]
         for f, st in zip(figs, STATES):
             Image.fromarray(f).save(os.path.join(OUT, eid + st + ".png"), optimize=True)
         hd[eid] = round(figs[0].shape[0] / (HEIGHT[eid] / ERES), 3)
-        if lay and lay.get("cut"):
+        if lay and lay.get("scene"):
+            name, box = lay["scene"]
+            por = Image.open(os.path.join(ROOT, "art", "scenes", name)).convert("RGB").crop(box)
+        elif lay and lay.get("cut"):
             x0, y0, x1, y1 = lay["portrait"]
             f = Image.fromarray(figure(a[y0:y1, x0:x1], mirror=False))
             por = Image.new("RGB", (x1 - x0, y1 - y0), BACKDROP)

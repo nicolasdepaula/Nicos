@@ -15,7 +15,7 @@ const footY = (e) => view.base + (bigFoe(e) ? 22 : 0);
 const teamOnStage = () => (view.solo ? ['ally'] : ['hero'].concat(MATES.filter((w) => view[w] && allyUp(w))));
 const TEAM_SLOTS = {
   1: [{ x: 6, sc: 1.95, y: 34 }],
-  2: [{ x: 58, sc: 1.95, y: 34 }, { x: -6, sc: 1.6, y: 12 }],
+  2: [{ x: 80, sc: 1.95, y: 34 }, { x: -10, sc: 1.6, y: 12 }], // the one behind stands clear of the front one's back, so their weapon shows
   3: [{ x: 76, sc: 1.95, y: 34 }, { x: -10, sc: 1.6, y: 12 }, { x: 36, sc: 1.32, y: -10 }],
 };
 function teamSlots(team) {

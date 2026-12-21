@@ -59,16 +59,16 @@ function newDay(n, t = 0) {
   const last = S.day && S.day.mate && S.day.mate.who;
   if (!S.oldDay) S.oldDay = rnd(3, 6);
   const old = n === S.oldDay && !S.seen.oldman3;
-  const busy = (i) => (S.task && S.task.spot === i) || (old && i === OLDMAN_SPOT) || (i === VELLGATE && ['roam', 'caller'].includes(S.chStep)); // the Vellgate stays clear for her
+  const busy = (i) => (old && i === OLDMAN_SPOT) || (i === VELLGATE && ['roam', 'caller'].includes(S.chStep)); // the Vellgate stays clear for her
   const spots = shuffled(MAP_SPOTS.map((_, i) => i).filter((i) => !busy(i)));
   const who = Math.random() < 0.7 ? pick(matesKnown().filter((w) => w !== last)) : null;
   // some days, whoever's free is in a great mood: time together counts twice
   const x2 = !!who && !affNext(who) && (S.aff[who] || 0) < affMax(who) - 1 && Math.random() < 0.25;
-  const offers = spots.slice(1, perk('grenkov') ? 5 : 4).map(makeJob);
+  const offers = shuffled(jobPlaces()).slice(0, perk('grenkov') ? 4 : 3).map(makeJob); // each at a different place
   // now and then one job can't wait: better paid, but gone at the end of the day
-  if (Math.random() < 0.35) { const j = pick(offers); j.urgent = n; j.reward = Math.round(j.reward * 1.4); j.name = `Urgent: ${j.name}`; }
+  if (Math.random() < 0.35) { const j = pick(offers); j.urgent = n; j.reward = Math.round(j.reward * 1.4); }
   const r = Math.random(), w = r < 0.45 ? 'rain' : r < 0.78 ? 'cloud' : 'sun';
-  const folk = rollFolk(spots[offers.length + 1], S.day && S.day.folk && S.day.folk.id, [spots[0], ...offers.map((o) => o.spot), S.task && S.task.spot, old && OLDMAN_SPOT]); // the townsfolk (townsfolk.js)
+  const folk = rollFolk(spots[1], S.day && S.day.folk && S.day.folk.id, [spots[0], old && OLDMAN_SPOT]); // the townsfolk (townsfolk.js)
   return { n, t, home: 0, w, old, folk, mate: who ? { who, spot: spots[0], done: 0, x2 } : null, offers };
 }
 // spend k periods of the day, then back to the map (or, once the night's gone, home to sleep)
@@ -81,36 +81,36 @@ async function spend(k, msg) {
 }
 
 // ------------------------------------------------------------------ Grenkov's missions (random, from places you know)
-// scene: the stage and fight backdrop; art: the picture there; big: a heavier spirit for the harder jobs
+// scene: the stage and fight backdrop; art: the picture there; pin: where it is on the map; big: a heavier spirit for the harder jobs
 const JOB_PLACES = {
-  site: { scene: 'site', art: 'site', where: 'The Chainer Street site', foes: ['restless_worker'],
+  site: { scene: 'site', art: 'site', pin: [0.585, 0.355], where: 'The Chainer Street site', foes: ['restless_worker'],
     names: ['Strays on Chainer Street', 'The night shift at Chainer Street'],
     txt: ['Workers who never clocked out, back on the scaffolds again.', 'The new crew won\'t work past four. They say someone keeps handing them tools.'],
     arrive: MISSIONS[0].arrive, idle: MISSIONS[0].idle, cold: MISSIONS[0].cold },
-  alley: { scene: 'alley', art: 'street', where: 'The back alleys', foes: ['restless_worker', 'child_spirit'],
+  alley: { scene: 'alley', art: 'street', pin: [0.475, 0.56], where: 'The back alleys', foes: ['restless_worker', 'child_spirit'],
     names: ['The laundromat alley', 'Cold hands, back streets'],
     txt: ['The night shift at the laundromat is feeling cold hands again.', 'A newsagent keeps finding small wet footprints behind his shop.'],
     arrive: MISSIONS[1].arrive, idle: MISSIONS[1].idle, cold: MISSIONS[1].cold },
-  house: { scene: 'house', art: 'hinside', where: 'The house on Hollin Road', foes: ['child_spirit'], big: 'wailing_woman',
+  house: { scene: 'house', art: 'hinside', pin: [0.30, 0.22], where: 'The house on Hollin Road', foes: ['child_spirit'], big: 'wailing_woman', heavy: 'Crying on Hollin Road',
     names: ['Hollin Road, again', 'Lights on Hollin Road'],
     txt: ['The house on Hollin Road is supposed to be quiet now. The neighbours say it isn\'t.', 'Somebody saw a light upstairs at Hollin Road. The house has no power.'],
     arrive: `The house on Hollin Road. Tape across the door, dust on the stairs. The quiet here has a shape to it.`,
     idle: [`Hollin Road. Peeling wallpaper, and a draught from a room with no windows.`, `Upstairs, a door opens by itself, very slowly, and stays open.`],
     cold: [`A child's laugh, from the next room. Then from this one.`, `Your breath smokes. Someone small is standing at the top of the stairs.`, `The floorboards creak in a line towards you.`] },
-  yard: { scene: 'yard', art: 'yard', where: 'The backyard on Hollin Road', foes: ['child_spirit', 'restless_worker'], big: 'hanged_man',
+  yard: { scene: 'yard', art: 'yard', pin: [0.30, 0.22], where: 'The backyard on Hollin Road', foes: ['child_spirit', 'restless_worker'], big: 'hanged_man', heavy: 'The tree on Hollin Road',
     names: ['The swing set', 'Something in the backyard'],
     txt: ['The swing in the Hollin Road yard moves when there\'s no wind.', 'Dogs won\'t go near the backyard on Hollin Road. Grenkov would like to know why.'],
     arrive: `The backyard on Hollin Road. Long grass, a rusted swing, and the cellar hatch, nailed shut.`,
     idle: [`The yard. Rain on the long grass, and the swing creaking all on its own.`, `The cellar hatch is still nailed shut. You check twice anyway.`],
     cold: [`The swing stops dead in the middle of its arc.`, `Something stands up in the long grass where nothing was.`, `The tree at the end of the yard creaks under a weight it isn't carrying.`] },
-  bar: { scene: 'bar', art: 'barbg', where: 'The Drowned Rat', foes: ['restless_worker', 'child_spirit'],
+  bar: { scene: 'bar', art: 'barbg', pin: [0.598, 0.65], where: 'The Drowned Rat', foes: ['restless_worker', 'child_spirit'],
     names: ['Last orders at the Drowned Rat', 'Leftovers at the Drowned Rat'],
     txt: ['The daemon is gone, but the Drowned Rat still has company after closing.', 'The landlord of the Drowned Rat hears glasses moving when the bar is empty.'],
     arrive: `The Drowned Rat, after closing. Chairs on the tables, the jukebox dark. It still smells of that night.`,
     idle: [`The Drowned Rat. A glass slides an inch along the bar, and stops.`, `The jukebox clicks on by itself, plays half a song, and dies.`],
     cold: [`Someone is sitting on the stool where she sat. Then they turn around.`, `The cold rolls out from behind the bar, and something comes with it.`, `In the mirror behind the bottles, there are more people than in the room.`] },
   // once you've hunted witches with Winnie: the ones who keep coming back to the old cemetery (sent running, not laid to rest)
-  cemetery: { scene: 'cemetery', art: 'cemetery', where: 'The old cemetery', foes: WITCHES, witch: true, after: 'witches',
+  cemetery: { scene: 'cemetery', art: 'cemetery', pin: [0.10, 0.62], where: 'The old cemetery', foes: WITCHES, witch: true, after: 'witches',
     names: ['Witches in the old cemetery', 'A party among the graves'],
     txt: ['Candles in the old cemetery again, and music. Winnie says it\'s a coven that didn\'t learn its lesson.', 'Somebody has been digging behind the rail yards again. Grenkov would rather it were foxes.'],
     arrive: `The old cemetery, behind the rail yards. Somewhere among the graves, music, and laughing.`,
@@ -159,13 +159,15 @@ const invInit = (j) => { if (!j.seen) { j.seen = {}; j.notes = []; j.cold = 0; f
 const realClues = (j) => j.notes.filter((n) => n !== 'h').length;
 const noteText = (j, n) => (n === 'h' ? CASES[j.inv].spots.find((s) => s[1] === 'h')[2] : CASES[j.inv].clues[n]);
 const jobLv = () => Math.max(0, S.lvl - 7); // how much harder (and better paid) than at the start of chapter 3
-function makeJob(spot) {
-  const pl = pick(Object.keys(JOB_PLACES).filter((k) => !JOB_PLACES[k].after || S.seen[JOB_PLACES[k].after])), P0 = JOB_PLACES[pl], heavy = !!P0.big && S.lvl >= 8 && Math.random() < 0.4;
+// the places that could have work today: not the one you already have a job at
+const jobPlaces = () => Object.keys(JOB_PLACES).filter((k) => (!JOB_PLACES[k].after || S.seen[JOB_PLACES[k].after]) && !(S.task && S.task.pl === k));
+function makeJob(pl) {
+  const P0 = JOB_PLACES[pl], heavy = !!P0.big && S.lvl >= 8 && Math.random() < 0.4;
   const inv = !heavy && CASES[pl] && Math.random() < 0.4 ? pl : null; // an investigation: clues first, then a question
   const goal = heavy ? rnd(4, 5) : inv ? CLUES_NEED : rnd(5, 7), witch = P0.witch ? 1.25 : 1;
-  return { pl, spot, heavy, goal, n: 0, at: 0, inv, clues: 0, pr: P0.witch ? null : pick(D.RING), // the spirits' principle this time: so the right weapon (and company) changes from job to job
-    name: heavy ? `Something heavier: ${P0.where.replace(/^The /, 'the ')}` : inv ? CASES[inv].name : pick(P0.names),
-    txt: heavy ? `${pick(P0.txt)} And something bigger than an eidolon, Grenkov thinks.` : inv ? CASES[inv].txt : pick(P0.txt),
+  return { pl, heavy, goal, n: 0, at: 0, inv, clues: 0, pr: P0.witch ? null : pick(D.RING), // the spirits' principle this time: so the right weapon (and company) changes from job to job
+    name: heavy ? P0.heavy : inv ? CASES[inv].name : pick(P0.names),
+    txt: heavy ? `${pick(P0.txt)} And there\'s something bigger than an eidolon in there, Grenkov thinks.` : inv ? CASES[inv].txt : pick(P0.txt),
     // pay: enough that the best of Purrsec's new stock is four to six jobs away, at the level you'd be by then
     reward: Math.round(((heavy ? 85 : inv ? 75 : 45) + goal * 9) * witch * (1 + 0.2 * jobLv())),
     xp: Math.round(((heavy ? 145 : inv ? 130 : 95) + goal * 10) * witch * (1 + 0.25 * jobLv())) };
@@ -186,8 +188,8 @@ async function visitGren3() {
 function board3() {
   vnHide();
   if (view.art !== 'missions') setArt('missions', 700);
-  const list = S.day.offers.map((j) => ({ label: j.name, sub: `$${j.reward}${j.urgent ? ' · today only' : ''}`, disabled: !!S.task, icon: j.pr ? `assets/principles/${j.pr}.png` : null,
-    help: `${JOB_PLACES[j.pl].where}. ${j.txt} ${jobPr(j)} Reward: $${j.reward} and ${j.xp} XP. Doing it takes two periods of the day.${j.urgent ? ' It can\'t wait: start it before the day is over, or Grenkov gives it to someone else.' : ''}${S.task ? ' (One at a time: finish the one you have first.)' : ''}`,
+  const list = S.day.offers.map((j) => ({ label: j.name, sub: `$${j.reward}${j.urgent ? ' · urgent' : ''}`, disabled: !!S.task, icon: j.pr ? `assets/principles/${j.pr}.png` : null, brief: `${JOB_PLACES[j.pl].where}. ${jobPr(j)}`,
+    help: `${JOB_PLACES[j.pl].where}. ${j.txt} ${jobPr(j)} Reward: $${j.reward} and ${j.xp} XP. Doing it takes two periods of the day.${j.urgent ? ' Urgent, so it pays more: start it before the day is over, or Grenkov gives it to someone else.' : ''}${S.task ? ' (One at a time: finish the one you have first.)' : ''}`,
     on: () => take3(j) }));
   if (!list.length) list.push({ label: 'Nothing left today', disabled: true, help: 'Come back tomorrow: he\'ll have new ones.' });
   if (S.task) list.unshift({ label: S.task.name, sub: 'yours', disabled: true, help: `${JOB_PLACES[S.task.pl].where}. ${S.task.txt} It's on your map.` });
@@ -383,7 +385,7 @@ async function affEvent(who) {
   await playParts(P.affEv[who]());
   vnHide(); menu('', []);
   S.day.mate.done = 1; S.affEv[who] = 1; S.aff[who] = AFF_EVENT;
-  if (who === 'grenkov') S.day.offers.push(makeJob(pick(MAP_SPOTS.map((_, i) => i).filter((i) => i !== S.day.mate.spot && !S.day.offers.some((o) => o.spot === i) && !(S.task && S.task.spot === i)))));
+  if (who === 'grenkov') S.day.offers.push(makeJob(pick(jobPlaces().filter((k) => !S.day.offers.some((o) => o.pl === k)))));
   save();
   await popup({ kicker: 'Closer', title: name, html: `${hearts(who)}<br>A side of ${esc(name)} you hadn't seen. You can grow closer still: up to ten hearts now.<br><br><b>From now on:</b> ${PERK[who]}`, stamp: '♥' });
   spend(1);
@@ -401,7 +403,7 @@ function meetUp(who) {
   if (meetWhy(who)) return;
   closeMenu();
   const m = S.day.mate && S.day.mate.who === who ? S.day.mate // already out on the map today: that's where you meet
-    : { who, spot: pick(MAP_SPOTS.map((_, i) => i).filter((i) => i !== (S.day.mate && S.day.mate.spot) && !S.day.offers.some((o) => o.spot === i) && !(S.task && S.task.spot === i))), done: 0 };
+    : { who, spot: pick(MAP_SPOTS.map((_, i) => i).filter((i) => i !== (S.day.mate && S.day.mate.spot))), done: 0 };
   m.invited = 1;
   hangout(m);
 }
@@ -510,7 +512,7 @@ function mapPin(key, [x, y], label, c, extra = '') {
   return `<button class="pin${extra}" data-k="${key}" style="left:${(x * 100).toFixed(1)}%;top:${(y * 100).toFixed(1)}%;--c:${c}"><i class="ico"><i class="ic"></i></i><span>${esc(label)}</span></button>`;
 }
 // what each pin shows: [picture key, x, y (the point to centre, as a share), zoom] or a face
-const PIN_CROP = { vellgate: ['nightcity', 0.5, 0.55, 1.6], grenkov: ['missions', 0.82, 0.15, 3.4], blanche: ['blanche', 0.81, 0.16, 3.4], purrsec: ['purrshop', 0.66, 0.29, 3.2], home: ['morning', 0.25, 0.42, 3], homeN: ['home', 0.28, 0.38, 3], rat: ['barbg', 0.5, 0.5, 1.4] };
+const PIN_CROP = { vellgate: ['nightcity', 0.5, 0.55, 1.6], grenkov: ['missions', 0.82, 0.15, 3.4], blanche: ['blanche', 0.81, 0.16, 3.4], purrsec: ['purrshop', 0.66, 0.29, 3.2], home: ['morning', 0.25, 0.42, 3], homeN: ['home', 0.28, 0.38, 3], rat: ['barbg', 0.325, 0.38, 2.1] };
 // the weather over the map: rain streaks, a sun flare (a moon glow at night), or cloud shadows drifting by
 function mapWeather(cv) {
   if (!cv) return;
@@ -582,7 +584,7 @@ function drawMap() {
   ];
   if (S.ilm && night) pins.push(mapPin('rat', MAP_FIXED.rat, 'The Drowned Rat', '#d98a4a'));
   if (S.chStep === 'caller' && night) pins.push(mapPin('vellgate', MAP_SPOTS[VELLGATE], 'The Vellgate', '#ffb86b', ' hot')); // where she said she'd be
-  if (j) pins.push(mapPin('job', MAP_SPOTS[j.spot], 'Mission', '#ff6a5a', ' hot'));
+  if (j) pins.push(mapPin('job', JOB_PLACES[j.pl].pin, 'Mission', '#ff6a5a', ' hot'));
   if (folkHere()) { const e = ENCOUNTERS[S.day.folk.id]; pins.push(mapPin('folk', MAP_SPOTS[S.day.folk.spot], encLabel(e), '#d9b98a', ' hot')); }
   if (oldManToday()) pins.push(mapPin('oldman', MAP_SPOTS[OLDMAN_SPOT], 'The old man', '#e8d7b0', ' hot'));
   if (m && !m.done && !(night && m.who === 'grenkov')) pins.push(mapPin('mate', MAP_SPOTS[m.spot], MATE_NAME[m.who], '#ff8fc8', ' hot'));

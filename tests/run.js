@@ -137,8 +137,8 @@ const TESTS = {
   async free(bot) {
     await bot.seed((s) => Object.assign(s, { ch: 2, chStep: 'teran', lvl: 6, metKaz: 1, allyId: 'kaz', ally: { hp: 40, sp: 18 } }));
     await wait(1500);
-    const before = await bot.p.evaluate((k) => localStorage.getItem(k), KEY);
     await bot.p.reload(); await bot.p.waitForSelector('.menu button', { timeout: 20000 });
+    const before = await bot.p.evaluate((k) => localStorage.getItem(k), KEY); // on the title: leaving the game above may have saved it
     await bot.click(/^Extras/); await bot.click(/Free battle/);
     await playUntil(bot, async (h3) => h3 === 'Free battle', { ms: 15000, policy: async () => true });
     const bs = (await bot.buttons()).map((b) => b.t.replace(/\n/g, ' ')).join(' | ');

@@ -126,6 +126,18 @@ const known = (f) => S.known[f.id] || {};
 // learn everything about an enemy at once: how it takes every kind of hit, and its principle
 function reveal(f) { const kn = (S.known[f.id] = S.known[f.id] || {}); ['slash', 'blunt', 'pierce'].forEach((x) => (kn[x] = f.res[x] ?? 1)); f.hidePr = false; f.tag._h = null; }
 let fightOn = false; // the page is laid out for a fight (css: body.fight): commands and the log along the bottom, the turn order top right
+// how far a sprite's head reaches to either side of its middle, in its own pixels (measured once)
+const headW = {};
+function headHalf(im, id) {
+  if (headW[id]) return headW[id];
+  let r = im.width * 0.3; const h = Math.max(1, Math.round(im.height * 0.2));
+  try { // reading pixels is refused when the game is opened straight from a file: the guess will do
+    const c = document.createElement('canvas'); c.width = im.width; c.height = h; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+    const d = x.getImageData(0, 0, im.width, h).data; r = 0;
+    for (let i = 3; i < d.length; i += 4) if (d[i] > 40) r = Math.max(r, Math.abs((((i - 3) / 4) % im.width) - im.width / 2));
+  } catch (e) { /* the guess */ }
+  return (headW[id] = r);
+}
 function updateTags() {
   const on = !!B && view.hero === 'back';
   if (on !== fightOn) { fightOn = on; document.body.classList.toggle('fight', on); }
@@ -140,11 +152,19 @@ function updateTags() {
     const tw = (f.tag.offsetWidth || 90) / 2 + 4, th = f.tag.offsetHeight || 40, tx = sr.left + ((f.x + OX) / SW) * sr.width, px = (y) => (y / (sr.height || 1)) * A.H;
     let top = Math.max(px(th + 4), footY(f) - im.height * sc - 3);
     bars.forEach((r) => { if (tx + tw > r.left && tx - tw < r.right) top = Math.max(top, px(r.bottom - sr.top + th + 5)); });
-    f.tag.style.left = ((f.x + OX) / SW) * 100 + '%'; f.tag.style.top = (top / A.H) * 100 + '%';
+    // no room above a tall one: to the right of the head instead, so the tag doesn't hide the face
+    const head = footY(f) - im.height * sc; let side = 0;
+    if (top > head + 7) {
+      const u = (sc / SW) * sr.width, w = sr.width < 900 ? Math.min(tw, 74) : tw; // on a phone a long name wraps there (.tag.side)
+      const clear = (x) => B.foes.every((o) => { if (o === f || o.hp <= 0) return true; const ox = sr.left + ((o.x + OX) / SW) * sr.width; return Math.abs(ox - x) > w + (o.tag && o.tag.offsetWidth ? o.tag.offsetWidth / 2 : 30); });
+      const x = Math.min(tx + headHalf(im, f.id) * u + w + 2, sr.right - 3 - w); // as far out as there's room for: past the hands if possible, past the face at least
+      if (x - w >= tx + im.width * 0.13 * u && clear(x)) { side = x - tx; top = Math.max(px(th + 4), head + px(th)); bars.forEach((r) => { if (x + w > r.left && x - w < r.right) top = Math.max(top, px(r.bottom - sr.top + th + 5)); }); }
+    }
+    f.tag.style.left = ((f.x + OX) / SW + side / (sr.width || 1)) * 100 + '%'; f.tag.style.top = (top / A.H) * 100 + '%';
     const sts = stNames(f.st).join(' ');
     const kn = known(f), weak = Object.keys(kn).filter((t) => kn[t] > 1.05);
     const it = intentOf(f), st2 = `${esc(sts)}${weak.length ? ` <span class="wk">weak: ${weak.join('/')}</span>` : ''}`;
-    f.tag.className = 'tag' + (f.hp <= 0 ? ' dead' : '') + (B.aim === f ? ' pick' : '') + (/class="it big/.test(it) ? ' warn' : '');
+    f.tag.className = 'tag' + (f.hp <= 0 ? ' dead' : '') + (B.aim === f ? ' pick' : '') + (/class="it big/.test(it) ? ' warn' : '') + (side ? ' side' : '');
     const html = `<span class="nm">${f.hidePr ? '<span class="pri q" title="Principle hidden">?</span>' : prIcon(f.pr)}${esc(f.label)}</span>${bar(Math.max(0, f.hp), f.maxHp, 'var(--hp)')}${it}${st2.trim() ? `<div class="st">${st2}</div>` : ''}`;
     if (f.tag._h !== html) { f.tag.innerHTML = html; f.tag._h = html; }
     if (f.hp <= 0 && f.fadeAt < performance.now()) f.tag.remove();

@@ -10,7 +10,7 @@ function gameLayout() {
   scr.append(makeStage());
   const p = document.createElement('div');
   p.className = 'panel';
-  p.innerHTML = '<div class="log box" title="Tap to read more"></div><div class="menu box"></div>';
+  p.innerHTML = '<div class="log box" title="Tap to read more"></div><div class="menu box empty"></div>';
   p.querySelector('.log').addEventListener('click', (e) => { const l = e.currentTarget; l.classList.toggle('open'); l.scrollTop = l.scrollHeight; logWake(l); });
   scr.append(p);
   drawHud();
@@ -28,6 +28,7 @@ function log(html, clear) {
 let logT = 0;
 function logWake(el) {
   clearTimeout(logT); el.classList.remove('idle');
+  el.classList.toggle('over', el.scrollHeight > el.clientHeight + 4); // more above than fits: the top line fades out
   const words = [...el.children].slice(-3).map((p) => p.textContent).join(' ').length;
   logT = setTimeout(function rest() { if (!el.isConnected) return; if (talking || document.hidden) { logT = setTimeout(rest, 1500); return; } if (!el.classList.contains('open')) el.classList.add('idle'); }, clamp(2600 + words * 38, 4200, 11000));
 }

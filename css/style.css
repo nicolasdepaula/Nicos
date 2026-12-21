@@ -292,7 +292,8 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   body.play .stage{grid-area:auto;align-self:center}
   body.play .log{position:fixed;z-index:15;margin:0;top:max(6px,env(safe-area-inset-top));right:max(6px,env(safe-area-inset-right));
     width:min(440px,34vw);min-height:0;max-height:5.4em;overflow:hidden;padding:4px 10px;font-size:16px;line-height:1.15;cursor:pointer;
-    background:#120f19c0;border-width:2px;box-shadow:0 0 0 2px #000;-webkit-mask-image:linear-gradient(transparent 0,#000 1.4em);mask-image:linear-gradient(transparent 0,#000 1.4em)}
+    background:#120f19c0;border-width:2px;box-shadow:0 0 0 2px #000}
+  body.play .log.over{-webkit-mask-image:linear-gradient(transparent 0,#000 1.4em);mask-image:linear-gradient(transparent 0,#000 1.4em)}
   body.play .log:empty{display:none}
   body.play .log.open{max-height:70vh;overflow:auto;-webkit-mask-image:none;mask-image:none;background:#120f19f2;z-index:30}
   body.play .menu{position:fixed;z-index:20;margin:0;left:50%;transform:translateX(-50%);bottom:max(6px,env(safe-area-inset-bottom));
@@ -634,7 +635,7 @@ button.row2.own[disabled]{opacity:1}button.row2.own .tx small{color:var(--gold)}
 .row2.ce.on{border-color:var(--gold);background:linear-gradient(90deg,rgba(242,193,78,.2),rgba(242,193,78,.03))}
 .row2.ce .ic{width:38px;height:38px;overflow:hidden}
 .row2.ce .ic canvas{max-width:36px;max-height:36px}
-.row2.ce b,.row2.ce small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row2.ce b{line-height:1.15}.row2.ce small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row2.ce .ic.face{background:radial-gradient(circle at 50% 40%,#4b3150,#1d1626 75%)}
 .cx .detail{min-height:0;overflow:auto;padding:4px 8px 10px;border-radius:18px;background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.06)}
 .cx .detail h2{font:700 40px/1 'Cinzel',Georgia,serif;color:#fff;margin:2px 0 8px}
@@ -673,12 +674,13 @@ button.row2.own[disabled]{opacity:1}button.row2.own .tx small{color:var(--gold)}
   .cx .foe{flex-direction:column}
 }
 /* toasts: a note sliding down from the top, tap to open the menu */
-.toasts{position:fixed;z-index:70;top:calc(max(10px,env(safe-area-inset-top)) + 58px);right:max(10px,env(safe-area-inset-right));display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:none;width:min(340px,60vw)}
+.toasts{position:fixed;z-index:70;top:calc(max(10px,env(safe-area-inset-top)) + 100px);right:max(10px,env(safe-area-inset-right));display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:none;width:min(340px,60vw)}
+.deck~.toasts,body:has(.deck) .toasts{top:auto;bottom:max(8px,env(safe-area-inset-bottom));right:50%;transform:translateX(50%);align-items:center} /* with a menu open: along the bottom, clear of its tabs */
 .toast{pointer-events:auto;display:flex;flex-direction:column;gap:1px;text-align:center;padding:9px 18px;border-radius:16px;color:#fff;
   background:linear-gradient(180deg,rgba(40,32,58,.96),rgba(20,16,30,.96));border:1px solid rgba(242,193,78,.6);box-shadow:0 10px 30px #000a,0 0 22px rgba(242,193,78,.25);
   font-size:17px;opacity:0;transform:translateX(24px) scale(.96);transition:opacity .3s,transform .35s cubic-bezier(.2,1.3,.4,1)}
 .toast.on{opacity:1;transform:none}
-@media (max-height:500px){.toasts{top:calc(max(6px,env(safe-area-inset-top)) + 48px)}.toast{font-size:14px;padding:6px 12px}.toast b{font-size:14px}}
+@media (max-height:500px){.toasts{top:calc(max(6px,env(safe-area-inset-top)) + 84px)}.toast{font-size:14px;padding:6px 12px}.toast b{font-size:14px}}
 .toast b{font:600 16px 'Marcellus',Georgia,serif;color:var(--gold)}
 .toast span{color:#d8d0e6}
 @media(prefers-reduced-motion:reduce){.deck,.deck .dk,.toast,#hud .badge,.flag,.sk.can{animation:none!important;transition:none!important}}
@@ -688,7 +690,8 @@ button.row2.own[disabled]{opacity:1}button.row2.own .tx small{color:var(--gold)}
 /* the glow says which one is picked: no arrow pushing the words about */
 .menu button:focus span::before{content:none!important;display:none}
 .menu button .ic{margin:-6px 0}
-.menu:not(.list):not(.choice) button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menu:not(.list):not(.choice) button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto}
+.menu:not(.list):not(.choice) button{flex-wrap:wrap;row-gap:2px} /* what it says beside the name drops under it when there's no room for both */
 /* Isabella on the phone: the same blue line as Sayu's calls, her own colours */
 .talk.isaphone,.talk.isaphone .pf{border-color:rgba(127,208,255,.7)}
 .talk.isaphone h4::before{content:'☎ ';color:#7fd0ff}
@@ -783,15 +786,16 @@ button.row2.own[disabled]{opacity:1}button.row2.own .tx small{color:var(--gold)}
 .cmap .pin{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;margin:0;padding:0;min-height:0;
   background:none;border:0;box-shadow:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .cmap .ico{position:relative;display:block}
-.cmap .ic{display:grid;place-items:end center;width:var(--pin);height:var(--pin);border-radius:50%;overflow:hidden;background:#1d1626 no-repeat;
+.cmap .ic{position:relative;display:grid;place-items:end center;width:var(--pin);height:var(--pin);border-radius:50%;overflow:hidden;background:#1d1626 no-repeat;
   border:3px solid var(--c);box-shadow:0 0 0 2px #000,0 6px 16px #000c,0 0 22px var(--c);transition:transform .15s ease}
-.cmap .ic.face canvas{display:block}
+.cmap .ic.face canvas{display:block;position:static}
 .cmap .pin span{font:600 clamp(11px,2.1vh,16px)/1.2 'Marcellus',Georgia,serif;color:#fff;white-space:nowrap;padding:1px 9px 2px;border-radius:999px;
   background:rgba(18,15,25,.88);border:1px solid var(--c);box-shadow:0 0 0 1px #000;text-shadow:0 1px 0 #000}
 .cmap .pin:hover .ic,.cmap .pin:focus-visible .ic{transform:scale(1.1)}
 .cmap .pin:focus-visible{outline:none}
 .cmap .pin.hot .ic{animation:pinPulse 1.8s ease-in-out infinite}
 @keyframes pinPulse{50%{box-shadow:0 0 0 2px #000,0 6px 16px #000c,0 0 34px var(--c),0 0 0 6px color-mix(in srgb,var(--c) 35%,transparent)}}
+.cmap .pin[data-k="rat"] .ic{filter:brightness(1.55) saturate(1.15)}
 .cmap .pin.off .ic{filter:grayscale(.85) brightness(.55)}
 .cmap .pin.off span{color:#b9aecb}
 .cmap .bd{position:absolute;top:-5px;right:-7px;min-width:22px;height:22px;padding:0 5px;border-radius:999px;font:700 14px/22px 'Marcellus',Georgia,serif;font-style:normal;text-align:center;
@@ -1115,6 +1119,7 @@ button.row2.own[disabled]{opacity:1}button.row2.own .tx small{color:var(--gold)}
   /* there's no help line on a phone: a list says what each thing does under its name */
   body.play .menu.list{grid-auto-rows:max-content}
   body.play .menu.list button[data-d]:not(.tab){flex-wrap:wrap;row-gap:1px;height:auto;max-height:none;overflow:visible}
+  body.play .menu.list button[data-d]:not(.tab) span{flex:1 1 44%}
   body.play .menu.list button[data-d]:not(.tab)::before{content:attr(data-d);order:3;flex:1 0 100%;white-space:normal;text-align:left;font-size:12.5px;line-height:1.2;color:#b3a8c4;padding-bottom:2px}
 }
 
@@ -1129,3 +1134,17 @@ button.row2.own[disabled]{opacity:1}button.row2.own .tx small{color:var(--gold)}
   body.play.fight .log{position:relative;inset:auto}
   body.fight .log.idle::after{right:calc(50% - 17px);top:auto;bottom:0;height:20px;line-height:10px}
 }
+
+/* a tablet held upright (or a tall, narrow window): the picture on top, then the commands in rows the full width, then the log */
+@media(orientation:portrait){
+  body.play .panel{display:flex;flex-direction:column;gap:10px}
+  body.play .menu{order:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));max-height:none}
+  body.play .menu h3,body.play .menu .help,body.play .menu .mtabs{grid-column:1/-1}
+  body.play .menu.list{max-height:calc(100dvh - 100vw * .5625 - 90px)}
+  body.play .menu.list,body.play .menu.choice{grid-template-columns:1fr}
+  body.play .menu.empty,body.play .log:empty{display:none}
+  body.play .log{order:2;min-height:0;max-height:9em}
+  .cmap .clock{transform:scale(.68);transform-origin:0 100%}
+}
+/* an enemy's tag beside its head (no room above): on a phone, a long name wraps */
+@media (max-width:899px){.tag.side{width:max-content;max-width:144px;white-space:normal}}

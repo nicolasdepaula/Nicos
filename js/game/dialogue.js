@@ -123,7 +123,7 @@ const P = {
     ['sayu', 'grin', `Right? I'd say "use it wisely", but you're going to use it on his face, so... use it hard.`],
     ['sayu', 'stern', `You hit him. I'll keep you standing. And don't you dare die on me, I literally just fixed you.`],
   ],
-  tips2: { 1: [['sayu', 'smile', `Hit him with everything you've got. He hits like a truck, so when he hurts you, I'll put you back together. All the way. Promise.`]] },
+  tips2: { 1: [['sayu', 'smile', `Hit him with everything you've got. He hits like a lorry, so when he hurts you, I'll put you back together. All the way. Promise.`]] },
   after: () => [
     ['narr', '', 'He drops to his knees. Something tears loose from his back: pale, screaming without a sound. It claws at the air, rises over the rooftops, and then it is gone.', () => { setArt('ghosts'); sfx('aura'); quake(700); }],
     ['e:possessed2:The Big One', '', `...Wh-where am I? Why am I wet? My head...`],
@@ -428,7 +428,7 @@ const P = {
   siteAsk: () => [
     ['(Check under the tarps.)', '', [['narr', '', `Under the first tarp: cement bags. Under the second: more cement bags. A rat looks up at you like you're the weird one here.`]]],
     ['(Look into the old building.)', '', [['narr', '', `The archway breathes out cold air. Colder than it has any right to be, on a day like this.`]]],
-    ['(Call out again.)', '', [['hero', 'shock', `ISABELLA?`], ['hero', 'stern', `...Great. Yelling a stranger's name in an empty haunted building. That's how every horror movie starts.`]]],
+    ['(Call out again.)', '', [['hero', 'shock', `ISABELLA?`], ['hero', 'stern', `...Great. Yelling a stranger's name in an empty haunted building. That's how every horror film starts.`]]],
   ],
   site2: () => [
     ['narr', '', `You poke around for a while. Nothing. Nobody.`],
@@ -473,7 +473,7 @@ const P = {
   ],
   tipsB: {
     1: [['isabella', 'stern', `Stay beside me. Watch their hands. They grab.`],
-      ['tip', '', `Now you both fight, each in turn: the strip at the top shows who moves when (the quickest go first). Your Oath Skills stay locked: you haven't sworn an oath.`]],
+      ['tip', '', `Now you both fight, each in turn: the faces at the top show who moves when (the quickest go first). Your Oath Skills stay locked: you haven't sworn an oath.`]],
   },
   // and then the one that was holding them here
   foreman: () => [
@@ -569,7 +569,7 @@ const P = {
     ['isabella', 'calm', `Thank you. For your help today. You were more use than I expected.`],
     ['hero', 'grin', `That's... almost a compliment.`],
     ['narr', '', `There's a faint smile on her face. It might even be real.`],
-    ['isabella', 'smile', `It will be good not to be the youngest one at that table anymore.`],
+    ['isabella', 'smile', `It will be good not to be the youngest one at that table any more.`],
     ['narr', '', `Then she's off down Lantern Row, sword and all, before you can think of anything clever to say.`],
   ],
   // Chapter 1, a few days later: the phone rings
@@ -620,7 +620,7 @@ const P = {
     ['isabella', 'calm', `So technically, you should call her Dr. Abelard.`],
     ['hero', 'stern', `Technically?`],
     ['isabella', 'stern', `She hates it. Call her Blanche, or she'll spend ten minutes telling you why you shouldn't.`],
-    ['hero', 'stern', `A healing exorcist... Sayu healed me, a few days ago. In the alley. There was this blue light, and then nothing hurt anymore.`],
+    ['hero', 'stern', `A healing exorcist... Sayu healed me, a few days ago. In the alley. There was this blue light, and then nothing hurt any more.`],
     ['isabella', 'calm', `Then Sayu is, in a way, a healing exorcist as well.`],
     ['hero', 'stern', `"In a way"?`],
     ['isabella', 'stern', `We're here.`],
@@ -642,7 +642,7 @@ const P = {
     ['hero', 'stern', () => `Uh... ${S.name}. Mr. Grenkov's new apprentice.`],
     ['blanche', 'smile', () => `${S.name}! Lovely, lovely. Anyway!`],
     ['blanche', 'happy', `Has she told you that her big sister and I are best friends? Since school! I practically lived at their house.`],
-    ['blanche', 'smile', `I changed this one's diapers, you know. She used to scream the whole house down whenever anyone tried to put her in a bonnet, and once she—`],
+    ['blanche', 'smile', `I changed this one's nappies, you know. She used to scream the whole house down whenever anyone tried to put her in a bonnet, and once she—`],
     ['isabella', 'angry', `Blanche. We're here for supplies.`],
     ['blanche', 'stern', `...Supplies. Right. Business. Of course.`],
     ['isabella', 'calm', `We have a mission tonight. An abandoned house: eidolons, by the sound of it. It's a simple one. Bandages and holy water should be enough.`],
@@ -1151,7 +1151,7 @@ const P = {
   ],
   mvdTrue: (used) => [
     ['narr', '', `The neon tubes pop, one by one, and go dark. Something cold and heavy spills across the floor, thick as smoke.`, () => (sfx('pop'), quake(500))],
-    ['narr', '', `When your eyes adjust, she isn't standing by the jukebox anymore. Something else is.`],
+    ['narr', '', `When your eyes adjust, she isn't standing by the jukebox any more. Something else is.`],
     ['daemon', 'grin', `Ugh. Look at me. I hate this form. Do you know how hard it is to find a jacket for four arms?`],
     ['daemon', 'grin', `Still. It does make things go so much faster. Let's be quick about it.`],
     ['hero', 'shock', `Kaz. Kaz, what is that?`],

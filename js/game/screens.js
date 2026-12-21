@@ -281,7 +281,7 @@ async function freeBattle() {
   base.items = { ...base.items }; ['bandage', 'holy_water', 'energy'].forEach((k) => (base.items[k] = Math.max(3, base.items[k] || 0)));
   FREE = { base: JSON.stringify(base), ally: 'kaz', ally2: 'isabella', foes: 'mixed' };
   await loading(1400);
-  freeMenu(`<b>Free battle.</b> ${esc(base.name)} leads, at level ${base.lvl}, with everything ${last ? 'from your latest save' : 'a few nights on the job gets you'}. Pick up to two partners and who to fight. No XP, no money, nothing saved.`);
+  freeMenu(`<b>Free battle.</b> You're level ${base.lvl}, with ${last ? 'what your latest save has' : 'what a few nights on the job gets you'}. No XP, no money, nothing saved.`);
 }
 // the next companion in the list for a partner slot, skipping whoever has the other one
 const nextFree = (cur, other) => { const ids = freeIds(); let i = ids.indexOf(cur); do i = (i + 1) % ids.length; while (ids[i] && ids[i] === other); return ids[i]; };
@@ -323,7 +323,7 @@ function freeFight() {
   else if (FREE.foes === 'witches') ids = Array.from({ length: pick([2, 2, 3]) }, () => pick(WITCHES)); // a coven: never fewer than two
   else ids = Array.from({ length: n }, () => pick(FREE.foes === 'street' ? street : FREE.foes === 'spirits' ? ghosts : mixed()));
   const house = ids.some((id) => ['child_spirit', 'wailing_woman', 'hanged_man'].includes(id)), site = ids.includes('restless_worker');
-  const scene = FREE_BOSSES[boss] || ids.every((id) => D.ENEMIES[id].kind === 'witch') ? 'cemetery' : house && !site ? 'house' : site && ids.every((id) => D.ENEMIES[id].spirit) ? 'site' : 'alley';
+  const scene = FREE_BOSSES[boss] || (ids.every((id) => D.ENEMIES[id].kind === 'witch') ? 'cemetery' : house && !site ? 'house' : site && ids.every((id) => D.ENEMIES[id].spirit) ? 'site' : 'alley');
   // a boss is tougher the more of you there are, and the higher your level
   const hpMul = boss ? 1 + 0.25 * (party().length - 1) : 1;
   menu('', []);

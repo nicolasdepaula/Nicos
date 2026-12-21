@@ -33,6 +33,7 @@ const ILM_CARDS = {
   apprentice: [null, 'The Apprentice', 1, 0, { art: 'assets/cards/apprentice.jpg', txt: 'Always in your opening hand.' }],
 };
 const ILM_STARTER = ['k1', 'k2', 'k3', 'k4', 'h1', 'h2', 'h3', 'h4', 'g2', 'g3', 'g4', 'n2', 'n3', 'n4', 'a2', 'a3', 'a4', 'm1', 'm2', 'm4'];
+const ILM_FRANKIE = ['k1', 'k2', 'k3', 'k4', 'k6', 'h2', 'h4', 'h5', 'h6', 'a1', 'a3', 'a4', 'a6', 'g3', 'g5', 'n2', 'n5', 'm2', 'm4', 'm6'];
 const ILM_PTS = 21, ILM_HAND = 7, ILM_PLAYS = 2, ILM_LINE = 5, ILM_DECK = [15, 30], ILM_COPIES = 3;
 // the regulars, and the suit each one swears by. tier: how good their deck is (and the stake)
 const ILM_FOES = {
@@ -40,10 +41,10 @@ const ILM_FOES = {
   moss: { name: 'Moss', id: 'rioter', suit: 'kratos', tier: 1, txt: 'All attack, no patience. Red cards, and lots of them.' },
   norma: { name: 'Norma', id: 'debt_collector', suit: 'harmonia', tier: 1, txt: 'Walls of bells. She waits for you to run out of steam.' },
   lefty: { name: 'Lefty', id: 'informant', suit: 'gnosis', tier: 1, txt: 'Always has one more card than you\'d think.' },
-  jojo: { name: 'Jojo', id: 'madman', suit: 'apeiron', tier: 2, txt: 'Fast, and gone before you can hit back.' },
+  jojo: { name: 'Jojo', id: 'madman', suit: 'apeiron', tier: 2, own: 7, txt: 'Fast, and gone before you can hit back.' },
   mags: { name: 'Mags', id: 'assassin', suit: 'metanoia', tier: 2, txt: 'Her gargoyles never stay down.' },
   lou: { name: 'Big Lou', id: 'hitman', suit: 'genesis', tier: 3, txt: 'Grows a forest, then walks it over you.' },
-  frankie: { name: 'Frankie', id: 'street_thug', suit: 'kratos', tier: 3, txt: 'The best player in the Rat, he says. Nobody argues.' },
+  frankie: { name: 'Frankie', id: 'street_thug', suit: null, tier: 3, txt: 'The best player in the Rat, he says. Nobody argues. A bit of every suit, and all of it good.' },
 };
 const ilmCard = (id) => ILM_CARDS[id];
 const ilmVal = (id) => ilmCard(id)[2] + ilmCard(id)[3];
@@ -51,13 +52,13 @@ const ilmName = (id) => ilmCard(id)[1];
 const ilmBeats = (s, t) => !!s && !!t && D.BEATS[s].includes(t);
 const ilmStake = (f) => (ILM_FOES[f].tier ? 10 + 10 * ILM_FOES[f].tier : 0);
 
-// a regular's deck: twenty cards, most of them their own suit, better the better they are
+// a regular's deck: twenty cards, most of them their own suit (own: how many), better the better they are. Gus plays the beginner's deck, Frankie his own mix
 function ilmFoeDeck(f) {
   const F = ILM_FOES[f];
-  if (!F.suit) return ILM_STARTER.slice();
+  if (!F.suit) return (F.tier ? ILM_FRANKIE : ILM_STARTER).slice();
   const top = 4 + F.tier, own = Object.keys(ILM_CARDS).filter((k) => ilmCard(k)[0] === F.suit && ilmVal(k) <= top);
   const rest = Object.keys(ILM_CARDS).filter((k) => ilmCard(k)[0] && ilmCard(k)[0] !== F.suit && ilmVal(k) <= 2 + F.tier);
-  const deck = own.concat(own).slice(0, 12);
+  const deck = own.concat(own).slice(0, F.own || 12);
   while (deck.length < 20) deck.push(pick(rest));
   return deck;
 }
@@ -169,7 +170,7 @@ async function ilmAi() {
     // under attack and nothing in front: a wall first. Otherwise the most valuable card, more attack first
     const exposed = G.me.line.length > P0.line.length;
     can.sort((x, y) => (exposed ? y.d - x.d : 0) || ilmVal(y.id) - ilmVal(x.id) || y.a - x.a);
-    const c = loose && can.length > 1 && Math.random() < 0.3 ? can[1] : can[0];
+    const c = loose && Math.random() < 0.45 ? pick(can) : can[0];
     ilmPlay('op', c); ilmDrawAll(); await sleep(750);
     if (!G || G.over) return;
   }
@@ -204,7 +205,7 @@ function ilmOpen() {
   ilmEl = document.createElement('div'); ilmEl.className = 'ilm';
   const F = ILM_FOES[G.foe];
   ilmEl.style.backgroundImage = `url(${(A.img.art_ilm_table || {}).src || 'assets/scenes/ilm_table.jpg'})`;
-  ilmEl.innerHTML = `<div class="it-op"><span class="por"><canvas></canvas></span><div class="who"><b>${esc(F.name)}</b><small>${F.suit ? `${prIcon(F.suit)} ${prName(F.suit)}` : 'Beginner\'s deck'}</small></div><div class="pts op" data-face="1"></div><div class="backs"></div>
+  ilmEl.innerHTML = `<div class="it-op"><span class="por"><canvas></canvas></span><div class="who"><b>${esc(F.name)}</b><small>${F.suit ? `${prIcon(F.suit)} ${prName(F.suit)}` : F.tier ? 'A mixed deck' : 'Beginner\'s deck'}</small></div><div class="pts op" data-face="1"></div><div class="backs"></div>
     <button class="ib help" aria-label="How to play">?</button><button class="ib quit">Fold</button></div>
     <div class="row line op"></div><div class="msg"></div><div class="row line me"></div>
     <div class="it-me"><div class="pts me"></div><div class="row hand"></div><button class="ib end">End turn</button></div>`;
@@ -351,7 +352,7 @@ function ratMenu(msg) {
   if (msg) log(msg);
   const foes = ilmTonight();
   menu('The Drowned Rat', foes.map((f) => { const F = ILM_FOES[f], st = ilmStake(f), beat = S.ilm.beat[f] || 0;
-    return { label: `Play ${F.name}`, sub: F.suit ? `${prName(F.suit)} · $${st}` : !S.ilm.beat.gus ? 'learn' : 'friendly',
+    return { label: `Play ${F.name}`, sub: F.tier ? `${F.suit ? prName(F.suit) : 'mixed'} · $${st}` : !S.ilm.beat.gus ? 'learn' : 'friendly',
       disabled: st > S.cash, help: `${F.txt} ${st ? `Stake: $${st}. Win, and you take $${st * 2}${beat ? '' : ', and maybe a card'}.` : !S.ilm.beat.gus ? 'He\'ll teach you as you go.' : 'No stakes: just a game.'} ${beat ? `You've beaten ${F.name} ${beat} ${beat > 1 ? 'times' : 'time'}.` : ''}${st > S.cash ? ' You can\'t cover the stake.' : ''} Takes the night.`,
       on: () => ilmMatch(f) }; })
     .concat([

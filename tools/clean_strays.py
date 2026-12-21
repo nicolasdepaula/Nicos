@@ -14,25 +14,31 @@ are kept too: the portraits are cut off there on purpose.
 
 usage: python3 tools/clean_strays.py [--dry] [files...]   (no files: every sprite in FOLDERS)
 Run it after the build_* and pack_faces tools. Running it twice changes nothing more.
+What no rule can tell (a sliver in the hair, an eye cut out as paper) is named by hand in tools/stray_spots.py.
 """
 import glob
 import json
 import os
 import re
 import sys
+from multiprocessing import Pool
 
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 
+from stray_spots import FLECKS, HOLES
+
 LUM, SAT = 150, 18
 ROOT = os.path.join(os.path.dirname(__file__), "..", "assets")
 FOLDERS = ["protagonist", "aoife", "grenkov", "isabella", "blanche", "kaz", "winnie", "purrsec", "oldman", "daemon",
-           "wren", "billy", "outfits/*", "weapons", "enemies"]
+           "wren", "billy", "outfits/*", "enemies"]
 # Pale on purpose: spirits drawn in white and grey, whose whole body would read as paper.
 # Swings: the white swoosh of the trail is meant to be there. Colada: its glowing blade is see-through on purpose.
-SKIP = re.compile(r"_swing|/fx/|colada")
-# Ghosts are drawn in white and grey: only pure white specks on their edge (paper) go; wisps and eyes stay.
+# Weapons: cut clean by tools/build_weapons.py, and a blade's bright edge would read as paper.
+SKIP = re.compile(r"_swing|/fx/|colada|weapons/")
+# White hair and glowing tears from head to foot: only its own fixes (ink_halo, HOLES), none of the rules.
+BY_HAND = re.compile(r"infant_revenant")
 # Paper trapped inside a special move's ring: too big for the rules above, so named here (x, y seeds).
 TRAPPED = {"blanche/c_special.png": [(126, 57), (56, 57), (117, 126)]}
 # Bigger paper specks in a close-up's outline, named by hand: {file: {face box (x, y): [(x, y) in it]}}
@@ -43,6 +49,7 @@ PAPER = {"aoife/c_punch.png": [(51, 49)], "aoife/c_back.png": [(58, 48), (47, 57
          "apeiron/portrait.png": [(243, 142)], "gnosis/portrait.png": [(82, 204)], "harmonia/standard.png": [(29, 124)],
          "harmonia/front.png": [(73, 124), (23, 126)], "kratos/front.png": [(70, 120)], "kratos/back.png": [(69, 116)],
          "metanoia/standard.png": [(25, 119)], "metanoia/front.png": [(21, 122)]}
+# Drawn in white and grey, and cut clean by their own tool (tools/build_spirits.py): only pure white specks on the edge go.
 GHOSTS = re.compile(r"(restless_worker|child_spirit|wailing_woman|hanged_man)")
 
 
@@ -93,8 +100,8 @@ def residue(a, rounds=2):
     return kill
 
 
-def face_cells(path):
-    """The [x, y, w, h] boxes of the faces in a faces.png, from the manifest next to it."""
+def face_cells(path, named=False):
+    """The [x, y, w, h] boxes of the faces in a faces.png (named: by face), from the manifest next to it."""
     folder = os.path.dirname(path)
     mf = os.path.join(folder, "manifest.js")
     if os.path.exists(mf):
@@ -102,7 +109,8 @@ def face_cells(path):
     else:  # an outfit: its entry in the outfits' shared manifest
         mf = os.path.join(os.path.dirname(folder), "manifest.js")
         sprites = json.loads(re.search(r"=\s*(\{.*\})", open(mf).read(), re.S).group(1))[os.path.basename(folder)]
-    return [tuple(v) for k, v in sprites.items() if k.startswith("face_") and len(v) == 4]
+    cells = {k: tuple(v) for k, v in sprites.items() if k.startswith("face_") and len(v) == 4}
+    return cells if named else list(cells.values())
 
 
 def soft_paper(a, enemy=False):
@@ -239,6 +247,154 @@ def paint_pockets(a, key):
     return n
 
 
+K8 = np.ones((3, 3), bool)
+
+
+def fleck(a, seeds):
+    """The paper at each FLECKS seed: painted over in the outline's colour, or, where it's big enough to be a real gap
+    or lies on the transparency, cleared, with its grey rim painted dark."""
+    for x, y in seeds:
+        op = a[..., 3] > 0
+        rgb = a[..., :3].astype(int)
+        lum, sat = rgb.mean(2), rgb.max(2) - rgb.min(2)
+        lab, _ = nd.label(op & (lum > 128) & (sat < 48), K8)
+        if not lab[y, x]:  # already gone
+            continue
+        m = lab == lab[y, x]
+        if m.sum() > 160:  # it runs into pale art: only what is the paper's own colour
+            lab, _ = nd.label(op & (np.abs(rgb - rgb[y, x]).max(2) <= 14))
+            m = nd.binary_closing(np.pad(lab == lab[y, x], 2), K8)[2:-2, 2:-2] & op
+        rim = nd.binary_dilation(m, K8) & ~m & op & (lum > 58) & (sat < 40)
+        rim |= nd.binary_dilation(rim, K8) & ~m & op & (lum > 72) & (sat < 26)
+        ring = nd.binary_dilation(m | rim, K8, iterations=2) & op & (lum < 60)
+        ink = np.median(rgb[ring], 0).astype(np.uint8) if ring.any() else np.array([14, 11, 14], np.uint8)
+        if m.sum() >= 14 or (nd.binary_dilation(m, K8) & ~op).any():
+            a[m] = 0
+        else:
+            a[m, :3] = ink
+        a[rim, :3] = ink
+
+
+def fill_holes(a, holes):
+    """Paint back the art at each HOLES seed: the clear patch there, in the colour it had (kept under the
+    transparency by some of the build tools) or the one given."""
+    lab, _ = nd.label(a[..., 3] < 200)
+    for x, y, *colour in holes:
+        if not lab[y, x] or (lab == lab[y, x]).sum() > 420:
+            continue
+        m = lab == lab[y, x]
+        base = np.array(colour[0] if colour else (240, 236, 230), float)
+        kept = m & (a[..., :3].min(2) > 90)
+        a[m & ~kept, :3] = base
+        a[kept, :3] = (a[kept, :3] * 0.35 + base * 0.65).astype(np.uint8)  # pure paper white is too bright for this art
+        a[m, 3] = 255
+
+
+def ink_halo(a):
+    """A one-pixel pale line all round the black outline (the big revenant's sheet has one): it's painted into the
+    outline. Pale locks of hair with no outline of their own keep their edge: they have more hair behind it."""
+    lab, _ = nd.label(np.pad(a[..., 3] == 0, 1, constant_values=True))
+    outside = (lab == lab[0, 0])[1:-1, 1:-1]
+    rgb = a[..., :3].astype(int)
+    op, lum = a[..., 3] > 0, rgb.mean(2)
+    ink = nd.binary_dilation(op & (lum < 75), K8)
+    light = nd.convolve((op & (lum > 100)).astype(int), np.ones((3, 3), int), mode="constant") - 1
+    edge = op & nd.binary_dilation(outside, K8)
+    m = edge & (lum > 70) & ink & (light <= 5)
+    if m.sum() < 0.25 * edge.sum():  # done already
+        return
+    a[m, :3] = (a[m, :3] * 0.18).astype(np.uint8)
+
+
+def ink_edge(a):
+    """The last of the paper's blend: dark grey dots on the outside of the black outline, too dark for the rules above
+    but plain to see on the night stages, where the outline itself melts into the background. They're inked in."""
+    for _ in range(2):
+        op, rgb = a[..., 3] > 0, a[..., :3].astype(int)
+        lum, sat = rgb.mean(2), rgb.max(2) - rgb.min(2)
+        ink = op & (lum < 34)
+        near = nd.convolve(ink.astype(int), np.ones((3, 3), int), mode="constant")
+        light = nd.convolve((op & (lum >= 48)).astype(int), np.ones((3, 3), int), mode="constant") - 1
+        m = op & nd.binary_dilation(~op, K8) & (lum >= 34) & (lum < 125) & (sat < 48) & (near >= 2) & (light <= 3)
+        if not m.any():
+            break
+        n = np.maximum(near, 1)[..., None]
+        mean = np.stack([nd.convolve(rgb[..., c] * ink, np.ones((3, 3), int), mode="constant") for c in range(3)], 2) / n
+        a[m, :3] = mean[m].astype(np.uint8)
+
+
+def dots(a, size=5):
+    """Pale dots along the edge of a ghost, whose own art is pale: a speck in the black outline is inked in, a speck
+    floating free is cleared. Eyes and teeth stay: they are away from the edge."""
+    for _ in range(2):
+        op, lum = a[..., 3] > 0, a[..., :3].mean(2)
+        dark, near = op & (lum < 78), nd.binary_dilation(~op, K8, iterations=2)
+        for comp, free in ((op & (lum > 118), False), (op, True)):
+            lab, n = nd.label(comp, K8)
+            for i, sl in enumerate(nd.find_objects(lab), 1):
+                ys, xs = (slice(max(0, q.start - 2), q.stop + 2) for q in sl)
+                m = lab[ys, xs] == i
+                if m.sum() > size or not (near[ys, xs] & m).any():
+                    continue
+                ring = nd.binary_dilation(m, K8) & ~m
+                d, c = (dark[ys, xs] & ring).sum() / ring.sum(), (~op[ys, xs] & ring).sum() / ring.sum()
+                if free or c > 0.7:
+                    a[ys, xs][m] = 0
+                elif d + c > 0.72:
+                    a[ys, xs][m, :3] = (22, 18, 26)
+
+
+def floor_strip(a, rows=22):
+    """A strip of drawn floor beside and between the feet, in soft greys: everything the outside can reach in the bottom
+    rows without crossing the black outline."""
+    rgb = a[..., :3].astype(int)
+    lum, sat = rgb.mean(2), rgb.max(2) - rgb.min(2)
+    clear = a[..., 3] == 0
+    soft = (a[..., 3] > 0) & (lum > 66) & (sat < 42)
+    soft[:-rows] = False
+    out = clear.copy()
+    for _ in range(90):
+        more = soft & ~out & nd.binary_dilation(out)
+        if not more.any():
+            break
+        out |= more
+    a[out] = 0
+    rim = nd.binary_dilation(out & ~clear, K8) & ~out & (lum > 40) & (sat < 42)
+    a[rim, :3] = (14, 11, 14)
+
+
+def cut_edges(a, sides="b", depth=3):
+    """Faces cropped a pixel or two into the sheet's panel: a pale row left along the crop. Those rows go."""
+    for s in sides:
+        v = {"b": a[::-1], "l": a.transpose(1, 0, 2), "r": a.transpose(1, 0, 2)[::-1]}[s]
+        for i in range(depth):
+            row, inner = v[i], v[depth + 1]
+            lum, sat = row[:, :3].astype(int).mean(1), np.ptp(row[:, :3].astype(int), axis=1)
+            m = (row[:, 3] > 0) & (lum > 120) & (sat < 40) & (lum > inner[:, :3].astype(int).mean(1) + 45)
+            if m.any():
+                row[m] = np.where((inner[m, 3] > 0)[:, None], inner[m], 0)
+
+
+def by_hand(a, name):
+    """The named spots of one sprite ("folder/sprite")."""
+    if "infant_revenant" in name:
+        ink_halo(a)
+    if "infant_revenant" in name or GHOSTS.search(name):
+        dots(a)
+    if "witch_fang" in name:
+        floor_strip(a)
+    if "bloated_mass" in name:  # the see-through edge of the sheet's floor
+        a[-2:] = 0
+    if name.split("/")[0] in ("gnosis", "harmonia", "genesis") and "/face_" in name:
+        cut_edges(a, "b")
+    if name.startswith("purrsec/face_"):
+        cut_edges(a, "blr")
+    if name.startswith("aoife/face_"):
+        cut_edges(a, "l", 2)
+    fleck(a, FLECKS.get(name, ()))
+    fill_holes(a, HOLES.get(name, ()))
+
+
 def one_pass(a, path):
     if GHOSTS.search(os.path.basename(path)):
         return ghost_specks(a)
@@ -266,15 +422,27 @@ def one_pass(a, path):
 
 
 def clean(a, key):
-    """Clean one sprite (an RGBA array, changed in place). key: its path, which picks the rules."""
-    n = paint_pockets(a, key) if key.endswith("faces.png") or key.endswith("portrait.png") else 0
-    for _ in range(20):  # passes until nothing more comes off (each one can expose a speck the last one hid)
-        kill = one_pass(a, key)
+    """Clean one sprite (an RGBA array, changed in place). key: its path, which picks the rules. Returns how many pixels changed."""
+    before = a.copy()
+    if key.endswith("faces.png") or key.endswith("portrait.png"):
+        paint_pockets(a, key)
+    keep = np.zeros(a.shape[:2], bool)  # the art around a painted-back hole: the rules took it for paper once already
+    for x, y, *_ in HOLES.get("/".join(key.replace(os.sep, "/")[:-4].split("/")[-2:]), ()):
+        r = 16 if "portrait" in key else 9
+        keep[max(0, y - r):y + r + 1, max(0, x - r):x + r + 1] = True
+    for _ in range(0 if BY_HAND.search(key) else 20):  # passes until nothing more comes off (each one can expose a speck the last one hid)
+        kill = one_pass(a, key) & ~keep
         if not kill.any():
             break
-        n += int(kill.sum())
         a[kill] = 0
-    return n
+    if not BY_HAND.search(key) and not GHOSTS.search(key):
+        ink_edge(a)
+    if key.endswith("faces.png"):
+        for face, (x, y, w, h) in face_cells(key, True).items():
+            by_hand(a[y:y + h, x:x + w], os.path.basename(os.path.dirname(key)) + "/" + face)
+    else:
+        by_hand(a, "/".join(key.replace(os.sep, "/")[:-4].split("/")[-2:]))
+    return int(((a != before).any(2) & ((a[..., 3] > 0) | (before[..., 3] > 0))).sum())
 
 
 def clean_file(path, dry=False):
@@ -285,29 +453,39 @@ def clean_file(path, dry=False):
     return n
 
 
-def clean_packed(dry=False):
-    """The sprites already packed in sheets (tools/pack_sheets.py): each cut out, cleaned and put back."""
-    sprites = os.path.join(ROOT, "sprites.js")
-    if not os.path.exists(sprites):
-        return 0, 0
-    atlas = json.loads(re.search(r"window\.PV_ATLAS = (\{.*?\});\n", open(sprites).read(), re.S).group(1))
-    sheets, total, count = {}, 0, 0
-    for key, (sheet, x, y, w, h) in sorted(atlas.items()):
-        if SKIP.search(key):
-            continue
-        if sheet not in sheets:
-            sheets[sheet] = np.array(Image.open(os.path.join(ROOT, "..", sheet)).convert("RGBA"))
-        part = sheets[sheet][y:y + h, x:x + w].copy()
+def clean_sheet(job):
+    """One packed sheet: each sprite in it cut out, cleaned and put back. job: (sheet, [(sprite, box)], dry)."""
+    sheet, parts, dry = job
+    path, found = os.path.join(ROOT, "..", sheet), []
+    arr = np.array(Image.open(path).convert("RGBA"))
+    for key, (x, y, w, h) in parts:
+        part = arr[y:y + h, x:x + w].copy()
         n = clean(part, os.path.join(ROOT, "..", key))
         if n:
-            sheets[sheet][y:y + h, x:x + w] = part
-            print(f"{n:6d}  {key}")
-            total += n
-        count += 1
-    if not dry:
-        for sheet, arr in sheets.items():
-            Image.fromarray(arr).save(os.path.join(ROOT, "..", sheet), optimize=True)
-    return total, count
+            arr[y:y + h, x:x + w] = part
+            found.append((n, key))
+    if found and not dry:
+        Image.fromarray(arr).save(path, optimize=True)
+    return found, len(parts)
+
+
+def clean_one(job):
+    f, dry = job
+    n = clean_file(f, dry)
+    return ([(n, os.path.relpath(f))] if n else []), 1
+
+
+def packed(dry=False):
+    """The jobs for the sprites already packed in sheets (tools/pack_sheets.py)."""
+    sprites = os.path.join(ROOT, "sprites.js")
+    if not os.path.exists(sprites):
+        return []
+    atlas = json.loads(re.search(r"window\.PV_ATLAS = (\{.*?\});\n", open(sprites).read(), re.S).group(1))
+    sheets = {}
+    for key, (sheet, *box) in sorted(atlas.items()):
+        if not SKIP.search(key):
+            sheets.setdefault(sheet, []).append((key, box))
+    return [(sheet, parts, dry) for sheet, parts in sheets.items()]
 
 
 def targets():
@@ -321,11 +499,12 @@ if __name__ == "__main__":
     args = sys.argv[1:]
     dry = "--dry" in args
     files = [f for f in args if f != "--dry"]
-    total, count = (0, 0) if files else clean_packed(dry)
-    for f in files or list(targets()):
-        n = clean_file(f, dry)
-        if n:
-            print(f"{n:6d}  {os.path.relpath(f)}")
-        total += n
-        count += 1
-    print(f"{total} stray pixels {'found' if dry else 'removed'} in {count} sprites and sheets")
+    total = count = 0
+    with Pool() as pool:  # sheets and files are independent of each other
+        for found, done in [*([] if files else pool.map(clean_sheet, packed(dry), 1)),
+                            *pool.map(clean_one, [(f, dry) for f in files or list(targets())], 1)]:
+            for n, name in found:
+                print(f"{n:6d}  {name}")
+                total += n
+            count += done
+    print(f"{total} stray pixels {'found' if dry else 'cleaned'} in {count} sprites and sheets")

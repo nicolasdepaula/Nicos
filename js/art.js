@@ -97,6 +97,7 @@ PV.art = (() => {
 
   // enemies: state '' (standing), '_hit' or '_down'; cut at sheet resolution like the heroes
   const ERES = 2.3;
+  const GHOST_RES = { restless_worker: 3.4, wailing_woman: 3.4, hanged_man: 3.4, child_spirit: 4.8 }; // cut at their own sheet's size (tools/build_spirits.py)
   function enemy(id, state = '') {
     id = (D.ENEMIES[id] && D.ENEMIES[id].sprite) || id; // story enemies borrow another's sprite
     const k = 'enemy_' + id + state;
@@ -104,7 +105,7 @@ PV.art = (() => {
       const im = img[k]; if (!im) return null;
       const [c, x] = canvas(im.width, im.height);
       x.drawImage(im, 0, 0);
-      c.res = HD[id] || ERES; // the finer sheets carry more pixels per art pixel
+      c.res = HD[id] || GHOST_RES[id] || ERES; // the finer sheets carry more pixels per art pixel
       sprites[k] = c;
     }
     return sprites[k];

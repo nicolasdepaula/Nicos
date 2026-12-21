@@ -13,6 +13,7 @@ import sys
 
 import numpy as np
 from PIL import Image
+from scipy import ndimage as nd
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # each sheet's faces, left to right, top row then bottom row; and their full name
@@ -26,6 +27,27 @@ YS = [(12, 349), (373, 713)]
 IN = 8  # pixels kept clear of each frame line
 
 
+def defringe(im):
+    """Billy's sheet came with a faint veil over its clear background and a pale glow around the lines, which showed as a
+    lighter box behind him. The veil goes, the glow goes up to the black outline, and the outline keeps a soft edge."""
+    a = np.array(im)
+    rgb, al = a[..., :3].astype(float), a[..., 3]
+    lum, k8, grey = rgb.mean(2), np.ones((3, 3), bool), rgb.max(2) - rgb.min(2) < 110
+    lab, _ = nd.label(al < 215)
+    size = nd.sum(al < 215, lab, range(lab.max() + 1))
+    out = (lab > 0) & (size[lab] > 60)
+    for _ in range(7):  # the glow: light pixels next to what's already clear, as far as the ink
+        out |= nd.binary_dilation(out, k8) & (lum > 78) & (al < 252) & grey
+    for _ in range(2):
+        out |= nd.binary_dilation(out, k8) & (lum > 78) & (rgb.max(2) - rgb.min(2) < 60)
+    a[out, 3] = 0
+    rim = ~out & nd.binary_dilation(out, k8)
+    a[rim, 3] = np.clip((190 - lum[rim]) / 150 * 255, 90, 255).astype(np.uint8)
+    dark = rim & (lum > 40)
+    a[dark, :3] = (a[dark, :3] * 0.45).astype(np.uint8)
+    return Image.fromarray(a)
+
+
 def build(who):
     name, FACES = WHO[who]
     OUT = os.path.join(ROOT, "assets", who)
@@ -35,6 +57,7 @@ def build(who):
     for r, (y0, y1) in enumerate(YS):
         for c, (x0, x1) in enumerate(XS):
             face = im.crop((x0 + IN, y0 + IN, x1 - IN, y1 - IN))
+            face = defringe(face) if who == "billy" else face
             a = np.asarray(face)[:, :, 3]
             ys, xs = np.nonzero(a > 40)
             face = face.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))

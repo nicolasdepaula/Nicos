@@ -33,6 +33,15 @@ Read README.md first (how to run, lint and test; where everything is). This file
 - Every story `battle()` gets `onWin` and `onLose` (and `onFlee` if running away should be possible).
   The options are documented above `battle()` in combat.js.
 
+## Fights and menus on screen
+- Nobody's face may be hidden in a fight. `body.fight` puts the menu and the log along the bottom; elsewhere the
+  log sits top right, shows up when it has something to say and fades (`logWake()`). An enemy's name tag goes above
+  its head, or beside it when there's no room (`updateTags()`).
+- Menu items take `big`, `face` and `brief` (documented above `menu()` in ui.js). On a phone a list has no help
+  line, so give a row a `brief` if its `help` is long.
+- Fights outside the story pass `scale: true`, so enemies grow with the player's level (`D.GROW`, each enemy's `lv`).
+- A mission's place and its pin on the map are in `JOB_PLACES` (city.js). Pins must not cover each other on a phone.
+
 ## Code style
 - Plain browser JavaScript, no build step. Strict mode, shared global scope across `js/game/*.js`.
 - Comments say what something is for, in plain words. Match the surrounding density: long lines are fine.

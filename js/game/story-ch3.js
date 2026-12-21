@@ -353,6 +353,7 @@ async function winnieCall(dark) {
   vnHide(); menu('', []);
   if (!$('.log')) gameLayout(); else drawHud();
   clearStage('room', { art: null }); setArt('morning', 1);
+  if (!S.day) S.day = newDay(CALL_DAY + 1);
   log(`<b>Day ${S.day.n} · Morning.</b>`, true);
   if (dark) { blackOut(dark, 1800, false); await sleep(1500); }
   await talk(P.winnieCall()); vnHide(); menu('', []);

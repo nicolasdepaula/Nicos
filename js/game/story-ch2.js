@@ -323,6 +323,7 @@ async function barEnd() {
 async function chapter2End(under) {
   gameLayout(); vnHide(); menu('', []);
   const pr = S.oath || S.oathPr || 'kratos';
+  if (!S.ally) joinAlly();
   S.hp = Math.max(1, Math.min(S.hp, Math.ceil(stat('maxHp') * 0.1))); S.ally.hp = Math.max(1, Math.min(S.ally.hp, Math.ceil(aStat('maxHp') * 0.15))); drawHud();
   clearStage('bar', { miasma: null, fightMiasma: false });
   setArt('aftermath', under ? 1 : 300); log('The Drowned Rat. It\'s over.', true);

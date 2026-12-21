@@ -44,7 +44,7 @@ async function open(browser, base, name) {
       await p.evaluate(([src, a, k]) => {
         // eslint-disable-next-line no-new-func
         const s = newState('Marshall', true, 'docks'); new Function('s', 'a', src)(s, a); s.saved = Date.now();
-        localStorage.setItem(k, JSON.stringify(s));
+        localStorage.setItem(k, JSON.stringify(s)); S = null; // nothing in play: leaving the page saves the game, over this one
       }, [`(${fn})(s, a)`, args, KEY]);
       await p.reload(); await p.waitForSelector('.menu button', { timeout: 20000 });
       await bot.click(/^Continue/);
@@ -109,6 +109,9 @@ const TESTS = {
         Object.assign(s, { ch: a.ch || 1, chStep: a.st, tut: 0, lvl: 6, metKaz: a.ch >= 2 ? 1 : 0, purr: a.ch >= 2 ? 1 : 0, blanche: a.ch >= 2 || STEPS[1].indexOf(a.st) > STEPS[1].indexOf('blanche') ? 1 : 0 }, a.extra || {});
         if (a.ch >= 2) { s.allyId = 'kaz'; s.eq.ally = { ...s.eq.ally, weapon: 'thorn_bat' }; }
       }, { ch, st, extra });
+      await bot.p.waitForFunction(() => typeof S !== 'undefined' && !!S, null, { timeout: 15000 });
+      const at = await bot.state();
+      if (!at || at.ch !== (ch || 1) || (at.step || null) !== st) throw new Error(`chapter ${ch} step ${st}: loaded ${JSON.stringify(at)} instead`);
       const ok = await playUntil(bot, async (h3) => !!h3, { ms: 25000, policy: async () => true });
       if (!ok) throw new Error(`chapter ${ch} step ${st}: nothing to click after 25s`);
       if (bot.errors.length) throw new Error(`chapter ${ch} step ${st}: ${bot.errors[0]}`);

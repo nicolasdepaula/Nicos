@@ -538,6 +538,7 @@ async function houseFight(ids, one, extra = {}) {
 async function chapter1End(under) {
   gameLayout(); vnHide(); menu('', []);
   // still standing, just: both of them barely
+  if (!S.ally) joinAlly();
   S.hp = Math.max(S.hp, Math.ceil(stat('maxHp') * 0.12)); S.ally.hp = Math.max(S.ally.hp, Math.ceil(aStat('maxHp') * 0.1)); drawHud();
   clearStage('cellar', { focus: null });
   setArt('cellar', under ? 1 : 1400); log('The cellar under the backyard. Quiet, at last.', true);

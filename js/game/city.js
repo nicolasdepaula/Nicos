@@ -26,21 +26,21 @@ const matesKnown = () => MATES3.filter((w) => !MET_LATER.includes(w) || S.seen[w
 const MATE_NAME = { kaz: 'Kaz', isabella: 'Isabella', grenkov: 'Mr. Grenkov', blanche: 'Blanche', purrsec: 'Purrsec', wren: 'Wren', billy: 'Billy', winnie: 'Winnie' };
 const MATE_HIM = { kaz: 'him', isabella: 'her', grenkov: 'him', blanche: 'her', purrsec: 'her', wren: 'her', billy: 'him', winnie: 'her' };
 // the four places that never move (x, y: share of the map's width and height)
-const MAP_FIXED = { home: [0.343, 0.744], blanche: [0.197, 0.426], purrsec: [0.859, 0.347], grenkov: [0.618, 0.496], rat: [0.715, 0.715] }; // rat: the Drowned Rat (Ilmondo, at night)
+const MAP_FIXED = { home: [0.343, 0.744], blanche: [0.197, 0.426], purrsec: [0.859, 0.347], grenkov: [0.618, 0.496], rat: [0.72, 0.70] }; // rat: the Drowned Rat (Ilmondo, at night)
 // where colleagues and missions turn up: [x, y, name, picture by day, picture by night]
 const MAP_SPOTS = [
   [0.49, 0.17, 'the palace gardens', 'cityday', 'nightcity', 'in'],
-  [0.11, 0.37, 'the old mansion on the west side', 'lantern', 'street', 'by'],
-  [0.27, 0.60, 'the west bridge', 'cityday', 'nightcity', 'on'],
+  [0.095, 0.33, 'the old mansion on the west side', 'lantern', 'street', 'by'],
+  [0.255, 0.58, 'the west bridge', 'cityday', 'nightcity', 'on'],
   [0.49, 0.71, 'the fountain in the park', 'cityday', 'nightcity', 'by'],
-  [0.64, 0.83, 'the docks', 'cityday', 'street', 'at'],
-  [0.84, 0.85, 'the old factories', 'lantern', 'street', 'by'],
-  [0.80, 0.64, 'the east bank', 'cityday', 'nightcity', 'on'],
+  [0.63, 0.87, 'the docks', 'cityday', 'street', 'at'],
+  [0.86, 0.87, 'the old factories', 'lantern', 'street', 'by'],
+  [0.825, 0.59, 'the east bank', 'cityday', 'nightcity', 'on'],
   [0.74, 0.14, 'the financial district', 'avenue', 'avenue', 'in'],
   [0.215, 0.79, 'Vellgate Central Station', 'avenue', 'street', 'at'],
   [0.08, 0.13, 'the lake up north', 'cityday', 'nightcity', 'by'],
   [0.45, 0.36, 'Old Town', 'lantern', 'street', 'in'],
-  [0.93, 0.56, 'the far end of the river', 'cityday', 'nightcity', 'at'],
+  [0.95, 0.52, 'the far end of the river', 'cityday', 'nightcity', 'at'],
 ];
 const spotAt = (i) => `${MAP_SPOTS[i][5]} ${MAP_SPOTS[i][2]}`; // "in Old Town", "by the lake up north"
 const VELLGATE = 8; // Vellgate Central, the grand terminal on the river (the stranger's meeting place, from day 12)
@@ -83,11 +83,11 @@ async function spend(k, msg) {
 // ------------------------------------------------------------------ Grenkov's missions (random, from places you know)
 // scene: the stage and fight backdrop; art: the picture there; pin: where it is on the map; big: a heavier spirit for the harder jobs
 const JOB_PLACES = {
-  site: { scene: 'site', art: 'site', pin: [0.585, 0.355], where: 'The Chainer Street site', foes: ['restless_worker'],
+  site: { scene: 'site', art: 'site', pin: [0.605, 0.30], where: 'The Chainer Street site', foes: ['restless_worker'],
     names: ['Strays on Chainer Street', 'The night shift at Chainer Street'],
     txt: ['Workers who never clocked out, back on the scaffolds again.', 'The new crew won\'t work past four. They say someone keeps handing them tools.'],
     arrive: MISSIONS[0].arrive, idle: MISSIONS[0].idle, cold: MISSIONS[0].cold },
-  alley: { scene: 'alley', art: 'street', pin: [0.475, 0.56], where: 'The back alleys', foes: ['restless_worker', 'child_spirit'],
+  alley: { scene: 'alley', art: 'street', pin: [0.47, 0.545], where: 'The back alleys', foes: ['restless_worker', 'child_spirit'],
     names: ['The laundromat alley', 'Cold hands, back streets'],
     txt: ['The night shift at the laundromat is feeling cold hands again.', 'A newsagent keeps finding small wet footprints behind his shop.'],
     arrive: MISSIONS[1].arrive, idle: MISSIONS[1].idle, cold: MISSIONS[1].cold },
@@ -103,7 +103,7 @@ const JOB_PLACES = {
     arrive: `The backyard on Hollin Road. Long grass, a rusted swing, and the cellar hatch, nailed shut.`,
     idle: [`The yard. Rain on the long grass, and the swing creaking all on its own.`, `The cellar hatch is still nailed shut. You check twice anyway.`],
     cold: [`The swing stops dead in the middle of its arc.`, `Something stands up in the long grass where nothing was.`, `The tree at the end of the yard creaks under a weight it isn't carrying.`] },
-  bar: { scene: 'bar', art: 'barbg', pin: [0.598, 0.65], where: 'The Drowned Rat', foes: ['restless_worker', 'child_spirit'],
+  bar: { scene: 'bar', art: 'barbg', pin: [0.72, 0.70], where: 'The Drowned Rat', foes: ['restless_worker', 'child_spirit'],
     names: ['Last orders at the Drowned Rat', 'Leftovers at the Drowned Rat'],
     txt: ['The daemon is gone, but the Drowned Rat still has company after closing.', 'The landlord of the Drowned Rat hears glasses moving when the bar is empty.'],
     arrive: `The Drowned Rat, after closing. Chairs on the tables, the jukebox dark. It still smells of that night.`,
@@ -582,7 +582,7 @@ function drawMap() {
     mapPin('purrsec', MAP_FIXED.purrsec, 'Purrsec\'s', '#b48cff'),
     mapPin('grenkov', MAP_FIXED.grenkov, sleepy ? 'Asleep' : 'Grenkov\'s', '#f2c14e', sleepy ? ' off' : ''),
   ];
-  if (S.ilm && night) pins.push(mapPin('rat', MAP_FIXED.rat, 'The Drowned Rat', '#d98a4a'));
+  if (S.ilm && night && !(j && j.pl === 'bar')) pins.push(mapPin('rat', MAP_FIXED.rat, 'The Drowned Rat', '#d98a4a'));
   if (S.chStep === 'caller' && night) pins.push(mapPin('vellgate', MAP_SPOTS[VELLGATE], 'The Vellgate', '#ffb86b', ' hot')); // where she said she'd be
   if (j) pins.push(mapPin('job', JOB_PLACES[j.pl].pin, 'Mission', '#ff6a5a', ' hot'));
   if (folkHere()) { const e = ENCOUNTERS[S.day.folk.id]; pins.push(mapPin('folk', MAP_SPOTS[S.day.folk.spot], encLabel(e), '#d9b98a', ' hot')); }
@@ -629,7 +629,7 @@ async function mapGo(k) {
   }
   if (k === 'blanche') return ask('Blanche\'s office', `14 Stillwater Lane. Supplies, holy water, and free patching up. Takes the ${per}.`, () => visitShop3('blanche'));
   if (k === 'purrsec') return ask('Purrsec\'s', `Downtown, next to the bus stop. Weapons and gear, no questions. Takes the ${per}.`, () => visitShop3('purrsec'));
-  if (k === 'job') return ask(S.task.name, `${JOB_PLACES[S.task.pl].where}. ${S.task.txt} ${S.task.n ? `${S.task.n}/${S.task.goal} done. ` : ''}Takes ${jobCost()}. Once you're there, no leaving until it's done.`, goJob3, 'Take the job', `⏱ Takes ${jobCost()}, ${afterK(2)}.   💰 Pays $${S.task.reward} and ${S.task.xp} XP.${S.task.urgent ? '   ⚠ Today only.' : ''}`);
+  if (k === 'job') return ask(S.task.name, `${JOB_PLACES[S.task.pl].where}. ${S.task.txt} ${S.task.n ? `${S.task.n}/${S.task.goal} done. ` : ''}Takes ${jobCost()}. Once you're there, no leaving until it's done.${S.task.pl === 'bar' && S.ilm ? ' No cards there until it\'s quiet again.' : ''}`, goJob3, 'Take the job', `⏱ Takes ${jobCost()}, ${afterK(2)}.   💰 Pays $${S.task.reward} and ${S.task.xp} XP.${S.task.urgent ? '   ⚠ Today only.' : ''}`);
   if (k === 'folk') return folkGo();
   if (k === 'rat') return ask('The Drowned Rat', `The back table, and a game of Ilmondo. ${S.ilm.w + S.ilm.l ? `You've won ${S.ilm.w} and lost ${S.ilm.l}.` : 'Gus said he\'d teach you.'} A game takes the night; looking in doesn't.`, ratVisit, 'Go in', '⏱ Free to look in. A game takes the night.');
   if (k === 'vellgate') return vellgate();

@@ -296,6 +296,18 @@ function comboCut(w, c) {
   sfx('crit');
   return sleep(dur * 1000).then(() => { el.remove(); document.body.classList.remove('cutting'); });
 }
+// a companion's first oath skill: their oath splash sweeps in over the whole stage, with the skill's name
+function oathCut(who, m) {
+  const k = AL(who).oathArt, im = A.img['art_' + k];
+  if (!stage || !im) return Promise.resolve();
+  vnHide(); if (!FREE) artSeen(k);
+  const el = document.createElement('div'), dur = 2.6 / OPT.speed;
+  el.className = 'combo oathcut'; el.style.setProperty('--d', dur + 's');
+  el.innerHTML = `<div class="op" style="background-image:url(${im.src})"></div><div class="ct"><small>${esc(AL(who).name)} · Oath Skill</small><b>${esc(m.name)}</b></div>`;
+  stage.wrap.append(el); document.body.classList.add('cutting');
+  sfx('crit');
+  return sleep(dur * 1000).then(() => { el.remove(); document.body.classList.remove('cutting'); });
+}
 
 // ------------------------------------------------------------------ staging: story pictures, focus, fades, chapter cards
 // show a story artwork over the whole picture (null: back to the scene and sprites)

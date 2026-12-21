@@ -260,17 +260,17 @@ PV.data = (() => {
       base: { maxHp: 24, maxSp: 6, str: 5, def: 2, agi: 9, vit: 3, ins: 4, wil: 4 },
       grow: { maxHp: 6, maxSp: 2, str: 0.9, def: 0.8, agi: 1.2, ins: 0.4 } }, // per level of the hero (rounded down)
     // Isabella: Kratos. Colada is a set of swords; she calls a second one to fight beside her or to guard her
-    isabella: { name: 'Isabella', sheet: 'isabella', skills: ['blade2', 'ward'], faces: ['calm', 'stern', 'angry'], splash: 'isabella', role: 'Exorcist', pr: 'kratos', bound: { weapon: 'colada' },
+    isabella: { name: 'Isabella', sheet: 'isabella', skills: ['blade2', 'ward'], faces: ['calm', 'stern', 'angry'], splash: 'isabella', oathArt: 'oath_isabella', role: 'Exorcist', pr: 'kratos', bound: { weapon: 'colada' },
       tree: ['flash', 'edge', 'judgement', 'steel'],
       base: { maxHp: 34, maxSp: 10, str: 9, def: 3, agi: 8, vit: 2, ins: 4, wil: 3 },
       grow: { maxHp: 6, maxSp: 2, str: 1.4, def: 0.8, agi: 1, ins: 0.4 } },
     // Kaz: one huge oath skill he can barely afford, so he lives on items (kit: items work better in his hands)
-    kaz: { name: 'Kaz', sheet: 'kaz', skills: ['void'], faces: ['calm', 'grin', 'shock'], splash: 'kazsplash', his: 'his', role: 'Exorcist', pr: 'apeiron', kit: 1.5,
+    kaz: { name: 'Kaz', sheet: 'kaz', skills: ['void'], faces: ['calm', 'grin', 'shock'], splash: 'kazsplash', oathArt: 'oath_kaz', his: 'his', role: 'Exorcist', pr: 'apeiron', kit: 1.5,
       tree: ['onetwo', 'padded', 'steady'],
       base: { maxHp: 34, maxSp: 8, str: 8, def: 3, agi: 10, vit: 2, ins: 2, wil: 3 },
       grow: { maxHp: 6, maxSp: 1.5, str: 1, def: 0.7, agi: 1.4, ins: 0.3 } },
     // Winnie: Gnosis. A witch hunter with a warhammer: she takes away their senses (sight, voice, sanity)
-    winnie: { name: 'Winnie', sheet: 'winnie', splash: 'winniesplash', skills: ['darkroom', 'soundproof', 'insanity'], faces: ['smile', 'laugh', 'shout'], role: 'Exorcist · witch hunter', pr: 'gnosis',
+    winnie: { name: 'Winnie', sheet: 'winnie', splash: 'winniesplash', oathArt: 'oath_winnie', skills: ['darkroom', 'soundproof', 'insanity'], faces: ['smile', 'laugh', 'shout'], role: 'Exorcist · witch hunter', pr: 'gnosis',
       tree: ['bonk', 'chains', 'hunter'],
       base: { maxHp: 38, maxSp: 12, str: 9, def: 3, agi: 5, vit: 3, ins: 7, wil: 4 },
       grow: { maxHp: 7, maxSp: 2, str: 1.2, def: 0.8, agi: 0.6, ins: 1 } },

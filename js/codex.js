@@ -90,6 +90,8 @@ PV.codex = (() => {
   const NAMES = { possessed: 'The Big One (possessed)', mv_true: 'Mindless Violence Daemon (true form)' };
 
   // ---------------------------------------------------------------- people
+  // whether they've fought in your party (their gear is kept once they leave it)
+  const fought = (S, id) => S.allyId === id || S.allyId2 === id || !!(S.gear || {})[id];
   // sheet: their sprite folder in the art. bio: [[at, text], ...], the parts the story has reached
   const PEOPLE = [
     { id: 'hero', sheet: 'hero', at: 0, role: (S) => (S.oath ? 'Exorcist' : S.ch ? 'Apprentice exorcist' : 'Nobody in particular'), oath: (S) => (S.oath ? PV.data.PRINCIPLES[S.oath].name : 'None, yet'),
@@ -117,6 +119,7 @@ PV.codex = (() => {
         [0, `Lives behind a big green door in Old Town and tells strangers he's never heard of himself. A little deaf; ring twice. Owns no phone, and barely anything else apart from books, a teapot and a great deal of patience.`],
         [2, `Has trained exorcists for longer than he'll admit, Sayu among them. Draws terribly, with enormous pride. Honest to a fault: "It gets messy. Bloody. Confusing."`],
         [20, `The senior exorcist of Raincourt. Everything goes through him in the end, even when he pretends it doesn't.`],
+        [(S) => fought(S, 'grenkov'), `Fighting beside him, you get the feeling he is holding back: every wall he raises is exactly as big as it needs to be, and not one brick more. Whatever his real strength is, he isn't showing it to you. Not yet.`],
         [(S) => !!(S.affEv || {}).grenkov, `Swore, as part of his oath, to own nothing at all: the house, the books, even the coat belong to someone else. Things come to him as gifts. His new teaset, blue cornflowers like his mother's, came from you. Sixty dollars.`],
       ] },
     { id: 'isabella', sheet: 'isabella', at: (S) => prog(S) >= 4 || S.allyId === 'isabella', role: () => 'Exorcist', pr: 'kratos', oath: (S) => (prog(S) >= 10 ? 'Yelahiah' : '???'),
@@ -135,6 +138,7 @@ PV.codex = (() => {
         [0, `A doctor out front and a healing exorcist in the back room, where she sells whatever an exorcist might need. Hates being called Dr. Abelard. Patches you both up for free, before a mission and after one: "Exorcists who don't come back are terrible for repeat business."`],
         [0, `Best friends with Isabella's older sister since school. Spoils Isabella rotten, to Isabella's horror.`],
         [20, `Mr. Grenkov's second-in-command, and the acting senior exorcist of Raincourt when he's away. Nobody argues with her then. Not even him.`],
+        [(S) => fought(S, 'blanche'), `In a fight she is calm, quick and a little bored, like a surgeon on her hundredth appendix. You get the feeling she is suppressing her real strength, and that she'd rather you never found out how much of it there is.`],
         [(S) => !!(S.affEv || {}).blanche, `Plans every supply order over a slice of lemon tart, a habit from medical school, when a café across the road got her through the thirty-hour shifts. For ten seconds after the first bite, she says nothing at all.`],
       ] },
     { id: 'kaz', sheet: 'kaz', at: (S) => !!S.metKaz, role: () => 'Exorcist', pr: 'apeiron', oath: '???',

@@ -145,6 +145,9 @@ img,canvas{image-rendering:pixelated}
 .combo .cs.a{left:0;clip-path:polygon(0 0,100% 0,72% 100%,0 100%);animation:comboA var(--d) cubic-bezier(.2,.9,.3,1) forwards}
 .combo .cs.b{right:0;clip-path:polygon(28% 0,100% 0,100% 100%,0 100%);animation:comboB var(--d) cubic-bezier(.2,.9,.3,1) forwards}
 .combo .ct{position:absolute;left:0;right:0;top:62%;text-align:center;transform:skewY(-5deg);background:linear-gradient(90deg,transparent,rgba(120,20,20,.92) 18%,rgba(120,20,20,.92) 82%,transparent);border-top:3px solid #f2c14e;border-bottom:3px solid #f2c14e;padding:.3em 0;opacity:0;animation:comboT var(--d) ease forwards}
+.oathcut .op{position:absolute;inset:0;background-size:cover;background-position:50% 30%;animation:oathIn var(--d) cubic-bezier(.2,.9,.3,1) forwards}
+.oathcut .ct{top:auto;bottom:8%}
+@keyframes oathIn{0%{opacity:0;transform:scale(1.18) translateX(6%)}14%{opacity:1;transform:scale(1.06) translateX(0)}82%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.98)}}
 body.cutting .log,body.cutting .toasts{opacity:0;transition:opacity .2s}
 .combo .ct small{display:block;color:#f2c14e;letter-spacing:.2em;text-transform:uppercase;font-size:clamp(13px,2.2vw,20px)}
 .combo .ct b{display:block;color:#fff;font-size:clamp(28px,6vw,60px);text-transform:uppercase;font-style:italic;text-shadow:3px 3px 0 #000}

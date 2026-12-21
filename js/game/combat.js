@@ -561,7 +561,8 @@ async function act(m, f, who = 'hero') {
     } else log(`<b>${esc(t.label)}</b> isn't scared.`);
     await sleep(500); return done();
   }
-  if (m.pose === 'special') await cutIn(ally ? 'ally' : 'hero', { who, name: m.name, sub: ally ? AL(who).name : S.name });
+  const art = ally && AL(who).oathArt, first = art && !S.seen['oath_' + idOf(who)]; // a companion's first oath skill gets their full splash
+  if (first) { S.seen['oath_' + idOf(who)] = 1; await oathCut(who, m); } else if (m.pose === 'special') await cutIn(ally ? 'ally' : 'hero', { who, name: m.name, sub: ally ? AL(who).name : S.name });
   // Winnie's rooms: every enemy blinded (Dark Room) or silenced (Soundproof Room) for a few rounds
   if (m.kind === 'room') {
     setPose(who, 'special', 900); glow(900); sfx(m.st === 'silent' ? 'mirror' : 'hit');

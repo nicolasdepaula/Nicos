@@ -1,0 +1,5 @@
+art/
+node_modules/
+tests/
+dist/
+*.zip

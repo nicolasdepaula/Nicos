@@ -16,6 +16,15 @@ python3 -m http.server     # works too
 
 Keys: arrows to move, Enter/Z to choose, Esc/X to go back, M for the menu. Mouse and touch work too.
 
+## Put it online (Vercel)
+
+It's a static site: only `index.html`, `manifest.webmanifest`, `assets/`, `css/` and `js/` are served (`art/` holds the originals, 280 MB, and stays out).
+
+- **From GitHub:** import this repository in Vercel. `vercel.json` tells it what to do: no install, `sh tools/build_web.sh` builds `dist/`, and `dist/` is served.
+- **By hand:** run `sh tools/build_web.sh`, then `npx vercel deploy dist --prod` (or upload `dist/` to any static host). `dist/` carries its own `vercel.json`.
+
+Saves live in the player's browser (localStorage), so they belong to the address the game is played at.
+
 ## Develop
 
 ```

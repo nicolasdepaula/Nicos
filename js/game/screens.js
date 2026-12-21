@@ -9,20 +9,46 @@ function title() {
   S = null; drawHud();
   scr.innerHTML = '';
   const st = makeStage('title');
-  st.insertAdjacentHTML('beforeend', `<div class="logo"><img class="emblem" src="assets/logo.webp" alt="Downtown Exorcist"><img class="mark" src="assets/wordmark.webp" alt="Downtown Exorcist"><p>Some of the monsters in this city are real.</p></div><div class="menu box"></div>`);
+  st.insertAdjacentHTML('beforeend', `<div class="logo"><img class="emblem" src="assets/logo.webp" alt="Downtown Exorcist"><img class="mark" src="assets/wordmark.webp" alt="Downtown Exorcist"><p>Some of the monsters in this city are real.</p></div><div class="menu"></div>`);
+  st.querySelector('.logo').before(titleCast(lastSave()));
   scr.append(st);
   FREE = null;
   Object.assign(view, { art: 'nightcity', artT0: 0, scene: 'title', hero: null, enemies: [] }); // the skyline at night, in a downpour (stage.js)
   // Continue: the slot played most recently
   const last = lastSave();
+  if (last) A.dress(last.s.outfit).then(() => { const cv = !S && $('.stage.title .menu .face'); if (cv) pixelCanvas(cv, A.face('smile'), cv.clientHeight || 52); }); // their face, in what they last wore
   menu('', [
-    { label: 'Continue', sub: last ? `${last.s.name} · ${chapterOf(last.s)}` : '', disabled: !last, help: last ? `Slot ${last.n}: ${slotLine(last.s)}` : '', on: async () => { await loading(); setSlot(last.n); S = loadSave(last.n); await A.dress(S.outfit); hub(); } },
-    { label: 'Load game', disabled: !last, help: 'Pick one of your save slots.', on: () => slotMenu('load') },
-    { label: 'New game', help: 'Start over in a save slot of your choice.', on: () => slotMenu('new') },
+    last && { label: 'Continue', big: true, face: true, sub: `${last.s.name} · ${chapterOf(last.s)} · Lv ${last.s.lvl}`, help: `Slot ${last.n} · ${hms(last.s.play || 0)} played · ${savedAt(last.s)}`, on: async () => { await loading(); setSlot(last.n); S = loadSave(last.n); await A.dress(S.outfit); hub(); } },
+    { label: 'New game', big: !last, sub: last ? '' : 'Raincourt, after midnight. It\'s raining.', help: last ? 'Start over in a save slot of your choice.' : 'Three save slots. The game saves itself as you go.', on: () => slotMenu('new') },
+    last && { label: 'Load game', help: 'Pick one of your save slots.', on: () => slotMenu('load') },
     { label: 'Extras', help: 'The gallery, achievements, and free battle.', on: extras },
     { label: 'Options', help: 'Sound, music, vibration, text and battle speed, fullscreen.', on: () => options() },
-  ]);
+  ].filter(Boolean));
 }
+// the title's cast: a slanted panel, like the cut-ins, with the splash art of everyone your saves have met,
+// taking turns (the last save's hero first, dressed as they are now). Tap it for the next one
+function titleCast(last) {
+  const open = new Set(galleryAll().filter((a) => a.open).map((a) => a.k)), o = last && last.s.outfit;
+  const cast = [{ art: o ? 'splash_' + o : 'splash', pr: o, name: last ? last.s.name : '', role: o ? `${OUTFIT_NAME[o]} · ${D.PRINCIPLES[o].name}` : last ? 'The apprentice' : '' }]
+    .concat(Object.values(D.ALLIES).filter((a) => a.splash && open.has(a.splash)).map((a) => ({ art: a.splash, pr: a.pr, name: a.name, role: `${a.role} · ${D.PRINCIPLES[a.pr].name}` })));
+  const el = document.createElement('div'); el.className = 'cast';
+  el.innerHTML = `<i class="glow"></i><i class="edge"></i><div class="fr">${cast.map((c) => `<div class="sp" style="background-image:url(assets/scenes/${c.art}.jpg);background-position:${CAST_POS[c.art] || '50% 40%'}"></div>`).join('')}
+    <div class="motes">${Array.from({ length: 14 }, (_, i) => `<i style="left:${(i * 37 + 11) % 100}%;--s:${3 + (i % 4)}px;--t:${7 + (i * 5) % 9}s;animation-delay:-${(i * 3.7) % 13}s"></i>`).join('')}</div></div><div class="who"></div>`;
+  const sps = el.querySelectorAll('.sp'), who = el.querySelector('.who'); let k = -1, tm = 0;
+  const next = () => {
+    if (k >= 0 && !el.isConnected) return; // the title is gone
+    k = (k + 1) % cast.length; const c = cast[k];
+    sps.forEach((s, i) => s.classList.toggle('on', i === k));
+    el.style.setProperty('--pc', c.pr ? D.PRINCIPLES[c.pr].color : '#6fc3ad');
+    who.innerHTML = c.name ? `<b>${esc(c.name)}</b><small>${c.pr ? prIcon(c.pr) : ''}${esc(c.role)}</small>` : ''; who.classList.remove('in'); void who.offsetWidth; who.classList.add('in');
+    clearTimeout(tm); if (cast.length > 1) tm = setTimeout(next, 7000);
+  };
+  el.onclick = () => { if (cast.length > 1) { sfx('blip'); next(); } };
+  next();
+  return el;
+}
+// where to centre each splash in that panel
+const CAST_POS = { isabella: '34% 50%', kazsplash: '38% 50%', grenkovsplash: '40% 50%', blanchesplash: '50% 50%', winniesplash: '50% 50%', splash: '45% 50%', splash_kratos: '62% 50%', splash_metanoia: '55% 50%', splash_genesis: '45% 50%', splash_apeiron: '60% 50%' };
 function extras() {
   const g = galleryAll(), got = g.filter((a) => a.open).length, a = achAll(), done = a.filter((x) => x.done).length;
   menu('Extras', [
@@ -169,7 +195,7 @@ const TIPS = [
   [`Each principle has its attribute: Kratos Might, Harmonia Guard, Genesis Vitality, Gnosis Insight, Apeiron Agility, Metanoia Will.`],
   [`When an enemy winds up for something big, it lands next turn. That's a good moment to block.`],
   [`Under each enemy's name is what it means to do on its turn. Read it before you choose.`],
-  [`Whoever has the most Agility moves first. The strip at the top of a fight shows the order.`],
+  [`Whoever has the most Agility moves first. The faces at the top of a fight show the order.`],
   [`Hit an enemy where it's weak and it goes down, and you get one more action. Knock them all down for an all-out attack.`],
   [`Some enemies carry bandages and pills too. Finish off a hurt one before it patches itself up.`],
   [`A boss pushed below half its HP gets angry, and hits harder. Have your heals ready.`],
@@ -186,6 +212,9 @@ const TIPS = [
   [`Blanche patches you up for free, before a mission and after one.`, (p) => p >= 11],
   [`Kaz's Void Burst spends every last drop of his SP. Save it for when it ends the fight.`, (p) => p >= 20],
   [`Items work half as well again in Kaz's hands, and he heals whichever of you needs it more.`, (p) => p >= 20],
+  [`Purrsec buys, too. Whatever's gathering dust in your bag is worth a little cash.`, (p) => p >= 20],
+  [`Facing three of you, a boss acts twice a round. Keep something back for the second one.`, (p) => p >= 20],
+  [`The text box tucks itself away once you've read it. Tap the little tab to bring it back, or tap the box to read further up.`],
   [`Purrsec sells principle-imbued weapons. Pick one that beats what you're about to fight.`, (p) => p >= 20],
 ];
 function tipFor(not) {
@@ -306,7 +335,12 @@ function freeFight() {
 // the save slots: what's in each, to load one or to start a new game in it
 const slotList = () => Array.from({ length: SLOTS }, (_, i) => ({ n: i + 1, s: loadSave(i + 1) }));
 const chapterOf = (s) => (!s.ch || s.tut === 1 ? 'Prologue' : `Chapter ${s.ch}`);
-const slotLine = (s) => `${chapterOf(s)} · Lv ${s.lvl} · ${hms(s.play || 0)} played${s.saved ? ` · saved ${new Date(s.saved).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}` : ''}`;
+const savedAt = (s) => { // the year only if it isn't this one
+  if (!s.saved) return 'a while ago';
+  const d = new Date(s.saved), y = d.getFullYear() !== new Date().getFullYear();
+  return d.toLocaleString([], { month: 'short', day: 'numeric', ...(y ? { year: 'numeric' } : {}), hour: 'numeric', minute: '2-digit' });
+};
+const slotLine = (s) => `${chapterOf(s)} · Lv ${s.lvl} · ${hms(s.play || 0)} played${s.saved ? ` · saved ${savedAt(s)}` : ''}`;
 function slotMenu(mode) {
   const list = slotList().map(({ n, s }) => ({
     label: s ? `${n} · ${s.name}` : `${n} · Empty`, sub: s ? `${chapterOf(s)} · Lv ${s.lvl}` : '',

@@ -63,13 +63,16 @@ DX.art = (() => {
   // when first worn. Until one is loaded and worn, 'hero' means his first clothes
   let outfit = null;
   const worn = {};
+  let wanted = null; // the last outfit asked for: an earlier one that loads late doesn't win
   function dress(o) {
-    if (!o || !window.DX_OUTFITS[o]) { outfit = null; return Promise.resolve(); }
-    if (worn[o]) { outfit = o; return Promise.resolve(); }
-    const list = window.DX_OUTFITS[o], keys = Object.keys(list), faces = keys.filter((k) => packed(list[k]));
-    worn[o] = Promise.all(keys.filter((k) => !packed(list[k])).map((k) => get(`assets/outfits/${o}/${k}.png`).then((im) => (img[`hero_${o}_${k}`] = im)))
-      .concat(faces.length ? [get(`assets/outfits/${o}/faces.png`).then((sh) => faces.forEach((k) => (img[`hero_${o}_${k}`] = cut(sh, list[k]))))] : []));
-    return worn[o].then(() => { outfit = o; });
+    wanted = o = o && window.DX_OUTFITS[o] ? o : null;
+    if (!o) { outfit = null; return Promise.resolve(); }
+    if (!worn[o]) {
+      const list = window.DX_OUTFITS[o], keys = Object.keys(list), faces = keys.filter((k) => packed(list[k]));
+      worn[o] = Promise.all(keys.filter((k) => !packed(list[k])).map((k) => get(`assets/outfits/${o}/${k}.png`).then((im) => (img[`hero_${o}_${k}`] = im)))
+        .concat(faces.length ? [get(`assets/outfits/${o}/faces.png`).then((sh) => faces.forEach((k) => (img[`hero_${o}_${k}`] = cut(sh, list[k]))))] : []));
+    }
+    return worn[o].then(() => { if (wanted === o) outfit = o; });
   }
   const heroSheet = () => (outfit ? 'hero_' + outfit : 'hero');
   function hero(pose, who = 'hero') {

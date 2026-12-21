@@ -144,13 +144,15 @@ const TESTS = {
     const bs = (await bot.buttons()).map((b) => b.t.replace(/\n/g, ' ')).join(' | ');
     if (!/Partner Kaz/.test(bs) || !/Second partner Isabella/.test(bs)) throw new Error('free battle menu: ' + bs);
     for (let i = 0; i < 20 && (await bot.heading()) === 'Free battle'; i++) { await bot.click(/^Fight/); await wait(400); } // the loading screen may still be fading
-    const turns = [];
-    const ok = await playUntil(bot, async (h3) => { const w = h3.split(' · ')[0]; if (/^Round|^Kaz$|^Isabella$/.test(w) && turns[turns.length - 1] !== w) turns.push(w); return h3 === 'Free battle'; }, { ms: 120000 });
+    const turns = []; // 'round:who', as their menus open
+    const ok = await playUntil(bot, async (h3) => {
+      const w = h3.split(' · ')[0].replace(/^Round.*/, 'you');
+      if (/^(you|Kaz|Isabella)$/.test(w)) { const t = `${await bot.p.evaluate(() => (B ? B.round : 0))}:${w}`; if (t[0] !== '0' && turns[turns.length - 1] !== t) turns.push(t); }
+      return h3 === 'Free battle';
+    }, { ms: 120000 });
     if (!ok) throw new Error('free battle never ended');
-    // turns go by Agility, so any order is fine as long as each fighter moves once in the first round
-    // (a weak hit and an all-out attack can end it before everyone has moved: then no one may have moved twice)
-    const first = turns.slice(0, 3);
-    if (turns.length >= 3 ? first.sort().join(' > ') !== 'Isabella > Kaz > Round 1' : new Set(first).size !== first.length) throw new Error('turn order: ' + turns.join(' > '));
+    // turns go by Agility, so any order is fine, and a stunned fighter misses one: but nobody moves, waits for the others and moves again in one round
+    if (!turns.length || new Set(turns).size !== turns.length) throw new Error('turn order: ' + turns.join(' > '));
     await bot.click(/Main menu/); await wait(500);
     if ((await bot.p.evaluate((k) => localStorage.getItem(k), KEY)) !== before) throw new Error('free battle changed the save');
   },

@@ -344,6 +344,75 @@ def dots(a, size=5):
                     a[ys, xs][m, :3] = (22, 18, 26)
 
 
+def edge_dots(a, size=6, shoes=0.12):
+    """The paper's last pale dots on a figure's outline, whatever tint they took from the art beside them (pink next to pink
+    hair, cream next to skin): a few light pixels touching the transparency with only outline or nothing round them.
+    In the outline they're inked in; off it, cleared. Not in the bottom rows: laces and pale soles end there."""
+    H = a.shape[0]
+    for _ in range(3):
+        op, rgb = a[..., 3] > 0, a[..., :3].astype(int)
+        lum, sat = rgb.mean(2), rgb.max(2) - rgb.min(2)
+        dark, clear, n = op & (lum < 80), ~op, 0
+        lab, _ = nd.label(op & (lum > 112) & (sat < 96), K8)
+        for i, sl in enumerate(nd.find_objects(lab), 1):
+            if sl[0].start > H * (1 - shoes):
+                continue
+            ys, xs = (slice(max(0, q.start - 1), q.stop + 1) for q in sl)
+            m = lab[ys, xs] == i
+            if m.sum() > size:
+                continue
+            ring = nd.binary_dilation(m, K8) & ~m
+            c, d = (clear[ys, xs] & ring).sum() / ring.sum(), (dark[ys, xs] & ring).sum() / ring.sum()
+            if c < 0.12 or c + d < 0.66:
+                continue
+            if c > 0.6:
+                a[ys, xs][m] = 0
+            else:
+                ink = a[ys, xs][ring & dark[ys, xs]]
+                a[ys, xs][m, :3] = np.median(ink[:, :3], 0).astype(np.uint8) if len(ink) else (14, 11, 14)
+            n += 1
+        if not n:
+            break
+
+
+def loose(a, share=0.006):
+    """Crumbs lying off the figure: pieces that touch nothing, tiny beside it."""
+    lab, n = nd.label(a[..., 3] > 0, K8)
+    if n > 1:
+        sizes = nd.sum(a[..., 3] > 0, lab, range(n + 1))
+        a[np.isin(lab, [i for i in range(1, n + 1) if sizes[i] < share * sizes.max()])] = 0
+
+
+def portrait_frame(a, rows=10):
+    """A portrait's lower edge: the pale line where it was cut from its frame, along the bottom and up the cut corners."""
+    H, W = a.shape[:2]
+    cutl, cutr = a[-1, 0, 3] == 0, a[-1, -1, 3] == 0  # which corners were cut
+    for _ in range(3):
+        op, rgb = a[..., 3] > 0, a[..., :3].astype(int)
+        lum, sat = rgb.mean(2), rgb.max(2) - rgb.min(2)
+        out = np.pad(~op, ((0, 1), (0, 0)), constant_values=True)
+        edge = op & nd.binary_dilation(out, K8)[:H]
+        inner = np.roll(lum, 3, 0)
+        m = edge & (lum > 120) & (sat < 100) & (lum > inner + 34)
+        yy, xx = np.indices((H, W))
+        corner = (cutl & (xx < 14)) | (cutr & (xx >= W - 14))
+        m |= edge & (lum > 120) & (sat < 60) & corner
+        m[:H - rows] = False
+        if not m.any():
+            break
+        a[m & corner] = 0
+        a[m & ~corner] = np.roll(a, 4, 0)[m & ~corner]  # along the bottom, the art just above it carries on down
+
+
+def rim(a):
+    """The bloated mass is red and orange to the skin: anything pale and washed out on its outline is paper."""
+    for _ in range(2):
+        rgb = a[..., :3].astype(int)
+        lum, sat = rgb.mean(2), rgb.max(2) - rgb.min(2)
+        m = (a[..., 3] > 0) & nd.binary_dilation(a[..., 3] == 0, K8) & (lum > 105) & (sat < 105)
+        a[m, :3] = (46, 18, 24)
+
+
 def floor_strip(a, rows=22):
     """A strip of drawn floor beside and between the feet, in soft greys: everything the outside can reach in the bottom
     rows without crossing the black outline."""
@@ -437,6 +506,14 @@ def clean(a, key):
         a[kill] = 0
     if not BY_HAND.search(key) and not GHOSTS.search(key):
         ink_edge(a)
+        if not key.endswith("faces.png") and "special" not in key:
+            portrait = "portrait" in key
+            edge_dots(a, 45 if portrait else 6, 0.25 if portrait else 0.12)
+            if "bloated_mass" in key:
+                rim(a)
+            loose(a)
+            if portrait:
+                portrait_frame(a)
     if key.endswith("faces.png"):
         for face, (x, y, w, h) in face_cells(key, True).items():
             by_hand(a[y:y + h, x:x + w], os.path.basename(os.path.dirname(key)) + "/" + face)

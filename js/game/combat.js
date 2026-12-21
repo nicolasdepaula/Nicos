@@ -7,12 +7,13 @@
 let B = null; // battle state
 // enemies stand right of the heroes; a boss stands a step closer and bigger
 const BOSS_SC = 2.5;
-const slots = () => ({ 1: [262], 2: [205, 300], 3: [178, 262, 345] });
+// (on a wider stage than 16:9, a phone's, there's room to spread out to the right)
+const slots = () => { const w = (x, k) => Math.round(x + OX * k); return { 1: [w(262, 0.4)], 2: [w(205, 0.35), w(300, 0.7)], 3: [w(178, 0.3), w(262, 0.55), w(345, 0.8)] }; };
 // people (thugs, witches, the possessed) stand human-sized, bosses only a touch bigger; the monsters stand bigger,
 // unless they're keeping up appearances (small). size (D.ENEMIES): any more on top, for the really big ones
 const isPerson = (e) => { const k = D.kindOf(e); return !k || k === 'witch' || !!e.human; };
 const bigFoe = (e) => e.boss && !e.small && !isPerson(e);
-const foeSc = (e) => (bigFoe(e) ? BOSS_SC : e.boss ? 2.12 : 2) * (e.size || 1);
+const foeSc = (e) => (bigFoe(e) ? BOSS_SC : e.boss ? 2.12 : 2) * (e.size || 1) * (SW > A.W * 1.12 ? 0.9 : 1); // a touch smaller on a phone, so the names clear their heads
 const footY = (e) => view.base + (bigFoe(e) ? 22 : e.boss ? 8 : 0);
 // the party on the left: whoever is acting takes the front slot (bigger, further right, drawn
 // on top); the next to act waits a step behind, the one after that further back
@@ -124,24 +125,27 @@ const stNames = (st, hide = []) => Object.keys(st).filter((k) => st[k] > 0 && !h
 const known = (f) => S.known[f.id] || {};
 // learn everything about an enemy at once: how it takes every kind of hit, and its principle
 function reveal(f) { const kn = (S.known[f.id] = S.known[f.id] || {}); ['slash', 'blunt', 'pierce'].forEach((x) => (kn[x] = f.res[x] ?? 1)); f.hidePr = false; f.tag._h = null; }
+let fightOn = false; // the page is laid out for a fight (css: body.fight): commands and the log along the bottom, the turn order top right
 function updateTags() {
-  if (!B || view.hero !== 'back') return;
+  const on = !!B && view.hero === 'back';
+  if (on !== fightOn) { fightOn = on; document.body.classList.toggle('fight', on); }
+  if (!on) return;
   drawOrder();
+  // what the tags keep clear of, along the top: the party's bars, the turn order, the menu button (and the log, if it's up there)
+  const sr = stage.cv.getBoundingClientRect(), bars = [hud.querySelector('.party'), stage.ov.querySelector('.order'), hud.querySelector('.mbtn'), $('.log')]
+    .map((el) => el && el.getBoundingClientRect()).filter((r) => r && r.height && r.top < sr.top + sr.height * 0.3);
   B.foes.forEach((f) => {
     if (!f.tag) return;
     const im = A.enemy(f.id), sc = scaleOf(im, foeSc(f));
-    let top = Math.max(A.H * 0.16, footY(f) - im.height * sc - 4);
-    // keep the tag clear of the battle log box at the top of the screen
-    const lg = $('.log'), sr = stage.cv.getBoundingClientRect(), lr = lg && lg.getBoundingClientRect(), tx = sr.left + ((f.x + OX) / SW) * sr.width;
-    if (lr && lr.height && sr.height && tx > lr.left - 60 && tx < lr.right + 60) top = Math.max(top, ((lr.bottom - sr.top + (f.tag.offsetHeight || 30) + 4) / sr.height) * A.H);
-    // and clear of the party's bars and the turn order under them, top left
-    const od = stage.ov.querySelector('.order'), pr = (od && od.offsetHeight ? od : hud.querySelector('.party') || hud).getBoundingClientRect();
-    if (pr.height && sr.height && tx > pr.left - 70 && tx < pr.right + 70) top = Math.max(top, ((pr.bottom - sr.top + (f.tag.offsetHeight || 30) + 4) / sr.height) * A.H);
+    const tw = (f.tag.offsetWidth || 90) / 2 + 4, th = f.tag.offsetHeight || 40, tx = sr.left + ((f.x + OX) / SW) * sr.width, px = (y) => (y / (sr.height || 1)) * A.H;
+    let top = Math.max(px(th + 4), footY(f) - im.height * sc - 3);
+    bars.forEach((r) => { if (tx + tw > r.left && tx - tw < r.right) top = Math.max(top, px(r.bottom - sr.top + th + 5)); });
     f.tag.style.left = ((f.x + OX) / SW) * 100 + '%'; f.tag.style.top = (top / A.H) * 100 + '%';
     const sts = stNames(f.st).join(' ');
     const kn = known(f), weak = Object.keys(kn).filter((t) => kn[t] > 1.05);
-    f.tag.className = 'tag' + (f.hp <= 0 ? ' dead' : '') + (B.aim === f ? ' pick' : '');
-    const html = `${f.hidePr ? '<span class="pri q" title="Principle hidden">?</span>' : prIcon(f.pr)}${esc(f.label)}${bar(Math.max(0, f.hp), f.maxHp, 'var(--hp)')}<div class="st">${esc(sts)}${weak.length ? ` <span class="wk">weak: ${weak.join('/')}</span>` : ''}</div>${intentOf(f)}`;
+    const it = intentOf(f), st2 = `${esc(sts)}${weak.length ? ` <span class="wk">weak: ${weak.join('/')}</span>` : ''}`;
+    f.tag.className = 'tag' + (f.hp <= 0 ? ' dead' : '') + (B.aim === f ? ' pick' : '') + (/class="it big/.test(it) ? ' warn' : '');
+    const html = `<span class="nm">${f.hidePr ? '<span class="pri q" title="Principle hidden">?</span>' : prIcon(f.pr)}${esc(f.label)}</span>${bar(Math.max(0, f.hp), f.maxHp, 'var(--hp)')}${it}${st2.trim() ? `<div class="st">${st2}</div>` : ''}`;
     if (f.tag._h !== html) { f.tag.innerHTML = html; f.tag._h = html; }
     if (f.hp <= 0 && f.fadeAt < performance.now()) f.tag.remove();
   });
@@ -208,7 +212,7 @@ async function playerTurn() {
   if (abTop('nights') && S.hp > 0 && S.sp < stat('maxSp')) { S.sp = Math.min(stat('maxSp'), S.sp + 2); drawHud(); } // Night Shift: +2 SP a round
   alive().forEach((f) => { f.acted = false; planMove(f); });
   B.queue = turnOrder();
-  if (B.round === 1 && !S.seen.order) { S.seen.order = 1; log('<u>Tip:</u> whoever has the most <b>Agility</b> goes first (the strip at the top shows the order), and every enemy\'s next move is shown under its name.'); }
+  if (B.round === 1 && !S.seen.order) { S.seen.order = 1; log('<u>Tip:</u> whoever has the most <b>Agility</b> goes first (the faces at the top show the order), and every enemy\'s next move is shown under its name.'); }
   nextTurn();
 }
 // this round's order: party and enemies by Agility (plus up to 3 for luck). In a lesson (opt.script) the party goes first.
@@ -220,15 +224,30 @@ function turnOrder() {
   if (party.length > 2) alive().filter((f) => f.boss).forEach((f) => all.push({ w: f, r: f.agi - 9 + Math.random() * 3 }));
   return all.sort((a, b) => b.r - a.r).map((x) => x.w);
 }
-// the strip at the top of the stage: who acts this round, in order (the one acting now lit up)
+// somebody's head, for the turn order: a companion's painted face, or the top of an enemy's sprite, square
+const headPics = {};
+function headOf(u) {
+  if (u === 'hero') return A.face(S.hp < stat('maxHp') * 0.35 ? 'hurt' : 'stern');
+  if (typeof u === 'string') return A.face(AL(u).faces[1], AL(u).sheet);
+  if (headPics[u.id]) return headPics[u.id];
+  const im = A.enemy(u.id), w = im.width, h = im.height, c = document.createElement('canvas'), n = Math.round(Math.min(w, h * (bigFoe(u) ? 0.5 : 0.34)));
+  const t = document.createElement('canvas'); t.width = w; t.height = h; const tx = t.getContext('2d', { willReadFrequently: true }); tx.drawImage(im, 0, 0);
+  const d = tx.getImageData(0, 0, w, h).data; let y0 = 0, sx = 0, k = 0; // the first solid row, and the middle of what's just under it
+  find: for (; y0 < h; y0++) for (let x = 0; x < w; x++) if (d[(y0 * w + x) * 4 + 3] > 200) break find;
+  for (let y = y0; y < Math.min(h, y0 + n * 0.7); y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 200) { sx += x; k++; }
+  c.width = c.height = n; c.res = 2; c.getContext('2d').drawImage(t, Math.round(clamp((k ? sx / k : w / 2) - n / 2, 0, w - n)), Math.min(y0, h - n), n, n, 0, 0, n, n);
+  return (headPics[u.id] = c);
+}
+// the row of faces at the top of the stage: who acts this round, in order (the one acting now lit up)
 function drawOrder() {
   if (!B || !stage.ov) return;
   let el = stage.ov.querySelector('.order');
   if (!el) { el = document.createElement('div'); el.className = 'order'; stage.ov.append(el); }
   const nm = (u) => (typeof u === 'string' ? (u === 'hero' ? 'You' : AL(u).name) : u.label);
   const now = B.cur, rest = (B.queue || []).filter((u) => (typeof u === 'string' ? (u === 'hero' ? S.hp > 0 : allyUp(u)) : u.hp > 0));
-  const html = (now ? [now] : []).concat(rest).map((u, i) => `<span class="${typeof u === 'string' ? 'us' : 'them'}${i === 0 && now ? ' now' : ''}">${esc(nm(u))}</span>`).join('<i>›</i>');
-  if (el._h !== html) { el.innerHTML = html; el._h = html; }
+  const list = (now ? [now] : []).concat(rest), tail = (u) => (typeof u === 'string' ? '' : (/ ([ABC])$/.exec(u.label) || [])[1] || ''); // two of a kind: their letter
+  const html = list.map((u, i) => `<span class="${typeof u === 'string' ? 'us' : 'them'}${i === 0 && now ? ' now' : ''}" title="${esc(nm(u))}"><canvas width="1" height="1"></canvas>${tail(u) ? `<b>${tail(u)}</b>` : ''}</span>`).join('');
+  if (el._h !== html) { el.innerHTML = html; el._h = html; el.setAttribute('aria-label', 'Turn order: ' + list.map(nm).join(', ')); el.querySelectorAll('canvas').forEach((cv, i) => pixelCanvas(cv, headOf(list[i]), cv.parentNode.clientHeight || 32)); }
 }
 // the battle menu: attacks first (one tap, then a target), Block, Skills, Items, Flee
 function turnMenu(who) {
@@ -319,12 +338,12 @@ function skillMenu(who) {
   }))).concat([{ label: 'Back', back: true, on: () => turnMenu(who) }]));
   $('.menu').classList.add('list'); // full names, one per row
 }
-// target list: HP, and how well this kind of hit works on them once you've found out
+// the targets, in the same row as the commands: HP, and how well this kind of hit works on them once you've found out
 function chooseTarget(then, back, m) {
   const fs = alive();
   if (fs.length === 1) return then(fs[0]);
   const eff = (f) => { const v = m && m.type && known(f)[m.type]; return v > 1.05 ? ' · weak!' : v && v < 0.95 ? ' · resists' : ''; };
-  menu('Target', fs.map((f) => ({ label: f.label, sub: `${f.hp}/${f.maxHp}${eff(f)}`, hover: () => (B.aim = f), on: () => then(f) })).concat([{ label: 'Back', back: true, on: () => { B.aim = null; back(); } }]));
+  menu('Target', fs.map((f) => ({ label: f.label, sub: `${f.hp}/${f.maxHp}${eff(f)}`, hover: () => (B.aim = f), on: () => then(f) })).concat([{ label: 'Back', back: true, on: () => { B.aim = null; back(); } }]), 'fight');
   B.aim = fs[0];
 }
 const fighter = (who) => ({ who, agi: statOf(who, 'agi'), str: statOf(who, 'str'), acc: bonus(who, 'acc') + statOf(who, 'ins'), crit: bonus(who, 'crit') + statOf(who, 'ins') / 2, kick: bonus(who, 'kick'),

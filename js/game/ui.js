@@ -11,18 +11,29 @@ function gameLayout() {
   const p = document.createElement('div');
   p.className = 'panel';
   p.innerHTML = '<div class="log box" title="Tap to read more"></div><div class="menu box"></div>';
-  p.querySelector('.log').addEventListener('click', (e) => { const l = e.currentTarget; l.classList.toggle('open'); l.scrollTop = l.scrollHeight; });
+  p.querySelector('.log').addEventListener('click', (e) => { const l = e.currentTarget; l.classList.toggle('open'); l.scrollTop = l.scrollHeight; logWake(l); });
   scr.append(p);
   drawHud();
 }
 function log(html, clear) {
   const el = $('.log'); if (!el) return;
-  if (clear) el.innerHTML = '';
+  if (clear) { el.innerHTML = ''; el.classList.remove('open'); }
   el.insertAdjacentHTML('beforeend', `<p>${html}</p>`);
   while (el.children.length > 40) el.firstChild.remove();
   el.scrollTop = el.scrollHeight;
+  logWake(el);
 }
-// items: [{label, sub, on, disabled, help, back, head, icon, tab, sel}]
+// the log shows up when it has something to say, stays long enough to read, then fades so nobody is hidden behind it
+// (css: .log.idle leaves a small tab: tap it to read back). It stays while it's open, and starts over with each new line
+let logT = 0;
+function logWake(el) {
+  clearTimeout(logT); el.classList.remove('idle');
+  const words = [...el.children].slice(-3).map((p) => p.textContent).join(' ').length;
+  logT = setTimeout(function rest() { if (!el.isConnected) return; if (talking || document.hidden) { logT = setTimeout(rest, 1500); return; } if (!el.classList.contains('open')) el.classList.add('idle'); }, clamp(2600 + words * 38, 4200, 11000));
+}
+// items: [{label, sub, on, disabled, help, back, head, icon, tab, sel, big, face, brief}]
+// (big: the title's main button, its sub on a line below; face: room for a portrait, a canvas.face)
+// (brief: what a phone shows under the name in a list, where there is no room for the help line; the help itself if there is none)
 // menus: a short one is a bar along the bottom of the picture, a long one (gear, skills,
 // shop) a panel down the right side, a story choice a column of full sentences
 function menu(title, items, kind) {
@@ -30,14 +41,15 @@ function menu(title, items, kind) {
   const el = $('.menu');
   el.classList.toggle('list', !kind && (items.length > 7 || items.some((it) => it.head)));
   el.classList.toggle('choice', kind === 'choice');
-  el.classList.remove('left');
+  el.classList.remove('left'); // the shops put theirs on the left themselves
+  el.classList.toggle('turn', kind === 'fight'); // someone's turn in a fight: on a phone, one row of commands
   const ts = $('.stage.title'); if (ts) ts.classList.toggle('sub', !!title); // the title's own menu shows the emblem, the ones under it the wordmark
   el.classList.toggle('empty', !items.length);
   const key = (kind || '') + '|' + title + '|' + el.classList.contains('list');
   if (items.length && (key !== el.dataset.key || el.dataset.was === '0')) { el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); }
   el.dataset.key = key; el.dataset.was = items.length ? '1' : '0';
-  el.style.setProperty('--n', items.filter((it) => !it.head).length);
-  const btn = (it, i) => `<button style="--i:${Math.min(i, 12)}" data-i="${i}" ${it.disabled ? 'disabled' : ''} ${it.back ? 'data-back' : ''}${it.head ? ' class="head"' : it.tab ? ` class="tab${it.sel ? ' on' : ''}"` : ''}>${it.icon ? `<img class="ic" src="${it.icon}" alt="">` : ''}<span>${esc(it.label)}</span>${it.sub !== undefined ? `<small>${esc(it.sub)}</small>` : ''}</button>`;
+  const n = items.filter((it) => !it.head).length; el.style.setProperty('--n', n); el.style.setProperty('--cols', n > 9 ? Math.ceil(n / 2) : n);
+  const btn = (it, i) => `<button style="--i:${Math.min(i, 12)}" data-i="${i}" ${it.disabled ? 'disabled' : ''} ${it.back ? 'data-back' : ''}${it.head ? ' class="head"' : it.big ? ' class="big"' : it.tab ? ` class="tab${it.sel ? ' on' : ''}"` : ''}${it.brief || it.help ? ` data-d="${esc(it.brief || it.help)}"` : ''}>${it.face ? '<canvas class="face" width="1" height="1"></canvas>' : ''}${it.icon ? `<img class="ic" src="${it.icon}" alt="">` : ''}<span>${esc(it.label)}</span>${it.sub !== undefined ? `<small>${esc(it.sub)}</small>` : ''}</button>`;
   // tabs (it.tab: 1 or 2, it.sel on the open one) go in rows of their own above the rest (the shops)
   const tabRow = (n) => { const r = items.map((it, i) => (it.tab === n ? btn(it, i) : '')).join(''); return r ? `<div class="mtabs t${n}">${r}</div>` : ''; };
   el.innerHTML = (title ? `<h3>${esc(title)}</h3>` : '') + tabRow(1) + tabRow(2) + items.map((it, i) => (it.tab ? '' : btn(it, i))).join('') + '<div class="help"></div>';
@@ -46,6 +58,7 @@ function menu(title, items, kind) {
     const it = items[+b.dataset.i];
     const show = () => { help.textContent = it.help || ''; it.hover && it.hover(); };
     b.addEventListener('focus', show); b.addEventListener('mouseenter', show);
+    b.addEventListener('mousemove', () => { if (!it.disabled && document.activeElement !== b) b.focus({ preventScroll: true }); }); // one thing lit at a time: the mouse takes over from the keys
     b.addEventListener('click', () => { if (it.disabled) return; sfx('blip'); it.on(); });
   });
   const first = el.querySelector('button:not([disabled]):not(.tab)') || el.querySelector('button:not([disabled])');
@@ -75,7 +88,7 @@ function drawHud() {
   hud.innerHTML = `<div class="party">${party().map((who) => {
     const hp = hpOf(who), mx = statOf(who, 'maxHp');
     return `<button class="chip${hp <= 0 ? ' down' : hp < mx * 0.35 ? ' low' : ''}${turn === who ? ' turn' : ''}" data-who="${who}" title="${esc(whoName(who))}" aria-label="${esc(whoName(who))}: ${hp} of ${mx} HP">
-      <canvas width="1" height="1"></canvas><span class="bars"><span class="hpb" style="--v:${pct(hp, mx)}%"><i></i><b>${hp}</b></span><span class="spb" style="--v:${pct(spNow(who), statOf(who, 'maxSp'))}%"><i></i></span></span></button>`;
+      <canvas width="1" height="1"></canvas><span class="bars"><span class="hpb" style="--v:${pct(hp, mx)}%"><i></i><b>${hp}</b></span><span class="spb" style="--v:${pct(spNow(who), statOf(who, 'maxSp'))}%"><i></i></span></span>${B && bst(who) && stNames(bst(who), ['blessed', 'regenPct', 'spent']).length ? `<em>${esc(stNames(bst(who), ['blessed', 'regenPct', 'spent']).join(' · '))}</em>` : ''}</button>`;
   }).join('')}</div>
     <button class="mbtn" aria-label="Menu" title="Menu (M)"><span></span><span></span><span></span>${pendingAll() ? '<i class="badge">!</i>' : ''}</button>`;
   hud.querySelector('.mbtn').onclick = () => (deck ? closeMenu() : openMenu());

@@ -55,7 +55,7 @@ img,canvas{image-rendering:pixelated}
 .menu{padding:8px;display:flex;flex-direction:column;gap:2px;max-height:260px;overflow:auto}
 .menu h3{font:700 22px/1 'Cinzel',Georgia,serif;color:#cfc4dd;padding:2px 8px 4px;letter-spacing:.5px}
 .menu button{display:flex;justify-content:space-between;gap:8px;text-align:left;padding:6px 10px;min-height:38px;align-items:center;border:2px solid transparent}
-.menu button:hover,.menu button:focus{background:var(--sel);border-color:var(--line);outline:none}
+.menu button:focus{background:var(--sel);border-color:var(--line);outline:none}
 .menu button span{flex:1}
 .menu button:focus span::before{content:'▶ ';color:var(--gold)}
 .menu button[disabled]{color:#5c566a;cursor:default}
@@ -64,14 +64,6 @@ img,canvas{image-rendering:pixelated}
 @media(max-width:700px){.panel{grid-template-columns:1fr}.log{min-height:100px}}
 /* hud */
 /* title */
-.title{position:relative}
-.title .logo{position:absolute;left:0;right:0;top:2%;height:53%;display:flex;flex-direction:column;align-items:center;text-align:center;pointer-events:none}
-.title .logo img{image-rendering:auto;flex:1;min-height:0;max-width:90%;object-fit:contain;filter:drop-shadow(0 6px 14px #000c)}
-/* under the title (load, new game, extras): the wordmark, smaller, in place of the emblem */
-.title .logo .mark,.title.sub .logo .emblem,.title.sub .logo p{display:none}
-.title.sub .logo .mark{display:block;flex:0 1 auto;width:min(560px,70%);max-width:none;margin-top:2%}
-.title .logo p{margin:4px 0 0;font-size:clamp(18px,2.6vw,24px);color:#e9dcc8;text-shadow:2px 2px 0 #000}
-.title .menu{position:absolute;left:50%;bottom:8%;transform:translateX(-50%);width:min(300px,80%);pointer-events:auto}
 /* creator */
 .cc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px}
 .cc h2{font-size:28px;margin-bottom:6px}
@@ -203,7 +195,6 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .menu button{min-height:40px;padding:4px 8px}
   .menu button small{font-size:15px}
   .menu .help{font-size:15px;min-height:0;padding:2px 8px}
-  body.full .menu .help{min-height:3.7em} /* the title menu: hold the help box steady so a tap lands where it began */
   /* things drawn over a smaller stage */
   .tag{font-size:13px}.tag .bar{width:48px;height:5px}.tag .st{font-size:12px}.tag .it{font-size:11px}
   .float{font-size:18px}.float.crit{font-size:22px}
@@ -211,21 +202,11 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .talk p{font-size:16px}.talk h4{font-size:14px}.talk canvas{max-height:36px}
   .cutin b{font-size:clamp(22px,4.5vw,44px)}
   /* title and new game fit the screen height */
-  .title{width:min(100%,calc((100dvh - 34px) * 16 / 9));margin:0 auto}
-  .title .logo{top:50%;left:2%;right:auto;width:31%;height:80%;transform:translateY(-50%);justify-content:center}.title .logo p{display:none}
-  .title .menu{bottom:5%}
   .cc{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}
   .motives{grid-template-columns:repeat(3,minmax(0,1fr))}
   .motives button{min-height:0;font-size:15px}
   .row{grid-template-columns:70px minmax(0,1fr)}
   .btn{font-size:19px;min-height:42px;padding:6px 12px}
-}
-
-/* phone held upright: the title menu sits under the picture instead of over the logo */
-@media(orientation:portrait) and (max-width:600px){
-  .title{margin-bottom:190px}
-  .title .menu{top:calc(100% + 14px);bottom:auto;width:100%}
-  .title .logo{top:4%;left:0;right:0;width:auto;height:92%;transform:none}
 }
 
 /* menu: weapon icons, section headers (skill tree) */
@@ -238,13 +219,14 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .tag .it.big{color:#ff7a6a;font-weight:bold}
 .tag .it.hex{color:#c9a8ff}
 .tag .it.off{color:#999}
-.order{position:absolute;left:1%;top:9%;display:flex;gap:4px;align-items:center;font-size:14px;white-space:nowrap;pointer-events:none;max-width:62%;overflow:hidden}
-.order span{padding:1px 7px;border-radius:9px;background:rgba(10,8,16,.72);border:1px solid rgba(255,255,255,.14);color:#ddd}
-.order span.us{border-color:rgba(120,190,255,.5)}
-.order span.them{border-color:rgba(255,120,110,.5)}
-.order span.now{background:rgba(232,190,90,.9);color:#1a1208;border-color:#f3d27a;font-weight:bold}
-.order i{color:#aaa;font-style:normal;font-size:12px}
-@media(orientation:landscape) and (max-height:540px){.order{font-size:11px;top:16%}}
+.order{--o:34px;position:absolute;right:calc(max(8px,env(safe-area-inset-right)) + 56px);top:max(10px,env(safe-area-inset-top));display:flex;gap:6px;align-items:center;pointer-events:none}
+.order span{position:relative;flex:none;width:var(--o);height:var(--o);border-radius:50%;background:radial-gradient(circle at 50% 35%,#3c3050,#120e1c 80%);box-shadow:0 0 0 2px #ff7a6a,0 2px 8px #000a;pointer-events:auto}
+.order span.us{box-shadow:0 0 0 2px #6fb8ff,0 2px 8px #000a}
+.order canvas{position:static;inset:auto;width:100%!important;height:100%!important;border-radius:50%;object-fit:cover;object-position:50% 15%;display:block}
+.order span.now{--o:44px;margin-right:4px;box-shadow:0 0 0 3px var(--gold),0 0 16px rgba(242,193,78,.6)}
+.order span:not(.now){opacity:.92}
+.order b{position:absolute;right:-4px;bottom:-4px;min-width:15px;height:15px;border-radius:8px;background:#1a1326;box-shadow:0 0 0 1px #ff7a6a;color:#fff;font:600 11px/15px 'Marcellus',Georgia,serif;text-align:center}
+@media(orientation:landscape) and (max-height:540px){.order{--o:25px;gap:5px;right:calc(max(8px,env(safe-area-inset-right)) + 48px);top:max(9px,env(safe-area-inset-top))}.order span.now{--o:32px;margin-right:2px}}
 /* faces keep their shape whenever a max-height shrinks them (phone layouts) */
 .talk canvas{width:auto!important;height:auto!important}
 .talk canvas{max-height:64px}
@@ -326,8 +308,6 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   body.play .menu.empty,body.talking .menu{display:none}
   /* the dialogue sits a little higher off the bottom edge on a full screen */
   body.play .talk{bottom:3%}
-  /* the title screen too */
-  body.full .title .menu{bottom:7%}
 }
 /* phones held upright: the picture full width, everything else stacked under it */
 @media(orientation:portrait){
@@ -381,7 +361,7 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .menu.enter{animation:menuIn .32s cubic-bezier(.2,.9,.25,1)}
 .menu.list.enter{animation-name:listIn}
 .menu button{position:relative;overflow:hidden;animation:btnIn .28s cubic-bezier(.2,.9,.25,1) both;animation-delay:calc(var(--i,0) * 24ms);transition:background .15s,border-color .15s,translate .15s}
-.menu button:not([disabled]):focus,.menu button:not([disabled]):hover{translate:2px 0}
+.menu button:not([disabled]):focus{translate:2px 0}
 .menu button:not([disabled]):focus::after{content:"";position:absolute;top:0;bottom:0;left:0;width:30%;pointer-events:none;
   background:linear-gradient(100deg,transparent,#fff3 50%,transparent);animation:glint .6s ease-out .05s both}
 .menu button:focus span::before{display:inline-block;content:'▶';margin-right:.5em;animation:nudge .9s ease-in-out infinite}
@@ -422,7 +402,7 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .menu h3{font:600 13px/1 'Marcellus',Georgia,serif;color:#b9aecb;text-transform:uppercase;letter-spacing:.14em;padding:6px 10px 4px}
 .menu button{border:1px solid rgba(255,255,255,.07);border-radius:11px;background:rgba(255,255,255,.035);font:500 17px/1.1 'Marcellus',Georgia,serif;padding:6px 12px}
 .menu button small{font:15px/1 'Crimson Pro',Georgia,serif;color:#a59cb6;background:rgba(255,255,255,.06);border-radius:999px;padding:2px 8px}
-.menu button:hover,.menu button:focus{background:linear-gradient(90deg,rgba(242,193,78,.2),rgba(242,193,78,.03));border-color:rgba(242,193,78,.65);box-shadow:0 0 14px rgba(242,193,78,.16)}
+.menu button:focus{background:linear-gradient(90deg,rgba(242,193,78,.2),rgba(242,193,78,.03));border-color:rgba(242,193,78,.65);box-shadow:0 0 14px rgba(242,193,78,.16)}
 .menu button[disabled]{opacity:.45;background:transparent}
 .menu button.head{border:0;background:none;font-size:13px;letter-spacing:.1em;text-transform:uppercase}
 .menu .help{font-size:16px;color:#a59cb6}
@@ -713,7 +693,7 @@ button.row2.own[disabled]{opacity:1}button.row2.own .tx small{color:var(--gold)}
 .talk.isaphone,.talk.isaphone .pf{border-color:rgba(127,208,255,.7)}
 .talk.isaphone h4::before{content:'☎ ';color:#7fd0ff}
 .talk.isaphone .pf canvas{background:radial-gradient(circle at 50% 40%,#5a2a36,#1c1016 75%)}
-/* Blanche: her shop's list sits on the left so she stays in view; her calls and portrait colours */
+/* the shops: the list sits on the left, clear of whoever's selling. Blanche's calls and portrait colours */
 @media(orientation:landscape){
   body.play .menu.list.left{right:auto;left:max(8px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 62px);bottom:auto;max-height:calc(100dvh - 80px)}
   body.play .menu.list.left.enter{animation-name:menuIn}
@@ -1012,4 +992,140 @@ button.row2.own[disabled]{opacity:1}button.row2.own .tx small{color:var(--gold)}
   .ilm .row{gap:6px}.ilm .hand{padding-top:9px}
   .ilm.build{--cw:56px}
   .icd{border-width:2px;border-radius:7px}.icd .at,.icd .df{border-width:1px}
+}
+
+/* ================================================================== the title screen
+   Left: the logo and the menu, big and bare over the rainy skyline. Right: the cast (screens.js
+   titleCast), one splash at a time in a slanted panel edged in their principle's colour. */
+.title{--h:min(100dvh,calc(100vw * 9 / 16));--slant:calc(var(--h) * .3);position:relative;overflow:hidden}
+.title::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(7,6,14,.74),rgba(7,6,14,.46) 34%,rgba(7,6,14,.1) 62%,transparent)}
+.title .cast{--pc:#6fc3ad;position:absolute;z-index:2;top:0;bottom:0;right:0;width:59%;cursor:pointer}
+.title .cast .fr{position:absolute;inset:0;overflow:hidden;clip-path:polygon(var(--slant) 0,100% 0,100% 100%,0 100%);background:#050409}
+.title .cast .fr::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,rgba(5,4,9,.88),transparent 34%),linear-gradient(200deg,transparent 60%,color-mix(in srgb,var(--pc) 22%,transparent));transition:background .8s}
+.title .cast .sp{position:absolute;inset:-1%;background-size:cover;background-repeat:no-repeat;opacity:0;transform:translateX(7%) scale(1.05);transition:opacity .8s ease,transform 1.2s cubic-bezier(.2,.9,.3,1)}
+.title .cast .sp.on{opacity:1;transform:none;animation:castDrift 7.6s ease-in-out both}
+@keyframes castDrift{from{scale:1}to{scale:1.035}}
+.title .cast .edge,.title .cast .glow{position:absolute;left:0;top:0;bottom:0;transform-origin:0 100%;transform:skewX(-16.7deg);background:var(--pc);transition:background .8s}
+.title .cast .edge{width:5px;margin-left:-3px;z-index:1;box-shadow:0 0 0 1px #0008}
+.title .cast .glow{width:90px;margin-left:-90px;opacity:.34;-webkit-mask-image:linear-gradient(90deg,transparent,#000);mask-image:linear-gradient(90deg,transparent,#000)}
+.title .cast .motes i{position:absolute;bottom:-3%;width:var(--s);height:var(--s);border-radius:50%;background:color-mix(in srgb,var(--pc) 55%,#fff);box-shadow:0 0 8px 2px var(--pc);opacity:0;animation:mote var(--t) linear infinite}
+@keyframes mote{0%{opacity:0;transform:translate(0,0)}12%{opacity:.85}60%{opacity:.6;transform:translate(26px,calc(var(--h) * -.45))}100%{opacity:0;transform:translate(-14px,calc(var(--h) * -.85))}}
+.title .cast .who{position:absolute;right:max(3.5%,env(safe-area-inset-right));bottom:6%;z-index:3;display:flex;flex-direction:column;align-items:flex-end;text-align:right;gap:4px;text-shadow:0 2px 10px #000,0 0 3px #000}
+.title .cast .who b{font:700 clamp(26px,calc(var(--h) * .082),66px)/1 'Cinzel',Georgia,serif;color:#fff;letter-spacing:.02em}
+.title .cast .who small{display:flex;align-items:center;gap:7px;font:clamp(14px,calc(var(--h) * .027),21px)/1.1 'Marcellus',Georgia,serif;color:#efe6d6;letter-spacing:.03em}
+.title .cast .who.in{animation:whoIn .7s cubic-bezier(.2,.9,.3,1) both .15s}
+@keyframes whoIn{from{opacity:0;transform:translateX(34px)}}
+.title .logo{position:absolute;z-index:3;left:4%;width:38%;top:3.5%;height:46%;display:flex;flex-direction:column;align-items:center;text-align:center;pointer-events:none}
+.title .logo img{image-rendering:auto;flex:1;min-height:0;max-width:100%;object-fit:contain;filter:drop-shadow(0 6px 14px #000c)}
+.title .logo p{margin:6px 0 0;font:italic clamp(15px,calc(var(--h) * .031),24px)/1.2 'Crimson Pro',Georgia,serif;color:#e9dcc8;text-shadow:0 1px 3px #000,0 0 10px #000}
+/* under the title (load, new game, extras): the wordmark in place of the emblem */
+.title .logo .mark,.title.sub .logo .emblem,.title.sub .logo p{display:none}
+.title.sub .logo .mark{display:block}
+.title .menu,.title .menu.list{position:absolute;z-index:4;left:4%;width:38%;right:auto;top:51.5%;bottom:auto;transform:none;max-height:47%;display:flex;flex-direction:column;align-items:center;gap:calc(var(--h) * .006);padding:0;overflow:auto;background:none;border:0;box-shadow:none;scrollbar-width:none}
+.title .menu h3{font-size:clamp(13px,calc(var(--h) * .021),17px);color:#cfc4dd;padding:0 0 4px;text-shadow:0 1px 4px #000}
+.title .menu button,.title .menu .help{width:min(100%,calc(var(--h) * .54))}
+.title .menu button{--sk:-14deg;position:relative;flex:none;border:0;background:none;box-shadow:none;border-radius:0;min-height:0;height:calc(var(--h) * .059);padding:0 calc(var(--h) * .034);font-size:clamp(17px,calc(var(--h) * .032),27px);color:#efe8f6;line-height:1.25;text-shadow:0 1px 4px #000,0 0 12px #000a}
+.title .menu button::before{content:'';position:absolute;inset:0;z-index:-1;transform:skewX(var(--sk));background:linear-gradient(90deg,rgba(200,40,34,.96),rgba(140,22,30,.82) 62%,rgba(140,22,30,.12));border-left:4px solid var(--gold);opacity:0;scale:.86 1;transform-origin:0 50%;transition:opacity .14s,scale .22s cubic-bezier(.2,1.2,.4,1)}
+.title .menu button:hover,.title .menu button:focus{background:none;border:0;box-shadow:none;color:#fff}
+.title .menu button:focus::before,.title .menu button:active::before{opacity:1;scale:1 1}
+.title .menu button:focus span::before{content:none}
+.title .menu button:focus::after{display:none}
+.title .menu button small{font-size:clamp(13px,calc(var(--h) * .023),18px);background:rgba(10,8,18,.55);color:#e2d8ee;text-shadow:none}
+.title .menu button[disabled]{opacity:.4}
+.title .menu button.big{height:calc(var(--h) * .1);display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-content:center;column-gap:calc(var(--h) * .02);align-items:center;font-size:clamp(20px,calc(var(--h) * .04),34px)}
+.title .menu button.big span{align-self:end;line-height:1.25}
+.title .menu button.big small{grid-column:2;align-self:start;justify-self:start;margin-top:0;line-height:1.25;background:none;padding:0;color:#f0dca8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.title .menu button.big::before{opacity:.42;scale:1 1;background:linear-gradient(90deg,rgba(60,44,84,.95),rgba(36,28,54,.8) 62%,rgba(36,28,54,.1))}
+.title .menu button.big:focus::before,.title .menu button.big:active::before{opacity:1;background:linear-gradient(90deg,rgba(200,40,34,.96),rgba(140,22,30,.82) 62%,rgba(140,22,30,.12))}
+.title .menu button .face{grid-row:1/3;position:static;inset:auto;border-radius:50%;background:radial-gradient(circle at 50% 35%,#4b3a62,#1b1526 75%);box-shadow:0 0 0 2px rgba(255,255,255,.35);height:calc(var(--h) * .076);min-width:calc(var(--h) * .076);object-fit:cover;object-position:50% 20%}
+.title .menu button:not(:has(.face)).big span,.title .menu button:not(:has(.face)).big small{grid-column:1/3}
+.title .menu .help{display:block!important;font-size:clamp(14px,calc(var(--h) * .023),18px);line-height:1.2;min-height:2.4em;padding:calc(var(--h) * .012) calc(var(--h) * .034) 0;color:#c9bfd8;text-shadow:0 1px 3px #000,0 0 8px #000}
+/* a phone on its side: the wordmark, not the emblem, and a line of help */
+@media(orientation:landscape) and (max-height:540px){
+  .title .logo{top:4%;height:29%}
+  .title .logo .emblem{display:none}.title .logo .mark{display:block}
+  .title .logo p{font-size:14px;margin-top:2px}
+  .title .menu,.title .menu.list{top:35%;max-height:64%;gap:1px}
+  .title.sub .logo{height:26%}.title.sub .menu{top:32%;max-height:67%}
+  .title .menu button,.title .menu .help{width:min(100%,calc(var(--h) * .84))}
+  .title .menu button{height:calc(var(--h) * .098);font-size:17px}
+  .title .menu button.big{height:calc(var(--h) * .15);font-size:21px}
+  .title .menu button .face{height:calc(var(--h) * .12);min-width:calc(var(--h) * .12)}
+}
+/* held upright: the menu under the picture */
+@media(orientation:portrait){
+  .title{--h:calc(100vw * 9 / 16);overflow:visible;margin-bottom:46vh}
+  .title .cast{overflow:hidden}
+  .title .logo,.title.sub .logo{left:2%;width:44%;top:8%;height:84%}
+  .title .menu,.title .menu.list,.title.sub .menu{top:calc(100% + 18px);left:0;width:100%;max-height:none;gap:4px}
+  .title .menu button,.title .menu .help{width:min(100%,440px)}
+  .title .menu button{height:48px;font-size:20px}.title .menu button.big{height:66px}
+}
+@media(prefers-reduced-motion:reduce){.title .cast .sp.on,.title .cast .motes i,.title .cast .who.in{animation:none}.title .cast .sp{transition:opacity .4s}}
+
+/* ================================================================== a fight
+   Along the bottom, the commands with the log under them, like a caption; the turn order is a row
+   of faces top right; the enemies keep the middle, each with a small plate (name, HP, next move). */
+.tag{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 10px 5px;border-radius:11px;background:rgba(12,9,20,.7);box-shadow:0 0 0 1px rgba(255,255,255,.13),0 4px 14px rgba(0,0,0,.45);text-shadow:0 1px 2px #000;line-height:1.1}
+.tag:hover{background:rgba(30,22,46,.86)}
+.tag .nm{display:flex;align-items:center}
+.tag .bar{width:100%;min-width:84px;margin:0}
+.tag .it{font-size:13px;opacity:1}
+.tag .st{font-size:12px}
+.tag.warn{box-shadow:0 0 0 1px rgba(255,110,90,.8),0 0 16px rgba(255,80,60,.4)}
+.tag.pick{color:#fff;background:rgba(74,54,16,.88);box-shadow:0 0 0 2px var(--gold),0 0 18px rgba(242,193,78,.5)}
+.tag.dead{background:none;box-shadow:none}
+#hud .chip em{position:absolute;left:44px;top:calc(100% + 1px);font:600 12px/1.1 'Marcellus',Georgia,serif;color:#ffc07a;white-space:nowrap;text-shadow:0 1px 2px #000,0 0 5px #000;pointer-events:none}
+#hud .chip{position:relative}
+@media(orientation:landscape){
+  body.fight .panel{position:fixed;z-index:20;left:0;right:0;bottom:max(6px,env(safe-area-inset-bottom));margin:0 auto;width:min(980px,96vw);display:flex;flex-direction:column;gap:5px;pointer-events:none}
+  body.fight .panel>*{pointer-events:auto}
+  body.fight .menu:not(.list){position:static;transform:none;order:1;align-self:center;max-height:46vh;box-shadow:0 10px 28px rgba(0,0,0,.5)}
+  body.play.fight .menu.turn:not(.list):not(.choice){width:100%;grid-template-columns:repeat(var(--cols),minmax(0,1fr))}
+  body.fight .log{position:static;order:2;width:100%;max-width:none;max-height:3.75em;padding:3px 14px;text-align:center;font-size:17px;line-height:1.2;background:rgba(12,9,20,.62);-webkit-mask-image:none;mask-image:none}
+  body.fight .log p{margin:0 0 1px}
+  body.fight .log.open{max-height:62vh;text-align:left}
+  body.fight.talking .log{visibility:hidden}
+  body.fight .menu.list{top:calc(max(6px,env(safe-area-inset-top)) + 62px);bottom:auto;max-height:calc(100dvh - 76px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+  body.fight .menu.list .help{min-height:3.7em}
+  body.fight .panel:has(.menu.list){margin-left:max(6px,env(safe-area-inset-left));width:calc(100vw - min(380px,36vw) - max(20px,env(safe-area-inset-right) + 14px) - env(safe-area-inset-left))} /* the log makes room for a list */
+  /* a command: its picture, what it does, and under that what kind or what it costs */
+  body.fight .menu.turn button{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;align-items:center;column-gap:8px;row-gap:1px;line-height:1.1;text-align:left}
+  body.fight .menu.turn button::before{content:none}
+  body.fight .menu.turn button span::before{content:none}
+  body.fight .menu.turn button span{grid-column:2;white-space:normal}
+  body.fight .menu.turn .ic{grid-column:1;grid-row:1/3;margin:0}
+  body.fight .menu.turn button small{grid-column:2;justify-self:start;margin:0;background:none;padding:0;font-size:14px;max-width:100%}
+}
+@media(orientation:landscape) and (max-height:540px){
+  .tag{padding:2px 7px 3px;gap:1px;border-radius:9px}
+  .tag .bar{min-width:62px}
+  .tag .it{font-size:11px}.tag .st{font-size:10.5px}
+  #hud .chip em{left:36px;font-size:10.5px}
+  body.fight #hud .bars{width:clamp(56px,9vw,84px)}
+  body.fight #hud .chip{padding-right:9px}
+  body.fight .panel{gap:3px;bottom:max(4px,env(safe-area-inset-bottom));width:min(860px,97vw)}
+  body.fight .log{font-size:13px;line-height:1.18;max-height:2.7em;padding:1px 10px;border-radius:9px}
+  /* one row: what it does, and under it what kind or what it costs */
+  body.play.fight .menu.turn:not(.list):not(.choice){gap:3px;padding:3px}
+  body.fight .menu.turn h3,body.fight .menu.turn .ic{display:none}
+  body.fight .menu.turn button{grid-template-columns:minmax(0,1fr);justify-items:center;min-height:44px;padding:2px 3px;text-align:center;font-size:14px;line-height:1.05}
+  body.fight .menu.turn button span{grid-column:1}
+  body.fight .menu.turn button small{grid-column:1;justify-self:center;font-size:11.5px}
+  /* there's no help line on a phone: a list says what each thing does under its name */
+  body.play .menu.list{grid-auto-rows:max-content}
+  body.play .menu.list button[data-d]:not(.tab){flex-wrap:wrap;row-gap:1px;height:auto;max-height:none;overflow:visible}
+  body.play .menu.list button[data-d]:not(.tab)::before{content:attr(data-d);order:3;flex:1 0 100%;white-space:normal;text-align:left;font-size:12.5px;line-height:1.2;color:#b3a8c4;padding-bottom:2px}
+}
+
+/* the log fades once it's been read (ui.js logWake), leaving a small tab to bring it back */
+@media(orientation:landscape){
+  body.play .log{transition:background .5s,border-color .5s,box-shadow .5s}
+  body.play .log p{transition:opacity .5s}
+  body.play .log.idle{background:transparent;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;-webkit-mask-image:none;mask-image:none;pointer-events:none}
+  body.play .log.idle p{opacity:0}
+  body.play .log.idle::after{content:'…';position:absolute;right:0;top:0;width:34px;height:22px;border-radius:11px;background:rgba(17,14,27,.6);border:1px solid var(--edge);color:#cfc4dd;font:700 18px/12px 'Marcellus',Georgia,serif;text-align:center;pointer-events:auto;cursor:pointer}
+  body.fight .panel{position:fixed}
+  body.play.fight .log{position:relative;inset:auto}
+  body.fight .log.idle::after{right:calc(50% - 17px);top:auto;bottom:0;height:20px;line-height:10px}
 }

@@ -578,7 +578,7 @@ function drawMap() {
     mapPin('home', MAP_FIXED.home, 'Home', '#7ddc6a'),
     mapPin('blanche', MAP_FIXED.blanche, 'Blanche\'s', '#6fb4ff'),
     mapPin('purrsec', MAP_FIXED.purrsec, 'Purrsec\'s', '#b48cff'),
-    mapPin('grenkov', MAP_FIXED.grenkov, sleepy ? 'Asleep' : 'Mr. Grenkov', '#f2c14e', sleepy ? ' off' : ''),
+    mapPin('grenkov', MAP_FIXED.grenkov, sleepy ? 'Asleep' : 'Grenkov\'s', '#f2c14e', sleepy ? ' off' : ''),
   ];
   if (S.ilm && night) pins.push(mapPin('rat', MAP_FIXED.rat, 'The Drowned Rat', '#d98a4a'));
   if (S.chStep === 'caller' && night) pins.push(mapPin('vellgate', MAP_SPOTS[VELLGATE], 'The Vellgate', '#ffb86b', ' hot')); // where she said she'd be
@@ -702,7 +702,7 @@ function partyPick(back) {
 const GUIDE = [
   [null, 'The city is yours', 'No more waiting on the next job. Tap a place on the map to go there: the round pictures are who and what is around right now.'],
   ['.clock', 'Your day', 'Every day has a <b>morning</b>, an <b>afternoon</b> and a <b>night</b>: the corner shows which. Most things take one of them. When all three are gone, you go home to sleep.'],
-  ['[data-k="grenkov"]', 'Mr. Grenkov', 'Missions. Looking at his board <b>costs no time</b>. Doing a mission takes <b>two</b> periods, and you see it through once you\'re there. His door shuts at nightfall (no board, no visits), but a mission you already have can still be done at night: it eats the night <b>and</b> the next morning, and he comes along if he\'s in your party.'],
+  ['[data-k="grenkov"]', 'Mr. Grenkov\'s', 'Missions. Looking at his board <b>costs no time</b>. Doing a mission takes <b>two</b> periods, and you see it through once you\'re there. His door shuts at nightfall (no board, no visits), but a mission you already have can still be done at night: it eats the night <b>and</b> the next morning, and he comes along if he\'s in your party.'],
   ['[data-k="blanche"]', 'Blanche\'s office', 'One period. Free patching up, and new stock now you\'ve sworn: <b>holy water blessed in each principle</b> (it burns spirits its principle beats), stronger salves and tonics.'],
   ['[data-k="purrsec"]', 'Purrsec\'s', 'One period. New stock for sworn exorcists: <b>principle weapons</b> and a <b>warded</b> set of gear. Dearer, and worth it.'],
   ['[data-k="mate"]', 'Friends', 'Some days, one of the others has a little free time: a pink pin. Spending a period with them brings you closer <span class="hearts">♥</span>. Something happens when you\'re close enough.'],

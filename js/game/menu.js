@@ -182,7 +182,7 @@ function abilPane(pane) {
   let html = `<div class="pts${can ? ' on' : ''}"><b>${pts}</b><span>ability point${pts === 1 ? '' : 's'}<small>${can ? 'Tap a book to read it further.' : pts ? 'Read on after the fight.' : 'One more every second level.'}</small></span></div>`;
   D.AB_GROUPS.forEach((g) => {
     html += `<h4>${esc(g)}</h4><div class="sks books">`;
-    Object.entries(D.ABILITIES).filter(([, k]) => k.group === g).forEach(([id, k]) => {
+    Object.entries(D.ABILITIES).filter(([id, k]) => k.group === g && bookOut(id)).forEach(([id, k]) => {
       const n = abLv(id), state = n >= 5 ? 'have top' : can ? 'can' : n ? 'have' : 'open';
       html += `<button class="sk ${state}" data-id="${id}" data-k="b-${id}"><b>${esc(k.what)}</b><small>${esc(k.name)}</small>${pips(n)}</button>`;
     });

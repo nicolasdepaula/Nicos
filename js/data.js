@@ -56,8 +56,8 @@ PV.data = (() => {
     metanoia_whip: W('Metanoia lash', 6, [['slash', 'Lash', 1, 88]], { holy: true, pr: 'metanoia', sprite: 'whip', agi: 1, sweep: true, dealer: 170, txt: 'A bullwhip braided around a Metanoia charm. Consecrated, and it reaches everyone. Strong against Harmonia and Kratos.' }),
     // Kaz's: a nail bat with a Genesis seal in the grain (he's Apeiron; the bat isn't)
     thorn_bat: W('Thornwood bat', 7, [['blunt', 'Smash', 1, 88], ['pierce', 'Thorn rake', 0.8, 90]], { holy: true, pr: 'genesis', sprite: 'nail_bat', txt: 'Kaz\'s. A nail bat with a Genesis seal burned into the grain. Consecrated. The nails grew there, he swears, and they grow back. Strong against Gnosis and Apeiron.' }),
-    // Winnie's warhammer (drawn with the sledgehammer's sprite for now)
-    witchbreaker: W('Witchbreaker', 12, [['blunt', 'Bonk', 1, 84]], { holy: true, pr: 'gnosis', sprite: 'sledgehammer', stun: 15, agi: -1, txt: 'Winnie\'s warhammer. A Gnosis eye on each face of the head, worn nearly smooth. Consecrated. Strong against Apeiron and Metanoia.' }),
+    // Winnie's warhammer: strong for now, and she can swap it for better (not bound to her)
+    witchbreaker: W('Witchbreaker', 12, [['blunt', 'Bonk', 1, 84]], { holy: true, pr: 'gnosis', stun: 15, agi: -1, txt: 'Winnie\'s warhammer. A blackened iron head bound in brass, a brass cross on each face, and a red rag tied under it "for style". Consecrated in Gnosis. Strong against Apeiron and Metanoia.' }),
     // Purrsec's better stock, from chapter 3 (late: only once you're sworn). Dearer, and stronger
     grim_sabre: W('Grim sabre', 11, [['slash', 'Slash', 1, 90], ['pierce', 'Thrust', 0.9, 90]], { holy: true, pr: 'kratos', sprite: 'sabre', crit: 4, dealer: 340, late: true, txt: 'A black-hilted sabre with a Kratos seal on the guard. Consecrated. Strong against Genesis and Gnosis.' }),
     yew_bow: W('Yew longbow', 11, [['pierce', 'Shoot', 1.05, 90]], { holy: true, pr: 'genesis', sprite: 'bow', crit: 6, dealer: 360, late: true, txt: 'Churchyard yew, strung with Genesis-blessed gut. Consecrated. Strong against Gnosis and Apeiron.' }),
@@ -170,6 +170,9 @@ PV.data = (() => {
     demon: { group: 'The infernal', name: 'The Lesser Key of Mercer Street', what: 'Daemon slayer', per: 0.08, kind: 'daemon', rank: (n) => `+${8 * n}% damage to daemons.`,
       special: 'Deaf to Their Lies', spTxt: 'Daemons do 20% less damage to you.',
       txt: 'Every daemon that ever set up shop in Raincourt, and how each one was shown the door. Several chapters are missing. Torn out, neatly.' },
+    witch: { group: 'The infernal', name: 'The Hammer and the Hedge: On Witches', what: 'Witch hunter', per: 0.08, kind: 'witch', seen: 'witches', rank: (n) => `+${8 * n}% damage to witches.`,
+      special: 'Bonk to the Head', spTxt: 'Witches do 20% less damage to you, and your hits on them land 10% more often.',
+      txt: 'Old, thin, and much handled. Someone has gone through it in red pen, underlining the hitting parts and writing "YES" beside them. The handwriting looks very pleased with itself.' },
     iron: { group: 'Body and mind', name: 'Cast Iron: Exercises for the Body', what: 'Might and Vitality', per: 1, stats: ['str', 'vit'], rank: (n) => `+${n} Might, +${n} Vitality.`,
       special: 'Second Wind', spTxt: 'Once a fight, a blow that would put you down leaves you standing on 1 HP.',
       txt: 'Press-ups, cold baths, and a diet of mostly eggs. The author lived to a hundred and four, and was furious about it.' },
@@ -192,7 +195,7 @@ PV.data = (() => {
       special: 'Two Pockets', spTxt: 'The first item you use in a fight doesn\'t take your turn.',
       txt: 'Waterproof pages. Someone has bled on it anyway.' },
   };
-  // what kind of infernal thing an enemy is: an eidolon (or someone carrying one), a teran or a daemon
+  // what kind of thing an enemy is, for the books: an eidolon (or someone carrying one), a teran, a daemon or a witch
   const kindOf = (e) => (!e ? null : e.kind || (e.hidePr ? 'daemon' : e.spirit || e.aura ? 'eidolon' : null));
 
   // the companions (up to two beside you): punch, kick and block like you, plus their own skills.
@@ -213,7 +216,7 @@ PV.data = (() => {
       base: { maxHp: 32, maxSp: 10, str: 7, def: 3, agi: 8, vit: 2, ins: 3, wil: 4 },
       grow: { maxHp: 6, maxSp: 2, str: 1, def: 1, agi: 1 } },
     // Winnie: Gnosis. A witch hunter with a warhammer: she takes away their senses (sight, voice, sanity)
-    winnie: { name: 'Winnie', sheet: 'winnie', skills: ['darkroom', 'soundproof', 'insanity'], faces: ['smile', 'laugh', 'shout'], role: 'Exorcist · witch hunter', pr: 'gnosis',
+    winnie: { name: 'Winnie', sheet: 'winnie', splash: 'winniesplash', skills: ['darkroom', 'soundproof', 'insanity'], faces: ['smile', 'laugh', 'shout'], role: 'Exorcist · witch hunter', pr: 'gnosis',
       tree: ['bonk', 'chains', 'hunter'],
       base: { maxHp: 36, maxSp: 12, str: 9, def: 3, agi: 6, vit: 3, ins: 5, wil: 4 },
       grow: { maxHp: 7, maxSp: 2, str: 1, def: 1, agi: 1 } },
@@ -332,11 +335,11 @@ PV.data = (() => {
       { boss: true, hidePr: true, miasma: true, res: { pierce: 1.25, blunt: 0.8 }, big: ['Mindless frenzy', 2.6, 97] }),
     // Chapter 3, the old cemetery: witches. People who took up black magic: no principle of their own, but every
     // one carries a consecrated weapon of some principle (arms: a random one each fight), and it follows the ring
-    witch_velvet: E('Velvet Witch', 88, 12, 3, 6, 34, [14, 24], [['Cane-sword', 1.15, 86], ['Hex of rot', 0, 90, 'weaken', 0.6], ['Communes with the dead', 0, 100, 'heal', 0.4]], { arms: true }),
-    witch_lace: E('Lace Witch', 74, 11, 2, 8, 30, [12, 22], [['Hatpin', 1, 92, 'bleed'], ['Doll curse', 0, 90, 'fear', 0.6], ['Lullaby hex', 0, 85, 'blind', 0.5]], { arms: true }),
-    witch_leather: E('Leather Witch', 82, 12, 2, 9, 32, [12, 24], [['Chain lash', 0.75, 90, 'double'], ['Kiss of the grave', 0, 90, 'weaken', 0.5], ['Dark chant', 0, 100, 'rage', 0.5]], { arms: true }),
-    witch_goth: E('Goth Witch', 70, 12, 2, 8, 28, [10, 20], [['Athame', 1.1, 88, 'bleed'], ['Grave dust', 0, 85, 'blind', 0.6]], { arms: true }),
-    witch_fang: E('Fang Witch', 86, 13, 3, 7, 34, [12, 24], [['Iron stake', 1.2, 84], ['Bone charm', 0, 90, 'fear', 0.5], ['Draws the dark in', 0, 100, 'charge', 0.5]], { arms: true, big: ['Black rite', 2.2, 95] }),
+    witch_velvet: E('Velvet Witch', 88, 12, 3, 6, 34, [14, 24], [['Cane-sword', 1.15, 86], ['Hex of rot', 0, 90, 'weaken', 0.6], ['Communes with the dead', 0, 100, 'heal', 0.4]], { arms: true, kind: 'witch' }),
+    witch_lace: E('Lace Witch', 74, 11, 2, 8, 30, [12, 22], [['Hatpin', 1, 92, 'bleed'], ['Doll curse', 0, 90, 'fear', 0.6], ['Lullaby hex', 0, 85, 'blind', 0.5]], { arms: true, kind: 'witch' }),
+    witch_leather: E('Leather Witch', 82, 12, 2, 9, 32, [12, 24], [['Chain lash', 0.75, 90, 'double'], ['Kiss of the grave', 0, 90, 'weaken', 0.5], ['Dark chant', 0, 100, 'rage', 0.5]], { arms: true, kind: 'witch' }),
+    witch_goth: E('Goth Witch', 70, 12, 2, 8, 28, [10, 20], [['Athame', 1.1, 88, 'bleed'], ['Grave dust', 0, 85, 'blind', 0.6]], { arms: true, kind: 'witch' }),
+    witch_fang: E('Fang Witch', 86, 13, 3, 7, 34, [12, 24], [['Iron stake', 1.2, 84], ['Bone charm', 0, 90, 'fear', 0.5], ['Draws the dark in', 0, 100, 'charge', 0.5]], { arms: true, kind: 'witch', big: ['Black rite', 2.2, 95] }),
     masked_boss: E('The Kingpin', 230, 15, 6, 9, 400, [300, 400], [['Crushing blow', 1.6, 80, 'stun'], ['Gold-chain lash', 0.8, 95, 'blind'], ['Rally', 0, 100, 'summon:assassin', 0.4], ['Slow stare', 0, 100, 'fear', 0.4]], { boss: true }),
   };
 

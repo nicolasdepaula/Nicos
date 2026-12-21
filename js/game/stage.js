@@ -100,11 +100,12 @@ const HANDS = {
   aoife: { back: [118, 131], punch: [126, 62], kick: [80, 74], special: [125, 88] },
   isabella: {}, // Colada is drawn into her own sprites (on her hip, or in the swing)
   kaz: { back: [124, 58], punch: [142, 36], kick: [88, 47], special: [134, 72] }, // his bat sits in his right fist
+  winnie: { back: [122, 105], punch: [127, 35], kick: [90, 47], special: [112, 82] }, // her hammer
   outfit: { back: [123, -130], punch: [127, -185], kick: [84, -165], special: [125, -158] }, // the hero's oath outfits: y from the feet up (the special's swirl changes the top)
 };
 // small blades sit in the fist: smaller, drawn under the hand so the fingers close over the grip.
 // k: size against a normal weapon; ax, ay: where the grip is in the picture
-const GRIP = { blessed_knife: { k: 0.55, ax: 0.27, ay: 0.73 }, thorn_bat: { k: 0.9, ax: 0.2, ay: 0.82 } };
+const GRIP = { blessed_knife: { k: 0.55, ax: 0.27, ay: 0.73 }, thorn_bat: { k: 0.9, ax: 0.2, ay: 0.82 }, witchbreaker: { k: 0.9, ax: 0.2, ay: 0.8 } };
 const WTILT = { punch: 0.45, special: 0.25 };
 // Isabella's second Colada while it's out (Second Blade / Guardian Blade): hanging in the air beside her
 // in red light, point towards them (attack) or upright in front of her (guard). Hidden while it's off striking
@@ -420,7 +421,7 @@ const DRIZZLE = new Set(['cityday', 'lantern', 'door', 'farewell', 'busstop', 'a
 const INDOOR = new Set(['parlour', 'lesson', 'hug', 'blanche', 'clinic', 'house', 'hinside', 'photo', 'cellar', 'cellar_dark', 'shed', 'cereal', 'missions', 'kaz', 'kazbus', 'purrsec', 'purrshop', 'bar', 'barmad', 'barbg', 'jukebox', 'truedaemon', 'aff_grenkov', 'aff_blanche', 'aff_purrsec', 'billy_cafe', 'aff_billy', 'vellhall', 'winniesign']);
 const WHOLE = new Set(['photo', 'trapdoor']); // pictures shown whole, on black, however wide the screen
 const DRY = new Set(['aff_wren', 'site', 'scaffold', 'meet', 'aff_isabella', 'map_day', 'map_night', 'cemetery', 'tombs', 'cemparty']); // the rain has stopped (puddles, sun; the moon over the old cemetery)
-const SPLASH = new Set(['splash', 'splash_kratos', 'splash_metanoia', 'splash_harmonia', 'splash_genesis', 'splash_gnosis', 'splash_apeiron', 'isabella', 'kazsplash', 'grenkovsplash', 'blanchesplash']); // splash art behind the gear and skill menus
+const SPLASH = new Set(['splash', 'splash_kratos', 'splash_metanoia', 'splash_harmonia', 'splash_genesis', 'splash_gnosis', 'splash_apeiron', 'isabella', 'kazsplash', 'grenkovsplash', 'blanchesplash', 'winniesplash']); // splash art behind the gear and skill menus
 const ART_Y = { hug: 0.05, busstop: 0.1 }; // where a cropped picture keeps its view (0 = top, default the middle)
 const PLACE_ART = { library: 'library', lantern: 'lantern', hollin: 'leave', alley: 'street', parlour: 'parlour', site: 'site', avenue: 'avenue', clinic: 'clinic', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg', vellhall: 'vellhall', cemetery: 'cemetery' }, FIGHT_ART = { alley: 'fight', site: 'site', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg', cemetery: 'cemetery' };
 

@@ -227,6 +227,7 @@ const TESTS = {
     let shown = 0;
     const ok = await playUntil(bot, async (h3) => h3 === 'Home', { ms: 600000, policy: async (h3) => {
       if (h3 === 'The old cemetery') { await bot.click(/^Search/); return true; }
+      if (h3 === 'Before the cemetery') { await bot.click(/^To the cemetery/); return true; }
       if (await bot.p.evaluate(() => !!(B && B.foes.some((f) => f.st.blind > 0 || f.st.silent > 0)))) shown = 1;
       return false;
     } });

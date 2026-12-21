@@ -1595,6 +1595,15 @@ const P = {
     ['kaz', 'calm', `Mm. Yes.`],
     ['winnie', 'smug', `Close enough!`],
   ],
+  // before they go: stock up, and a book to read
+  cemPrep: () => [
+    ['winnie', 'smile', `Right! Before we go: anything you need? Bandages, holy water, a bigger stick? Blanche's is open late, and Purrsec never sleeps. I don't think she knows how.`],
+    ['kaz', 'calm', `We'll wait. Take your time.`],
+    ['winnie', 'wink', `Oh, and! Grigori's got a book on witches on his shelves. "The Hammer and the Hedge". The red pen in the margins is mine. Read it, it's very good. Especially the margins.`],
+    ['hero', 'shock', `You wrote in his book?`],
+    ['winnie', 'smug', `I improved his book.`],
+    ['tip', '', `A new book in Mr. Grenkov's library: <b>The Hammer and the Hedge</b> (witch hunting). Read it with an ability point, from ☰ → Party → ${esc(S.name)} → Abilities.`],
+  ],
   // the old cemetery: so quiet
   cemArrive: () => [
     ['narr', '', `The old cemetery sits behind the rail yards, past a gate whose chain somebody cut a long time ago. For once, the rain has stopped. The moon is out over the yews.`],

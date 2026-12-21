@@ -37,7 +37,7 @@ async function chapter3(under) {
   if (S.chStep === 'laundry') { await A.dress(S.outfit); return laundryDay(under); }
   if (S.chStep === 'library') { await A.dress(S.outfit); return libraryHub(under); }
   if (S.chStep === 'vellgate') { await A.dress(S.outfit); return vellBrief(under); }
-  if (S.chStep === 'cemetery') { await A.dress(S.outfit); return cemHub(under); }
+  if (S.chStep === 'cemetery') { await A.dress(S.outfit); return S.cem && S.cem.prep ? cemPrep(under) : cemHub(under); }
   if (roaming()) { // free days in the city (city.js)
     await A.dress(S.outfit);
     if (S.chStep === 'out' && trainReady() && !(S.task && S.task.at)) return laundryDay(under); // the eighth day: straight to Lantern Row
@@ -189,10 +189,41 @@ async function vellBrief(under) {
   if (under) { blackOut(under, 1500, false); await sleep(1300); }
   await talk(P.winnieBrief()); vnHide(); menu('', []);
   S.seen.witches = 1; applyParty(['winnie', 'kaz']); fullHeal();
-  S.cem = { left: CEM_FINDS.slice() }; S.chStep = 'cemetery'; save(); codexCheck(); drawHud();
+  S.cem = { left: CEM_FINDS.slice(), prep: 1 }; S.chStep = 'cemetery'; save(); codexCheck(); drawHud();
   await popup({ kicker: 'Party', title: 'Winnie and Kaz joined the party', stamp: 'Joined',
     html: `<b>Winnie Speyer</b>: ${prIcon('gnosis')} Gnosis, and a warhammer. Her oath skills take their senses away: <b>Dark Room</b> (they can't see), <b>Soundproof Room</b> (they can't hex) and <b>Insanity</b> (raw Gnosis at one of them).<br><br><b>Kaz</b> is back too, ribs and all.` });
-  cemArrive();
+  await talk(P.cemPrep()); vnHide();
+  cemPrep();
+}
+// before the cemetery (S.cem.prep): Blanche's and Purrsec's, on the way and as often as you like (no time
+// passes tonight), then the cemetery. Continue lands here until you set off
+function cemPrep(under) {
+  vnHide();
+  if (!$('.log')) gameLayout(); else drawHud();
+  cemParty();
+  clearStage('vellhall', { art: null }); setArt(null, 1);
+  if (under) blackOut(under, 1500, false);
+  log('The Vellgate. Winnie and Kaz are waiting by the clock.', true);
+  menu('Before the cemetery', [
+    { label: 'Blanche\'s', help: 'Stillwater Lane, on the way. Free patching up for all three of you, and holy water, salves and tonics.', on: () => cemShop('blanche') },
+    { label: 'Purrsec\'s', help: 'Downtown, by the bus stop. Weapons and gear.', on: () => cemShop('purrsec') },
+    { label: 'To the cemetery', help: 'Behind the rail yards. Once you\'re there, no leaving until the night is done.', on: () => { S.cem.prep = 0; save(); cemArrive(); } },
+  ]);
+  quitOk = true;
+}
+async function cemShop(who) {
+  menu('', []);
+  const d = await blackIn(1000);
+  const back = async () => { menu('', []); cemPrep(await blackIn(1000)); };
+  if (who === 'blanche') {
+    clearStage('clinic', { art: null }); setArt('blanche', 1);
+    log(`Blanche looks at the three of you, and at the hammer. "Witches? Tonight? Sit down, all of you. Nobody leaves my office with so much as a hangnail."`, true);
+    blackOut(d, 1200, false); blancheShop(back);
+  } else {
+    clearStage('parlour', { art: null }); setArt('purrshop', 1);
+    log(`Purrsec glances at Winnie, then back at her screens. "Don't touch anything with that hammer." Kaz waits outside.`, true);
+    blackOut(d, 1200, false); purrShop(back);
+  }
 }
 
 // ------------------------------------------------------------------ That night: the old cemetery

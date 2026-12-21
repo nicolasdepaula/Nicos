@@ -245,6 +245,7 @@ const fighter = (who) => ({ who, agi: statOf(who, 'agi'), str: statOf(who, 'str'
 function hitChance(m, f, F) {
   let c = m.acc + F.acc + (F.agi - f.agi) * 2;
   if (F.ps.blind > 0) c -= 30; if (F.ps.fear > 0) c -= 15; if (f.st.stunned > 0 || f.st.down > 0) c += 25;
+  if (F.who === 'hero' && abTop('witch') && D.kindOf(f) === 'witch') c += 10; // Bonk to the Head
   return clamp(Math.round(c), 5, 98);
 }
 // an item used in a fight, by the hero or the companion (on themselves)

@@ -200,9 +200,11 @@ const ab = (id) => Math.min(4, abLv(id)) * D.ABILITIES[id].per; // ranks 1 to 4:
 const abTop = (id) => abLv(id) >= 5; // rank 5: its special
 const abSpent = () => Object.values((S && S.abil) || {}).reduce((t, n) => t + n, 0);
 const abPts = () => (abOpen() ? Math.max(0, Math.floor(S.lvl / 2) - abSpent()) : 0);
+// a book that only shows once you know what it's about (k.seen: an S.seen key; the witches' book)
+const bookOut = (id) => { const k = D.ABILITIES[id]; return !k.seen || !!(S && S.seen && S.seen[k.seen]); };
 const abStat = (k) => Object.keys(D.ABILITIES).reduce((t, id) => t + ((D.ABILITIES[id].stats || []).includes(k) ? ab(id) : 0), 0);
 // the hero has an ability point to spend (and a book left to read further)
-const pending = (who) => who === 'hero' && !!S && !FREE && abPts() > 0 && Object.keys(D.ABILITIES).some((id) => abLv(id) < 5);
+const pending = (who) => who === 'hero' && !!S && !FREE && abPts() > 0 && Object.keys(D.ABILITIES).some((id) => bookOut(id) && abLv(id) < 5);
 const apPending = (who) => who === 'hero' && !!S && S.apts > 0 && !B;
 const pendingAll = () => !!S && (pending('hero') || (S.apts > 0 && !B));
 const bonus = (who, k) => worn(who).reduce((t, g) => t + (g[k] || 0), 0) + passive(k, who);

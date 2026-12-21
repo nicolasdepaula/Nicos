@@ -281,7 +281,7 @@ function battleItem(k, who = 'hero') {
     sfx('crit'); damage(f, n, false);
     done(`${name} ${ally ? 'flicks' : 'flick'} ${esc(it.name.toLowerCase())} at <b>${esc(f.label)}</b>. It hisses and smokes: <b>${n}</b>${mul > 1 ? ' (it burns!)' : mul < 1 ? ' (it barely bites)' : ''}.${f.hp <= 0 ? ` <b>${esc(f.label)} goes down.</b>` : ''}`);
   }, reBag);
-  if (u.aoe) { alive().forEach((f) => damage(f, more(u.aoe), false)); return done('The firecracker goes off in their faces!'); }
+  if (u.aoe) { alive().forEach((f) => damage(f, more(u.aoe), false)); return done(k === 'firecracker' ? 'The firecracker goes off in their faces!' : `${name} ${ally ? 'throws' : 'throw'} the ${esc(it.name.toLowerCase())} wide. It hisses on everything it touches!`); }
   const low = kit > 1 && u.hp && neediest();
   if (ally && low && low !== who) { // Kaz patches up whoever needs it more
     const h = healed(low, more(u.hp)), me = mate(low); me.hp = Math.min(statOf(low, 'maxHp'), me.hp + h); floatAt(posX(low), 120, '+' + h, 'heal');

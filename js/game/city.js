@@ -357,6 +357,7 @@ async function wakeUp3(dark) {
     return laundryDay();
   }
   if (S.chStep === 'roam' && S.day.n >= CALL_DAY) await strangerCall(); // three days on: a number you don't know
+  if (newStock() && !S.seen.stock) await stockCalls(); // after the Infant Revenant: Blanche and Purrsec ring
   menu('Home', [{ label: 'Head out', help: 'Out into Raincourt.', on: async () => {
     menu('', []); S.day.home = 0; save();
     if (S.day.n >= 3 && !S.seen.billy) await billyMeet(); // the third morning: coffee, and a new friend

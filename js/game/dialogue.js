@@ -1759,6 +1759,25 @@ const P = {
     ['winnie', 'smile', `Late tonight, the old cemetery. Bring a coat, it's going to rain. Bye!`],
     ['narr', '', `She hangs up before you can say anything at all.`],
   ],
+  // the morning after the Infant Revenant: Blanche, then Purrsec, ring about new stock (S.seen.stock)
+  stockCalls: () => [
+    ['narr', '', `The phone buzzes before you've finished your coffee. BLANCHE, the screen says, with a little heart she must have put there herself.`],
+    ['blanche', 'happy', `Sweetheart! You're awake! Are you sitting up? How are the ribs? Did you eat? You didn't eat. I can hear you not eating.`],
+    ['hero', 'hurt', `Morning, Blanche. The ribs are... there.`],
+    ['blanche', 'stern', `Three in the morning, the three of you on my doorstep, bleeding on my good mat. A revenant, darling. A baby one, and look what it did to you.`],
+    ['blanche', 'calm', `So I made some calls and restocked. Proper things, now: draughts that mend what bandages can't, my own cordial, chrism straight from a bishop, blessed salt by the bag.`],
+    ['blanche', 'smile', `Come by when you can. And eat something first. That's a doctor's order, not a suggestion.`],
+    ['hero', 'smile', `Yes, Doctor.`],
+    ['narr', '', `She hangs up. The phone buzzes again almost at once. No name this time: just a small grey cat.`],
+    ['purrsec', 'bored', `It's me. Don't say my name on the phone.`],
+    ['hero', 'stern', `I wasn't going to.`],
+    ['purrsec', 'calm', `Kaz says you three tangled with a revenant and nearly lost. To an infant. That's embarrassing for everybody.`],
+    ['purrsec', 'grin', `So I pulled some strings. A container came in last night: "kitchen parts". Longswords, a halberd, a chapel maul, a rapier, stars, a kusarigama. All consecrated, every principle on the ring.`],
+    ['hero', 'shock', `How did you get all that by this morning?`],
+    ['purrsec', 'smile', `Nobody is quicker than me.`],
+    ['purrsec', 'glare', `It isn't cheap. Don't haggle. And wipe your feet this time.`],
+    ['narr', '', `Click. You look at your coffee. It's gone cold.`],
+  ],
   // the second night: rain, and what she should have thought of yesterday
   cem2Arrive: () => [
     ['narr', '', `The rain has found the cemetery tonight. It runs off the angels' wings and pools in the open graves, and the path is all mud.`],

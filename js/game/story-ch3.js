@@ -330,6 +330,15 @@ async function cemEnd() {
 // go back. That evening (S.cem.prep), Blanche's and Purrsec's; then the cemetery in the rain. Outside, the same
 // as before (S.cem.left: CEM2_FINDS), until the mausoleum (S.cem.in: MAUS_FINDS inside), and in there, at the
 // end, the revenant. Then Blanche's, the black, and the free days
+// once the Infant Revenant is down: Purrsec's best weapons and Blanche's best supplies (D.WEAPONS / D.ITEMS .rev)
+const newStock = () => S.ch > 3 || (S.ch === 3 && STEPS[3].indexOf(S.chStep) >= STEPS[3].indexOf('roam2'));
+// the morning after: they both ring to say so (once)
+async function stockCalls() {
+  S.seen.stock = 1; save();
+  await talk(P.stockCalls()); vnHide();
+  await popup({ kicker: 'New stock', title: 'Blanche\'s and Purrsec\'s', stamp: '☎',
+    html: 'Blanche has stronger medicine, holy oil and blessed salt. Purrsec has twenty-five new consecrated weapons, in every principle.' });
+}
 const CEM2_FINDS = ['graves', 'candles', 'shed', 'w1', 'w2', 'maus'];
 const MAUS_FINDS = ['plaques', 'hands', 'cold', 'rev'];
 function cem2(under) {

@@ -65,13 +65,52 @@ PV.data = (() => {
     pilgrim_spear: W('Pilgrim\'s spear', 11, [['pierce', 'Thrust', 1, 90], ['slash', 'Sweep', 0.75, 88]], { holy: true, pr: 'apeiron', sprite: 'spear', sweep: true, dealer: 400, late: true, txt: 'A walking staff with an Apeiron blade on the end. Thrust one, or sweep them all. Consecrated. Strong against Metanoia and Harmonia.' }),
     penitent_chain: W('Penitent\'s flail', 11, [['blunt', 'Swing', 1, 86]], { holy: true, pr: 'metanoia', sprite: 'chain', sweep: true, dealer: 420, late: true, txt: 'A rosary of iron beads on a chain, Metanoia-blessed. Swings can hit everyone. Consecrated. Strong against Harmonia and Kratos.' }),
     glass_crossbow: W('Rose-window crossbow', 14, [['pierce', 'Bolt', 1.1, 92]], { holy: true, pr: 'gnosis', sprite: 'crossbow', crit: 8, agi: -1, dealer: 480, late: true, txt: 'Bolts tipped with coloured church glass, every one a Gnosis eye. Consecrated. Strong against Apeiron and Metanoia.' }),
+    // Purrsec's best (tools/build_weapons.py, the second sheet): in stock once the Infant Revenant is down (rev).
+    // All consecrated, each in one principle; the description ends with what it's strong against
+    ...((N) => ({
+      // Harmonia
+      gilt_knuckles: N('Gilded knuckles', 9, [['blunt', 'Knuckle punch', 1.05, 96]], 'harmonia', 520, { def: 1, crit: 4 }, 'Brass knuckles chased with gold leaf and a Harmonia ward on the palm bar. Worn over the fist.'),
+      bolas: N('Bolas', 11, [['blunt', 'Tangle', 0.95, 88]], 'harmonia', 560, { agi: 1, stun: 20 }, 'Two iron weights on a plaited cord. Thrown low, they wrap round legs and bring the thing down.'),
+      quarterstaff: N('Ash quarterstaff', 12, [['blunt', 'Strike', 1, 92], ['blunt', 'Sweep', 0.7, 88]], 'harmonia', 640, { def: 2, agi: 1, sweep: true }, 'Six feet of brass-capped ash. Strike one, or sweep the floor out from under all of them. Good for guarding, too.'),
+      flanged_mace: N('Flanged mace', 16, [['blunt', 'Crush', 1.05, 86], ['pierce', 'Flange', 0.85, 88]], 'harmonia', 980, { def: 2, agi: -1 }, 'A gilt-flanged head on a leather grip, the kind a bishop\'s guard carried. Heavy, and it holds a line.'),
+      // Kratos
+      saw_cleaver: N('Saw-backed cleaver', 14, [['slash', 'Hack', 1.1, 86]], 'kratos', 720, { crit: 6 }, 'A butcher\'s cleaver with teeth filed into the spine. Ugly work, and it bleeds them.'),
+      crusader_sword: N('Crusader\'s longsword', 17, [['slash', 'Slash', 1, 90], ['pierce', 'Thrust', 0.95, 90]], 'kratos', 1100, { def: 1 }, 'A cross-hilted longsword with a red cloth knotted under the guard. Older than the city, she says. She might be right.'),
+      arbalest: N('Arbalest', 18, [['pierce', 'Heavy bolt', 1.15, 90]], 'kratos', 1150, { crit: 8, agi: -2 }, 'A siege crossbow cut down to carry. Wound by a crank, and every bolt goes through whatever it meets.'),
+      chapel_maul: N('Chapel maul', 20, [['blunt', 'Pulverise', 1.15, 78]], 'kratos', 1250, { stun: 20, agi: -2 }, 'A stone-faced warhammer with a cross cut into the head and a red rag on the haft. Slow, then very final.'),
+      // Genesis
+      slingshot: N('Brass slingshot', 10, [['blunt', 'Shot', 1, 90]], 'genesis', 500, { agi: 2, crit: 4 }, 'A forked brass frame and blessed lead shot. Light, fast, and it never runs dry.'),
+      bound_club: N('Iron-bound club', 13, [['blunt', 'Smash', 1.05, 88]], 'genesis', 600, { def: 1, stun: 10 }, 'Blackthorn wrapped in iron bands and wire, with a few thorns left in for luck.'),
+      braided_whip: N('Braided whip', 13, [['slash', 'Lash', 1, 90]], 'genesis', 880, { agi: 1, sweep: true }, 'Twelve feet of plaited leather with a red tassel at the grip. Reaches everyone: lashes hit all enemies.'),
+      shrine_blade: N('Shrine blade', 14, [['slash', 'Draw cut', 1.05, 92], ['pierce', 'Thrust', 0.9, 92]], 'genesis', 860, { crit: 10, agi: 1 }, 'A straight short sword with a red tassel on the pommel, from a shrine that closed. Quick out of the scabbard.'),
+      recurve: N('Recurve bow', 15, [['pierce', 'Shoot', 1.1, 92]], 'genesis', 900, { crit: 8 }, 'Horn and brass, strung tight, with a red cloth on the grip. Flies further and harder than any yew.'),
+      // Gnosis
+      rondel: N('Gilded rondel', 11, [['pierce', 'Thrust', 1.05, 94], ['slash', 'Cut', 0.9, 92]], 'gnosis', 580, { crit: 12 }, 'A knight\'s dagger with a gilt guard, made for the gap in the armour. It finds the gap in other things, too.'),
+      seal_kunai: N('Sealed kunai', 12, [['pierce', 'Stab', 1, 94], ['pierce', 'Throw', 0.95, 96]], 'gnosis', 640, { crit: 10, agi: 1 }, 'A heavier kunai with a seal wound round the grip. Stab up close, or throw it: it comes back to the hand.'),
+      shuriken: N('Shuriken', 12, [['pierce', 'Throw', 1, 94], ['pierce', 'Scatter', 0.6, 90]], 'gnosis', 720, { crit: 8, agi: 2, sweep: true }, 'A stack of steel stars, each with a Gnosis eye at its centre. Throw one, or scatter them at everyone.'),
+      rapier: N('Rapier', 16, [['pierce', 'Lunge', 1.1, 94]], 'gnosis', 1050, { crit: 12, agi: 1, acc: 4 }, 'A swept brass hilt and a long, thin blade. One point, very precisely placed.'),
+      // Apeiron
+      kusarigama: N('Kusarigama', 14, [['slash', 'Sickle', 1, 90], ['blunt', 'Chain', 0.7, 86]], 'apeiron', 820, { sweep: true }, 'A sickle on a weighted chain. Cut one, or whirl the chain through all of them.'),
+      javelin: N('Javelin', 15, [['pierce', 'Throw', 1.1, 90], ['pierce', 'Thrust', 0.95, 90]], 'apeiron', 860, { crit: 6 }, 'A short spear with a red pennant under the head. Throw it, or keep it and stab.'),
+      shamshir: N('Shamshir', 16, [['slash', 'Slash', 1.05, 92]], 'apeiron', 1000, { crit: 10, agi: 1 }, 'A deep-curved blade with a jewelled pommel. Made for long cuts from the saddle; works fine on foot.'),
+      halberd: N('Halberd', 19, [['slash', 'Cleave', 1.05, 84], ['pierce', 'Sweep', 0.75, 86]], 'apeiron', 1200, { agi: -2, sweep: true }, 'An axe, a spike and a hook on a long haft. Cleave one, or sweep them all back.'),
+      // Metanoia
+      bowie: N('Bowie knife', 12, [['slash', 'Saw cut', 1.05, 90], ['pierce', 'Stab', 1, 90]], 'metanoia', 580, { crit: 6 }, 'A big serrated knife with a brass guard. Saw or stab.'),
+      karambit: N('Karambit', 13, [['slash', 'Hook', 1.05, 94]], 'metanoia', 760, { crit: 14, agi: 2 }, 'A claw-curved blade with a ring for the finger. Fast, close, and it doesn\'t let go.'),
+      studded_cudgel: N('Studded cudgel', 14, [['blunt', 'Smash', 1.05, 86], ['pierce', 'Stud rake', 0.85, 90]], 'metanoia', 700, { stun: 10 }, 'An oak cudgel studded with iron. Simple, honest, and very hard.'),
+      morning_star: N('Morning star', 17, [['blunt', 'Crush', 1.1, 84], ['pierce', 'Spike', 0.9, 86]], 'metanoia', 1080, { agi: -1, stun: 10 }, 'A spiked iron ball on a short haft. It lands like a bell and leaves holes.'),
+    }))((name, atk, hits, pr, dealer, extra, txt) => {
+      // the ring, in order: each beats the next two
+      const NAME = { harmonia: 'Harmonia', kratos: 'Kratos', genesis: 'Genesis', gnosis: 'Gnosis', apeiron: 'Apeiron', metanoia: 'Metanoia' }, ring = Object.keys(NAME), i = ring.indexOf(pr);
+      return W(name, atk, hits, { holy: true, pr, dealer, rev: true, ...extra, txt: `${txt} Consecrated in ${NAME[pr]}. Strong against ${NAME[ring[(i + 1) % 6]]} and ${NAME[ring[(i + 2) % 6]]}.` });
+    }),
     // the companions' own: not for sale
     grenkov_cane: W('Blackthorn cane', 8, [['blunt', 'Rap', 1, 92]], { holy: true, pr: 'harmonia', sprite: 'club', def: 1, txt: 'Mr. Grenkov\'s walking stick. Older than he is, and blessed more often.' }),
     blanche_scalpel: W('Silver scalpel', 6, [['pierce', 'Incision', 1, 95], ['slash', 'Cut', 0.9, 94]], { holy: true, pr: 'genesis', sprite: 'dagger', crit: 8, txt: 'Blanche\'s. Sterile, sharp, and blessed by a bishop who owed her a favour.' }),
     katana: W('Katana', 16, [['slash', 'Iai cut', 1.05, 92], ['pierce', 'Thrust', 0.9, 92]], { crit: 8, txt: 'The Lieutenant\'s blade. Perfectly balanced.' }),
   };
   // weapon attacks that hit everyone (whip, chain, the spear's sweep)
-  const SWEEP = { 'Lash': 0.7, 'Swing': 0.7, 'Sweep': 1 };
+  const SWEEP = { 'Lash': 0.7, 'Swing': 0.7, 'Sweep': 1, 'Scatter': 1, 'Chain': 1 };
 
   // equipment, no sprites. def / str / agi / maxHp / maxSp / crit / acc bonuses, res: share of
   // that damage type blocked, kick: bonus to kicks
@@ -288,6 +327,13 @@ PV.data = (() => {
     tonic: { name: 'Vigil tonic', price: 32, late: true, txt: 'Restore 20 SP.', use: { sp: 20 } },
     ...Object.fromEntries([['kratos', 'Kratos'], ['metanoia', 'Metanoia'], ['harmonia', 'Harmonia'], ['genesis', 'Genesis'], ['gnosis', 'Gnosis'], ['apeiron', 'Apeiron']].map(([pr, n]) => ['water_' + pr,
       { name: `${n} water`, price: 34, late: true, txt: `Holy water blessed in ${n}: 40 damage to a spirit, half again against what ${n} beats, much less against what beats it.`, battle: true, use: { holy: 40, pr } }])),
+    // Blanche's best, once the Infant Revenant is down (rev): she restocked for what's coming
+    mending: { name: 'Mending draught', price: 70, rev: true, txt: 'Heal 150 HP and stop bleeding.', use: { hp: 150, cure: 'bleed' } },
+    night_oil: { name: 'Midnight oil', price: 58, rev: true, txt: 'Restore 35 SP.', use: { sp: 35 } },
+    cordial: { name: 'Abelard\'s cordial', price: 120, rev: true, txt: 'Blanche\'s own recipe, and she won\'t say what\'s in it. Heal 100 HP and restore 25 SP.', use: { hp: 100, sp: 25 } },
+    sal_volatile: { name: 'Sal volatile', price: 26, rev: true, txt: 'Smelling salts. Restore 10 SP and shake off fear.', use: { sp: 10, cure: 'fear' } },
+    chrism: { name: 'Chrism', price: 60, rev: true, txt: 'Holy oil, consecrated by a bishop: 75 damage to a spirit, or to whatever is wearing a body.', battle: true, use: { holy: 75 } },
+    blessed_salt: { name: 'Blessed salt', price: 50, rev: true, txt: 'A fistful of blessed salt, thrown wide: 30 damage to every enemy.', battle: true, use: { aoe: 30 } },
   };
 
   // a: attacks [name, power, accuracy, effect, weight]. Sprites: tools/build_enemies.py

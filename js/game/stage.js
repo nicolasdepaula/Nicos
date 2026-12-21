@@ -106,6 +106,8 @@ const HANDS = {
 // how some weapons sit in the fist (every weapon is drawn under the hand): k, size against a normal weapon (small blades
 // smaller); ax, ay: where the grip is in the picture (the rest: a little above the pommel, 0.2, 0.82)
 const GRIP = { blessed_knife: { k: 0.55, ax: 0.27, ay: 0.73 }, thorn_bat: { k: 0.9, ax: 0.2, ay: 0.82 }, witchbreaker: { k: 0.9, ax: 0.2, ay: 0.8 } };
+// knuckles are worn over the fist: drawn on top of the hand, smaller, centred on it
+const FIST = new Set(['knuckles', 'gilt_knuckles']);
 const WTILT = { punch: 0.45, special: 0.25 };
 // Isabella's second Colada while it's out (Second Blade / Guardian Blade): hanging in the air beside her
 // in red light, point towards them (attack) or upright in front of her (guard). Hidden while it's off striking
@@ -272,24 +274,23 @@ function frame(t) {
       // its grip (brass knuckles go on top: they're worn over the fist)
       const sh = sheetOf(who), hands = HANDS[sh] || (sh.startsWith('hero_') ? HANDS.outfit : {}), h0 = hands[pose], hand = h0 && [h0[0], h0[1] < 0 ? im.height + h0[1] : h0[1]];
       const wid = S && S.eq && (S.eq[who] || {}).weapon;
-      const wi = wid && hand && A.weapon(wid), grip = GRIP[wid];
+      const wi = wid && hand && A.weapon(wid), grip = GRIP[wid], fist = wid && FIST.has((D.WEAPONS[wid] || {}).sprite || wid);
       const drawWeapon = () => {
         if (!(wi && wi.width)) return;
-        const k = (0.36 * L.sc) / 1.95 * (wid === 'knuckles' ? 0.55 : grip ? grip.k : 1), ww = wi.width * k, wh = wi.height * k;
+        const k = (0.36 * L.sc) / 1.95 * (fist ? 0.55 : grip ? grip.k : 1), ww = wi.width * k, wh = wi.height * k;
         x.save(); x.imageSmoothingEnabled = true;
         x.translate(px + hand[0] * sc, py + hand[1] * sc); x.rotate(WTILT[pose] || 0);
         // hold it a little above the pommel (icons point up and to the right)
-        if (wid === 'knuckles') x.drawImage(wi, -ww / 2, -wh / 2, ww, wh);
+        if (fist) x.drawImage(wi, -ww / 2, -wh / 2, ww, wh);
         else if (grip) x.drawImage(wi, -ww * grip.ax, -wh * grip.ay, ww, wh);
         else x.drawImage(wi, -ww * 0.2, -wh * 0.82, ww, wh);
         x.restore();
       };
-      const over = wid === 'knuckles';
-      if (!over) drawWeapon();
+      if (!fist) drawWeapon();
       blit(x, im, px, py, sc);
       if (who === 'hero' && B && B.ps.blessed) { x.globalAlpha = 0.16 + Math.sin(t / 300) * 0.06; x.globalCompositeOperation = 'lighter'; blit(x, A.tint(im), px, py, sc); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; }
       if (fx.flash > t) { x.globalAlpha = 0.7; blit(x, A.white(im), px, py, sc); x.globalAlpha = 1; }
-      if (over) drawWeapon();
+      if (fist) drawWeapon();
       drawColada(x, who, px + im.width * sc * 1.05, py + im.height * sc * 0.1, L.sc, t);
     };
     team.slice().sort((a, b) => view.pk[a].sc - view.pk[b].sc).forEach(drawOne); // the ones behind first

@@ -441,7 +441,9 @@ const PURR_GEAR3 = ['warded_hood', 'warded_coat', 'warded_trousers', 'warded_glo
 function purrShop(done) {
   if (view.art !== 'purrshop') setArt('purrshop', 700);
   vnHide();
-  const late = S.ch >= 3, weapons = Object.keys(D.WEAPONS).filter((k) => D.WEAPONS[k].dealer && (late || !D.WEAPONS[k].late));
+  // the best (rev) first, once the Infant Revenant is down
+  const late = S.ch >= 3, best = newStock() ? Object.keys(D.WEAPONS).filter((k) => D.WEAPONS[k].rev) : [],
+    weapons = Object.keys(D.WEAPONS).filter((k) => D.WEAPONS[k].dealer && !D.WEAPONS[k].rev && (late || !D.WEAPONS[k].late));
   const row = (k, full, head) => {
     const price = priceAt('purrsec', full);
     const it = itemOf(k), have = (S.inv[k] || 0) + Object.values(S.eq.hero).filter((x) => x === k).length + Object.values(S.eq.ally || {}).filter((x) => x === k).length;
@@ -459,6 +461,7 @@ function purrShop(done) {
       } };
   };
   const list = [
+    ...(best.length ? [{ label: 'New stock', head: true, disabled: true }, ...best.map((k) => row(k, D.WEAPONS[k].dealer, `${prName(D.WEAPONS[k].pr)} weapon. `))] : []),
     { label: 'Weapons', head: true, disabled: true },
     ...weapons.map((k) => row(k, D.WEAPONS[k].dealer, `${prName(D.WEAPONS[k].pr)} weapon. `)),
     { label: 'Gear', head: true, disabled: true },

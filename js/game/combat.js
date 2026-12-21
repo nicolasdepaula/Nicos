@@ -25,7 +25,7 @@ function teamSlots(team) {
 const fxOf = (who) => { view.fx = view.fx || {}; return (view.fx[who] = view.fx[who] || {}); };
 // where someone's floating numbers appear: over them, wherever they stand
 const posX = (who) => { const p = view.pk && view.pk[who]; return p ? Math.round(p.x + 26 * p.sc) : 60; };
-const newFoe = (id, x, hpMul = 1) => { const e = D.ENEMIES[id]; if (!e) throw new Error(`no enemy called "${id}" (js/data.js ENEMIES)`); const hp = Math.round(e.hp * hpMul); return { id, ...e, hp, maxHp: hp, x, st: {}, fx: {} }; };
+const newFoe = (id, x, hpMul = 1) => { const e = D.ENEMIES[id]; if (!e) throw new Error(`no enemy called "${id}" (js/data.js ENEMIES)`); const hp = Math.round(e.hp * hpMul); return { id, ...e, hp, maxHp: hp, x, st: {}, fx: {}, wpr: e.arms ? pick(D.RING) : null }; }; // wpr: a witch's consecrated weapon, of some principle
 // battle(ids, opt): a fight against D.ENEMIES ids (1 to 3). opt, all optional except the handlers:
 //   where       district (0-4: picks the scene and loot table), scene (a place key: overrides the district's)
 //   outcome     onWin(), onLose() (without it: half HP, back to the chapter's hub), onFlee() (without it:
@@ -45,6 +45,7 @@ const newFoe = (id, x, hpMul = 1) => { const e = D.ENEMIES[id]; if (!e) throw ne
 //               only that menu item can be picked), oath (the oath scene can happen mid-fight), voidPct
 //               (Void Burst takes that share of a boss's HP), hold (the beaten stay on screen after a win)
 //               colada ('atk' or 'def': companion 1's second Colada is already out when it starts)
+//               showcase {round: skill id} (Winnie shows off: on her turn that round she uses that oath skill)
 function battle(ids, opt) {
   const xs = slots()[ids.length];
   B = { opt, round: 0, guard: {}, ps: {}, foes: ids.map((id, k) => newFoe(id, xs[k], opt.hpMul)) };
@@ -59,10 +60,16 @@ function battle(ids, opt) {
   stage.ov.innerHTML = '';
   B.foes.forEach((f) => { f.tag = foeTag(f); stage.ov.append(f.tag); });
   log(`<em>${B.foes.map((f) => esc(f.label)).join(', ')} ${B.foes.length > 1 ? 'block' : 'blocks'} your way.</em>`);
+  armsNote(B.foes);
   if (!S.seen.tapFoe) { S.seen.tapFoe = 1; log(`<u>Tip:</u> tap an enemy (or its name) to read your notes on it.`); }
   const boss = B.foes.find((f) => f.boss);
   if (boss) { menu('', []); cutIn('boss', { id: boss.id, name: boss.name, sub: opt.final ? 'Final boss' : opt.bossSub || 'Boss · ' + D.DISTRICTS[opt.district].name }).then(playerTurn); return; }
   playerTurn();
+}
+// the witches' consecrated weapons: which principle each one's carries (it follows the ring against an oath)
+function armsNote(fs) {
+  const a = fs.filter((f) => f.wpr);
+  if (a.length) log(`Consecrated weapons: ${a.map((f) => `<b>${esc(f.label)}</b> ${prIcon(f.wpr)} ${prName(f.wpr)}`).join(', ')}.`);
 }
 function nameFoes() {
   const count = {};
@@ -77,7 +84,7 @@ function addFoe(id) {
   const f = newFoe(id, x); metFoe(id);
   B.foes = B.foes.filter((g) => g.hp > 0 || g.fadeAt > performance.now()); B.foes.push(f); view.enemies = B.foes;
   f.tag = foeTag(f); stage.ov.append(f.tag);
-  nameFoes();
+  nameFoes(); armsNote([f]);
   return true;
 }
 // an enemy's tag (name, HP, weak spots): tap it, or the enemy itself, to read their notes.
@@ -102,7 +109,7 @@ function stageTap(e) {
   if (hitF) tapFoe(hitF);
 }
 // status effects as the player reads them (keys not listed are shown as they are); hide: keys kept out of sight
-const ST_NAME = { aegis: 'Angelus', mirage: 'safe passage', stone: 'stone skin', mirror: 'mirror', blade2: 'second blade', ward: 'guardian blade', regen: 'under the yew', omen: 'omen', stunned: 'dazed' };
+const ST_NAME = { aegis: 'Angelus', mirage: 'safe passage', stone: 'stone skin', mirror: 'mirror', blade2: 'second blade', ward: 'guardian blade', regen: 'under the yew', omen: 'omen', stunned: 'dazed', silent: 'silenced' };
 const stNames = (st, hide = []) => Object.keys(st).filter((k) => st[k] > 0 && !hide.includes(k)).map((k) => (k === 'poison' && st[k] > 1 ? `poison ×${st[k]}` : ST_NAME[k] || k));
 // what you've learned about an enemy's weak spots: shown on their tag once found
 const known = (f) => S.known[f.id] || {};
@@ -463,6 +470,13 @@ async function act(m, f, who = 'hero') {
     await sleep(500); return done();
   }
   if (m.pose === 'special') await cutIn(ally ? 'ally' : 'hero', { who, name: m.name, sub: ally ? AL(who).name : S.name });
+  // Winnie's rooms: every enemy blinded (Dark Room) or silenced (Soundproof Room) for a few rounds
+  if (m.kind === 'room') {
+    setPose(who, 'special', 900); glow(900); sfx(m.st === 'silent' ? 'mirror' : 'hit');
+    const hit = alive(); hit.forEach((t) => (t.st[m.st] = Math.max(t.st[m.st] || 0, m.rounds)));
+    log(`${prefix}${esc(m.say)} <b>${esc(hit.map((t) => t.label).join(', '))} ${hit.length > 1 ? 'are' : 'is'} ${m.st === 'silent' ? 'silenced' : 'blinded'} for ${m.rounds} rounds.</b>`);
+    await sleep(500); return done();
+  }
   // Isabella's Colada: a second sword of the set, out of the air, to strike after her (atk) or to guard her (def)
   if (m.kind === 'colada') {
     const st = bst(who), was = st.blade2 > 0 ? 'atk' : st.ward > 0 ? 'def' : null;
@@ -606,7 +620,16 @@ function allyTurn(who = 'ally') {
   const st = bst(who);
   if (st.stun > 0) { st.stun--; log(`<em>${AL(who).name} is stunned!</em>`); return nextTurn(who); }
   if (B.opt.allyAuto && who === 'ally') return autoSayu();
+  const sc = B.opt.showcase && idOf(who) === 'winnie' && B.opt.showcase[B.round], m = sc && D.ALLY_SKILLS[sc];
+  if (m && alive().length && spOf(who) >= (m.sp || 0)) return showcase(who, m);
   turnMenu(who);
+}
+// Winnie shows off an oath skill (opt.showcase): a word from her first, then she does it
+async function showcase(who, m) {
+  menu('', []);
+  if (P.winnieShow) await talk(P.winnieShow(m.kind === 'room' ? m.st : 'insanity'));
+  const t = alive().slice().sort((a, b) => b.hp - a.hp)[0];
+  return act(m, t, who);
 }
 async function enemyPhase() {
   menu('', []);
@@ -633,7 +656,7 @@ async function enemyPhase() {
       if (--f.poisonT <= 0) f.st.poison = 0;
       log(`${esc(f.label)} takes ${p} from the poison.${f.hp <= 0 ? ` <b>${esc(f.label)} goes down.</b>` : ''}`);
     }
-    ['blind', 'omen', 'fear', 'lit'].forEach((k) => { if (f.st[k] > 0) f.st[k]--; });
+    ['blind', 'omen', 'fear', 'lit', 'silent'].forEach((k) => { if (f.st[k] > 0) f.st[k]--; });
     f.st.exposed = 0; // the opening closes
   }
   if (B.ps.bleed > 0 && S.hp > 0) { const b = Math.max(2, Math.round(stat('maxHp') * 0.05)); S.hp = Math.max(B.opt.protect && !B.phase2Done ? 1 : 0, S.hp - b); B.ps.bleed--; log(`<em>You bleed for ${b}.</em>`); floatAt(posX('hero'), 120, b, 'hurt'); }
@@ -670,9 +693,12 @@ function foeTarget() {
   return 'hero';
 }
 async function foeAttack(f) {
-  const tot = f.a.reduce((s, a) => s + (a[4] ?? 1), 0);
-  let r = Math.random() * tot, atk = f.a[0];
-  for (const a of f.a) { r -= a[4] ?? 1; if (r <= 0) { atk = a; break; } }
+  // silenced (Soundproof Room): no hexes, chants, heals or calls, only the moves that hit
+  const moves = f.st.silent > 0 ? f.a.filter((a) => a[1] > 0) : f.a;
+  if (!moves.length) { log(`${esc(f.label)} opens their mouth. Nothing comes out.`); return sleep(400); }
+  const tot = moves.reduce((s, a) => s + (a[4] ?? 1), 0);
+  let r = Math.random() * tot, atk = moves[0];
+  for (const a of moves) { r -= a[4] ?? 1; if (r <= 0) { atk = a; break; } }
   // a story opener: the first blow is his biggest, and it lands
   const opener = B.opt.opener && !B.openerDone; if (opener) { B.openerDone = true; atk = f.a[0]; }
   // a wind-up last turn: the big blow comes now
@@ -722,8 +748,9 @@ async function foeAttack(f) {
     const warded = onAlly && tps.ward > 0; if (warded) dmg *= 1 - D.ALLY_SKILLS.ward.cut; // Guardian Blade: the other Colada takes a share
     if (f.st.fear > 0) dmg *= 0.75; // Death Omen: it's afraid
     // an infernal creature's every move is supernatural: by the ring against an exorcist, super effective against anyone else
-    const tpr = prOfWho(who), fsup = D.infernal(f), dhum = fsup && !tpr;
-    let dpm = fsup && tpr ? D.principleMul(f.pr, tpr) : 1;
+    // a witch's consecrated weapon carries its principle too (against an oath; plain people feel it as steel)
+    const tpr = prOfWho(who), fsup = D.infernal(f), dhum = fsup && !tpr, fpr = fsup ? f.pr : f.wpr;
+    let dpm = (fsup || f.wpr) && tpr ? D.principleMul(fpr, tpr) : 1;
     if (!onAlly && dpm > 1) dpm = abTop('know') ? 1 : 1 + (dpm - 1) * (1 - ab('know')); // Know Thy Enemy, and Thyself
     dmg *= dpm * (dhum ? D.P_HUMAN : 1);
     if (!onAlly) dmg *= abGuard(f);
@@ -734,7 +761,7 @@ async function foeAttack(f) {
       const me = S[who], Hs = cap(she(who));
       me.hp = Math.max(B.opt.solo ? 1 : 0, me.hp - dmg); // the lesson can't be lost
       fxOf(who).flash = now + 150; fxOf(who).shake = now + 260;
-      line = `${esc(f.label)}: <i>${esc(name)}</i> — <em>${A_.name} takes ${dmg}</em>${B.guard[who] ? ' (blocked)' : ''}${warded ? ' (Colada turns half of it aside)' : ''}.${dpm > 1 ? ` <em class="prw">${prIcon(f.pr)} ${prName(f.pr)} beats ${her(who)} ${prIcon(A_.pr)} ${prName(A_.pr)}.</em>` : dpm < 1 ? ` <b class="prs">${cap(her(who))} ${prIcon(A_.pr)} ${prName(A_.pr)} shrugs off ${prIcon(f.pr)} ${prName(f.pr)}.</b>` : ''}${dhum ? ` <em class="prw">Supernatural, and ${she(who)} has no oath to stand on: super effective.</em>` : ''}`;
+      line = `${esc(f.label)}: <i>${esc(name)}</i> — <em>${A_.name} takes ${dmg}</em>${B.guard[who] ? ' (blocked)' : ''}${warded ? ' (Colada turns half of it aside)' : ''}.${dpm > 1 ? ` <em class="prw">${prIcon(fpr)} ${prName(fpr)} beats ${her(who)} ${prIcon(A_.pr)} ${prName(A_.pr)}.</em>` : dpm < 1 ? ` <b class="prs">${cap(her(who))} ${prIcon(A_.pr)} ${prName(A_.pr)} shrugs off ${prIcon(fpr)} ${prName(fpr)}.</b>` : ''}${dhum ? ` <em class="prw">Supernatural, and ${she(who)} has no oath to stand on: super effective.</em>` : ''}`;
       if (fx === 'bleed' && Math.random() < 0.45 * (1 - Math.min(0.6, statOf(who, 'def') * 0.02))) { tps.bleed = 3; line += ` <em>${Hs}'s bleeding.</em>`; }
       if (fx === 'stun' && Math.random() < 0.3 * (1 - Math.min(0.6, statOf(who, 'wil') * 0.06))) { tps.stun = 1; line += ` <em>${Hs}'s stunned!</em>`; }
       if (me.hp <= 0) line += ` <b>${A_.name} goes down!</b>`;
@@ -745,8 +772,8 @@ async function foeAttack(f) {
       fxOf('hero').flash = now + 150; fxOf('hero').shake = now + 260; view.flash = now + 120;
       if (S.hp > 0) setMood('shock', 600);
       line = `${esc(f.label)}: <i>${esc(name)}</i> — <em>${dmg} damage</em>${B.guard.hero ? ' (blocked)' : ''}${tps.stone > 0 ? ' on stone' : ''}.`;
-      if (dpm > 1) line += ` <em class="prw">${prIcon(f.pr)} ${prName(f.pr)} beats your ${prIcon(tpr)} ${prName(tpr)}.</em>`;
-      else if (dpm < 1) line += ` <b class="prs">Your ${prIcon(tpr)} ${prName(tpr)} shrugs off ${prIcon(f.pr)} ${prName(f.pr)}.</b>`;
+      if (dpm > 1) line += ` <em class="prw">${prIcon(fpr)} ${prName(fpr)} beats your ${prIcon(tpr)} ${prName(tpr)}.</em>`;
+      else if (dpm < 1) line += ` <b class="prs">Your ${prIcon(tpr)} ${prName(tpr)} shrugs off ${prIcon(fpr)} ${prName(fpr)}.</b>`;
       if (dhum) line += ' <em class="prw">Supernatural, and you have no oath to stand on: super effective.</em>';
       if (wind) line += ' <b>Second wind: you stay on your feet!</b>';
       if (tps.stone > 0 && S.hp > 0) { const g = Math.min(stat('maxSp') - S.sp, Math.ceil(dmg * 0.6)); if (g > 0) { S.sp += g; line += ` <b>+${g} SP.</b>`; } }

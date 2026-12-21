@@ -513,7 +513,8 @@ async function mapGo(k) {
 
 // ------------------------------------------------------------------ the party: you and up to two exorcists
 const PARTY_IDS = ['isabella', 'kaz', 'grenkov', 'blanche'];
-const ALLY_GEAR = { isabella: { weapon: 'colada' }, kaz: { weapon: 'thorn_bat' }, grenkov: { weapon: 'grenkov_cane' }, blanche: { weapon: 'blanche_scalpel' } };
+const partyIds = () => PARTY_IDS.concat(S.seen && S.seen.witches ? ['winnie'] : []); // Winnie, once you've hunted witches with her
+const ALLY_GEAR = { isabella: { weapon: 'colada' }, kaz: { weapon: 'thorn_bat' }, grenkov: { weapon: 'grenkov_cane' }, blanche: { weapon: 'blanche_scalpel' }, winnie: { weapon: 'witchbreaker' } };
 // a good pair for each oath: between the three of you, most principles are beaten, and what beats you, they beat
 const STARTER = { harmonia: ['kaz', 'blanche'], kratos: ['kaz', 'blanche'], genesis: ['kaz', 'grenkov'], gnosis: ['isabella', 'grenkov'], apeiron: ['grenkov', 'blanche'], metanoia: ['isabella', 'blanche'] };
 const partyNow = () => matesIn().map(idOf);
@@ -544,7 +545,7 @@ function partyVerdict(ids) {
   return out.join(' ');
 }
 function partyPick(back) {
-  let sel = partyNow().filter((id) => PARTY_IDS.includes(id));
+  let sel = partyNow().filter((id) => partyIds().includes(id));
   const me = S.oath, rec = STARTER[me] || [];
   const card = (id) => {
     const a = D.ALLIES[id], same = a.pr === me, helps = me && D.weakTo(me).some((w) => D.BEATS[a.pr].includes(w));
@@ -552,7 +553,7 @@ function partyPick(back) {
     const skills = a.skills.map((k) => D.ALLY_SKILLS[k].name).join(' · ');
     return `<span role="button" class="pm${sel.includes(id) ? ' on' : ''}${rec.includes(id) ? ' rec' : ''}" data-id="${id}"><canvas></canvas><span class="nm">${a.name}${rec.includes(id) ? ' <i>★</i>' : ''}</span><span class="pr">${prIcon(a.pr)} ${prName(a.pr)}</span><span class="skl">${skills}</span><span class="nt">${note}</span></span>`;
   };
-  const html = `<span class="ppick">${PARTY_IDS.map(card).join('')}</span><span class="pverd"></span>${me ? `<span class="prec">★ Suggested for a ${prIcon(me)} ${prName(me)} oath: <b>${rec.map((id) => D.ALLIES[id].name).join(' and ')}</b>. Only a suggestion: take whoever you like.</span>` : ''}`;
+  const html = `<span class="ppick">${partyIds().map(card).join('')}</span><span class="pverd"></span>${me ? `<span class="prec">★ Suggested for a ${prIcon(me)} ${prName(me)} oath: <b>${rec.map((id) => D.ALLIES[id].name).join(' and ')}</b>. Only a suggestion: take whoever you like.</span>` : ''}`;
   const p = popup({ kicker: 'You and up to two more', title: 'Your party', html, buttons: [{ label: 'Done', primary: true, value: 'done' }].concat(rec.length ? [{ label: '★ Suggested', value: 'rec' }] : []).concat([{ label: 'Cancel', value: null }]) });
   const el = [...document.querySelectorAll('.popup')].pop(); el.classList.add('wide');
   const verdict = () => { el.querySelector('.pverd').innerHTML = sel.length ? `<b>${['You'].concat(sel.map((id) => D.ALLIES[id].name)).join(', ')}.</b> ${partyVerdict(sel)}` : 'Just you. Pick up to two.'; };

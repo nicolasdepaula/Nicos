@@ -264,9 +264,11 @@ function objective() {
     if (!S.chStep) return ['Answer the phone', 'Kaz is calling.'];
     if (S.chStep === 'laundry') return ['Required Reading', 'Day 8. Nobody is answering the door at 9 Lantern Row.'];
     if (S.chStep === 'library') return ['Required Reading', 'Mr. Grenkov\'s library: choose your abilities (☰ → Party → you → Abilities), then go back downstairs.'];
+    if (S.chStep === 'vellgate') return ['The Vellgate', 'The stranger is Winnie Speyer, an exorcist and a friend of Grenkov\'s, and Kaz has come along. She has a mission for you.'];
+    if (S.chStep === 'cemetery') return ['Witches in the old cemetery', 'Someone keeps raiding the old cemetery behind the rail yards. Search it with Winnie and Kaz, and deal with any witches you find.'];
     if (S.task) return [S.task.name, `${JOB_PLACES[S.task.pl].where}. ${S.task.txt} ${S.task.n}/${S.task.goal} so far. Reward: $${S.task.reward}. It's on your map.`];
     if (S.chStep === 'caller') return ['The Vellgate, tonight', 'A stranger with a happy voice says Grenkov told her to take you on a mission. She\'ll be waiting tonight at the Vellgate, the grand terminal on the river.'];
-    if (S.chStep === 'vellgate') return ['The Vellgate', 'The stranger is Winnie Speyer, an exorcist and a friend of Grenkov\'s, and Kaz has come along. Her mission is next (coming soon).'];
+    if (S.chStep === 'roam2') return ['Open graves', 'The witches swear they didn\'t open the graves in the old cemetery. Somebody did. (The story continues soon.) Until then, the days are yours.'];
     if (S.chStep === 'roam') return ['Free days', 'Mr. Grenkov says he\'ll be in touch soon, with a mission in mind. Until then: missions, friends, and the books in his library (☰ → Party → you → Abilities).'];
     return ['Seven days', `Mr. Grenkov starts your training on day ${TRAIN_DAY} (${trainWhen().toLowerCase()}). Until then: rest, practise, take his missions at 9 Lantern Row.`];
   }

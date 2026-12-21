@@ -56,6 +56,8 @@ PV.data = (() => {
     metanoia_whip: W('Metanoia lash', 6, [['slash', 'Lash', 1, 88]], { holy: true, pr: 'metanoia', sprite: 'whip', agi: 1, sweep: true, dealer: 170, txt: 'A bullwhip braided around a Metanoia charm. Consecrated, and it reaches everyone. Strong against Harmonia and Kratos.' }),
     // Kaz's: a nail bat with a Genesis seal in the grain (he's Apeiron; the bat isn't)
     thorn_bat: W('Thornwood bat', 7, [['blunt', 'Smash', 1, 88], ['pierce', 'Thorn rake', 0.8, 90]], { holy: true, pr: 'genesis', sprite: 'nail_bat', txt: 'Kaz\'s. A nail bat with a Genesis seal burned into the grain. Consecrated. The nails grew there, he swears, and they grow back. Strong against Gnosis and Apeiron.' }),
+    // Winnie's warhammer (drawn with the sledgehammer's sprite for now)
+    witchbreaker: W('Witchbreaker', 12, [['blunt', 'Bonk', 1, 84]], { holy: true, pr: 'gnosis', sprite: 'sledgehammer', stun: 15, agi: -1, txt: 'Winnie\'s warhammer. A Gnosis eye on each face of the head, worn nearly smooth. Consecrated. Strong against Apeiron and Metanoia.' }),
     // Purrsec's better stock, from chapter 3 (late: only once you're sworn). Dearer, and stronger
     grim_sabre: W('Grim sabre', 11, [['slash', 'Slash', 1, 90], ['pierce', 'Thrust', 0.9, 90]], { holy: true, pr: 'kratos', sprite: 'sabre', crit: 4, dealer: 340, late: true, txt: 'A black-hilted sabre with a Kratos seal on the guard. Consecrated. Strong against Genesis and Gnosis.' }),
     yew_bow: W('Yew longbow', 11, [['pierce', 'Shoot', 1.05, 90]], { holy: true, pr: 'genesis', sprite: 'bow', crit: 6, dealer: 360, late: true, txt: 'Churchyard yew, strung with Genesis-blessed gut. Consecrated. Strong against Gnosis and Apeiron.' }),
@@ -210,6 +212,11 @@ PV.data = (() => {
       tree: ['onetwo', 'padded', 'steady'],
       base: { maxHp: 32, maxSp: 10, str: 7, def: 3, agi: 8, vit: 2, ins: 3, wil: 4 },
       grow: { maxHp: 6, maxSp: 2, str: 1, def: 1, agi: 1 } },
+    // Winnie: Gnosis. A witch hunter with a warhammer: she takes away their senses (sight, voice, sanity)
+    winnie: { name: 'Winnie', sheet: 'winnie', skills: ['darkroom', 'soundproof', 'insanity'], faces: ['smile', 'laugh', 'shout'], role: 'Exorcist · witch hunter', pr: 'gnosis',
+      tree: ['bonk', 'chains', 'hunter'],
+      base: { maxHp: 36, maxSp: 12, str: 9, def: 3, agi: 6, vit: 3, ins: 5, wil: 4 },
+      grow: { maxHp: 7, maxSp: 2, str: 1, def: 1, agi: 1 } },
     // Grenkov: Harmonia. He turns whatever is around into a wall: slow, sturdy, the party's shield
     grenkov: { name: 'Grenkov', sheet: 'grenkov', skills: ['bulwark', 'ram'], faces: ['calm', 'stern', 'shock'], splash: 'grenkovsplash', his: 'his', role: 'Exorcist (retired, mostly)', pr: 'harmonia',
       tree: ['shoulder', 'plaster', 'keystone'],
@@ -239,6 +246,14 @@ PV.data = (() => {
     onetwo: { branch: 'Street', name: 'One-Two', lvl: 1, sp: 3, pow: 0.6, acc: 92, hits: 2, type: 'blunt', pose: 'punch', txt: 'Two quick punches.' },
     padded: { branch: 'Kit', name: 'Padded Jacket', lvl: 1, passive: { def: 2, maxHp: 10 }, txt: '+2 Guard, +10 max HP.' },
     steady: { branch: 'Kit', name: 'Steady Hands', lvl: 3, req: 'padded', passive: { acc: 8, crit: 4 }, txt: '+8% accuracy, +4% crit.' },
+    // Winnie's: rooms nobody built. In the dark one they can't see (blind: their blows mostly miss); in the
+    // soundproof one they can't make a sound (silent: no hexes, chants or calls, only plain blows). Insanity: raw Gnosis
+    darkroom: { name: 'Dark Room', sp: 5, kind: 'room', st: 'blind', rounds: 3, self: true, pose: 'special', say: 'The walls of a room nobody built close in around them, and the lights go out.', txt: 'Every enemy is blinded for three rounds: their blows mostly miss.' },
+    soundproof: { name: 'Soundproof Room', sp: 5, kind: 'room', st: 'silent', rounds: 3, self: true, pose: 'special', say: 'Padded walls fold up around them. They open their mouths, and nothing comes out.', txt: 'Every enemy is silenced for three rounds: no hexes, no chants, no calling for help. Plain blows only.' },
+    insanity: { name: 'Insanity', sp: 6, pow: 1.8, sure: true, stun: 25, oath: true, pose: 'special', txt: 'One enemy sees everything at once, and can\'t stop seeing it. A heavy blow of raw Gnosis that never misses, and may leave them dazed.' },
+    bonk: { branch: 'Hammer', name: 'Bonk', lvl: 1, sp: 3, pow: 1.35, acc: 82, knock: 35, type: 'blunt', armed: true, pose: 'punch', txt: 'A good bonk on the head. Can knock them down.' },
+    chains: { branch: 'Hunter', name: 'Gold Chains', lvl: 1, passive: { def: 2, maxHp: 10 }, txt: '+2 Guard, +10 max HP.' },
+    hunter: { branch: 'Hunter', name: 'Witch Hunter', lvl: 3, req: 'chains', passive: { acc: 6, crit: 5 }, txt: '+6% accuracy, +5% crit.' },
     // Isabella's: another sword of the Colada set, called out of the air for three rounds. One at a time:
     // calling it in the other mode sends it to that. Attack: it strikes after each of her attacks (pow: of her
     // weapon's). Guard: it takes a share (cut) of every blow aimed at her
@@ -315,6 +330,13 @@ PV.data = (() => {
     mv_daemon: E('Mindless Violence Daemon', 170, 12, 3, 9, 0, [0, 0], [['Backhand', 1.1, 90], ['Bottle to the head', 1.4, 78, 'stun', 0.7], ['Whispers what you fear', 0, 95, 'fear', 0.6], ['Bored sneer', 0.8, 92, 'weaken', 0.6]], { boss: true, small: true, hidePr: true, res: { pierce: 1.25, blunt: 0.8 } }),
     mv_true: E('Mindless Violence Daemon', 260, 16, 6, 11, 320, [120, 160], [['Raking claws', 1.25, 88, 'bleed'], ['Tail lash', 1.1, 86, 'stun', 0.8], ['Four hands at once', 0.8, 88, 'double'], ['Screams your worst fear', 0, 100, 'fear', 0.5], ['Drinks in the violence', 0, 100, 'heal', 0.25], ['Her miasma swells', 0, 100, 'charge', 0.6]],
       { boss: true, hidePr: true, miasma: true, res: { pierce: 1.25, blunt: 0.8 }, big: ['Mindless frenzy', 2.6, 97] }),
+    // Chapter 3, the old cemetery: witches. People who took up black magic: no principle of their own, but every
+    // one carries a consecrated weapon of some principle (arms: a random one each fight), and it follows the ring
+    witch_velvet: E('Velvet Witch', 88, 12, 3, 6, 34, [14, 24], [['Cane-sword', 1.15, 86], ['Hex of rot', 0, 90, 'weaken', 0.6], ['Communes with the dead', 0, 100, 'heal', 0.4]], { arms: true }),
+    witch_lace: E('Lace Witch', 74, 11, 2, 8, 30, [12, 22], [['Hatpin', 1, 92, 'bleed'], ['Doll curse', 0, 90, 'fear', 0.6], ['Lullaby hex', 0, 85, 'blind', 0.5]], { arms: true }),
+    witch_leather: E('Leather Witch', 82, 12, 2, 9, 32, [12, 24], [['Chain lash', 0.75, 90, 'double'], ['Kiss of the grave', 0, 90, 'weaken', 0.5], ['Dark chant', 0, 100, 'rage', 0.5]], { arms: true }),
+    witch_goth: E('Goth Witch', 70, 12, 2, 8, 28, [10, 20], [['Athame', 1.1, 88, 'bleed'], ['Grave dust', 0, 85, 'blind', 0.6]], { arms: true }),
+    witch_fang: E('Fang Witch', 86, 13, 3, 7, 34, [12, 24], [['Iron stake', 1.2, 84], ['Bone charm', 0, 90, 'fear', 0.5], ['Draws the dark in', 0, 100, 'charge', 0.5]], { arms: true, big: ['Black rite', 2.2, 95] }),
     masked_boss: E('The Kingpin', 230, 15, 6, 9, 400, [300, 400], [['Crushing blow', 1.6, 80, 'stun'], ['Gold-chain lash', 0.8, 95, 'blind'], ['Rally', 0, 100, 'summon:assassin', 0.4], ['Slow stare', 0, 100, 'fear', 0.4]], { boss: true }),
   };
 
@@ -323,6 +345,7 @@ PV.data = (() => {
     'Knife slash': 'slash', 'Tanto slash': 'slash', 'Iai strike': 'slash', 'Ritual dagger': 'pierce', 'Meat cleaver': 'slash',
     'Butterfly knife': 'slash', 'Box cutter': 'slash', 'Aimed shot': 'pierce', 'Quick shot': 'pierce', 'Cleaver': 'slash',
     'Hack and hack': 'slash', 'Clawing grief': 'slash', 'Bile': 'pierce', 'Broken bottle': 'slash', 'Spiked fist': 'pierce', 'Acid flask': 'slash', 'Taser': 'pierce', 'Grab and bite': 'pierce',
+    'Cane-sword': 'slash', 'Hatpin': 'pierce', 'Athame': 'pierce', 'Iron stake': 'pierce',
   };
 
   // what can drop after a fight, by district (bosses drop their own thing)

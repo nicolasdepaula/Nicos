@@ -170,7 +170,7 @@ function rainSound(level) {
 const SAVE_V = 3;
 function newState(name, skipTutorial, job) {
   const s = {
-    v: SAVE_V, name, outfit: null, tut: skipTutorial ? 0 : 1, seen: {}, day: null, task: null, aff: {}, hang: {}, affEv: {}, oldDay: 0, folk: {}, lvl: 1, xp: 0, cash: 15, kos: 0,
+    v: SAVE_V, name, outfit: null, tut: skipTutorial ? 0 : 1, seen: {}, day: null, task: null, cem: null, aff: {}, hang: {}, affEv: {}, oldDay: 0, folk: {}, lvl: 1, xp: 0, cash: 15, kos: 0,
     base: { maxHp: 38, maxSp: 9, str: 7, def: 4, agi: 6, vit: 2, ins: 2, wil: 2 }, apts: 0,
     items: { bandage: 2, energy: 1 },
     // gear: what each of you wears (ids from WEAPONS / GEAR), and the spare pieces you carry
@@ -289,6 +289,7 @@ function readSave(key) {
     if (s.gear && s.gear.isabella) s.gear.isabella.weapon = 'colada';
     ['ally', 'ally2'].forEach((w) => { if (s[w === 'ally' ? 'allyId' : 'allyId2'] === 'isabella' && s.eq[w]) { if (s.eq[w].weapon && s.eq[w].weapon !== 'colada') s.inv[s.eq[w].weapon] = (s.inv[s.eq[w].weapon] || 0) + 1; s.eq[w].weapon = 'colada'; } });
     delete s.inv.oath_sabre; delete s.inv.colada;
+    if (s.cem === undefined) s.cem = null; // chapter 3, the old cemetery: what's left to find (story-ch3.js)
     s.abil = s.abil || {}; delete s.skills; delete s.pts; delete s.askills; // skill points gave way to abilities (moves now come with levels)
     return s;
   } catch (e) { return null; }

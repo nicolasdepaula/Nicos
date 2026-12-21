@@ -8,7 +8,8 @@
 // days (city.js); 'laundry' = day 8, "Required Reading": nobody answers at 9 Lantern Row (from the top);
 // 'library' = upstairs in Grenkov's library, choosing abilities; 'roam' = free days again; 'caller' = a
 // stranger has called: the Vellgate, tonight; 'vellgate' = that night, in the great hall with Winnie and
-// Kaz (the story stops there for now)
+// Kaz; 'cemetery' = the old cemetery, hunting witches with them; 'roam2' = free days again (the story stops
+// there for now)
 // the hero's oath outfits (assets/outfits/<principle>/), worn from this chapter on: S.outfit
 const OUTFIT_NAME = { kratos: 'Church Grim', metanoia: 'Gargoyle', harmonia: 'Church Bells', genesis: 'Yew Tree', gnosis: 'Stained Glass', apeiron: 'Pilgrim' };
 // the hero's splash art (the gear and skill menus): his oath outfit's, once he wears one
@@ -18,7 +19,7 @@ const heroSplash = () => (S && S.outfit ? 'splash_' + S.outfit : 'splash');
 const OUTFIT_TIP = 'Outfits change your splash art, your portraits and your sprites (in the streets and in fights). The painted story scenes always show you in the clothes you started in.';
 const oathOutfit = () => S.oath || S.oathPr || 'kratos';
 // the free days in the city (city.js): before day 8, and after it
-const roaming = () => !!S && S.ch === 3 && ['out', 'roam', 'caller'].includes(S.chStep);
+const roaming = () => !!S && S.ch === 3 && ['out', 'roam', 'caller', 'roam2'].includes(S.chStep);
 const canChangeOutfit = () => !!S && !FREE && !B && (S.ch > 3 || roaming() || (S.ch === 3 && S.chStep === 'library'));
 // the Outfit button (☰ → Party → you): true if he changed
 async function wardrobe() {
@@ -35,7 +36,8 @@ async function chapter3(under) {
   gameLayout(); vnHide(); menu('', []);
   if (S.chStep === 'laundry') { await A.dress(S.outfit); return laundryDay(under); }
   if (S.chStep === 'library') { await A.dress(S.outfit); return libraryHub(under); }
-  if (S.chStep === 'vellgate') { await A.dress(S.outfit); return vellHall(under); }
+  if (S.chStep === 'vellgate') { await A.dress(S.outfit); return vellBrief(under); }
+  if (S.chStep === 'cemetery') { await A.dress(S.outfit); return cemHub(under); }
   if (roaming()) { // free days in the city (city.js)
     await A.dress(S.outfit);
     if (S.chStep === 'out' && trainReady() && !(S.task && S.task.at)) return laundryDay(under); // the eighth day: straight to Lantern Row
@@ -153,9 +155,10 @@ async function strangerCall() {
 }
 // ------------------------------------------------------------------ That night: the Vellgate
 // A short walk from home. Kaz out front with hot meals for the people sleeping there; then, inside, the
-// stranger: Winnie Speyer, behind a cardboard sign. (The mission itself is still to come.)
+// stranger: Winnie Speyer, behind a cardboard sign. Then her mission: witches, in the old cemetery
 async function vellgate() {
   menu('', []); mapOff(); vnHide();
+  applyParty([]); // on your own tonight: whoever was with you goes home (room for Winnie and Kaz later)
   if (!$('.log')) gameLayout(); else drawHud();
   let d = await blackIn(1400);
   clearStage('avenue', { art: null, focus: null }); setArt('vellgate', 1);
@@ -168,28 +171,124 @@ async function vellgate() {
   d = await blackIn(1200);
   clearStage('vellhall', { art: null }); setArt('vellhall', 1); log('The great hall of the Vellgate.', true);
   blackOut(d, 1600, false); await sleep(1500);
-  await talk(P.vellIn()); vnHide(); menu('', []);
-  if (S.allyId !== 'kaz') setAlly('kaz', { weapon: 'thorn_bat' });
-  joinAlly(); S.chStep = 'vellgate'; save(); drawHud(); // he's done with the meals: with you, ribs and all
-  await popup({ kicker: 'Party', title: 'Kaz joined the party', body: 'His ribs are still knitting, but he can walk and he can swing a bat. He says that\'s enough.',
-    buttons: [{ label: 'OK', primary: true, value: true }], stamp: 'Joined' });
-  await talk(P.vellIn2()); vnHide(); menu('', []);
+  await talk(P.vellIn()); await talk(P.vellIn2()); vnHide(); menu('', []);
   setArt('winniesign', 900); await sleep(1100); // there she is
   await talk(P.vellSign()); vnHide(); menu('', []);
   // face to face: the hall behind them
   setArt(null, 700); clearStage('vellhall', { art: null }); await sleep(700);
   await talk(P.winnie()); vnHide(); menu('', []);
-  S.seen.winnie = 1; save(); codexCheck();
-  vellHall();
+  S.seen.winnie = 1; S.chStep = 'vellgate'; save(); codexCheck();
+  vellBrief();
 }
-// where the story stops for now: the great hall, with Winnie and Kaz (Continue lands here too)
-function vellHall(under) {
+// still in the hall: who she is, what witches are, and tonight's job. Then she and Kaz join you (Continue lands here too)
+async function vellBrief(under) {
+  vnHide(); menu('', []);
+  if (!$('.log')) gameLayout(); else drawHud();
+  setArt(null, 1); clearStage('vellhall', { art: null });
+  log('The great hall of the Vellgate, at night.', true);
+  if (under) { blackOut(under, 1500, false); await sleep(1300); }
+  await talk(P.winnieBrief()); vnHide(); menu('', []);
+  S.seen.witches = 1; applyParty(['winnie', 'kaz']); fullHeal();
+  S.cem = { left: CEM_FINDS.slice() }; S.chStep = 'cemetery'; save(); codexCheck(); drawHud();
+  await popup({ kicker: 'Party', title: 'Winnie and Kaz joined the party', stamp: 'Joined',
+    html: `<b>Winnie Speyer</b>: ${prIcon('gnosis')} Gnosis, and a warhammer. Her oath skills take their senses away: <b>Dark Room</b> (they can't see), <b>Soundproof Room</b> (they can't hex) and <b>Insanity</b> (raw Gnosis at one of them).<br><br><b>Kaz</b> is back too, ribs and all.` });
+  cemArrive();
+}
+
+// ------------------------------------------------------------------ That night: the old cemetery
+// Behind the rail yards. Search it, one find at a time (S.cem.left: what's still out there): footprints,
+// what the witches left behind, a few useful things, the opened tombs, and three fights. The first fight
+// is always the one with two witches, where Winnie shows what her oath skills do. When it's all found:
+// one last witch, who swears it wasn't them; then home, empty-handed, and the free days again
+const CEM_FINDS = ['prints', 'ritual', 'doll', 'bandages', 'kit', 'tombs', 'w2', 'w1', 'w3'];
+const WITCHES = ['witch_velvet', 'witch_lace', 'witch_leather', 'witch_goth', 'witch_fang'];
+const cemParty = () => { if (S.allyId !== 'winnie' || !S.ally || S.allyId2 !== 'kaz' || !S.ally2) applyParty(['winnie', 'kaz']); };
+async function cemArrive() {
+  menu('', []);
+  const d = await blackIn(1600);
+  clearStage('cemetery', { art: null }); setArt('cemetery', 1);
+  log('<b>The old cemetery.</b> Behind the rail yards, that night.', true);
+  await blackOut(d, 2000);
+  await talk(P.cemArrive()); vnHide(); menu('', []);
+  cemHub();
+}
+function cemHub(under) {
   vnHide();
   if (!$('.log')) gameLayout(); else drawHud();
-  clearStage('vellhall', { art: null });
+  cemParty();
+  if (!S.cem || !S.cem.left) S.cem = { left: CEM_FINDS.slice() };
+  clearStage('cemetery', { art: null });
+  setArt('cemetery', under ? 1 : 700);
   if (under) blackOut(under, 1500, false);
-  log('The great hall of the Vellgate, at night. Winnie, her sign, and Kaz, pretending not to know her.', true);
-  menu('The Vellgate', [{ label: 'To be continued', help: 'The story goes on from here, soon.', on: () => popup({ kicker: 'The Vellgate', title: 'To be continued', stamp: '…',
-    body: 'Winnie has a mission for you, and Kaz is coming along whether he likes her nicknames or not. That\'s where the story stops for now: the rest is coming soon.' }) }]);
+  save();
+  const n = CEM_FINDS.length - S.cem.left.length;
+  log(`The old cemetery. ${n ? `Found so far: ${n} of ${CEM_FINDS.length}.` : 'Somewhere in here, witches.'}`, true);
+  menu('The old cemetery', [{ label: 'Search', sub: `${n}/${CEM_FINDS.length}`, help: 'Pick a row of graves and look around: footprints, things left behind, and maybe the people who left them. (☰ for items between fights.)', on: cemSearch }]);
   quitOk = true;
+}
+const cemDone = (k) => { S.cem.left = S.cem.left.filter((x) => x !== k); save(); };
+const cemNext = () => (S.cem.left.length ? cemHub() : cemEnd());
+async function cemSearch() {
+  menu('', []);
+  const left = S.cem.left;
+  let k = pick(left);
+  if (k[0] === 'w' && left.includes('w2')) k = 'w2'; // the first fight is always the two of them: Winnie shows off
+  if (k[0] === 'w') return cemFight(k);
+  if (k === 'tombs') { setArt('tombs', 900); await sleep(1000); }
+  await talk(P.cemFind(k)); vnHide(); menu('', []);
+  if (k === 'tombs') { setArt('cemetery', 1200); await sleep(1200); }
+  const got = { bandages: { bandage: 2 }, kit: { painkillers: 1, energy: 2 } }[k];
+  if (got) {
+    Object.entries(got).forEach(([id, n]) => (S.items[id] = (S.items[id] || 0) + n));
+    sfx('up'); toast(`<b>Found</b><span>${Object.entries(got).map(([id, n]) => `${n} × ${esc(D.ITEMS[id].name)}`).join(', ')}</span>`, 2200);
+  }
+  cemDone(k);
+  cemNext();
+}
+// a fight with one, two or three witches (two: always the first, and Winnie's showcase)
+async function cemFight(k) {
+  const n = +k[1], ids = WITCHES.slice().sort(() => Math.random() - 0.5).slice(0, n);
+  await talk(P.cemFight(k)); vnHide(); menu('', []);
+  const snap = { hp: S.hp, sp: S.sp, items: { ...S.items }, ally: { ...S.ally }, ally2: { ...S.ally2 } };
+  const go = () => battle(ids, { district: 2, scene: 'cemetery', story: true, hpMul: 1 + 0.06 * Math.max(0, S.lvl - 8),
+    showcase: k === 'w2' ? { 1: 'darkroom', 2: 'soundproof', 3: 'insanity' } : null,
+    onWin: async () => {
+      matesIn().forEach((w) => { if (S[w].hp <= 0) S[w].hp = Math.ceil(aStat('maxHp', w) * 0.25); }); // back on their feet, just
+      cemDone(k); drawHud();
+      await talk(P.cemWon(k)); vnHide(); menu('', []);
+      cemNext();
+    },
+    onLose: () => cemRetry(snap, go) });
+  go();
+}
+// lost a fight in the cemetery: back to just before it (a little patched up), or the title screen
+async function cemRetry(snap, go) {
+  menu('', []);
+  await talk(P.cemFallen());
+  menu('You fell', [
+    { label: 'Try again', help: 'Back to just before this fight (a little patched up), for another go.', on: () => {
+      Object.assign(S, { hp: Math.max(snap.hp, Math.ceil(stat('maxHp') * 0.6)), sp: snap.sp, items: { ...snap.items } });
+      ['ally', 'ally2'].forEach((w) => { if (S[w]) { S[w].hp = Math.max(snap[w].hp || 0, Math.ceil(aStat('maxHp', w) * 0.6)); S[w].sp = snap[w].sp ?? S[w].sp; } });
+      drawHud(); gameLayout(); go(); } },
+    { label: 'Title screen', help: 'Your progress is saved from just before this fight.', on: () => { save(); title(); } },
+  ]);
+}
+// all found: one more witch, and Winnie doesn't fight her. Then the three of them, and nothing to show for it
+async function cemEnd() {
+  menu('', []);
+  setArt(null, 700); clearStage('cemetery', { art: null }); await sleep(800);
+  await talk(P.cemWitch()); vnHide(); menu('', []);
+  setArt('cemparty', 1400); await sleep(1500);
+  await talk(P.cemParty()); vnHide(); menu('', []);
+  // home, empty-handed
+  let d = await blackIn(1800);
+  clearStage('room', { art: null }); setArt('home', 1); log('Home, late.', true);
+  blackOut(d, 1600, false); await sleep(1400);
+  await talk(P.cemHome()); vnHide(); menu('', []);
+  d = await blackIn(2000);
+  S.cem = null; S.chStep = 'roam2';
+  S.day = newDay((S.day ? S.day.n : CALL_DAY) + 1); S.day.home = 1; fullHeal(); drawHud(); save();
+  await popup({ kicker: 'Main story', title: 'To be continued', stamp: '…',
+    html: 'Somebody is opening the graves in the old cemetery, and it isn\'t the witches. The story picks up from here soon.<br><br>Until then, the days are yours again. <b>Winnie</b> can join your party now: the Party button on the map.' });
+  wakeUp3(d);
 }

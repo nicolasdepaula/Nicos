@@ -4,12 +4,14 @@
 'use strict';
 
 // ------------------------------------------------------------------ prologue
-// Walking home, three thugs. Two of them are a warm-up (tips, can't be lost). Then the big one
+// First the dream he has almost every day: a dark room, a pale blue light, and something enormous that
+// his fists go straight through (dream(), below). Then the evening: walking home, three thugs. Two of them are a warm-up (tips, can't be lost). Then the big one
 // steps in with a red aura, and he can't be beaten: you black out. Sayu heals you, asks what you
 // saw, sends you to Mr. Grenkov. The big one comes back; with her you win, and something
 // tears out of him. She leaves; you go home. S.tut: 1 = prologue to play, 0 = done.
 const fakeFoe = (id, x, aura = false) => ({ ...D.ENEMIES[id], id, x, hp: 1, maxHp: 1, st: {}, fx: {}, aura });
 async function prologue() {
+  await dream();
   Object.assign(view, { art: null, scene: 'alley', hero: 'front', heroX: 150, enemies: [], sayu: false, spirits: [] });
   log('<b>Prologue: The Messenger.</b> Raincourt, a little after midnight.', true);
   menu('', []);
@@ -36,6 +38,40 @@ async function prologue() {
     },
     onLose: wakeUp, onWin: wakeUp,
   });
+}
+// The dream. Not a battle(): nothing in it can win, lose or be learned, so it has its own three rounds,
+// with only Punch and Kick, and every blow does 0. The thing itself is drawn by drawNightmare() (stage.js)
+async function dream() {
+  B = null; menu('', []); view.art = null;
+  clearStage('dream', { ally: null, ally2: null, dream: {} });
+  await sleep(900);
+  memory(true);
+  await sleep(1300);
+  await talk(P.dreamDark());
+  if (!view.dream.light) { view.dream.light = performance.now(); sfx('holy'); } // the talk was skipped
+  if (!view.dream.foe) { view.dream.foe = performance.now(); sfx('aura'); }
+  vnHide();
+  B = { opt: { story: true, boss: true }, round: 0, guard: {}, ps: {}, as: {}, as2: {}, foes: [], queue: [] };
+  Object.assign(view, { hero: 'back', front: 'hero', solo: false, fx: {}, pose: {}, pk: {}, swings: [], throws: [] });
+  drawHud();
+  log('<em>It fills the whole room.</em>', true);
+  for (B.round = 1; B.round <= 3; B.round++) {
+    const m = await new Promise((done) => menu(`Round ${B.round}`, [D.BASIC.punch, D.BASIC.kick].map((k) => ({ label: k.name, sub: typeTag(k.type), help: k.txt, on: () => done(k) })), 'fight'));
+    menu('', []);
+    const now = performance.now();
+    setPose('hero', m.pose, 620); fxOf('hero').lunge = now + 320;
+    await sleep(170);
+    sfx('swish'); floatAt(NM.x * SW - OX, 96, '0', 'miss zero');
+    log(`${m.name}: <b>no damage</b>. ${P.dreamHits[B.round - 1]}`);
+    if (B.round === 3) { view.dream.flare = performance.now() + 5000; sfx('aura'); quake(500); }
+    await sleep(B.round === 3 ? 1300 : 1500);
+  }
+  // and it's gone, all at once
+  B = null; menu('', []); stage.ov.innerHTML = '';
+  clearStage('dark'); drawHud(); if ($('.log')) $('.log').innerHTML = '';
+  await sleep(1800);
+  await talk(P.dreamWake());
+  vnHide();
 }
 async function wakeUp() {
   menu('', []);

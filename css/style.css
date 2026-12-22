@@ -44,6 +44,7 @@ img,canvas{image-rendering:pixelated}
 .tag.pick{color:var(--gold)}
 .float{position:absolute;transform:translate(-50%,0);font:700 26px 'Marcellus',Georgia,serif;text-shadow:2px 2px 0 #000;animation:rise 1s ease-out forwards}
 .float.miss{color:#bbb}.float.hurt{color:#ff6a5a}.float.heal{color:#7fe07f}.float.crit{color:var(--gold);font-size:32px}
+.float.zero{font:700 40px 'Cinzel',Georgia,serif;color:#e8e4f4} /* the dream: blows that do nothing (Cinzel: a 0 as tall as a capital) */
 @keyframes rise{from{opacity:1;margin-top:0}to{opacity:0;margin-top:-40px}}
 .bar{height:8px;background:#000;border:1px solid #555;position:relative}
 .bar i{position:absolute;inset:0;width:var(--v);background:var(--c,var(--hp));transition:width .3s}

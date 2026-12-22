@@ -5,6 +5,22 @@
 'use strict';
 
 const P = {
+  // the dream he has almost every day (story-prologue.js, dream()): the light comes on, then the thing in it
+  dreamDark: () => [
+    ['hero', 'stern', `...It's dark. Completely dark. I can't even see my own hands.`],
+    ['hero', 'stern', `Is this a room? I can't find the walls. I can't find anything.`],
+    ['hero', 'shock', `...! A light?`, () => { view.dream.light = performance.now(); sfx('holy'); }],
+    ['hero', 'stern', `Pale blue. Cold. Where is it coming from?`],
+    ['narr', '', `Something is standing in it.`, () => { view.dream.foe = performance.now(); sfx('aura'); quake(500); }],
+    ['hero', 'shock', `(Hit it. Whatever it is, hit it!)`],
+  ],
+  dreamHits: ['It goes straight through, like hitting smoke.', 'It doesn\'t hit back. It doesn\'t even move. It only looks at you.', 'Nothing. And its eyes are getting brighter.'],
+  dreamWake: () => [
+    ['hero', 'stern', `...That dream again.`],
+    ['hero', 'stern', `The dark, the light, that thing. I have it almost every day.`],
+    ['hero', 'smile', `I'm used to it by now.`],
+    ['narr', '', `You got up. The day went like any other.`],
+  ],
   // the very start: he tells you about Raincourt, and about the night he can't remember. A flash
   // of lightning turns the skyline red while he tries (memory()), and another turns it back
   city: () => [

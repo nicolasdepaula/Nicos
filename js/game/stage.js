@@ -7,7 +7,7 @@
 // a fresh stage for a new place: nobody on it, nothing left over from the scene before.
 // extra: anything else to set (art: null drops the story picture, hero: 'front' puts him on stage...)
 function clearStage(scene, extra = {}) {
-  Object.assign(view, { scene, hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false, hush: false, over: false, memory: false }, extra);
+  Object.assign(view, { scene, hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false, hush: false, over: false, memory: false, dream: null }, extra);
 }
 let stage = null; // {cv, ctx, ov, view}
 const view = { scene: 'title', hero: null, enemies: [], fx: {}, pose: {} };
@@ -76,6 +76,68 @@ function drawMiasma(x, cx, cy, rw, rh, t, alpha = 1, n = 10) {
     g.addColorStop(0.5, red ? `rgba(85,0,35,${0.32 * a})` : `rgba(40,0,60,${0.38 * a})`);
     g.addColorStop(1, 'rgba(10,0,15,0)');
     x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2);
+  }
+  x.restore();
+}
+// the thing in his dream (view.dream: light, when the pale blue light came on; foe, when the thing stood up in it;
+// flare, its eyes blazing until then). It fills the stage, wavers like something seen through smoke, and the
+// smoke hides most of it. The light is drawn apart (nightmareLight), after the red haze
+const NM = { w: 150, h: 298, n: 4, sc: 2.05, x: 0.6, y: -30, cv: null, all: null }; // the sheet's frames, their size and place on the stage
+const nmIn = (t0, ms, t) => { const k = t0 ? clamp((t - t0) / ms, 0, 1) : 0; return k * k * (3 - 2 * k); };
+function smokePuffs(x, W, H, t, n, cx, rw, y0, y1, col, alpha) {
+  for (let i = 0; i < n; i++) {
+    const ph = i * 2.39, life = (t / (9000 + (i % 4) * 1700) + i / n) % 1, a = Math.sin(life * Math.PI) * alpha;
+    const px = cx + Math.sin(ph * 1.7 + t / 4300) * rw + Math.sin(t / 2100 + ph) * 14, py = y1 + (y0 - y1) * life, r = 34 + 22 * Math.sin(ph * 3) + 40 * life;
+    const g = x.createRadialGradient(px, py, 0, px, py, r);
+    g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(0.55, `rgba(${col},${a * 0.45})`); g.addColorStop(1, `rgba(${col},0)`);
+    x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2);
+  }
+}
+// all of it is soft, so it's drawn small, a pixel per stage unit, and stretched over the stage: that much smoke at full size is slow on a phone
+function drawNightmare(x, W, H, t) {
+  const c = NM.all || (NM.all = document.createElement('canvas')), w = Math.ceil(W);
+  if (c.width !== w || c.height !== H) { c.width = w; c.height = H; }
+  const y = c.getContext('2d'); y.globalAlpha = 1; y.fillStyle = '#000'; y.fillRect(0, 0, w, H);
+  paintNightmare(y, W, H, t);
+  x.imageSmoothingEnabled = true; x.drawImage(c, 0, 0, w, H); x.imageSmoothingEnabled = false;
+}
+function paintNightmare(x, W, H, t) {
+  const d = view.dream, li = nmIn(d.light, 3200, t), k = nmIn(d.foe, 3800, t), im = A.img.nightmare, cx = W * NM.x;
+  if (li > 0) { // the light it stands in
+    const g = x.createRadialGradient(cx, H * 0.42, 0, cx, H * 0.42, H * 1.05), f = li * (0.9 + 0.1 * Math.sin(t / 640));
+    g.addColorStop(0, `rgba(120,185,225,${0.5 * f})`); g.addColorStop(0.45, `rgba(60,105,150,${0.26 * f})`); g.addColorStop(1, 'rgba(20,40,70,0)');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    smokePuffs(x, W, H, t, 9, cx, W * 0.36, -20, H + 20, '96,120,150', 0.2 * li);
+  }
+  if (k > 0 && im && im.width) {
+    // two of its frames, one melting into the next, then each row of pixels pushed sideways a little
+    const c = NM.cv || (NM.cv = Object.assign(document.createElement('canvas'), { width: NM.w, height: NM.h })), y = c.getContext('2d');
+    const p = (t / 900) % NM.n, i = Math.floor(p), mix = p - i;
+    y.clearRect(0, 0, NM.w, NM.h);
+    for (let r = 0; r < NM.h; r += 2) {
+      const dx = Math.sin(t / 520 + r / 13) * (1.2 + (2.6 * r) / NM.h) + Math.sin(t / 310 + r / 5) * 0.6;
+      y.globalAlpha = 1; y.drawImage(im, i * NM.w, r, NM.w, 2, dx, r, NM.w, 2);
+      y.globalAlpha = mix; y.drawImage(im, ((i + 1) % NM.n) * NM.w, r, NM.w, 2, dx, r, NM.w, 2);
+    }
+    const sc = NM.sc * (1 + 0.012 * Math.sin(t / 1300)), w = NM.w * sc, h = NM.h * sc, lx = cx - w * 0.547, ly = NM.y + Math.sin(t / 1700) * 3 + (1 - k) * 26;
+    x.save(); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    x.globalAlpha = 0.16 * k; x.drawImage(c, lx - 9 - Math.sin(t / 900) * 5, ly - 5, w * 1.06, h * 1.04); x.drawImage(c, lx + 4 + Math.sin(t / 1100) * 6, ly + 3, w, h); // smears of itself
+    x.globalAlpha = 0.56 * k; x.drawImage(c, lx, ly, w, h);
+    x.restore();
+    smokePuffs(x, W, H, t + 4000, 22, cx, W * 0.27, -10, H + 40, '26,36,56', 0.66 * k); // dark smoke over it
+    smokePuffs(x, W, H, t * 1.2, 13, cx, W * 0.34, -20, H + 10, '120,165,200', 0.2 * k); // and pale wisps
+  }
+}
+// what shines in the dream: a haze of pale blue, and its eyes and mouth burning through the smoke
+function nightmareLight(x, W, H, t) {
+  const d = view.dream, li = nmIn(d.light, 3200, t), k = nmIn(d.foe, 3800, t), cx = W * NM.x; if (!li) return;
+  const glowAt = (px, py, r, a, col = '150,225,255') => { const g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(0.35, `rgba(${col},${a * 0.35})`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2); };
+  const sc = NM.sc * (1 + 0.012 * Math.sin(t / 1300)), ly = NM.y + Math.sin(t / 1700) * 3 + (1 - k) * 26, fl = d.flare > t ? 1.9 : 1, fk = 0.86 + 0.14 * Math.sin(t / 170) * Math.sin(t / 97);
+  x.save(); x.globalCompositeOperation = 'lighter';
+  glowAt(cx, H * 0.4, H * 0.95, 0.34 * li * fl, '70,165,225');
+  if (k > 0) {
+    [-5, 5].forEach((e) => { glowAt(cx + e * sc, ly + 43 * sc, 13 * fl, 0.75 * k * fk); glowAt(cx + e * sc, ly + 43 * sc, 3.4 * fl, k, '225,248,255'); });
+    glowAt(cx, ly + 55 * sc, 17 * fl, 0.5 * k * fk);
   }
   x.restore();
 }
@@ -198,6 +260,7 @@ function frame(t) {
   const key = stageKey(view.art || (view.scene === 'room' ? 'home' : vnBg0 || null));
   if (key !== snap.key) {
     if (snap.key !== undefined) { takeSnap(stage.cv); snap.ms = (view.art && view.artT0 > t - 100 ? view.artMs : 650 / OPT.speed) || 650; }
+    if (view.scene === 'dark') snap.cv = null; // out like a light: nothing of the shot before lingers
     snap.key = key;
   }
   if (snap.armed) { snap.armed = false; snap.t0 = t; }
@@ -230,6 +293,7 @@ function frame(t) {
     v.addColorStop(0, 'rgba(20,0,25,0)'); v.addColorStop(1, `rgba(20,0,25,${0.6 + 0.1 * Math.sin(t / 700)})`);
     x.fillStyle = v; x.fillRect(0, 0, W, H);
   }
+  if (view.dream && !art) drawNightmare(x, W, H, t);
   x.setTransform(DPU, 0, 0, DPU, OX * DPU, 0); // the people and the fight: in the middle
   // enemies
   // bosses stand a step closer (bigger, lower) and are drawn over their guards
@@ -361,7 +425,7 @@ function frame(t) {
   // rain
   x.setTransform(DPU, 0, 0, DPU, 0, 0);
   if (view.memory) { // the night he can't remember: a red miasma over everything, slowly churning
-    x.save(); x.globalCompositeOperation = 'multiply'; x.fillStyle = 'rgb(205,70,80)'; x.fillRect(0, 0, W, H);
+    x.save(); x.globalCompositeOperation = 'multiply'; x.fillStyle = view.dream ? 'rgb(222,140,158)' : 'rgb(205,70,80)'; x.fillRect(0, 0, W, H); // (thinner in the dream, for the blue light)
     x.globalCompositeOperation = 'screen';
     for (let i = 0; i < 4; i++) {
       const cx = W * (0.5 + 0.42 * Math.sin(t / 5200 + i * 1.7)), cy = H * (0.55 + 0.3 * Math.cos(t / 6100 + i * 2.3)), r = W * (0.35 + 0.08 * Math.sin(t / 3000 + i));
@@ -370,6 +434,7 @@ function frame(t) {
     }
     x.restore();
   }
+  if (view.dream && !art) nightmareLight(x, W, H, t); // over the red, or it would drown
   const drizzle = DRIZZLE.has(artKey);
   const outdoors = artKey !== 'home' && !SPLASH.has(artKey) && !INDOOR.has(artKey) && !INDOOR.has(view.scene) && !dry(artKey) && !dry(view.scene) && (view.scene !== 'room' || drizzle);
   view.wet = !artKey ? 0 : drizzle ? 1 : outdoors ? 2 : 0; // for the rain you hear (boot.js)
@@ -421,7 +486,7 @@ function drawScene(x, W, H) {
 }
 // places with a painting: one to talk (or just linger) in front of, and one to fight in
 const DRIZZLE = new Set(['cityday', 'lantern', 'door', 'farewell', 'busstop', 'avenue', 'aff_kaz']); // daytime pictures: drizzle, not storm
-const INDOOR = new Set(['aff_winnie', 'mausoleum', 'revenant', 'parlour', 'lesson', 'hug', 'blanche', 'clinic', 'house', 'hinside', 'photo', 'cellar', 'cellar_dark', 'shed', 'cereal', 'missions', 'kaz', 'kazbus', 'purrsec', 'purrshop', 'bar', 'barmad', 'barbg', 'jukebox', 'truedaemon', 'aff_grenkov', 'aff_blanche', 'aff_purrsec', 'billy_cafe', 'aff_billy', 'vellhall', 'winniesign', 'library', 'library_gren', 'laundry', 'recovery', 'aftermath', 'morning', 'cassian_hall', 'gryphon', 'drama1', 'drama2']);
+const INDOOR = new Set(['dream', 'dark', 'aff_winnie', 'mausoleum', 'revenant', 'parlour', 'lesson', 'hug', 'blanche', 'clinic', 'house', 'hinside', 'photo', 'cellar', 'cellar_dark', 'shed', 'cereal', 'missions', 'kaz', 'kazbus', 'purrsec', 'purrshop', 'bar', 'barmad', 'barbg', 'jukebox', 'truedaemon', 'aff_grenkov', 'aff_blanche', 'aff_purrsec', 'billy_cafe', 'aff_billy', 'vellhall', 'winniesign', 'library', 'library_gren', 'laundry', 'recovery', 'aftermath', 'morning', 'cassian_hall', 'gryphon', 'drama1', 'drama2']);
 const WHOLE = new Set(['photo', 'trapdoor', 'drama1', 'drama2']); // pictures shown whole, on black, however wide the screen
 // dry(k): no rain on k. The old cemetery: dry the first night (the moon is out), pouring the second
 const dry = (k) => DRY.has(k) && !(k === 'cemetery' && S && S.chStep === 'cem2');

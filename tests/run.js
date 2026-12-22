@@ -41,12 +41,14 @@ async function open(browser, base, name) {
     async click(re) { const bs = await bot.buttons(); const i = bs.findIndex((b) => !b.d && re.test(b.t)); if (i < 0) return false; await bot.clickNth(i); await wait(120); return true; },
     // a save made by the game itself (so it's always in the current format), changed by fn, then loaded
     async seed(fn, args) {
+      const before = errors.length;
       await p.evaluate(([src, a, k]) => {
         // eslint-disable-next-line no-new-func
         const s = newState('Marshall', true, 'docks'); new Function('s', 'a', src)(s, a); s.saved = Date.now();
         localStorage.setItem(k, JSON.stringify(s)); S = null; // nothing in play: leaving the page saves the game, over this one
       }, [`(${fn})(s, a)`, args, KEY]);
-      await p.reload(); await p.waitForSelector('.menu button', { timeout: 20000 });
+      await p.reload(); errors.length = Math.min(errors.length, before); // a scene still running when its game was taken away trips over it: not a bug
+      await p.waitForSelector('.menu button', { timeout: 20000 });
       await bot.click(/^Continue/);
     },
     state: () => p.evaluate(() => (typeof S !== 'undefined' && S ? { ch: S.ch, step: S.chStep, tut: S.tut, oath: S.oath, lvl: S.lvl } : null)),

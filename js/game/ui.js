@@ -250,7 +250,7 @@ function talk(lines) {
       if (timer) { clearInterval(timer); timer = null; p.textContent = full; return; }
       i++; sfx('blip'); show();
     }
-    box.querySelector('.skipall').addEventListener('click', (e) => { e.stopPropagation(); if (timer) clearInterval(timer); timer = null; i = lines.length; if (view.memory) memory(false); sfx('blip'); show(); }); // (a memory skipped halfway through doesn't leave the picture red)
+    box.querySelector('.skipall').addEventListener('click', (e) => { e.stopPropagation(); if (timer) clearInterval(timer); timer = null; i = lines.length; if (view.memory && !view.dream) memory(false); sfx('blip'); show(); }); // (a memory skipped halfway through doesn't leave the picture red)
     // tap anywhere on the stage (not just the box) to move on
     const tapStage = (e) => { if (talking === next && !box.contains(e.target)) next(); };
     stage.wrap.addEventListener('click', tapStage);

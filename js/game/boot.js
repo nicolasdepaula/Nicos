@@ -11,6 +11,8 @@ const STATION = new Set(['vellgate', 'vellhall', 'winniesign', 'kazmeals', 'wren
 function pickTrack() {
   if (!S) return 'title';
   if (view.hush) return null; // a silence the story asks for
+  if (view.dream) return 'eerie'; // the nightmare
+  if (view.scene === 'dark') return null; // and waking from it
   if ($('.cmap')) return S.day && S.day.t === 2 ? 'citynight' : 'cityday'; // the city map
   if (/^aff_/.test(view.art || '')) return 'tender'; // time with one of them
   if (B) return B.foes.some((f) => f.boss && f.hp > 0) ? 'boss' : B.foes.some((f) => f.spirit) ? 'ghost' : 'battle';

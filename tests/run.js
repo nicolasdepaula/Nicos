@@ -229,8 +229,9 @@ const TESTS = {
     // nobody else stands where today's one is, whichever it is
     need(await p.evaluate(() => { for (let n = 5; n <= 20; n++) for (let i = 0; i < 30; i++) { S.fin.n = n; S.day = newDay(S.day.n); arcClear(); const sp = ARC[n].spot; if ((S.day.mate && S.day.mate.spot === sp) || (S.day.folk && S.day.folk.spot === sp)) return false; if (S.day.mate && S.day.folk && S.day.mate.spot === S.day.folk.spot) return false; } S.fin.n = 5; S.fin.day = S.day.n; return true; }), 'two people on one spot');
     // too late: day 20 without an answer, and the way back
-    await p.evaluate(() => { S.fin.n = 20; S.fin.day = S.day.n; S.day.t = 3; endDay(); });
-    need(await playUntil(bot, async () => !!(await p.$('.popup')) && /Too late/.test(await p.$eval('.popup', (e) => e.textContent)), { ms: 60000, policy: first }) , 'the last day never came');
+    // (noted as it opens: the bot may click it away before the test has had a look)
+    await p.evaluate(() => { const pop = popup; popup = (o) => { if (o.title === 'Too late') window.sawEnd = true; return pop(o); }; S.fin.n = 20; S.fin.day = S.day.n; S.day.t = 3; endDay(); });
+    need(await playUntil(bot, () => p.evaluate(() => !!window.sawEnd), { ms: 60000, policy: first }) , 'the last day never came');
     need(await toMap(), 'no way back from the end'); need(await p.evaluate(() => S.fin.n === 5 && S.fin.open === 1 && !S.fin.clues.length), 'back to the wrong night');
     // the answer
     await guess('Oh! They\'re the major arcanas'); need(await toMap(), 'no way on from the right answer');

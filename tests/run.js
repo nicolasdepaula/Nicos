@@ -322,11 +322,10 @@ const TESTS = {
       const r = await bot.p.evaluate(async (k) => {
         fullHeal(); let won = false, falls = 0; const land = bossLand; bossLand = (f) => { falls++; land(f); };
         battle([k], { scene: 'alley', practice: true, onWin() { won = true; }, onLose() {} }); await sleep(3000); vnHide(); menu('', []);
-        const f = B.foes[0], c0 = clock(), r0 = performance.now(); f.hp = 1; damage(f, 50, false); if (!(f.fallAt > c0)) return 'no slow fall';
-        await new Promise((ok) => setTimeout(ok, 350)); const slowed = (clock() - c0) / (performance.now() - r0); await allDown();
-        await sleep(1500); bossLand = land; // (he lands on a drawn frame, which can come late on a busy machine)
-        const c1 = clock(), r1 = performance.now(); await sleep(500); const back = (clock() - c1) / (performance.now() - r1);
-        const bad = Object.entries({ won, falls: falls === 1, slowed: slowed < 0.4, /* (not sleep(): that waits the slow motion out) */ back: Math.abs(back - 1) < 0.05, dark: !view.last, hidden: !document.querySelector('.lastblow') }).filter(([, v]) => !v).map(([n]) => n);
+        const f = B.foes[0], c0 = clock(); f.hp = 1; damage(f, 50, false); if (!(f.fallAt > c0)) return 'no slow fall';
+        const n = performance.now(), slowed = (gameTime(n + 300) - gameTime(n)) / 300; await allDown();
+        await sleep(1500); bossLand = land; const c1 = clock(), r1 = performance.now(); await sleep(500); const back = (clock() - c1) / (performance.now() - r1);
+        const bad = Object.entries({ won, falls: falls === 1, slowed: slowed < 0.4, back: Math.abs(back - 1) < 0.05, dark: !view.last, hidden: !document.querySelector('.lastblow') }).filter(([, v]) => !v).map(([n]) => n);
         document.querySelectorAll('.popup').forEach((e) => e.remove()); return bad.length ? `${bad} (slowed ${slowed.toFixed(2)}, back ${back.toFixed(2)}, falls ${falls})` : '';
       }, id);
       if (r) throw new Error(`${id}: ${r}`);

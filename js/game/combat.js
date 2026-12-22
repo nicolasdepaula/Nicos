@@ -808,6 +808,7 @@ async function allOutAttack(who) {
 async function allDown() {
   if (alive().length) return false;
   if (B.opt.phase2 && !B.phase2Done) { B.phase2Done = true; await B.opt.phase2(); return false; }
+  for (let i = 0; i < 60 && B.foes.some((f) => f.fallAt && !f.landed); i++) await new Promise((ok) => setTimeout(ok, 50)); // a boss still falling: he hits the floor first, however slow the device (3 seconds at most)
   await sleep(B.foes.some((f) => f.landed && f.fadeAt > clock()) ? 1700 : 900); endBattle('win'); return true; // (a boss: time to see him lie there)
 }
 async function princCheck() {

@@ -220,6 +220,7 @@ const AIR = {
   aff_wren: { leaves: [5, LEAF], steam: [[0.5, 0.45, 34]], dust: [14, SUN], beams: [[0, 0, 0.35, 0, 0.45, 0.95, SUN, 0.09]], snd: ['birds'] },
   aff_grenkov: { glow: [0.35, 'lamp', 2], dust: [20, WARM] },
   aff_isabella: { leaves: [11, AUTUMN], beams: [[0, 0, 0.45, 0, 0.4, 0.95, SUN, 0.13]], dust: [16, SUN], snd: ['birds'] },
+  aff_john: { leaves: [6, AUTUMN], dust: [18, SUN], snd: ['birds'] },
   aff_kaz: { glow: [0.4, 'lamp', 2] },
   aff_winnie: { glow: [0.35, 'candle', 2], spots: [[0.03, 0.35, 60, '255,170,80', 0.3, 'candle']], pane: [[0.7, 0.06, 0.86, 0.36]], dust: [10, WARM] },
 };
@@ -365,16 +366,21 @@ function airFoe(x, e, cx, top, h, w, t, front) {
 // sparks off a blow: where it lands, how many, what colour. They fly out and fall
 let hitSparks = [];
 function spark(px, py, n, col, big = 1) {
-  if (!airLevel()) return; const t0 = performance.now(), m = Math.round(n * (airLevel() / 2));
+  if (!airLevel()) return; const t0 = clock(), m = Math.round(n * (airLevel() / 2));
   for (let i = 0; i < m; i++) { const an = Math.random() * 6.28, v = (40 + Math.random() * 120) * big; hitSparks.push({ x: px, y: py, vx: Math.cos(an) * v, vy: Math.sin(an) * v - 40, t0, dur: 320 + Math.random() * 380, col, r: (1.4 + Math.random() * 2) * big }); }
   hitSparks.push({ x: px, y: py, vx: 0, vy: 0, t0, dur: 200, col, r: 26 * big, ring: true });
   if (hitSparks.length > 160) hitSparks = hitSparks.slice(-160);
+}
+// dust knocked up off the floor by something heavy, rolling out to both sides
+function dust(px, py, n) {
+  if (!airLevel()) return; const t0 = clock(), m = Math.round(n * (airLevel() / 2));
+  for (let i = 0; i < m; i++) { const d = i % 2 ? 1 : -1; hitSparks.push({ x: px + d * Math.random() * 26, y: py - Math.random() * 5, vx: d * (25 + Math.random() * 95), vy: -8 - Math.random() * 26, t0, dur: 700 + Math.random() * 700, col: '122,114,116', r: 9 + Math.random() * 13, dust: true }); }
 }
 const TYPE_RGB = { slash: '225,240,255', blunt: '255,215,150', pierce: '255,245,200' };
 function drawSparks(x, t) { // in the fight's own units (the middle of the stage)
   if (!hitSparks.length) return;
   hitSparks = hitSparks.filter((s) => t - s.t0 < s.dur); x.save(); soft(x); x.globalCompositeOperation = 'lighter';
-  hitSparks.forEach((s) => { const d = Math.max(0, t - s.t0) / 1000, k = 1 - (d * 1000) / s.dur; dab(x, s.ring ? 'puff' : 'dot', s.col, s.x + s.vx * d, s.y + s.vy * d + 190 * d * d, s.ring ? s.r * (1.4 - k * 0.5) : s.r * (0.5 + k * 0.5), s.ring ? 0.75 * k : k); });
+  hitSparks.forEach((s) => { const d = Math.max(0, t - s.t0) / 1000, k = 1 - (d * 1000) / s.dur; if (s.dust) { x.globalCompositeOperation = 'source-over'; dab(x, 'puff', s.col, s.x + s.vx * d * (0.5 + 0.5 * k), s.y + s.vy * d, s.r * (1.9 - k), 0.26 * k); x.globalCompositeOperation = 'lighter'; return; } dab(x, s.ring ? 'puff' : 'dot', s.col, s.x + s.vx * d, s.y + s.vy * d + 190 * d * d, s.ring ? s.r * (1.4 - k * 0.5) : s.r * (0.5 + k * 0.5), s.ring ? 0.75 * k : k); });
   x.restore();
 }
 // over the people in a fight: the place's light on them, the fog at their feet, what's in the air, and the dread
@@ -426,7 +432,7 @@ function airSound() {
 // view.pale: { t0 (it grows from there), out (it dies away from there), at [x, y] (the spot in the picture; in a fight, round her) }.
 // paleWhite(from, to, ms) fades a sheet of plain white over everything
 const paleK = (t) => { const p = view.pale, a = clamp((t - p.t0) / 2200, 0, 1), b = p.out ? clamp(1 - (t - p.out) / 1800, 0, 1) : 1; return a * a * (3 - 2 * a) * b; };
-const paleWhite = (from, to, ms) => { if (view.pale) view.pale.white = { from, to, ms: ms / OPT.speed, t0: performance.now() }; };
+const paleWhite = (from, to, ms) => { if (view.pale) view.pale.white = { from, to, ms: ms / OPT.speed, t0: clock() }; };
 let paleCv = null;
 function paleAt(W, H) {
   const f = view.enemies[0]; if (f) { const im = A.enemy(f.id); return [f.x + OX, footY(f) - im.height * scaleOf(im, foeSc(f)) * (f.pose === '_crouch' ? 0.38 : 0.55)]; }

@@ -22,7 +22,25 @@ try { localStorage.removeItem(STORE.upright); } catch (e) { /* storage may be bl
 const OPT = Object.assign({ sound: true, music: 0.6, haptics: true, text: 1, speed: 1, fx: 'auto' }, (() => { try { return JSON.parse(localStorage.getItem(STORE.options)) || {}; } catch (e) { return {}; } })());
 const saveOpt = () => { try { localStorage.setItem(STORE.options, JSON.stringify(OPT)); } catch (e) { /* storage may be blocked */ } };
 // every pause in the game goes through here, so battle speed shortens them all
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms / OPT.speed));
+const sleep = (ms) => new Promise((r) => setTimeout(() => (slowLeft() > 0 ? setTimeout(r, slowLeft() + 1) : r()), ms / OPT.speed)); // (nothing moves on during slow motion)
+// the stage's clock. Everything drawn or timed on the stage (poses, sparks, flashes, what's in the air) reads clock(), not
+// performance.now(), so slowMo() can slow all of it down at once: rate times as fast for ms, easing back up to speed at the end
+const slow = { t0: 0, ms: 0, rate: 1, lag: 0 };
+const slowArea = (u) => slow.rate * u + (u > 0.7 ? ((1 - slow.rate) * (u - 0.7) * (u - 0.7)) / 0.6 : 0); // how much of the slowed time has gone by, u of the way through
+function gameTime(r) { // real time to the stage's
+  if (slow.ms) {
+    const u = (r - slow.t0) / slow.ms;
+    if (u >= 1) { slow.lag += slow.ms * (1 - slowArea(1)); slow.ms = 0; } else if (u > 0) return slow.t0 + slow.ms * slowArea(u) - slow.lag;
+  }
+  return r - slow.lag;
+}
+const clock = () => gameTime(performance.now());
+const slowLeft = () => (slow.ms ? Math.max(0, slow.t0 + slow.ms - performance.now()) : 0);
+const slowRate = () => { const k = slow.ms ? 1 - slowLeft() / slow.ms : 1; return k >= 1 ? 1 : k < 0.7 ? slow.rate : slow.rate + ((1 - slow.rate) * (k - 0.7)) / 0.3; }; // for what moves by the frame (the rain)
+function slowMo(ms, rate) {
+  const r = performance.now(), g = gameTime(r);
+  Object.assign(slow, { lag: r - g, t0: r, ms, rate });
+}
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -52,7 +70,7 @@ window.addEventListener('unhandledrejection', (e) => crashed(e.reason));
 // ------------------------------------------------------------------ sound (tiny synth blips)
 let actx = null;
 // a short buzz on phones: a tap, a hit landing on you, a big moment
-const BUZZ = { ring: [180, 90, 180], blip: 6, hit: 18, slash: 18, stab: 16, punch: 18, kick: 22, holy: 20, wall: [30, 20, 30], crit: [30, 40, 50], hurt: [40, 30, 40], up: 20 };
+const BUZZ = { ring: [180, 90, 180], blip: 6, hit: 18, slash: 18, stab: 16, punch: 18, kick: 22, holy: 20, wall: [30, 20, 30], thud: 30, boom: [70, 30, 120], crit: [30, 40, 50], hurt: [40, 30, 40], up: 20 };
 function buzz(kind) { if (OPT.haptics && navigator.vibrate) try { navigator.vibrate(BUZZ[kind] || 0); } catch (e) { /* not allowed yet */ } }
 function sfx(kind) {
   buzz(kind);
@@ -147,14 +165,24 @@ const FIGHT_SFX = {
   drip: (t) => [0, 0.9, 1.5].forEach((d) => { sTone(t + d, 0.09, 0.12, 'sine', 700, 1700); sTone(t + d + 0.1, 0.16, 0.03, 'sine', 1300, 1700); }),
   thump: (t) => [0, 0.27, 0.54, 0.81, 1.08].forEach((d) => { sTone(t + d, 0.18, 0.55, 'sine', 90, 36); sNoise(t + d, 0.05, 0.12, 'lowpass', 500, 200); }),
   bell: (t) => [0, 1.5].forEach((d) => [[196, 0.16], [392, 0.09], [470, 0.06], [588, 0.05], [784, 0.03]].forEach(([f, v]) => sTone(t + d, 2.6, v, 'sine', f, f * 0.999))),
+  thud: (t) => { sTone(t, 0.26, 0.5, 'sine', 96, 34); sNoise(t, 0.12, 0.28, 'lowpass', 700, 160); }, // a boss's blow
+  boom: (t) => { sTone(t, 0.8, 0.75, 'sine', 88, 24); sNoise(t, 0.6, 0.55, 'lowpass', 900, 70); sNoise(t + 0.1, 0.35, 0.12, 'bandpass', 1500, 500, 1.5); }, // ...his biggest, or him hitting the ground
+  slowmo: (t) => { sTone(t, 2, 0.32, 'sine', 130, 30); sTone(t, 2, 0.05, 'sawtooth', 98, 40); sNoise(t, 1.9, 0.16, 'lowpass', 1600, 120); },
   aura: (t) => { sTone(t, 1.2, 0.5, 'sine', 36, 74); sTone(t + 0.15, 1.1, 0.12, 'sawtooth', 58, 43); sNoise(t, 1.3, 0.3, 'lowpass', 140, 620); },
   scream: (t) => { [[620, 1480], [660, 1390], [930, 1980]].forEach(([a, b], i) => { sTone(t + i * 0.02, 0.5, 0.05, 'sawtooth', a, b); sTone(t + 0.45, 1.1, 0.09, 'sawtooth', b, a * 0.7); }); sNoise(t, 1.5, 0.22, 'bandpass', 1300, 2600, 2.5); },
 };
-// the picture jolts for a moment: a blow, a slammed door, something big arriving
-function quake(ms = 500) {
+// the picture jolts for a moment: a blow, a slammed door, something big arriving. amp: how far, in pixels on a 1280-wide stage
+function quake(ms = 500, amp = 7) {
   const cv = stage && stage.cv; if (!cv || !cv.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const n = Math.max(4, Math.round(ms / 60)), k = (i) => (1 - i / n) * 7;
-  cv.animate(Array.from({ length: n + 1 }, (_, i) => ({ transform: `scale(1.02) translate(${i === n ? 0 : (i % 2 ? 1 : -1) * k(i)}px, ${i === n ? 0 : ((i % 3) - 1) * k(i) * 0.6}px)` })).concat([{ transform: 'none' }]), { duration: ms, easing: 'linear' });
+  const n = Math.max(4, Math.round(ms / 55)), px = amp * clamp(cv.clientWidth / 1280, 0.6, 1.4), k = (i) => 1 - i / n;
+  const shake = Array.from({ length: n + 1 }, (_, i) => ({ transform: `scale(${(1 + (0.006 + amp * 0.0021) * Math.min(1, k(i) * 1.6)).toFixed(4)}) translate(${(i === n ? 0 : (i % 2 ? 1 : -1) * k(i) * px).toFixed(1)}px, ${(((i % 3) - 1) * k(i) * px * 0.6).toFixed(1)}px)` })); // (a touch bigger while it shakes, so no edge shows)
+  [cv, stage.ov].forEach((el) => el.animate(shake, { duration: ms, easing: 'linear' })); // the names and numbers over it move along
+}
+// the camera closes in on a spot of the stage (fx, fy: shares of it), holds, and lets go
+function stageZoom(fx, fy, z, ms) {
+  if (!stage || !stage.cv.animate) return;
+  [stage.cv, stage.ov].forEach((el) => { el.style.transformOrigin = `${(fx * 100).toFixed(1)}% ${(fy * 100).toFixed(1)}%`;
+    el.animate([{ scale: 1, easing: 'cubic-bezier(.1,.8,.3,1)' }, { scale: z * 0.97, offset: 0.25, easing: 'linear' }, { scale: z, offset: 0.76, easing: 'cubic-bezier(.4,0,.2,1)' }, { scale: 1 }], { duration: ms }).onfinish = () => (el.style.transformOrigin = ''); });
 }
 
 // ------------------------------------------------------------------ the rain, heard: a loop of noise that swells and fades with what's on screen
@@ -303,6 +331,7 @@ function readSave(key) {
     const s = JSON.parse(localStorage.getItem(key));
     if (s && s.v === 2) { s.v = 3; if (s.ch === 2) { s.ch = 1; s.chStep = s.chStep || 'call'; } else if (s.ch >= 3) s.ch -= 1; } // chapters 1 and 2 became one
     if (s && s.ch === 2 && s.chStep === 'end') { s.ch = 3; s.chStep = null; } // chapter 2's last step became chapter 3's start
+    if (s && s.ch === 3 && s.chStep === 'roam4') { s.ch = 4; s.chStep = null; } // the free days after chapter 3 became chapter 4
     if (s) { s.aff = s.aff || {}; s.hang = s.hang || {}; s.affEv = s.affEv || {}; s.folk = s.folk || {}; } // chapter 3's days: affection with each colleague, the last scene with each, and the affection events seen
     if (!s || s.v !== SAVE_V || !s.base || !s.eq) return null;
     if (s.known) Object.keys(s.known).forEach((id) => { if (D.ENEMIES[id] && !D.infernal(D.ENEMIES[id])) delete s.known[id]; }); // people take every damage type the same now: forget what older saves noted

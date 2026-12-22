@@ -48,8 +48,8 @@ async function dream() {
   memory(true);
   await sleep(1300);
   await talk(P.dreamDark());
-  if (!view.dream.light) { view.dream.light = performance.now(); sfx('holy'); } // the talk was skipped
-  if (!view.dream.foe) { view.dream.foe = performance.now(); sfx('aura'); }
+  if (!view.dream.light) { view.dream.light = clock(); sfx('holy'); } // the talk was skipped
+  if (!view.dream.foe) { view.dream.foe = clock(); sfx('aura'); }
   vnHide();
   B = { opt: { story: true, boss: true }, round: 0, guard: {}, ps: {}, as: {}, as2: {}, foes: [], queue: [] };
   Object.assign(view, { hero: 'back', front: 'hero', solo: false, fx: {}, pose: {}, pk: {}, swings: [], throws: [] });
@@ -58,12 +58,12 @@ async function dream() {
   for (B.round = 1; B.round <= 3; B.round++) {
     const m = await new Promise((done) => menu(`Round ${B.round}`, [D.BASIC.punch, D.BASIC.kick].map((k) => ({ label: k.name, sub: typeTag(k.type), help: k.txt, on: () => done(k) })), 'fight'));
     menu('', []);
-    const now = performance.now();
-    setPose('hero', m.pose, 620); fxOf('hero').lunge = now + 320;
+    const t0 = clock();
+    setPose('hero', m.pose, 620); fxOf('hero').lunge = t0 + 320;
     await sleep(170);
     sfx('swish'); floatAt(NM.x * SW - OX, 96, '0', 'miss zero');
     log(`${m.name}: <b>no damage</b>. ${P.dreamHits[B.round - 1]}`);
-    if (B.round === 3) { view.dream.flare = performance.now() + 5000; sfx('aura'); quake(500); }
+    if (B.round === 3) { view.dream.flare = clock() + 5000; sfx('aura'); quake(500); }
     await sleep(B.round === 3 ? 1300 : 1500);
   }
   // and it's gone, all at once
@@ -121,14 +121,14 @@ async function exorcised() {
   // the first line plays over the fight, while the thing is still tearing loose
   await talk(P.after().slice(0, 1));
   // let the strip finish: four panels, the last an empty street
-  const left = 6400 - (performance.now() - view.artT0); if (left > 0) await sleep(left * OPT.speed);
+  const left = 6400 - (clock() - view.artT0); if (left > 0) await sleep(left * OPT.speed);
   S.ally = null; // she's not staying
   Object.assign(view, { art: null, scene: 'alley', hero: 'front', heroX: 150, enemies: [], sayu: true });
   drawHud();
   await talk(P.after().slice(1));
   await ask('...', P.afterAsk());
   await talk(P.after2());
-  if (view.echo) view.echo.out = performance.now();
+  if (view.echo) view.echo.out = clock();
   await talk(P.leave());
   await ask('Before she goes...', P.leaveAsk());
   await talk(P.leave2());

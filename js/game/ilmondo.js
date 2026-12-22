@@ -113,7 +113,7 @@ function ilmDraw(w) {
 function ilmPlay(w, c) {
   const P0 = G[w];
   P0.hand = P0.hand.filter((x) => x !== c); P0.line.push(c); P0.plays++;
-  c.fresh = c.s !== 'kratos'; c.used = false; c.dmg = 0; c.drop = performance.now();
+  c.fresh = c.s !== 'kratos'; c.used = false; c.dmg = 0; c.drop = clock();
   sfx('blip');
   if (c.s === 'genesis') P0.pts = Math.min(ILM_PTS, P0.pts + 1);
   if (c.s === 'gnosis') ilmDraw(w);

@@ -103,12 +103,12 @@ function drawHud() {
 // the HUD face: a passing expression (hit, win) or his state
 let mood = null;
 function heroMood() {
-  if (mood && mood.until > performance.now()) return mood.name;
+  if (mood && mood.until > clock()) return mood.name;
   if (S.hp < stat('maxHp') * 0.35) return 'hurt';
   return B ? 'stern' : 'smile';
 }
 function setMood(name, ms) {
-  mood = { name, until: performance.now() + ms };
+  mood = { name, until: clock() + ms };
   drawHud();
   setTimeout(() => { if (S) drawHud(); }, ms + 20);
 }
@@ -331,14 +331,14 @@ function oathCut(who, m) {
 // ease the current picture's view to a spot (x, y as fractions of the picture), z times bigger
 function focusArt(x = 0.5, y = 0.5, z = 1, ms = 1400) {
   const o = view.focus || { x: 0.5, y: 0.5, z: 1, t0: 0, px: 0.5, py: 0.5, pz: 1 };
-  const k = clamp((performance.now() - o.t0) / (o.ms || 1400), 0, 1), e = k * k * (3 - 2 * k);
-  view.focus = { x, y, z, ms, t0: performance.now(), px: o.px + (o.x - o.px) * e, py: o.py + (o.y - o.py) * e, pz: o.pz + (o.z - o.pz) * e };
+  const k = clamp((clock() - o.t0) / (o.ms || 1400), 0, 1), e = k * k * (3 - 2 * k);
+  view.focus = { x, y, z, ms, t0: clock(), px: o.px + (o.x - o.px) * e, py: o.py + (o.y - o.py) * e, pz: o.pz + (o.z - o.pz) * e };
 }
 const setArt = (k, ms = 900) => {
   if (k && k !== 'oath' && !(A.img['art_' + k] || {}).width) report(`no story picture called "${k}" (assets/scenes/${k}.jpg, listed in js/art.js)`);
   if (k && S && !FREE) artSeen(k);
   if (k) vnHide();
-  Object.assign(view, { art: k, artT0: performance.now(), artMs: ms / OPT.speed });
+  Object.assign(view, { art: k, artT0: clock(), artMs: ms / OPT.speed });
 };
 // fades to and from black, slow enough to land: blackIn resolves once the screen is black
 async function blackIn(ms) {

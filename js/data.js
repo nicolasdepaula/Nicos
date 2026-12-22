@@ -370,6 +370,7 @@ DX.data = (() => {
     grenkov: { name: 'The Old Guard', type: 'blunt', pow: 2.2, guard: true, heal: 0.25, txt: 'A blow to one enemy, then the street folds up around you all: everyone guarded and patched up a little.', say: 'Stand behind me, apprentice. No, beside me.' },
     blanche: { name: 'House Call', type: 'pierce', pow: 2, heal: 0.4, cure: true, txt: 'A blow to one enemy, then Blanche\'s light for everyone: healed, bleeding and fear gone.', say: 'Hold still, darling. This will only sting them.' },
     winnie: { name: 'Witchbreak', all: true, type: 'blunt', pow: 1.2, down: true, witch: 1.25, txt: 'The hammer comes down with you behind it: every enemy hit and knocked flat (not bosses), witches worst of all.', say: 'Bonk them ALL!' },
+    john: { name: 'Act of Contrition', type: 'blunt', pow: 2, burn: 3, spread: true, fists: 3, txt: 'You break their guard, John does the rest: one enemy takes both your fists, the fire jumps to every other enemy, and his fists stay lit for three rounds.', say: 'Repent.' },
   };
 
   // a: attacks [name, power, accuracy, effect, weight]. Sprites: tools/build_enemies.py

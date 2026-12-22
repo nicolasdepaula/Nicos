@@ -1,6 +1,6 @@
 // Smoke tests: the game played by a bot in a headless browser, looking for errors and dead ends.
 //   npm test              every test (the long ones take a few minutes each)
-//   npm test quick        just the fast ones (boot, steps, storage, free)
+//   npm test quick        just the fast ones (boot, steps, storage, free, boss, skills, john)
 //   npm test bar steps    only the tests named (folk: every townsfolk encounter on the city map)
 //   SHOTS=1 npm test ...  also save screenshots to tests/out/
 //   JOBS=1 npm test ...   one at a time (four run side by side otherwise, each in its own browser profile)
@@ -69,7 +69,10 @@ async function step(bot, policy = async () => false) {
   if (await policy(h3, bs)) return h3;
   if (h3 === 'Target') { await bot.clickNth(0); return h3; }
   if (h3 === 'The oath') { await bot.click(/Swear/); return h3; }
-  if (h3 === 'You fell') { await bot.click(/Try again/); return h3; }
+  if (h3 === 'You fell') { // the tests are for the story, not the balance: after three falls in a row the bot comes back tougher, or bad luck could keep it at one fight for ever
+    bot.falls = (bot.falls || 0) + 1; if (bot.falls % 3 === 0) await p.evaluate(() => { S.base.maxHp += 60; S.base.str += 6; S.base.def += 4; });
+    await bot.click(/Try again/); return h3;
+  }
   if (/^Oath Skills/.test(h3)) { const i = bs.findIndex((b) => !b.d && !/^Back/.test(b.t)); if (i >= 0) await bot.clickNth(i); else await bot.click(/^Back/); return h3; }
   if (/^Backpack|^Items/.test(h3)) { if (!(await bot.click(/Bandage|Painkillers|Energy/))) await bot.click(/^Back/); return h3; }
   if (/^Round \d/.test(h3) || / · \d+ HP · /.test(h3)) { // someone's turn
@@ -256,25 +259,77 @@ const TESTS = {
     if (early.step !== 'roam2' || early.r2 !== 14) throw new Error('the day before: ' + JSON.stringify(early));
     await bot.p.evaluate(() => { S.day.n = 21; wakeUp3(); });
     let hall = '', fight = 0;
-    const ok = await playUntil(bot, async (h3) => { if (h3 === 'Where do you look?') hall = await bot.p.evaluate(() => [S.allyId, S.allyId2].join()); fight = Math.max(fight, await bot.p.evaluate(() => (B && B.foes[0].untouch ? ((B.foes[0].hp === B.foes[0].maxHp || (B.round === 2 && !B.foes[0].hp)) && !B.foes[0].st.burn ? B.round : 99) : 0))); return h3 === 'Home' && (await bot.state()).step === 'roam4'; }, { ms: 240000, policy: async (h3) => {
+    const ok = await playUntil(bot, async (h3) => { if (h3 === 'Where do you look?') hall = await bot.p.evaluate(() => [S.allyId, S.allyId2].join()); fight = Math.max(fight, await bot.p.evaluate(() => (B && B.foes[0].untouch ? ((B.foes[0].hp === B.foes[0].maxHp || (B.round === 2 && !B.foes[0].hp)) && !B.foes[0].st.burn ? B.round : 99) : 0))); return h3 === 'Home' && (await bot.state()).step === 'free'; }, { ms: 240000, policy: async (h3) => {
       if (h3 === 'Are you an exorcist?') return bot.click(/^No/);
       if (h3 === 'Where do you look?') return bot.click(/./);
       return false;
     } });
     const r = await bot.p.evaluate(() => ({ step: S.chStep, john: S.seen.john, girl: S.seen.girl, ids: partyIds().join(), drama: S.seen.drama, sch: S.sch, party: partyNow(), day: S.day.n, stock: newStock() }));
-    if (!ok || r.step !== 'roam4' || !r.john || !r.girl || !/john/.test(r.ids) || !r.drama || r.sch || r.party.join() !== 'winnie,kaz' || r.day !== 22 || !r.stock) throw new Error('St. Cassian\'s stopped at ' + JSON.stringify(r));
+    if (!ok || r.step !== 'free' || !r.john || !r.girl || !/john/.test(r.ids) || !r.drama || r.sch || r.party.join() !== 'winnie,kaz' || r.day !== 22 || !r.stock) throw new Error('St. Cassian\'s stopped at ' + JSON.stringify(r));
     if (hall !== 'isabella,john') throw new Error('in the Gryphon Quarter the party was ' + hall);
     if (fight !== 2) throw new Error('the girl in the toilet: round ' + fight + ' (2 rounds, and nothing touches her)');
     // a save from when the story stopped after the bell: the next morning John comes back, and it goes on from there
     await bot.seed((s) => { Object.assign(s, { ch: 3, chStep: 'roam3', r2: 14, lvl: 12, oath: 'kratos', outfit: 'kratos', metG: 1, metKaz: 1, purr: 1, blanche: 1, allyId: 'winnie', allyId2: 'kaz', tut: 0,
       day: { n: 23, t: 0, home: 1, w: 'sun', old: false, folk: null, mate: null, offers: [] }, seen: { map: 1, wren: 1, billy: 1, library: 1, principles: 1, stock: 1, winnie: 1, witches: 1, revenant: 1, john: 1, cassian: 1, drama: 1 } }); s.ally = { hp: 90, sp: 20 }; s.ally2 = { hp: 90, sp: 20 }; });
     await bot.p.waitForFunction(() => !!S, null, { timeout: 15000 });
-    const back = await playUntil(bot, async (h3) => h3 === 'Home' && (await bot.state()).step === 'roam4', { ms: 120000 });
+    const back = await playUntil(bot, async (h3) => h3 === 'Home' && (await bot.state()).step === 'free', { ms: 120000 });
     const r2 = await bot.p.evaluate(() => ({ step: S.chStep, party: partyNow().join(), day: S.day.n, johnIn: S.seen.johnIn }));
     if (!back || r2.party !== 'winnie,kaz' || r2.day !== 24 || !r2.johnIn) throw new Error('from an older save it stopped at ' + JSON.stringify(r2));
   },
+  // chapter 4 from a save made when chapter 3 ended in free days: everyone's pin on the map, John's walk through Old Town, and the attack you share after it
+  async john(bot) {
+    await bot.seed((s) => { Object.assign(s, { ch: 3, chStep: 'roam4', lvl: 12, oath: 'kratos', outfit: 'kratos', metG: 1, metKaz: 1, purr: 1, blanche: 1, allyId: 'isabella', allyId2: 'john', tut: 0, aff: { john: 4 }, ilm: { w: 0, l: 0, beat: {}, deck: [], own: [] },
+      day: { n: 22, t: 1, home: 0, w: 'rain', old: false, folk: null, offers: [], mate: { who: 'john', spot: 10, done: 0 } }, seen: { map: 1, wren: 1, billy: 1, library: 1, principles: 1, stock: 1, winnie: 1, witches: 1, revenant: 1, john: 1, johnIn: 1, cassian: 1, girl: 1, drama: 1, tapFoe: 1, order: 1 } }); s.ally = { hp: 90, sp: 20 }; s.ally2 = { hp: 90, sp: 30 }; });
+    if (!await playUntil(bot, async (h3) => h3 === 'Map', { ms: 60000 })) throw new Error('no map after the chapter 4 card');
+    const st = await bot.state(); if (st.ch !== 4 || st.step !== 'free') throw new Error('not in chapter 4: ' + JSON.stringify(st));
+    await bot.p.evaluate(async () => { const m = S.day.mate; for (const who of MATES3) { S.day.mate = { who, spot: 10, done: 0 }; cityMap(); await sleep(60); if (!document.querySelector('.cmap .pin.mate canvas, .cmap .pin canvas')) throw new Error('no pin for ' + who); } S.day.mate = m; cityMap(); });
+    await wait(500); await bot.p.click('.cmap .pin:has-text("John")', { force: true }); await wait(400); await bot.shot('ask');
+    if (!await playUntil(bot, async () => bot.p.evaluate(() => !!S.affEv.john && !!document.querySelector('.cmap') && !document.querySelector('.popup')), { ms: 60000, policy: async (h3) => { if (!/^What else/.test(h3)) return false; await bot.clickNth(1); return true; } })) throw new Error('John\'s walk never ended');
+    const r = await bot.p.evaluate(async () => { const t = S.day.t; mapOff(); jit = () => {}; battle(['gang_member', 'infant_revenant', 'street_thug'], { scene: 'cemetery', practice: true, order: () => ['hero'], onWin() {}, onLose() {} });
+      await sleep(4000); vnHide(); if (!comboMates().includes('ally2')) return 'John has no combo'; await combo('ally2', B.foes[0]);
+      return B.foes.slice(1).every((f) => f.st.burn > 0 || f.hp <= 0) && B.as2.fists > 0 && S.aff.john === 5 && t === 2 ? '' : JSON.stringify({ t, aff: S.aff.john, fists: B.as2.fists, burn: B.foes.map((f) => f.st.burn) }); });
+    if (r) throw new Error('after the walk: ' + r);
+  },
+  // every skill in the game has a look of its own (skillfx.js), and using it plays that look, drops nothing and hands the turn on; and everyone's the height they should be
+  async skills(bot) {
+    const bad = await bot.p.evaluate(async () => {
+      setSlot(1); S = newState('Marshall', true, 'docks'); Object.assign(S, { ch: 4, chStep: 'free', tut: 0, lvl: 10, oath: 'kratos', outfit: 'kratos' }); Object.assign(S.seen, { tapFoe: 1, order: 1, principles: 1 }); applyParty(['isabella', 'john']); gameLayout(); jit = () => {};
+      const out = [], jobs = Object.entries(D.OATH_SKILLS).flatMap(([pr, l]) => l.map((m) => ['hero', m, pr])).concat(Object.values(D.SKILLS).filter((m) => !m.passive).map((m) => ['hero', m, 'kratos']), Object.entries(D.ALLIES).flatMap(([id, a]) => (a.skills || []).concat(Object.keys(a.tree || {})).filter((k) => D.ALLY_SKILLS[k] && !D.ALLY_SKILLS[k].passive).map((k) => [id, D.ALLY_SKILLS[k]])));
+      if (jobs.length < 33) out.push('only ' + jobs.length + ' skills'); if (new Set(jobs.map(([, m]) => m.name)).size !== jobs.length) out.push('two skills with one name');
+      const tall = ['john', 'grenkov', 'blanche', 'kaz', 'hero', 'winnie', 'isabella']; tall.forEach((k, i) => { if (i && !(TALL[k] < TALL[tall[i - 1]])) out.push(k + ' is too tall'); });
+      let turn = 0, seen = []; const nt = nextTurn, om = oneMore, cf = castFx, hf = hitFx; nextTurn = async () => { turn++; }; oneMore = async () => { turn++; }; castFx = (id, ...a) => { seen.push(id); return cf(id, ...a); }; hitFx = (id, ...a) => { seen.push(id); return hf(id, ...a); };
+      for (const [w, m, pr] of jobs) {
+        const id = fxId(m); if (!id) { out.push(m.name + ' has no look'); continue; }
+        if (w !== 'hero') applyParty([w, w === 'isabella' ? 'john' : 'isabella']); else S.oath = pr;
+        fullHeal(); B = null; turn = 0; battle(['gang_member', 'infant_revenant', 'street_thug'], { scene: 'alley', practice: true, order: () => ['hero'], onWin() {}, onLose() {} });
+        for (let i = 0; i < 200 && !turn; i++) await sleep(100); if (!turn) { out.push(m.name + ': the fight never began'); continue; } vnHide(); menu('', []); B.foes.forEach((f) => { f.hp = f.maxHp = 9999; }); S.sp = 40; turn = 0; seen = [];
+        const who = w === 'hero' ? 'hero' : 'ally'; act({ ...m }, m.all || m.self ? null : alive()[1], who); for (let i = 0; i < 90 && !turn; i++) await sleep(150);
+        if (turn !== 1) out.push(`${m.name}: the turn was handed on ${turn} times`); if (!seen.includes(id)) out.push(m.name + ' never played its look'); await sleep(300);
+      }
+      nextTurn = nt; oneMore = om; castFx = cf; hitFx = hf; await sleep(2500); if (view.casts && view.casts.length) out.push('an effect never ended'); if (view.blackout) out.push('still dark'); return out;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+  },
+  // every boss goes down once, in slow motion, and the fight still ends: time back to normal, nothing left hidden or dark
+  async boss(bot) {
+    await bot.p.evaluate(() => { setSlot(1); S = newState('Marshall', true, 'docks'); Object.assign(S, { ch: 4, chStep: 'free', tut: 0, lvl: 10, oath: 'kratos', outfit: 'kratos' }); Object.assign(S.seen, { tapFoe: 1, order: 1, principles: 1 }); applyParty(['isabella', 'john']); gameLayout(); jit = () => {}; });
+    const ids = await bot.p.evaluate(() => Object.keys(D.ENEMIES).filter((k) => D.ENEMIES[k].boss && !D.ENEMIES[k].untouch));
+    if (ids.length < 8) throw new Error('only these bosses: ' + ids);
+    for (const id of ids) {
+      const r = await bot.p.evaluate(async (k) => {
+        fullHeal(); let won = false, falls = 0; const land = bossLand; bossLand = (f) => { falls++; land(f); };
+        battle([k], { scene: 'alley', practice: true, onWin() { won = true; }, onLose() {} }); await sleep(3000); vnHide(); menu('', []);
+        const f = B.foes[0], c0 = clock(), r0 = performance.now(); f.hp = 1; damage(f, 50, false); if (!(f.fallAt > c0)) return 'no slow fall';
+        await sleep(100); const slowed = (clock() - c0) / (performance.now() - r0); await allDown(); bossLand = land;
+        await sleep(1500); const c1 = clock(), r1 = performance.now(); await sleep(500); const back = (clock() - c1) / (performance.now() - r1);
+        const bad = Object.entries({ won, falls: falls === 1, slowed: slowed < 0.6, back: Math.abs(back - 1) < 0.05, dark: !view.last, hidden: !document.querySelector('.lastblow') }).filter(([, v]) => !v).map(([n]) => n);
+        document.querySelectorAll('.popup').forEach((e) => e.remove()); return bad.length ? `${bad} (slowed ${slowed.toFixed(2)}, back ${back.toFixed(2)}, falls ${falls})` : '';
+      }, id);
+      if (r) throw new Error(`${id}: ${r}`);
+    }
+  },
 };
-const QUICK = ['boot', 'steps', 'storage', 'free'];
+const QUICK = ['boot', 'steps', 'storage', 'free', 'boss', 'skills', 'john'];
 
 // ------------------------------------------------------------------ run them
 (async () => {

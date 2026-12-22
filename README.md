@@ -29,9 +29,9 @@ Saves live in the player's browser (localStorage), so they belong to the address
 
 ```
 npm install                # once: ESLint, for the checks
-npm run lint               # every script, the game's twelve files checked as the one scope they share
+npm run lint               # every script, the game's files checked as the one scope they share
 npm test quick             # the fast smoke tests (about a minute)
-npm test                   # all of them, including a full prologue, the whole bar chapter and both nights in the old cemetery (the witches, then the Infant Revenant), and the day at St. Cassian's
+npm test                   # all of them, including a full prologue, the whole bar chapter and both nights in the old cemetery (the witches, then the Infant Revenant), the day at St. Cassian's, John's walk, every skill used once and every boss going down
 npm test bar               # just the ones named; SHOTS=1 also saves screenshots to tests/out/
 ```
 
@@ -48,6 +48,7 @@ profile (`JOBS=1` for one at a time). A failed test saves a screenshot to `tests
 | `js/art.js` | `DX.art` (`A`): loads every image; sprites, faces, scenes, weapon icons |
 | `js/music.js` | `DX.music`: the soundtrack (synth tracks, picked in `boot.js` by what's on screen) |
 | `js/game/core.js` | Shared helpers, options, sound (blips, fight sounds, the rain loop), safeguards, the save and the storage keys, everyone's stats |
+| `js/game/skillfx.js` | What each skill looks like in a fight (the `SKILL_FX` table): Kaz's sphere, Winnie's blackout, John's burning fists |
 | `js/game/ambience.js` | The atmosphere: what light, fog, dust, rain and sound each picture and fight gets (the `AIR` and `FIGHT_AIR` tables), and Options → Effects |
 | `js/game/stage.js` | The canvas and render loop: scenes, story pictures, fighters, effects |
 | `js/game/ui.js` | Layout, the log, menus, dialogue (`talk`, `ask`, `choose`), cut-ins, picture staging |

@@ -145,6 +145,7 @@ img,canvas{image-rendering:pixelated}
 .oathcut .ct{top:auto;bottom:8%}
 @keyframes oathIn{0%{opacity:0;transform:scale(1.18) translateX(6%)}14%{opacity:1;transform:scale(1.06) translateX(0)}82%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.98)}}
 body.cutting .log,body.cutting .toasts{opacity:0;transition:opacity .2s}
+.stage.lastblow .ov>:not(.float){opacity:0!important;transition:opacity .15s} /* a boss's last moment (bossFall) */
 .combo .ct small{display:block;color:#f2c14e;letter-spacing:.2em;text-transform:uppercase;font-size:clamp(13px,2.2vw,20px)}
 .combo .ct b{display:block;color:#fff;font-size:clamp(28px,6vw,60px);text-transform:uppercase;font-style:italic;text-shadow:3px 3px 0 #000}
 @keyframes comboA{0%{transform:translateX(-105%)}18%{transform:translateX(0)}82%{transform:translateX(2%)}100%{transform:translateX(-105%)}}

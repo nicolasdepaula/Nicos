@@ -19,11 +19,14 @@ const trainLeft = () => TRAIN_DAY - ((S.day && S.day.n) || 1);
 const trainReady = () => trainLeft() <= 0;
 const trainWhen = () => (trainReady() ? 'Training: today' : trainLeft() === 1 ? 'Training: tomorrow' : `Training in ${trainLeft()} days`);
 const PERIODS = [['morning', 'Morning'], ['afternoon', 'Afternoon'], ['night', 'Night']];
-const MATES3 = ['kaz', 'isabella', 'grenkov', 'blanche', 'purrsec', 'wren', 'billy', 'winnie'];
+const MATES3 = ['kaz', 'isabella', 'grenkov', 'blanche', 'purrsec', 'wren', 'billy', 'winnie', 'john'];
 // the ones you know: Wren only once she's caught up with you (her first night, endDay)
-const MET_LATER = ['wren', 'billy', 'winnie']; // friends you meet during the free days: they join your phone once you have
-const matesKnown = () => MATES3.filter((w) => !MET_LATER.includes(w) || S.seen[w]);
+const MET_LATER = { wren: 'wren', billy: 'billy', winnie: 'winnie', john: 'johnIn' }; // friends you meet during the free days: they join your phone once S.seen has this (John: once chapter 3 is over)
+const matesKnown = () => MATES3.filter((w) => !MET_LATER[w] || S.seen[MET_LATER[w]]);
 const MATE_NAME = { kaz: 'Kaz', isabella: 'Isabella', grenkov: 'Mr. Grenkov', blanche: 'Blanche', purrsec: 'Purrsec', wren: 'Wren', billy: 'Billy', winnie: 'Winnie', john: 'John' };
+const mateFace = (w) => ({ purrsec: 'calm', grenkov: 'calm', john: 'calm', billy: 'grin' })[w] || 'smile'; // on their pin and in your phone
+// their event is next, and when: John doesn't plan anything, he's just out walking
+const eventHint = (w) => (w === 'john' ? 'John walks through Old Town on his own' : `${MATE_NAME[w]} has something in mind for the two of you`);
 const MATE_HIM = { kaz: 'him', isabella: 'her', grenkov: 'him', blanche: 'her', purrsec: 'her', wren: 'her', billy: 'him', winnie: 'her', john: 'him' };
 // the four places that never move (x, y: share of the map's width and height)
 const MAP_FIXED = { home: [0.343, 0.744], blanche: [0.197, 0.426], purrsec: [0.859, 0.347], grenkov: [0.618, 0.496], rat: [0.72, 0.70] }; // rat: the Drowned Rat (Ilmondo, at night)
@@ -349,14 +352,14 @@ const AFF_EVENT = 5;
 const affMax = (who) => (S.affEv[who] ? 10 : AFF_EVENT - 1); // time together stops at 4 until the event
 const affNext = (who) => (S.aff[who] || 0) === AFF_EVENT - 1 && !S.affEv[who]; // their event is next...
 const affNow = (who) => affNext(who) && S.day.t === AFF_T[who]; // ...and this is its time of day
-// when each event happens: Isabella runs at dawn, Grenkov, Blanche and Wren in the afternoon, Kaz, Purrsec, Billy and Winnie at night
-const AFF_T = { isabella: 0, grenkov: 1, blanche: 1, wren: 1, kaz: 2, purrsec: 2, billy: 2, winnie: 2 };
+// when each event happens: Isabella runs at dawn, Grenkov, Blanche, Wren and John in the afternoon, Kaz, Purrsec, Billy and Winnie at night
+const AFF_T = { isabella: 0, grenkov: 1, blanche: 1, wren: 1, john: 1, kaz: 2, purrsec: 2, billy: 2, winnie: 2 };
 // what each first event earns you, for good: Grenkov an extra mission on his board, Blanche and
 // Purrsec a discount at their shops, Kaz more cash from won fights, Isabella more XP from them
-const PERK = { grenkov: 'One more mission on his board every day.', blanche: '10% off everything at her shop.', purrsec: '10% off everything at her store.', kaz: '+15% cash from every fight you win.', isabella: '+15% XP from every fight you win.', wren: '+10% on every mission\'s pay: she pays her sources, and she\'s decided you\'re one.', billy: '+20% damage with punches, kicks and every other unarmed strike.' , winnie: 'She hears about every witch party in town: the whole party does 20% more damage to witches.' };
+const PERK = { grenkov: 'One more mission on his board every day.', blanche: '10% off everything at her shop.', purrsec: '10% off everything at her store.', kaz: '+15% cash from every fight you win.', isabella: '+15% XP from every fight you win.', wren: '+10% on every mission\'s pay: she pays her sources, and she\'s decided you\'re one.', billy: '+20% damage with punches, kicks and every other unarmed strike.' , winnie: 'She hears about every witch party in town: the whole party does 20% more damage to witches.', john: 'He prays for you, and doesn\'t mention it: eidolons, terans and daemons do 10% less damage to the whole party.' };
 const perk = (who) => !!(S && S.affEv && S.affEv[who] && !FREE);
 const priceAt = (who, p) => (perk(who) ? Math.round(p * 0.9) : p);
-const AFF_WHERE = { grenkov: 'a china shop in Old Town', isabella: 'the park', blanche: 'a café on Stillwater Lane', kaz: 'a comedy club downtown', purrsec: 'her basement', wren: 'a café terrace in Old Town', billy: 'his dojo downtown', winnie: 'her flat' };
+const AFF_WHERE = { grenkov: 'a china shop in Old Town', isabella: 'the park', blanche: 'a café on Stillwater Lane', kaz: 'a comedy club downtown', purrsec: 'her basement', wren: 'a café terrace in Old Town', billy: 'his dojo downtown', winnie: 'her flat' }; // (John's is a street: he doesn't stop anywhere)
 // play an event's parts: lines, choices, and the search
 async function playParts(parts) {
   for (const p of parts) {
@@ -380,7 +383,7 @@ async function affEvent(who) {
   const name = MATE_NAME[who];
   menu('', []);
   const d = await blackIn(1200); mapOff();
-  clearStage('room', { art: null }); setArt(null, 1); log(`With ${name}, at ${AFF_WHERE[who]}.`, true);
+  clearStage('room', { art: null }); setArt(null, 1); log(who === 'john' ? 'Old Town, in the afternoon.' : `With ${name}, at ${AFF_WHERE[who]}.`, true);
   blackOut(d, 1400, false); await sleep(900);
   await playParts(P.affEv[who]());
   vnHide(); menu('', []);
@@ -424,7 +427,7 @@ async function hangout(m = S.day.mate) {
   m.done = 1; if (m.invited) S.day.met = (S.day.met || []).concat(m.who);
   S.aff[m.who] = Math.min(affMax(m.who), (S.aff[m.who] || 0) + gain); save();
   const a = S.aff[m.who], top = a >= affMax(m.who);
-  await popup({ kicker: 'Time together', title: name, html: `${hearts(m.who)}<br>${top ? `You and ${esc(name)} are as close as you can be, for now.` : affNext(m.who) ? `You and ${esc(name)} are a little closer. ${cap(MATE_HIM[m.who] === 'him' ? 'he' : 'she')} has something in mind for the two of you: find ${MATE_HIM[m.who]} in the <b>${PERIODS[AFF_T[m.who]][0]}</b>.` : `You and ${esc(name)} are ${gain > 1 ? '<b>a lot</b>' : 'a little'} closer.`}`, stamp: gain > 1 ? '♥♥' : '♥' });
+  await popup({ kicker: 'Time together', title: name, html: `${hearts(m.who)}<br>${top ? `You and ${esc(name)} are as close as you can be, for now.` : affNext(m.who) ? `You and ${esc(name)} are a little closer. ${esc(eventHint(m.who))}: find ${MATE_HIM[m.who]} in the <b>${PERIODS[AFF_T[m.who]][0]}</b>.` : `You and ${esc(name)} are ${gain > 1 ? '<b>a lot</b>' : 'a little'} closer.`}`, stamp: gain > 1 ? '♥♥' : '♥' });
   spend(1);
 }
 async function homeVisit() {
@@ -600,7 +603,7 @@ function drawMap() {
   const size = el.querySelector('.ic').clientWidth || 48;
   el.querySelectorAll('.pin').forEach((b) => {
     const k = b.dataset.k, ic = b.querySelector('.ic');
-    if (k === 'mate') { const cv = document.createElement('canvas'); ic.append(cv); pixelCanvas(cv, A.face(m.who === 'purrsec' ? 'calm' : m.who === 'grenkov' ? 'calm' : m.who === 'billy' ? 'grin' : 'smile', m.who), size * 0.92); ic.classList.add('face');
+    if (k === 'mate') { const cv = document.createElement('canvas'); ic.append(cv); pixelCanvas(cv, A.face(mateFace(m.who), m.who), size * 0.92); ic.classList.add('face');
       const a = S.aff[m.who] || 0; if (affNow(m.who)) b.querySelector('.ico').insertAdjacentHTML('beforeend', '<i class="bd gold">♥!</i>'); else if (m.x2 && !affNext(m.who)) b.querySelector('.ico').insertAdjacentHTML('beforeend', '<i class="bd love x2">♥×2</i>'); else if (a) b.querySelector('.ico').insertAdjacentHTML('beforeend', `<i class="bd love">♥${a}</i>`); return; }
     if (k === 'folk') { const e = ENCOUNTERS[S.day.folk.id], cv = document.createElement('canvas'); ic.append(cv); pixelCanvas(cv, A.face(e.mood, 'npc_' + e.who), size * 1.45); ic.classList.add('face', 'folk'); b.querySelector('.ico').insertAdjacentHTML('beforeend', '<i class="bd">?</i>'); return; }
     if (k === 'oldman') { const cv = document.createElement('canvas'); ic.append(cv); pixelCanvas(cv, A.face('smile', 'oldman'), size * 0.92); ic.classList.add('face'); return; }
@@ -636,7 +639,7 @@ async function mapGo(k) {
   if (k === 'rat') return ask('The Drowned Rat', `The back table, and a game of Ilmondo. ${S.ilm.w + S.ilm.l ? `You've won ${S.ilm.w} and lost ${S.ilm.l}.` : 'Gus said he\'d teach you.'} A game takes the night; looking in doesn't.`, ratVisit, 'Go in', '⏱ Free to look in. A game takes the night.');
   if (k === 'vellgate') return vellgate();
   if (k === 'oldman') return ask('The old man', `By the fountain in the park, on a bench: the old man from Hollin Road. He looks like he's waiting for someone. Spend the ${per} with him?`, oldMan3, 'Go and say hello');
-  if (k === 'mate') { const m = S.day.mate; if (m.x2 && !affNext(m.who)) return ask(MATE_NAME[m.who], `${MATE_NAME[m.who]} is ${spotAt(m.spot)}, and in a great mood today. Time together counts double today: two hearts instead of one. Spend the ${per} with ${MATE_HIM[m.who]}?`, hangout, 'Spend time'); return ask(MATE_NAME[m.who], affNow(m.who) ? `${MATE_NAME[m.who]} has something in mind today, and wants you along. A special one. Spend the ${per} with ${MATE_HIM[m.who]}?` : affNext(m.who) ? `${MATE_NAME[m.who]} is ${spotAt(m.spot)}. ${cap(MATE_HIM[m.who] === 'him' ? 'he' : 'she')} has something in mind for the two of you, but it's for the ${PERIODS[AFF_T[m.who]][0]}. Spend the ${per} with ${MATE_HIM[m.who]} anyway? (No heart this time.)` : `${MATE_NAME[m.who]} is ${spotAt(m.spot)}, and has a little time. Spend the ${per} with ${MATE_HIM[m.who]}?`, hangout, 'Spend time'); }
+  if (k === 'mate') { const m = S.day.mate; if (m.x2 && !affNext(m.who)) return ask(MATE_NAME[m.who], `${MATE_NAME[m.who]} is ${spotAt(m.spot)}, and in a great mood today. Time together counts double today: two hearts instead of one. Spend the ${per} with ${MATE_HIM[m.who]}?`, hangout, 'Spend time'); return ask(MATE_NAME[m.who], affNow(m.who) ? `${m.who === 'john' ? 'John is walking through Old Town, and he isn\'t about to stop. You could go along.' : `${MATE_NAME[m.who]} has something in mind today, and wants you along. A special one.`} Spend the ${per} with ${MATE_HIM[m.who]}?` : affNext(m.who) ? `${MATE_NAME[m.who]} is ${spotAt(m.spot)}. ${esc(eventHint(m.who))}, but ${m.who === 'john' ? 'that\'s in' : 'it\'s for'} the ${PERIODS[AFF_T[m.who]][0]}. Spend the ${per} with ${MATE_HIM[m.who]} anyway? (No heart this time.)` : `${MATE_NAME[m.who]} is ${spotAt(m.spot)}, and has a little time. Spend the ${per} with ${MATE_HIM[m.who]}?`, hangout, 'Spend time'); }
 }
 
 // ------------------------------------------------------------------ the party: you and up to two exorcists

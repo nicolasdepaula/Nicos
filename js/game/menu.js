@@ -276,7 +276,7 @@ function objective() {
     if (S.chStep === 'roam3') return ['After St. Cassian\'s', 'Something is hiding in the Gryphon Quarter. Father Stone is keeping it closed, and John will come for you in the morning.'];
     if (S.chStep === 'toilet') return ['The last door', 'Everything odd in the Gryphon Quarter points at one door: the girls\' toilet. Isabella has gone in to look.'];
     if (S.chStep === 'office') return ['The girl', 'Nothing you did could hurt her, and then she fainted by herself. John carried her to Blanche\'s.'];
-    if (S.chStep === 'roam4') return ['Nothing, perhaps', 'The girl from St. Cassian\'s is asleep at Blanche\'s office, and nobody can say what she is. (The story continues soon.) Until then, the days are yours.'];
+    if (S.ch === 4) return ['Nothing, perhaps', 'The girl from St. Cassian\'s is asleep at Blanche\'s office, and nobody can say what she is. (The story continues soon.) Until then, the days are yours.'];
     if (S.chStep === 'roam') return ['Free days', 'Mr. Grenkov says he\'ll be in touch soon, with a mission in mind. Until then: missions, friends, and the books in his library (☰ → Party → you → Abilities).'];
     return ['Seven days', `Mr. Grenkov starts your training on day ${TRAIN_DAY} (${trainWhen().toLowerCase()}). Until then: rest, practise, take his missions at 9 Lantern Row.`];
   }
@@ -316,19 +316,19 @@ function objective() {
   ][Math.max(0, p - 1 + (S.chStep ? 1 : 0))] || ['Find Mr. Grenkov', '9 Lantern Row, in Old Town.'];
   return ['Get home', 'It\'s a little after midnight, and it\'s raining. Just get home.'];
 }
-const CHAPTERS = [['Prologue', 'The Messenger'], ['Chapter 1', 'Principles'], ['Chapter 2', 'Bound by an Oath'], ['Chapter 3', 'Fool\'s Errand']];
+const CHAPTERS = [['Prologue', 'The Messenger'], ['Chapter 1', 'Principles'], ['Chapter 2', 'Bound by an Oath'], ['Chapter 3', 'Fool\'s Errand'], ['Story', 'Chapter 4']]; // (chapter 4 has no title yet)
 // how close you are to each of the others: hearts, and what comes next
 // the bonds: Marshall's phone, open on his contacts; the one picked shows beside it
 const CONTACT = { kaz: ['Kaz Hirano', 'Exorcist · Apeiron'], isabella: ['Isabella de Torquemada', 'Exorcist · Kratos'], grenkov: ['Mr. Grigori Grenkov', 'No phone. 9 Lantern Row: knock.'],
-  blanche: ['Dr. Blanche Abelard', '14 Stillwater Lane'], purrsec: ['"Purrsec"', 'Text only. Never call.'], wren: ['Wren Calloway', 'Raincourt Courier'], billy: ['Billy Keane', 'Bready or Not · karate'], winnie: ['Winnie Speyer', 'Exorcist · Gnosis · witches'] };
+  blanche: ['Dr. Blanche Abelard', '14 Stillwater Lane'], purrsec: ['"Purrsec"', 'Text only. Never call.'], wren: ['Wren Calloway', 'Raincourt Courier'], billy: ['Billy Keane', 'Bready or Not · karate'], winnie: ['Winnie Speyer', 'Exorcist · Gnosis · witches'], john: ['John Bellarmine', 'Exorcist · Metanoia · on foot'] };
 const PHONE_TIME = ['08:12', '15:47', '23:31'];
 function bondsView(body) {
   const known = matesKnown(), pickd = known.includes(DK.bond) ? DK.bond : known[0];
   const mini = (who) => { const a = S.aff[who] || 0, ev = !!S.affEv[who]; return affNext(who) ? '<i class="rdy">♥!</i>' : `<i>${'♥'.repeat(Math.min(a, ev ? 10 : AFF_EVENT))}</i>`; };
   const rows = known.map((who) => `<button class="ct${who === pickd ? ' on' : ''}" data-w="${who}" data-k="b-${who}"><canvas></canvas><span><b>${esc(MATE_NAME[who])}</b><small>${esc(CONTACT[who][1])}</small></span>${mini(who)}</button>`).join('');
-  const who = pickd, a = S.aff[who] || 0, ev = !!S.affEv[who], slots = ev ? 10 : AFF_EVENT, name = MATE_NAME[who];
+  const who = pickd, a = S.aff[who] || 0, ev = !!S.affEv[who], slots = ev ? 10 : AFF_EVENT;
   const next = ev ? (a >= 10 ? 'As close as you can be, for now.' : `Spend time together to grow closer: ${10 - a} more to go.`)
-    : affNext(who) ? `<b>Ready:</b> ${esc(name)} has something in mind for the two of you. Find ${MATE_HIM[who]} on the map in the <b>${PERIODS[AFF_T[who]][0]}</b>.`
+    : affNext(who) ? `<b>Ready:</b> ${esc(eventHint(who))}. Find ${MATE_HIM[who]} on the map in the <b>${PERIODS[AFF_T[who]][0]}</b>.`
       : `${AFF_EVENT - 1 - a} more time${AFF_EVENT - 1 - a === 1 ? '' : 's'} together, then something special happens.`;
   const day = S.day ? `Day ${S.day.n}` : '', time = S.day ? PHONE_TIME[Math.min(2, S.day.t)] : '--:--';
   body.innerHTML = `<div class="pbook"><div class="phone"><div class="pbar"><span>${time}</span><span>${day}</span><span class="sig">▂▄▆ ▮</span></div>
@@ -339,13 +339,13 @@ function bondsView(body) {
       <p class="perk${ev ? '' : ' locked'}">${ev ? `<b>Bond:</b> ${PERK[who]}` : '<b>Bond:</b> ??? Grow closer to find out.'}</p>
       ${ev ? `<small>Seen: ${esc(D_AFF_TITLE[who])}</small>` : ''}
       ${ev ? `<button class="btn go meet" data-k="meet"${meetWhy(who) ? ' disabled' : ''}>${who === 'grenkov' ? 'Knock at 9 Lantern Row' : 'Text to meet up'}</button><small class="why">${meetWhy(who) || `Takes the ${periodName()}.`}</small>` : ''}</div></div></div>`;
-  const face = (w) => A.face(w === 'purrsec' || w === 'grenkov' ? 'calm' : w === 'billy' ? 'grin' : 'smile', w);
+  const face = (w) => A.face(mateFace(w), w);
   body.querySelectorAll('.ct').forEach((b) => pixelCanvas(b.querySelector('canvas'), face(b.dataset.w), 34));
   pixelCanvas(body.querySelector('.ccard canvas'), face(who), 120);
   on(body, '.ct', (b) => { sfx('blip'); DK.bond = b.dataset.w; renderDeck(); });
   on(body, '.meet', () => { sfx('blip'); meetUp(who); });
 }
-const D_AFF_TITLE = { wren: 'An interview at the café', billy: 'A pep talk at the dojo', grenkov: 'A teaset for Mr. Grenkov', isabella: 'Laps with Isabella', blanche: 'Lemon tart with Blanche', kaz: 'The comedy club queue', purrsec: 'The lost flash drive', winnie: 'Two tops, one opinion' };
+const D_AFF_TITLE = { wren: 'An interview at the café', billy: 'A pep talk at the dojo', grenkov: 'A teaset for Mr. Grenkov', isabella: 'Laps with Isabella', blanche: 'Lemon tart with Blanche', kaz: 'The comedy club queue', purrsec: 'The lost flash drive', winnie: 'Two tops, one opinion', john: 'A walk with John' };
 function journalView(body) {
   const [goal, more] = objective(), ch = S.ch || 0;
   const rec = [['Play time', hms(S.play || 0)], ['Level', S.lvl], ['Fights won', S.wins || 0], ['Taken down', S.kos], ['Codex', `${termsOn().length}/${CX.TERMS.length} terms · ${foesOn().length} enemies`]];

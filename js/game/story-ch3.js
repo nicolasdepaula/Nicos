@@ -12,7 +12,7 @@
 // night the cemetery again, in the rain, the mausoleum and a revenant; 'roam2' = free days again; a week
 // later, 'john' = a priest outside Grenkov's door; 'cassian' = the school he walks you to; 'gryphon' = looking for what's
 // wrong there, with him and Isabella; 'toilet' = what Isabella finds; 'office' = that night, at Blanche's, and goodbyes
-// outside: the end of the chapter; 'roam4' = free days again (the story stops there for now). 'roam3' = free days in a save
+// outside: the end of the chapter, and on to chapter 4 (story-ch4.js). 'roam3' = free days in a save
 // from when the story stopped after 'gryphon': the next morning John comes for you (johnBack)
 // the hero's oath outfits (assets/outfits/<principle>/), worn from this chapter on: S.outfit
 const OUTFIT_NAME = { kratos: 'Church Grim', metanoia: 'Gargoyle', harmonia: 'Church Bells', genesis: 'Yew Tree', gnosis: 'Stained Glass', apeiron: 'Pilgrim' };
@@ -23,7 +23,7 @@ const heroSplash = () => (S && S.outfit ? 'splash_' + S.outfit : 'splash');
 const OUTFIT_TIP = 'Outfits change your splash art, your portraits and your sprites (in the streets and in fights). The painted story scenes always show you in the clothes you started in.';
 const oathOutfit = () => S.oath || S.oathPr || 'kratos';
 // the free days in the city (city.js): before day 8, and after it
-const roaming = () => !!S && S.ch === 3 && ['out', 'roam', 'caller', 'roam2', 'roam3', 'roam4'].includes(S.chStep);
+const roaming = () => !!S && ((S.ch === 3 && ['out', 'roam', 'caller', 'roam2', 'roam3'].includes(S.chStep)) || (S.ch === 4 && S.chStep === 'free'));
 const canChangeOutfit = () => !!S && !FREE && !B && (S.ch > 3 || roaming() || (S.ch === 3 && S.chStep === 'library'));
 // the Outfit button (☰ → Party → you): true if he changed
 async function wardrobe() {
@@ -106,7 +106,7 @@ async function laundryDay(under) {
   blackOut(d, 1500, false); await sleep(1400);
   await talk(P.libEmpty()); await ask('What do you do?', P.libEmptyAsk()); await talk(P.libEmpty2()); vnHide(); menu('', []);
   // the door flies open
-  sfx('crit'); view.flash = performance.now() + 160; setArt('laundry', 180); await sleep(650);
+  sfx('crit'); view.flash = clock() + 160; setArt('laundry', 180); await sleep(650);
   await talk(P.libLaundry()); vnHide(); menu('', []);
   d = await blackIn(500); sfx('hit'); // the door slams
   setArt(null, 1); clearStage('parlour', { art: null });
@@ -603,7 +603,7 @@ async function girlFound(under) {
   await talk(P.girlSeen());
   view.focus = null; focusArt(0.5, 0.4, 1, 1); setArt('stitches', 1200); await sleep(1400);
   await talk(P.girlClose()); vnHide();
-  view.pale = { t0: performance.now(), at: [0.5, 0.25] }; sfx('mirror'); await sleep(2600);
+  view.pale = { t0: clock(), at: [0.5, 0.25] }; sfx('mirror'); await sleep(2600);
   await talk(P.girlLight()); vnHide(); menu('', []);
   focusArt(0.5, 0.225, 3.4, 2600); sfx('holy'); await sleep(1700);
   paleWhite(0, 1, 1500); await sleep(1700);
@@ -627,12 +627,12 @@ function girlFight() {
       }
       f.pose = '_stagger'; sfx('swish'); await sleep(900);
       await talk(P.girlFaint()); vnHide();
-      f.hp = 0; f.pose = null; f.fadeAt = Infinity; f.tag.remove(); sfx('hit'); if (view.pale) view.pale.out = performance.now(); // and the light goes with her
+      f.hp = 0; f.pose = null; f.fadeAt = Infinity; f.tag.remove(); sfx('hit'); if (view.pale) view.pale.out = clock(); // and the light goes with her
       log('<b>???</b> faints.'); await sleep(2000);
       stopFight(done);
     },
     onWin: done, onLose: done });
-  view.pale = { t0: performance.now() - 9000 }; view.focus = null; paleWhite(1, 0, 1600);
+  view.pale = { t0: clock() - 9000 }; view.focus = null; paleWhite(1, 0, 1600);
 }
 async function girlDown() {
   view.pale = null;
@@ -654,12 +654,10 @@ async function girlOffice(under) {
   d = await schScene(d, 'avenue', 'Stillwater Lane, a few minutes later.', P.girlBye(), 2600);
   await sleep(400);
   const party = (S.sch && S.sch.party) || [];
-  S.seen.johnIn = 1; S.sch = null; S.chStep = 'roam4'; applyParty(party.filter((id) => partyIds().includes(id)));
+  S.seen.johnIn = 1; S.sch = null; S.ch = 4; S.chStep = null; applyParty(party.filter((id) => partyIds().includes(id)));
   if (S.task && S.task.urgent && !S.task.at) { S.seen.lapsed = S.task.name.replace(/^Urgent: /, ''); S.task = null; } // an urgent job doesn't wait
   S.day = newDay((S.day ? S.day.n : (S.r2 || CALL_DAY + 2) + JOHN_AFTER) + 1); S.day.home = 1; fullHeal(); drawHud(); save();
   const card = await titleCard('Chapter 3 · Fool\'s Errand', 'End', { fadeIn: 1, hold: 3000, keep: true });
   if (d) d.remove();
-  await popup({ kicker: 'Main story', title: 'To be continued', stamp: '…',
-    html: 'A girl nobody can hurt is asleep in Blanche\'s office, and nobody knows what she is. The story picks up from here soon.<br><br>Until then, the days are yours again. <b>John</b> can join your party now: the Party button on the map.' });
-  wakeUp3(card);
+  chapter4(card);
 }

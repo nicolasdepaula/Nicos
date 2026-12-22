@@ -192,6 +192,7 @@ DX.codex = (() => {
         [(S) => !!S.seen.drama, `Can normally feel it when something is wrong with a place. At St. Cassian's, he couldn't. Also, he may have made a joke. Nobody is sure.`],
         [(S) => !!S.seen.girl, `Fights with his bare hands. His oath skill is Scorching Fists: his fists catch fire, and what they hit burns. In the girls' toilet at St. Cassian's he threw a punch that would have gone through a wall, and it did nothing. He didn't like that.`],
         [(S) => !!S.seen.johnIn, `Says a mission will sometimes come to nothing, and that you should get used to it. Then he asked your name, and smiled. You're nearly sure.`],
+        [(S) => !!(S.affEv || {}).john, `Walks through Old Town in the afternoons and doesn't stop for anybody, but doesn't mind company. The eyepatch covers his bad eye. The eye is "a horrifying curse" he'll bear all his life. He may have meant that literally. He says he can use figurative speech like everyone else, and that's all he says.`],
       ] },
   ];
 

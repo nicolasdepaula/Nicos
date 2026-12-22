@@ -391,7 +391,7 @@ async function oathScene() {
 // turning rays, a winged figure of light, and the principle's sign behind him
 const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 function drawOath(x, W, H, dt) {
-  const pr = view.oathPr || 'kratos', [r, g, b] = rgbOf(D.PRINCIPLES[pr].color), t = performance.now();
+  const pr = view.oathPr || 'kratos', [r, g, b] = rgbOf(D.PRINCIPLES[pr].color), t = clock();
   const cx = W / 2, cy = H * 0.44, sh = (k) => `${Math.round(r * k)},${Math.round(g * k)},${Math.round(b * k)}`;
   x.save();
   let gr = x.createLinearGradient(0, 0, 0, H);

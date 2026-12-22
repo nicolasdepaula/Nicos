@@ -23,7 +23,7 @@ Read README.md first (how to run, lint and test; where everything is). This file
 ## Story
 - Chapters move by `S.ch` and `S.chStep`; `STEPS` (screens.js) lists every step, in order, for the
   gallery and the tests. A new step goes in `STEPS` and in its chapter function's dispatch
-  (`chapter1()`, `chapter2()`), which is what Continue and `hub()` land on.
+  (`chapter1()` to `chapter4()`), which is what Continue and `hub()` land on.
 - Dialogue lives in `P` (dialogue.js). A line is `[speaker, mood, text, cue]`: text may be a function,
   cue runs just before the line shows. Speakers: `hero`, `sayu`, `grenkov`, `isabella`, `blanche`, `kaz`,
   `purrsec`, `winnie`, `oldman`, `daemon`, `angel`, `narr`, `tip`, `caller` (a voice on the phone), `'e:<enemy id>:<Name>'`, or `'n:<townsfolk id>[:<Name>]'` (js/game/townsfolk.js; moods `happy`, `sad`).
@@ -42,6 +42,13 @@ Read README.md first (how to run, lint and test; where everything is). This file
 - Nobody's face may be hidden in a fight. `body.fight` puts the menu and the log along the bottom; elsewhere the
   log sits top right, shows up when it has something to say and fades (`logWake()`). An enemy's name tag goes above
   its head, or beside it when there's no room (`updateTags()`).
+- The stage runs on `clock()`, not `performance.now()` (core.js), so `slowMo(ms, rate)` can slow all of it down; `sleep()` waits it out.
+  Anything timed on the stage must use `clock()`. A `boss` enemy's blows shake the screen (`bossBlow()`), and the one that finishes him goes
+  into slow motion (`bossFall()`, `bossLand()`), all skipped or cut short for `prefers-reduced-motion`.
+- Every skill has a look: an entry in `SKILL_FX` (js/game/skillfx.js, the format is explained at the top), found by the skill's id. A new skill needs one,
+  different from all the others, or the `skills` test fails. `castFx()` plays it, `hitFx()` lands each blow; `statusUnder/statusOver/fistsOn` draw what stays on
+  someone for a few rounds. Keep it off faces, except for a flash.
+- How tall everyone is: `TALL` (stage.js), whatever size their sheet was drawn at. From the tallest: John, Grenkov, Blanche, Kaz, the hero, Winnie, Sayu, Isabella.
 - Menu items take `big`, `face` and `brief` (documented above `menu()` in ui.js). On a phone a list has no help
   line, so give a row a `brief` if its `help` is long.
 - Fights outside the story pass `scale: true`, so enemies grow with the player's level (`D.GROW`, each enemy's `lv`).

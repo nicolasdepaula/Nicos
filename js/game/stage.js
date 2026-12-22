@@ -192,7 +192,7 @@ function drawColada(x, who, cx, cy, k, t) {
 function drawArt(x, key, dt, W, H) {
   if (key === 'oath') { drawOath(x, W, H, dt); return true; }
   const im = A.img['art_' + key]; if (!im || !im.width) return false;
-  const a0 = x.globalAlpha, push = dt > 0 ? camPush(key, performance.now()) : 0; // (a fight's backdrop holds still: dt 0)
+  const a0 = x.globalAlpha, push = dt > 0 ? camPush(key, clock()) : 0; // (a fight's backdrop holds still: dt 0)
   if (SPLASH.has(key)) {
     const e = clamp(dt / 750, 0, 1), out = 1 - Math.pow(1 - e, 3);
     const sc = 1.1 - 0.08 * out + 0.02 * (1 - Math.cos(dt / 2600)) / 2, dx = -26 * (1 - out);
@@ -207,7 +207,7 @@ function drawArt(x, key, dt, W, H) {
     return true;
   }
   if (key === view.art && view.focus) { // zoomed in on one spot of the picture, easing there
-    const f = view.focus, k = clamp((performance.now() - f.t0) / (f.ms || 1400), 0, 1), e = k * k * (3 - 2 * k);
+    const f = view.focus, k = clamp((clock() - f.t0) / (f.ms || 1400), 0, 1), e = k * k * (3 - 2 * k);
     const z = f.pz + (f.z - f.pz) * e, fx = f.px + (f.x - f.px) * e, fy = f.py + (f.y - f.py) * e;
     const sh = Math.min(im.height, (im.width * H) / W), oy = (im.height - sh) * (ART_Y[key] ?? 0.5);
     const cx = clamp(fx, 0.5 / z, 1 - 0.5 / z), cy = clamp((fy * im.height - oy) / sh, 0.5 / z, 1 - 0.5 / z);
@@ -239,6 +239,11 @@ function drawArt(x, key, dt, W, H) {
   }
   return true;
 }
+let veil = null; // darkness with a hole in the middle, painted once, small, and stretched
+function lastVeil() {
+  if (veil) return veil; veil = document.createElement('canvas'); veil.width = veil.height = 128; const y = veil.getContext('2d'), g = y.createRadialGradient(64, 64, 7, 64, 64, 40);
+  g.addColorStop(0, 'rgba(4,0,10,0)'); g.addColorStop(1, 'rgba(4,0,10,1)'); y.fillStyle = g; y.fillRect(0, 0, 128, 128); return veil;
+}
 // Every change of what the stage shows is a crossfade: when the picture, the place or who is on stage
 // changes (or a new screen builds a new stage), the last frame is kept and fades out over the new one.
 // The very first frame fades in from black.
@@ -255,7 +260,7 @@ function stageKey(artKey) { // what counts as a new shot: another picture, anoth
   return 'place:' + view.scene + (view.hero || view.enemies.length || view.ally ? ':people' : '');
 }
 function frame(t) {
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame); t = gameTime(t); // (the stage's own time: core.js)
   if (!stage || !document.body.contains(stage.cv)) return;
   const vnBg0 = !view.art && (vnEl || !B) && !view.hold && PLACE_ART[view.scene];
   const key = stageKey(view.art || (view.scene === 'room' ? 'home' : vnBg0 || null));
@@ -300,25 +305,31 @@ function frame(t) {
   }
   if (view.dream && !art) drawNightmare(x, W, H, t);
   x.setTransform(DPU, 0, 0, DPU, OX * DPU, 0); // the people and the fight: in the middle
+  drawCasts(x, t, true); // the skills' effects (skillfx.js): what goes behind the enemies
   // enemies
   // bosses stand a step closer (bigger, lower) and are drawn over their guards
   [...(art ? [] : view.enemies)].sort((a, b) => !!a.boss - !!b.boss).forEach((e, i) => {
     // standing, recoiling for a moment after a hit, or down on the ground once beaten
-    const state = e.hp <= 0 ? (e.fled ? '' : '_down') : e.pose || (e.fx.hit > t ? '_hit' : ''); // (pose: how the story has them standing)
+    if (e.fallAt && !e.landed && t >= e.fallAt) { e.landed = true; bossLand(e); }
+    const falling = e.fallAt > t ? 1 - (e.fallAt - t) / e.fallMs : 0; // a boss, between the last blow and the floor (combat.js bossFall())
+    const state = falling ? '_hit' : e.hp <= 0 ? (e.fled ? '' : '_down') : e.pose || (e.fx.hit > t ? '_hit' : ''); // (pose: how the story has them standing)
     const im = A.enemy(e.id, state); if (!im) return;
     const base = footY(e), fx = e.fx, sc = scaleOf(im, foeSc(e)), w = im.width * sc, h = im.height * sc;
     let ex = e.x - w / 2, ey = base - h + Math.round(Math.sin(t / 380 + i) * 1.2);
     if (fx.shake > t) ex += Math.sin(t / 20) * 4;
-    if (fx.lunge > t) { const k = (fx.lunge - t) / 300; ey += Math.sin(k * Math.PI) * 14; }
+    if (fx.lunge > t) { const k = (fx.lunge - t) / 300; const s = Math.sin(k * Math.PI); ey += s * (e.boss ? 20 : 14); if (e.boss) ex -= s * 24; }
+    if (view.blackout > 0.5) return; // Winnie's Dark Room: nothing to see (skillfx.js)
     if (e.hp <= 0) { const a = (e.fadeAt - t) / 600; if (a <= 0) return; x.globalAlpha = Math.min(1, a); }
     x.fillStyle = '#0008'; x.beginPath(); x.ellipse(e.x, base + 2, w * 0.35, bigFoe(e) ? 7 : 5, 0, 0, 7); x.fill();
     if (e.aura && e.hp > 0) drawAura(x, e.x, ey + h * 0.45, h * 1.15, t, x.globalAlpha);
     if (e.miasma && e.hp > 0) drawMiasma(x, e.x, ey + h * 0.5, Math.max(w, h * 0.6) * 1.9, h * 1.4, t, x.globalAlpha, 14);
+    if (falling) { x.save(); x.translate(e.x + falling * 12, base); x.rotate(0.2 * falling * falling); x.translate(-e.x, -base); } // reeling back
     airFoe(x, e, e.x, ey, h, w, t, false);
     blit(x, im, ex, ey, sc);
     airFoe(x, e, e.x, ey, h, w, t, true);
     if (e.miasma && e.hp > 0) drawMiasma(x, e.x, ey + h * 0.75, w * 1.4, h * 0.7, t + 2600, x.globalAlpha * 0.55, 5);
     if (fx.flash > t) { x.globalAlpha = 0.85; blit(x, A.white(im), ex, ey, sc); }
+    if (falling) x.restore();
     x.globalAlpha = 1;
     e.box = { x: e.x, y: ey };
   });
@@ -331,7 +342,7 @@ function frame(t) {
     const drawOne = (who) => {
       const po = (view.pose || {})[who], fx = fxOf(who), L = view.pk[who], bob = { hero: [420, 0], ally: [390, 1], ally2: [405, 2] }[who];
       const pose = po && po.until > t ? po.name : 'back';
-      const im = A.hero('c_' + pose, sheetOf(who)), sc = scaleOf(im, L.sc);
+      const im = A.hero('c_' + pose, sheetOf(who)), sc = scaleOf(im, L.sc * fightTall(sheetOf(who)));
       let px = L.x, py = H - im.height * sc + L.y + Math.round(Math.sin(t / bob[0] + bob[1]) * 1.5);
       if (fx.lunge > t) { const q = Math.sin(((fx.lunge - t) / 320) * Math.PI); px += q * 26; py -= q * 18; }
       if (fx.shake > t) px += Math.sin(t / 18) * 5;
@@ -357,8 +368,13 @@ function frame(t) {
         else x.drawImage(wi, -ww * 0.2, -wh * 0.82, ww, wh);
         x.restore();
       };
+      const fh = fistOf(sh, pose, im), bh = 245 * sc, ft = py + im.height * sc, spot = { x: px + 66 * sc, top: ft - bh, w: 136 * sc, h: bh, y: ft - bh * 0.6, foot: ft, fist: [px + fh[0] * sc, py + fh[1] * sc] };
+      view.at = view.at || {}; view.at[who] = spot; // where they are, for the skills' effects
+      statusUnder(x, who, spot, im, px, py, sc, t);
       if (!fist) drawWeapon();
       blit(x, im, px, py, sc);
+      statusOver(x, who, spot, im, px, py, sc, t);
+      if (sh === 'john') fistsOn(x, who, [spot.fist].concat(pose === 'back' ? [[px + 12 * sc, py + 108 * sc]] : pose === 'special' ? [[px + 22 * sc, py + 72 * sc]] : []), L.sc / 1.95, t);
       if (who === 'hero' && B && B.ps.blessed) { x.globalAlpha = 0.16 + Math.sin(t / 300) * 0.06; x.globalCompositeOperation = 'lighter'; blit(x, A.tint(im), px, py, sc); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; }
       if (fx.flash > t) { x.globalAlpha = 0.7; blit(x, A.white(im), px, py, sc); x.globalAlpha = 1; }
       if (fist) drawWeapon();
@@ -366,10 +382,10 @@ function frame(t) {
     };
     team.slice().sort((a, b) => view.pk[a].sc - view.pk[b].sc).forEach(drawOne); // the ones behind first
   } else if (view.hero === 'front' && (!art || view.over)) { // view.over: him standing in front of a painted place
-    const im = A.hero('standard'), sc = scaleOf(im, 1.45);
+    const im = A.hero('standard'), sc = scaleOf(im, 1.42 * standTall(sheetOf('hero')));
     const by = (allyIn() || view.sayu ? ['ally'] : []).concat(allyIn('ally2') ? ['ally2'] : []);
     by.forEach((w, i) => {
-      const a = A.hero('standard', sheetOf(w)), as = scaleOf(a, 1.4), axc = view.heroX + (i ? -60 : 64), fy = i ? 196 : 198;
+      const a = A.hero('standard', sheetOf(w)), as = scaleOf(a, 1.42 * standTall(sheetOf(w))), axc = view.heroX + (i ? -60 : 64), fy = i ? 196 : 198;
       x.fillStyle = '#0008'; x.beginPath(); x.ellipse(axc, fy, 22, 4, 0, 0, 7); x.fill();
       blit(x, a, axc - (a.width * as) / 2, fy - a.height * as + Math.round(Math.sin(t / (i ? 510 : 470) + 2 + i)), as);
     });
@@ -429,10 +445,16 @@ function frame(t) {
     });
     x.imageSmoothingEnabled = false;
   }
+  if (!art) drawCasts(x, t, false);
   drawSparks(x, t);
+  if (view.last) { // a boss's last moment: everything but him goes dark
+    const L = view.last, k = 1 - slowLeft() / L.ms, a = clamp(k / 0.12, 0, 1) * clamp((1 - k) / 0.25, 0, 1);
+    if (k >= 1) view.last = null;
+    else { x.save(); soft(x); x.globalAlpha = 0.8 * a; x.drawImage(lastVeil(), L.x - W, L.y - W, W * 2, W * 2); x.restore(); }
+  }
   // rain
   x.setTransform(DPU, 0, 0, DPU, 0, 0);
-  if (!art) airFront(x, W, H, t, airKey);
+  if (!art && !(view.blackout > 0.5)) airFront(x, W, H, t, airKey);
   if (view.pale) paleFront(x, W, H, t);
   if (view.memory) { // the night he can't remember: a red miasma over everything, slowly churning
     x.save(); x.globalCompositeOperation = 'multiply'; x.fillStyle = view.dream ? 'rgb(222,140,158)' : 'rgb(205,70,80)'; x.fillRect(0, 0, W, H); // (thinner in the dream, for the blue light)
@@ -445,13 +467,13 @@ function frame(t) {
     x.restore();
   }
   if (view.dream && !art) nightmareLight(x, W, H, t); // over the red, or it would drown
-  const drizzle = DRIZZLE.has(artKey);
+  const drizzle = DRIZZLE.has(artKey), sl = slowRate();
   const outdoors = artKey !== 'home' && !SPLASH.has(artKey) && !INDOOR.has(artKey) && !INDOOR.has(view.scene) && !dry(artKey) && !dry(view.scene) && (view.scene !== 'room' || drizzle);
   view.wet = !artKey ? 0 : drizzle ? 1 : outdoors ? 2 : 0; // for the rain you hear (boot.js)
   if (airKey) airRain(x, W, H, t, airKey, drizzle ? 1 : outdoors ? 2 : 0);
   if (drizzle) { // daytime: a thin, light drizzle, no storm (view.pour: proper daytime rain)
     x.strokeStyle = view.pour ? '#e6eeff5c' : '#e6eeff40'; x.lineWidth = 0.6; x.beginPath();
-    rain.forEach((r, i) => { r[1] += r[2] * (view.pour ? 1 : 0.7); r[0] -= r[2] * 0.12; if (r[1] > H) { r[1] = -5; r[0] = Math.random() * (W + 40); } if (view.pour || i % 3 === 0) { x.moveTo(r[0], r[1]); x.lineTo(r[0] + 0.6, r[1] - 4); } });
+    rain.forEach((r, i) => { r[1] += sl * r[2] * (view.pour ? 1 : 0.7); r[0] -= sl * r[2] * 0.12; if (r[1] > H) { r[1] = -5; r[0] = Math.random() * (W + 40); } if (view.pour || i % 3 === 0) { x.moveTo(r[0], r[1]); x.lineTo(r[0] + 0.6, r[1] - 4); } });
     x.stroke();
   } else if (outdoors) {
     // a cold wet film over everything, the rain, and lightning from time to time
@@ -464,11 +486,11 @@ function frame(t) {
       x.fillStyle = `rgba(210,222,255,${Math.max(0, f)})`; x.fillRect(0, 0, W, H);
     }
     x.strokeStyle = '#9fb4d855'; x.lineWidth = 1; x.beginPath();
-    rain.forEach((r) => { r[1] += r[2]; r[0] -= r[2] * 0.25; if (r[1] > H) { r[1] = -5; r[0] = Math.random() * (W + 40); } x.moveTo(r[0], r[1]); x.lineTo(r[0] + 1.5, r[1] - 6); });
+    rain.forEach((r) => { r[1] += sl * r[2]; r[0] -= sl * r[2] * 0.25; if (r[1] > H) { r[1] = -5; r[0] = Math.random() * (W + 40); } x.moveTo(r[0], r[1]); x.lineTo(r[0] + 1.5, r[1] - 6); });
     x.stroke();
     if (view.scene === 'title') {
       x.strokeStyle = '#c4d2ee66'; x.lineWidth = 1.1; x.beginPath();
-      pour.forEach((r) => { r[1] += r[2]; r[0] -= r[2] * 0.3; if (r[1] > H) { r[1] = -14; r[0] = Math.random() * (W + 60); } x.moveTo(r[0], r[1]); x.lineTo(r[0] + 3.6, r[1] - 12); });
+      pour.forEach((r) => { r[1] += sl * r[2]; r[0] -= sl * r[2] * 0.3; if (r[1] > H) { r[1] = -14; r[0] = Math.random() * (W + 60); } x.moveTo(r[0], r[1]); x.lineTo(r[0] + 3.6, r[1] - 12); });
       x.stroke();
     }
   }
@@ -485,7 +507,7 @@ function frame(t) {
   updateTags();
 }
 // a flash of lightning, and the picture turns red (a memory) or back
-function memory(on) { view.bolt = view.mflash = performance.now(); view.nextBolt = view.bolt + 12000; sfx('thunder'); view.memory = on; }
+function memory(on) { view.bolt = view.mflash = clock(); view.nextBolt = view.bolt + 12000; sfx('thunder'); view.memory = on; }
 // the place itself, drawn to cover the stage however wide it is
 function drawScene(x, W, H) {
   if (FIGHT_ART[view.scene]) { // a painting: drawn smoothly
@@ -501,11 +523,16 @@ const INDOOR = new Set(['dream', 'dark', 'aff_winnie', 'mausoleum', 'revenant', 
 const WHOLE = new Set(['photo', 'trapdoor', 'drama1', 'drama2']); // pictures shown whole, on black, however wide the screen
 // dry(k): no rain on k. The old cemetery: dry the first night (the moon is out), pouring the second
 const dry = (k) => DRY.has(k) && !(k === 'cemetery' && S && S.chStep === 'cem2');
-const DRY = new Set(['aff_wren', 'site', 'scaffold', 'meet', 'aff_isabella', 'map_day', 'map_night', 'cemetery', 'tombs', 'cemparty', 'john_door', 'john_look', 'lantern_wet', 'cassian']); // the rain has stopped (puddles, sun; the moon over the old cemetery)
+const DRY = new Set(['aff_wren', 'aff_john', 'site', 'scaffold', 'meet', 'aff_isabella', 'map_day', 'map_night', 'cemetery', 'tombs', 'cemparty', 'john_door', 'john_look', 'lantern_wet', 'cassian']); // the rain has stopped (puddles, sun; the moon over the old cemetery)
 const SPLASH = new Set(['splash', 'splash_kratos', 'splash_metanoia', 'splash_harmonia', 'splash_genesis', 'splash_gnosis', 'splash_apeiron', 'isabella', 'kazsplash', 'grenkovsplash', 'blanchesplash', 'winniesplash', 'johnsplash']); // splash art behind the gear and skill menus
-const ART_Y = { hug: 0.05, busstop: 0.1, truedaemon: 0, missions: 0, aff_blanche: 0.05, aff_purrsec: 0.05, aff_billy: 0.1, aff_kaz: 0.15, aff_winnie: 0.1, aff_grenkov: 0.1, winniesign: 0.05, billy_cafe: 0.1, laundry: 0.05, recovery: 0.2, kazmeals: 0.15, oath_kaz: 0.05, oath_isabella: 0.1, oath_winnie: 0.2, john_look: 0, john_door: 0.7, stitches: 0.04, oath_john: 0.1 }; // where a cropped picture keeps its view (0 = top, default the middle)
+const ART_Y = { hug: 0.05, busstop: 0.1, truedaemon: 0, missions: 0, aff_blanche: 0.05, aff_purrsec: 0.05, aff_billy: 0.1, aff_kaz: 0.15, aff_winnie: 0.1, aff_grenkov: 0.1, aff_john: 0, winniesign: 0.05, billy_cafe: 0.1, laundry: 0.05, recovery: 0.2, kazmeals: 0.15, oath_kaz: 0.05, oath_isabella: 0.1, oath_winnie: 0.2, john_look: 0, john_door: 0.7, stitches: 0.04, oath_john: 0.1 }; // where a cropped picture keeps its view (0 = top, default the middle)
 const PLACE_ART = { library: 'library', lantern: 'lantern', hollin: 'leave', alley: 'street', parlour: 'parlour', site: 'site', avenue: 'avenue', clinic: 'clinic', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg', vellhall: 'vellhall', cemetery: 'cemetery', mausoleum: 'mausoleum', lantern_wet: 'lantern_wet', cassian: 'cassian', cassian_hall: 'cassian_hall', gryphon: 'gryphon' }, FIGHT_ART = { alley: 'fight', site: 'site', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg', cemetery: 'cemetery', mausoleum: 'mausoleum', toilet: 'toilet' };
 
+// how tall everyone is. Each sheet was drawn to fill its own frame, so the pictures say nothing about it: this does (1: Kaz).
+// John, Grenkov, Blanche, Kaz, the hero, Winnie, Sayu, Isabella, from tallest to shortest
+const TALL = { john: 1.07, grenkov: 1.045, blanche: 1.022, kaz: 1, hero: 0.978, winnie: 0.952, aoife: 0.94, isabella: 0.925 };
+const tallOf = (sh, pose, base) => { const im = A.hero(pose, sh); return im && im.height ? ((TALL[sh] || TALL[sh.startsWith('hero') ? 'hero' : 'kaz']) * base) / im.height : 1; }; // what to scale a sheet by; measured on one pose, used for all of them
+const fightTall = (sh) => tallOf(sh, 'c_back', 245), standTall = (sh) => tallOf(sh, 'standard', 265);
 // copy a sprite into a canvas `cssH` CSS px tall, sized in CSS to match exactly. Plain art
 // gets a whole number of device pixels per art pixel; finer composites (.res) and anything
 // drawn smaller than 1:1 are scaled smoothly.

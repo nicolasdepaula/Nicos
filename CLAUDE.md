@@ -27,6 +27,7 @@ Read README.md first (how to run, lint and test; where everything is). This file
 - Dialogue lives in `P` (dialogue.js). A line is `[speaker, mood, text, cue]`: text may be a function,
   cue runs just before the line shows. Speakers: `hero`, `sayu`, `grenkov`, `isabella`, `blanche`, `kaz`,
   `purrsec`, `winnie`, `oldman`, `daemon`, `angel`, `narr`, `tip`, `caller` (a voice on the phone), `'e:<enemy id>:<Name>'`, or `'n:<townsfolk id>[:<Name>]'` (js/game/townsfolk.js; moods `happy`, `sad`).
+- What's really going on, for keeping new lines consistent: LORE.md (spoilers: the game mustn't give any of it away yet). The end of act 1, in progress: ACT1-FINALE.md.
 - Voices: VOICES.md. The angels speak King James English. Keep the city's crime "high but ordinary".
 - A hub scene starts with `clearStage(place, extra)`; a story picture with `setArt(key)` (images are
   `assets/scenes/<key>.jpg`, listed in js/art.js: a missing one is reported as an error).

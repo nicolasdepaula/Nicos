@@ -1,6 +1,6 @@
 # Act 1 finale: the stitched ones (working script)
 
-A draft to argue with. Nothing here is in the game yet.
+A draft to argue with. Nothing here is in the game yet. The secrets behind it are in LORE.md.
 **[N]** = Nicolas's idea, fixed. **[?]** = a suggestion: keep it, change it or bin it.
 
 ## 1. The shape of it
@@ -21,16 +21,17 @@ The free party is allowed all the way through **[N]**. The last fight is you, Bl
 ### What the game has already planted (all of it is in there today)
 - Chapter 3 is called **Fool's Errand**, and the girl is the Fool.
 - Somebody has been **opening graves** in the old cemetery since chapter 3, and nobody knows who. That's where the parts come from **[?]**.
-- A book in Mr. Grenkov's library has **several chapters missing, "torn out, neatly"**. Only somebody who had been in that library could have done it: an exorcist **[?]**.
+- A book in Mr. Grenkov's library has **several chapters missing, "torn out, neatly"**. Only somebody who had been in that library could have done it: an exorcist, years ago, when he was still welcome **[?]**.
 - Blanche called the girl's stitches **the neatest she's ever seen**.
 - Mr. Grenkov and Blanche feel like they're **holding back**. The last fight is where they stop.
+- Marshall asked **John** if the people he buries stay buried. John said: "Sometimes."
 - This chapter is called **Foundations**, and it turns on the Emperor, the card of order and foundations.
 
 ## 2. The rules
 
 **The secret stays secret.** Until it's solved, no menu, name, objective or achievement says "tarot", "arcana" or a card's name. In fights they're all "???"; the Codex uses plain names (section 5). Once it's solved, the names change to the real ones.
 
-**The tally [?].** Each one has a small ring of black thread hidden somewhere on it, with stitches across it. The Magician has one, the High Priestess two, and so on. The girl's ring has none: she's *zero*. That's why every hit on her did nothing. It tells the player "these are numbered, and it's a set", without saying which set.
+**No numbers on them [N].** Nothing on the creatures says they're numbered. The clues are what they look like, the order they come in, and what missions turn up. Marshall only realises the girl is *zero*, the reason nothing could hurt her, when the player gets it right.
 
 **Going to see one.**
 - From V on, each new one is a pin on the map for that day. It takes one period.
@@ -80,11 +81,14 @@ Lines marked *(party)* are said by whoever is with you; if you're alone, they're
 **After, at Blanche's.**
 
 > **Blanche:** Four people. At least. The hands are from two different ones.
-> **Blanche:** And this was under the collar. A little ring of black thread, with one stitch across it.
-> **Marshall:** Like a signature?
-> **Blanche:** I thought so. So I went back and looked at our girl. She has the ring, behind her ear.
-> **Marshall:** And the stitch?
-> **Blanche:** No stitch. Just the ring.
+> **Marshall:** And the principle?
+> **Blanche:** Same as our girl. As if somebody had wiped it off with a cloth.
+> **Blanche:** But *she* couldn't be scratched, and you put him on the floor. Same stitches. Same hand. So what's different about her?
+> *(If John is with you, he's looking at the needlework. He looks at it for longer than he looks at most things.)* **[?]**
+> **John** *(party)*: The knot is unusual.
+> **Marshall:** You know about knots?
+> **John** *(party)*: I was taught one like it.
+> *He doesn't say by whom.*
 
 ### Day 2. The High Priestess
 **Blanche's back room, morning. The girl is awake, sitting on the edge of the bed. She has never spoken.**
@@ -106,9 +110,7 @@ Lines marked *(party)* are said by whoever is with you; if you're alone, they're
 > **Marshall:** (Finally. Sound.)
 > **Isabella** *(party)*: She was guarding something. There is nothing here to guard.
 > **John** *(party)*: I did not mind the quiet.
-> **Blanche** *(phone)*: Let me guess. A ring, and two stitches.
-> **Marshall:** Inside her sleeve. How did you know?
-> **Blanche:** Because I can count, sweetheart, and I don't like where it's going.
+> **Blanche** *(phone)*: Two in two days, sweetheart. I'm going to need more beds.
 
 ### Day 3. The Empress
 **The park, in the wrong season. Wheat, waist high, where there was grass last night.**
@@ -120,7 +122,7 @@ Lines marked *(party)* are said by whoever is with you; if you're alone, they're
 
 **Fight.** She heals and grows helpers out of the wheat. Fire clears the wheat. The longer it takes, the more of it there is.
 
-> **Blanche:** Three stitches. In the hem.
+> **Blanche:** Three, now. All different, and all the same.
 > **Blanche:** I keep thinking about who sews like this. It isn't cruel work. It's *careful*. Whoever it is, they're proud of them.
 
 ### Day 4. The Emperor
@@ -141,23 +143,27 @@ Lines marked *(party)* are said by whoever is with you; if you're alone, they're
 
 **That night. Blanche's office. Four of them under sheets, and the girl, awake, in the corner. Everyone is there.**
 
-> **Blanche:** Four stitches. So. One a day, and they're numbered.
+> **Blanche:** One a day. Four days, four of them.
 > **Isabella:** Five, with the girl.
-> **Blanche:** Five with the girl. And she's *nothing*. She's where the counting starts.
-> **Winnie:** So somebody's making a set! What's it a set OF?
-> **John:** That is the question.
-> **Kaz:** Mm. And how many are in it?
-> *Nobody has an answer to that one.*
+> **Blanche:** Five with the girl. And not one of them like another.
+> **Winnie:** A showman, a librarian, a lady with a garden, and a grumpy king. It's like the start of a joke!
+> **John:** It is not random.
+> **Kaz:** Mm. No. Somebody's choosing them. In order.
+> **Isabella:** Then there is an end to it.
+> *Nobody likes the sound of that.*
 > **Grenkov:** The seams. Show me the seams.
-> *He bends over the old man's hand for a long time. When he stands up again he looks every year of his age.*
+> *He bends over the old man's hand for a long time. Blanche looks too. Then they look at each other, and something goes across the room between them that you're not meant to see.*
 > **Grenkov:** This is a witch's work. But the hand was taught by one of us.
 > **Marshall:** An exorcist did this?
-> **Grenkov:** Somebody who used to be one. **(his story: to be written, section 7)**
+> **Grenkov:** Somebody who used to be one.
+> **Winnie:** Who?
+> **Blanche:** Nobody, darling. Nobody living.
+> *She says it to Winnie, but she's looking at John. John is looking at the hand.* **[?]**
 > **Blanche:** Every one he finishes, I can feel it, like a door opening a bit more. He's getting stronger, Grigori.
 > **Grenkov:** Yes. Then we do not wait for the last one.
 > **Grenkov:** Apprentice. You have seen all of them, and you have the freshest eyes. Work. Look. When you believe you know what this is, say so. If you are wrong, we lose a little pride. If you are silent, we lose the city.
 
-**On screen:** the objective becomes *What are they?*, with the row of stitches so far. The guess button appears.
+**On screen:** the objective becomes *What are they?*, with a picture of each one found so far. The guess button appears.
 
 ## 4. V to XX, and the World
 
@@ -190,7 +196,7 @@ One each morning. The place always fits the card, so once it's solved you can wo
 ### If you didn't go: the morning after
 - **Radio:** "...and police have no explanation for the car found on the ring road, with no engine, no driver, and two very tired dogs."
 - **Wren (text):** "A MAN HUNG UPSIDE DOWN IN THE PARK ALL DAY AND WHEN THEY GOT HIM DOWN HE SAID THANK YOU. I'm on it!!"
-- **Blanche:** "Eleven stitches, darling. I've started to dread arithmetic."
+- **Blanche:** "That's another bed gone, darling. I'm putting them in the corridor."
 
 (One per card, to be written once the list is settled.)
 
@@ -200,13 +206,13 @@ Found in any order. The first ones are about *numbers and a set*, the later ones
 
 1. **A receipt**, in a dead man's coat: black thread, twenty-two reels.
 2. **A gravedigger:** "Took his time, whoever it was. Left the flowers how he found them."
-3. **A witch**, beaten: "He doesn't come to our parties. He says we've no *discipline*."
+3. **A witch**, beaten: "He doesn't come to our parties. He says we've no *discipline*. He folds his coat before he does anything."
 4. **A page torn neatly from a book**, in Mr. Grenkov's handwriting: "...the traveller begins with nothing, and at the end he has the world."
 5. **Gus:** "Fella at the bar laid his drinks in a row. Said he was putting them in order. There were twenty-one, and an empty glass at the front."
 6. **A sketch** of the girl from the school. She's at the edge of a cliff, with a little dog. She has never owned a dog.
 7. **Odette:** "My gran used to tell people's futures at the kitchen table. Half of it was pictures. She never liked it when the tower came up."
 8. **An empty box**, long and narrow, the size of a hand, lined with purple silk. Something flat was kept in it.
-9. **A child's drawing:** all the strange people in town, each in its own rectangle, with a number at the top.
+9. **A child's drawing:** all the strange people in town, each one drawn in its own tall rectangle, like a window.
 10. **Purrsec:** "someone bought a very old deck at auction. paid too much. 78 pieces, and he only wanted 22 of them. who does that."
 
 Clue 10 is close to giving it away, so it only turns up from day 12 **[?]**.
@@ -246,39 +252,84 @@ Clue 10 is close to giving it away, so it only turns up from day 12 **[?]**.
 > **Marshall:** There are twenty-two. The last one's the World.
 > **Grenkov:** Then we know what he is making. And we know what comes next.
 > **Marshall:** *(the next card)*. So where would you put *(the next card)*?
-> **Grenkov:** Where he will be tonight. Come to Blanche's, apprentice. Bring nobody.
-> **Marshall:** Nobody? Shouldn't we bring *everybody*?
-> **Blanche:** He's right, sweetheart. Not for this one. This one's ours.
+> **Grenkov:** Where he will be tonight. Come to Blanche's, apprentice. Bring nobody. And say nothing to John.
+> **Marshall:** Why not John?
+> **Blanche:** Because if we're wrong, he never needs to know we thought it. And if we're right... This one's ours, sweetheart.
 
 The two bracketed lines change with the day. Solved on day 5, it's a stroke of genius and they say so. Solved on day 20, there's no time left for compliments.
 
 ## 7. The last night
 
+**Who he is [N]:** an exorcist Blanche and Mr. Grenkov thought had died ten years ago. He was **John's mentor**. He's stitched up too. No name yet: he's **V.** below.
+
 **Where:** I'd suggest **the mausoleum in the old cemetery [?]**. It's where the graves were opened, and the picture and the fight place already exist.
 
-> *A table, a lamp, and a very neat row of needles. He's sewing. He doesn't look up.*
-> **Villain:** You've let your tea go cold, Grigori.
+> *A lamp. A table. A coat, folded, on the only clean stone. A man with his back to you, sewing. He doesn't look up.*
+> **V.:** You've let your tea go cold, Grigori.
 > **Grenkov:** I always do.
-> **Villain:** Blanche. You look tired.
-> **Blanche:** I've had four of your people on my table, and a frightened girl who doesn't know what she is. *Tired* isn't the word, darling.
-> *You've never heard her say it like that.*
-> **Villain:** **(why he left, what he wants: to be written)**
+> **V.:** And Blanche. You look tired.
+> **Blanche:** We buried you.
+> **V.:** You buried a coat. It was a good coat. I was sorry to lose it.
+> *He turns round. The seams start at his collar and go all the way up. They're the same stitches. They're just older.*
+> **Marshall:** (He did himself first.)
+> **Grenkov:** Ten years.
+> **V.:** Is it? It took a long time to find all of me.
+> **Blanche:** John *watched you die*.
+> *For the first time, the needle stops.*
+> **V.:** ...How is he?
+> **Grenkov:** He walks.
+> **V.:** Yes. He would.
+> **V.:** **(what he wants from the World: to be written)**
 > **Marshall:** You tore the pages out of the book.
-> **Villain:** Ah. So he reads, this one.
+> **V.:** Ah. This one reads. How long has he been sworn, Grigori?
+> *Mr. Grenkov doesn't answer.*
+> **V.:** And still alive. Well done, boy.
+
+That last line echoes Mr. Grenkov's whisper from the rank scene. It isn't explained, only repeated. The *word* "Confluence" isn't said either: "ten years" is enough for now **[?]**.
 
 **The moment they stop holding back**
 
 > **Grenkov:** Blanche.
 > **Blanche:** I know. I've already sent the neighbours home.
-> **Grenkov:** Apprentice. You once asked how many stars.
-> *He takes off his coat, folds it, and puts it down somewhere clean.*
+> **Grenkov:** Apprentice. You once asked me how many more than three.
+> *He takes off his coat, folds it, and puts it down somewhere clean. Exactly the way the other coat is folded.* **[?]**
 > **Grenkov:** Count.
 
-- Their names change from ★★★+ to their true rank, the only time it's ever shown. **How many? You decide: four or five.**
+- Both names change to **★★★★ [N]**. It's the only time in act 1 their real rank shows. Mr. Grenkov is applying for his fifth.
 - Their stats and skills get a "full power" version for this fight only.
-- They must not win it for the player. Suggested: the villain always has one thing only Marshall can break, because he was never written into the set **[?]**.
+- They must not win it for the player. Suggested: Marshall is the one person V. never planned for, so only he can cut the thread that keeps pulling V. back together **[?]**.
 
-**The ending:** open. See the questions below.
+**He falls**
+
+> *The thread goes, all at once, from the collar down.*
+> **V.:** Not finished. It doesn't matter. It was never going to be me who finished it.
+> **Grenkov:** What does that mean?
+> **V.:** Where does it start, Grigori?
+> *He looks almost kind.*
+> **V.:** Tell John I'm... no. Don't tell him anything.
+
+**Blanche's office, the same moment.** Nobody is there except the girl.
+
+> *She's asleep. The lamps all lean towards her. (They did that in the school corridor, too.)*
+> *Every seam on her lights up, white, one after another, until there's no dark left in the room.*
+> *Then it goes out. She opens her eyes.*
+> *She sits up, and looks at her own hands as if somebody had just given them to her.*
+
+The Fool **inherits the ritual [N]**. Nobody in the story knows yet; only the player does. She's kept for act 2 **[N]**.
+
+**Last scene [?].** Morning, outside 9 Lantern Row. John is standing by the green door, where Marshall first met him.
+
+> **John:** You went somewhere last night.
+> **Marshall:** ...Yeah.
+> **John:** Without me.
+> *You've never wanted to lie to somebody less.*
+> **Marshall:** John...
+> **John:** I know the knot.
+> *He puts up his collar.*
+> **John:** Good morning.
+> *He walks. This time, you don't follow him.*
+
+**END OF ACT 1**
 
 ### The World (game over)
 
@@ -296,6 +347,7 @@ The two bracketed lines change with the day. Solved on day 5, it's a stroke of g
 2. I to IV: a fight sprite each, and a scene picture each (the Magician at his table matters most)
 3. The girl, awake
 4. Grenkov and Blanche at full power: one splash each
+4b. The girl, lit up white: the last picture of the act
 5. The World: one picture
 
 **Nice to have**
@@ -303,8 +355,11 @@ The two bracketed lines change with the day. Solved on day 5, it's a stroke of g
 7. New places: market, library reading room, wheat field. Everything else can borrow a place the game already has
 8. The twenty-two cards themselves, for the Codex once it's solved
 
-## 9. What I need from you
-1. **The villain:** name, why he left, what the World would give him, and what he was to Grenkov and Blanche.
-2. **The girl:** what happens to the Fool at the end? She's zero, the only one who isn't on his side. She could be the key to beating him.
-3. **The true ranks** of Grenkov and Blanche.
-4. **The tally of stitches:** in or out? It makes the mystery fairer, and easier.
+## 9. Still open
+1. **What V. wants from the World.** Some ways to go **[?]**:
+   - *To be whole.* The World is the card of completion. He put himself back together, and something is still missing.
+   - *To undo it.* He wants the ten years back, and everyone who died in them. The hardest one to hate.
+   - *To finish it.* He thinks what happened ten years ago was only the first half.
+2. **Who stitched V.?** Himself, or somebody else? If somebody else, that's a villain for act 2.
+3. **Does John find out at the end?** The last scene above says yes, by himself.
+4. **V.'s name.**

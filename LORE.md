@@ -1,0 +1,39 @@
+# Lore: what's really going on (SPOILERS)
+
+Nicolas's canon. The game reveals this later. Until then nothing in it (Codex, journal, tips, loading lines) may give any of it away.
+
+## The Confluence
+Ten years ago, a huge number of infernal creatures appeared all over the world at once, out of nowhere. Even the creatures looked surprised.
+- Many exorcists died.
+- Infernal creatures have been much more common everywhere ever since.
+- It created many new people who can use principles. They tend to die soon after becoming exorcists.
+
+### Who it touched
+| Who | What happened |
+|---|---|
+| **Marshall** | Everything we glimpse of his past happened during the Confluence |
+| **Isabella and her sister** (Maria) | Lost all the rest of their family, who died defending Spain |
+| **Kaz and Sayu** | Already orphans. They had a very rough time: Sayu's rare angel made the creatures want her dead above all |
+| **Winnie** | Her much older sister was a witch just before it |
+| **John** | His mentor, and every (Raincourt) exorcist except Blanche and Mr. Grenkov, died in front of him |
+
+## The villain of act 1
+- No name yet. A witch who used to be an exorcist, and **John's mentor**.
+- Blanche and Mr. Grenkov thought he died in the Confluence.
+- He is stitched up himself.
+- He is making the twenty-two major arcana. If he finishes the World, it's over.
+
+## The girl
+- She's the Fool, number zero. When he is beaten, she **inherits the ritual**. She has a role in act 2.
+
+## True ranks
+- Blanche: 4. Mr. Grenkov: 4, applying for his 5th. Until the last fight of act 1 both show as "3 and a +".
+
+## Lines already in the game that this explains
+- Marshall at the start: he wasn't always alone, but barely remembers it. And the dream he has almost every day.
+- Mr. Grenkov, whispering: "...and you are still alive..." New exorcists don't usually last.
+- John: "No one saved. Nothing defeated. No answer. You should get used to it." On funerals, asked if they stay buried: "Sometimes."
+- Isabella: her older sister is head of the house *now*. "Family business. My sister needs me."
+- Winnie won't say why she hates witches so much.
+- John is third in line in Raincourt, after only Blanche and Grenkov: there was nobody else left.
+- The library book with chapters "torn out, neatly".

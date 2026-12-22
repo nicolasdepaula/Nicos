@@ -19,13 +19,13 @@ That gives the player 16 days, so up to 48 guesses. The first guess can be made 
 The free party is allowed all the way through **[N]**. The last fight is you, Blanche and Mr. Grenkov, at full power **[N]**.
 
 ### What the game has already planted (all of it is in there today)
-- Chapter 3 is called **Fool's Errand**, and the girl is the Fool.
+- Chapter 3 is called **The Fool's Errand**, and the girl is the Fool.
 - Somebody has been **opening graves** in the old cemetery since chapter 3, and nobody knows who. That's where the parts come from **[?]**.
 - A book in Mr. Grenkov's library has **several chapters missing, "torn out, neatly"**. Only somebody who had been in that library could have done it: an exorcist, years ago, when he was still welcome **[?]**.
 - Blanche called the girl's stitches **the neatest she's ever seen**.
 - Mr. Grenkov and Blanche feel like they're **holding back**. The last fight is where they stop.
 - Marshall asked **John** if the people he buries stay buried. John said: "Sometimes."
-- This chapter is called **Foundations**, and it turns on the Emperor, the card of order and foundations.
+- This chapter is called **The World on a String**: the last card, and the thread. With chapter 3's "The Fool's Errand", the two titles are the first and the last of the twenty-two.
 
 ## 2. The rules
 

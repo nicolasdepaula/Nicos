@@ -277,7 +277,7 @@ function objective() {
     if (S.chStep === 'toilet') return ['The last door', 'Everything odd in the Gryphon Quarter points at one door: the girls\' toilet. Isabella has gone in to look.'];
     if (S.chStep === 'office') return ['The girl', 'Nothing you did could hurt her, and then she fainted by herself. John carried her to Blanche\'s.'];
     if (S.chStep === 'rank') return ['Good news', 'Mr. Grenkov wants to talk to you, at 9 Lantern Row. Blanche says it\'s good news.'];
-    if (S.ch === 4) return ['Foundations', `${S.seen.rank ? 'You have your first star. ' : ''}The girl from St. Cassian\'s is still at Blanche\'s office, and nobody can say what she is. (The story continues soon.) Until then, the days are yours.`];
+    if (S.ch === 4) return ['The World on a String', `${S.seen.rank ? 'You have your first star. ' : ''}The girl from St. Cassian\'s is still at Blanche\'s office, and nobody can say what she is. (The story continues soon.) Until then, the days are yours.`];
     if (S.chStep === 'roam') return ['Free days', 'Mr. Grenkov says he\'ll be in touch soon, with a mission in mind. Until then: missions, friends, and the books in his library (☰ → Party → you → Abilities).'];
     return ['Seven days', `Mr. Grenkov starts your training on day ${TRAIN_DAY} (${trainWhen().toLowerCase()}). Until then: rest, practise, take his missions at 9 Lantern Row.`];
   }
@@ -317,7 +317,7 @@ function objective() {
   ][Math.max(0, p - 1 + (S.chStep ? 1 : 0))] || ['Find Mr. Grenkov', '9 Lantern Row, in Old Town.'];
   return ['Get home', 'It\'s a little after midnight, and it\'s raining. Just get home.'];
 }
-const CHAPTERS = [['Prologue', 'The Messenger'], ['Chapter 1', 'Principles'], ['Chapter 2', 'Bound by an Oath'], ['Chapter 3', 'Fool\'s Errand'], ['Chapter 4', 'Foundations']];
+const CHAPTERS = [['Prologue', 'The Messenger'], ['Chapter 1', 'Principles'], ['Chapter 2', 'Bound by an Oath'], ['Chapter 3', 'The Fool\'s Errand'], ['Chapter 4', 'The World on a String']];
 // how close you are to each of the others: hearts, and what comes next
 // the bonds: Marshall's phone, open on his contacts; the one picked shows beside it
 const CONTACT = { kaz: ['Kaz Hirano', 'Exorcist · Apeiron'], isabella: ['Isabella de Torquemada', 'Exorcist · Kratos'], grenkov: ['Mr. Grigori Grenkov', 'No phone. 9 Lantern Row: knock.'],

@@ -1,5 +1,5 @@
 // Downtown Exorcist · js/game/story-ch4.js
-// Chapter 4, Foundations: the next morning. Blanche calls about the girl, Mr. Grenkov explains the ranks, and he gets
+// Chapter 4, The World on a String: the next morning. Blanche calls about the girl, Mr. Grenkov explains the ranks, and he gets
 // his first star. Then the free days carry on (city.js); the story isn't written past here yet.
 // The game's scripts share one global scope, loaded in order by index.html (see README).
 'use strict';
@@ -14,7 +14,7 @@ async function chapter4(under) {
   if (S.chStep !== 'free') {
     clearStage('room', { art: null, focus: null });
     if (!under) under = await blackIn(1200);
-    const card = await titleCard('Chapter 4', 'Foundations', { hold: 2600, keep: true });
+    const card = await titleCard('Chapter 4', 'The World on a String', { hold: 2600, keep: true });
     if (under) under.remove();
     under = card;
     S.chStep = 'free'; if (!S.day) { S.day = newDay(1); S.day.home = 1; } save();

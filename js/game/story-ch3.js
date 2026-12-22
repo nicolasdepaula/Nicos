@@ -1,9 +1,9 @@
 // Downtown Exorcist · js/game/story-ch3.js
-// Chapter 3: Fool's Errand. A few days after the Drowned Rat: mended, sworn, and on his own again.
+// Chapter 3: The Fool's Errand. A few days after the Drowned Rat: mended, sworn, and on his own again.
 // The game's scripts share one global scope, loaded in order by index.html (see README).
 'use strict';
 
-// ------------------------------------------------------------------ Chapter 3: Fool's Errand
+// ------------------------------------------------------------------ Chapter 3: The Fool's Errand
 // S.chStep: null = from the top (Kaz goes home, his call, a change of clothes); 'out' = the seven free
 // days (city.js); 'laundry' = day 8, "Required Reading": nobody answers at 9 Lantern Row (from the top);
 // 'library' = upstairs in Grenkov's library, choosing abilities; 'roam' = free days again; 'caller' = a
@@ -58,11 +58,11 @@ async function chapter3(under) {
   fullHeal(); drawHud();
   clearStage('room', { art: null, focus: null });
   if (!under) under = await blackIn(1800);
-  const card = await titleCard('Chapter 3', 'Fool\'s Errand', { hold: 2600, keep: true });
+  const card = await titleCard('Chapter 3', 'The Fool\'s Errand', { hold: 2600, keep: true });
   if (under) under.remove();
   await sleep(900);
   setArt('cereal', 1);
-  log('<b>Chapter 3: Fool\'s Errand.</b> A few days later.', true);
+  log('<b>Chapter 3: The Fool\'s Errand.</b> A few days later.', true);
   await blackOut(card, 4200);
   await popup({ kicker: 'Party', title: 'Kaz left the party', body: 'He\'s gone home to let his ribs knit. For now, it\'s just you.',
     buttons: [{ label: 'OK', primary: true, value: true }], stamp: 'Left' });
@@ -657,7 +657,7 @@ async function girlOffice(under) {
   S.seen.johnIn = 1; S.sch = null; S.ch = 4; S.chStep = null; applyParty(party.filter((id) => partyIds().includes(id)));
   if (S.task && S.task.urgent && !S.task.at) { S.seen.lapsed = S.task.name.replace(/^Urgent: /, ''); S.task = null; } // an urgent job doesn't wait
   S.day = newDay((S.day ? S.day.n : (S.r2 || CALL_DAY + 2) + JOHN_AFTER) + 1); S.day.home = 1; fullHeal(); drawHud(); save();
-  const card = await titleCard('Chapter 3 · Fool\'s Errand', 'End', { fadeIn: 1, hold: 3000, keep: true });
+  const card = await titleCard('Chapter 3 · The Fool\'s Errand', 'End', { fadeIn: 1, hold: 3000, keep: true });
   if (d) d.remove();
   chapter4(card);
 }

@@ -58,9 +58,12 @@ function menu(title, items, kind) {
   const tabRow = (n) => { const r = items.map((it, i) => (it.tab === n ? btn(it, i) : '')).join(''); return r ? `<div class="mtabs t${n}">${r}</div>` : ''; };
   el.innerHTML = (title ? `<h3>${esc(title)}</h3>` : '') + tabRow(1) + tabRow(2) + items.map((it, i) => (it.tab || (it.back && i === items.length - 1) ? '' : btn(it, i))).join('') + `<div class="foot">${items.length && items[items.length - 1].back ? btn(items[items.length - 1], items.length - 1) : ''}<div class="help"></div></div>`; // (.foot: the way out and the help line stay put under a long list)
   const help = el.querySelector('.help'); let busy = false; // (what was picked is still going on: nothing else on this menu counts until it's done, however fast you tap)
+  // the last button (Done, Back) stands on the help text: that may grow, but never shrinks while the menu's open, or the button would drop away from under the mouse
+  let tall = 0; const tell = (h) => { if (!help) return; help.textContent = h || ''; if (help.offsetHeight > tall) { tall = help.offsetHeight; help.style.boxSizing = 'border-box'; help.style.minHeight = tall + 'px'; } };
+  if (items.length && items[items.length - 1].back) tell(items[items.length - 1].help);
   el.querySelectorAll('button').forEach((b) => {
     const it = items[+b.dataset.i];
-    const show = () => { help.textContent = it.help || ''; it.hover && it.hover(); };
+    const show = () => { tell(it.help); it.hover && it.hover(); };
     b.addEventListener('focus', show); b.addEventListener('mouseenter', show);
     b.addEventListener('mousemove', () => { if (!it.disabled && document.activeElement !== b) b.focus({ preventScroll: true }); }); // one thing lit at a time: the mouse takes over from the keys
     b.addEventListener('click', (e) => { if (it.disabled || busy || stray(e)) return; sfx('blip'); const r = it.on(); if (r && r.then) { busy = true; const free = () => { busy = false; }; r.then(free, (x) => { free(); throw x; }); } });

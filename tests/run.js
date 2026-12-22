@@ -219,7 +219,9 @@ const TESTS = {
     await bot.shot('map');
     for (const k of ['blanche', 'purrsec']) {
       await p.click(`.pin[data-k="${k}"]`); await p.waitForFunction(() => [...document.querySelectorAll('.menu button')].some((x) => /^Done/.test(x.innerText)), null, { timeout: 15000 });
-      await bot.click(/^Done/); need(await toMap(), k + ': no way out'); need(await p.evaluate(() => S.day.t === 0 && S.fin.prep === 1), k + ': it cost time');
+      const doneAt = () => p.evaluate(() => { const b = [...document.querySelectorAll('.menu button')].find((x) => /^Done/.test(x.innerText)); return Math.round(b.offsetTop); });
+      await wait(600); const y0 = await doneAt(); await p.hover('.menu [data-back]'); await wait(150); need(Math.abs((await doneAt()) - y0) < 2, k + ': Done moves away from under the mouse');
+      need(await playUntil(bot, async (h3) => h3 === 'Map', { ms: 30000, policy: async () => bot.click(/^Done/) }), k + ': no way out'); need(await p.evaluate(() => S.day.t === 0 && S.fin.prep === 1), k + ': it cost time');
     }
     const copied = await p.evaluate(async () => { const pop = popup, had = localStorage.getItem(slotKey(3)), nh = localStorage.getItem(slotKey(3) + '-night'); SLOT = 2; popup = async (o) => (o.buttons.find((x) => x.value === 3) ? 3 : true); await arcCopy(); popup = pop; const s = readSave(slotKey(3)); SLOT = 'wip';
       for (const [k, v] of [[slotKey(3), had], [slotKey(3) + '-night', nh]]) { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } for (const k of [slotKey(2), slotKey(2) + '-night']) localStorage.removeItem(k); return s && s.name === S.name && s.fin.prep === 1; });

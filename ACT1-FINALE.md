@@ -78,20 +78,12 @@ Lines marked *(party)* are said by whoever is with you; if you're alone, they're
 - **After:** black, then Blanche carrying her out. No examination: a proper burial, in case her soul is being tortured. Blanche is away for the rest of the day.
 - **That night:** Blanche rings, still sad. Mr. Grenkov is stepping in to help with the searches, and will let every exorcist know if he finds anything.
 
-### Day 3. The Empress
-**Built, to the user's script [N], up to where he left off:** Marshall tries to find the pattern by himself (a very vague clue: they look arranged, like a small picture you'd hold). Kaz rings in the commercial district: everyone to Mr. Grenkov's. Isabella went out to investigate and hasn't been back; John is out of reach (neither can join that day). Why is Sayu never around? Kaz: she beats to her own drum. Winnie: she'll show up when you least expect it and most need it. Marshall remembers the prologue. **The rest is still to come;** for now Mr. Grenkov only says that the next one is in the park, which leads into the older draft below.
-
-**The park, in the wrong season. Wheat, waist high, where there was grass last night.**
-
-> **Marshall:** This was a car park on Tuesday.
-> **Kaz** *(party)*: Mm. It's quite nice, really. That's what worries me.
-> *In the middle, on a sofa somebody threw out, sits a woman in a crown of little lights. Things are growing out of the cushions.*
-> *She smiles at you the way Blanche does. That's the worst part.*
-
-**Fight.** She heals and grows helpers out of the wheat. Fire clears the wheat. The longer it takes, the more of it there is.
-
-> **Blanche:** Three, now. All different, and all the same.
-> **Blanche:** I keep thinking about who sews like this. It isn't cruel work. It's *careful*. Whoever it is, they're proud of them.
+### Day 3. The Empress (built, to the user's script [N])
+- **Morning:** nobody rings. Marshall looks for a pattern, walking through the commercial district. The only clue: they look *arranged* (the user wanted no more than that).
+- **Kaz rings:** everybody to Mr. Grenkov's. Isabella went out to investigate and hasn't been back; John is out of reach (neither can join that day). Sayu: Kaz says she beats to her own drum, Winnie says she'll show up when you least expect it and most need it. Marshall remembers the prologue.
+- **Mr. Grenkov's report:** Central Raincourt Park. A very tall stitched-up woman on a bench, people round her waiting for orders. He provoked her and she wouldn't move, so he put up a barrier between her and them. She tried to control him and couldn't. One step out of the park she "died", for no reason. He brought back a corpse, again.
+- **After:** Blanche stays to examine it; the others spread out. **No fight.** The rest of the day is free.
+- **That night:** notes. They were most likely *placed* there.
 
 ### Day 4. The Emperor
 **Grenkov's door. For once, he comes out.**
@@ -144,11 +136,11 @@ Lines marked *(party)* are said by whoever is with you; if you're alone, they're
 |---|---|---|---|
 | Magician | Purrsec | **[N]** The man who did magic tricks and gambled outside her shop, and borrowed forty dollars. A few months ago people said the mafia had killed him. She takes the forty out of his hat | Tricks at a folding table |
 | High Priestess | Blanche | **[N]** Irene, a dear colleague who helped her through medical school. Died five years ago; Blanche wrote the obituary | She sits between the two pillars, and says nothing |
-| Empress | Mr. Grenkov | The woman who fed the whole street, and gave him the teapot (the "old friend" from his bond scene) | She looked after everybody |
+| Empress | Nobody | **[N]** A tall blonde woman in a dress covered in roses. Mr. Grenkov found her in the park | People do what she wants |
 | Emperor | Marshall | His old boss, from whichever job the player picked at the start. Same face, a different memory for each job | Rules, order, and no thanks |
 
-From day 3 on Mr. Grenkov is out searching **[N]**: he calls everybody to his place on day 3, and fetches Marshall himself on day 4.
-At the meeting Marshall notices that one of them knew every one. Mr. Grenkov says it's an old city. He's right: **it was chance, the villain didn't choose them [N]**.
+From day 3 on Mr. Grenkov is out searching **[N]**: he has met the third one before anybody else, and he fetches Marshall himself on day 4.
+At the meeting Marshall notices that they keep knowing them (Purrsec, Blanche, him). Mr. Grenkov says it's an old city. He's right: **it was chance, the villain didn't choose them [N]**.
 
 ## 4. V to XX, and the World
 
@@ -350,4 +342,4 @@ Five at a time, in story order: ART-REQUESTS.md.
 ## 10. What's built
 Everything up to the right answer can be played (`js/game/story-act1.js`; the title screen's "Preview: end of act 1" jumps into it): the four scripted days, the meeting at Blanche's, V to XX on the map with their hints and the morning-after news, the guess box, the clues, and the World with its way back. It's in the game like everything else: the whole of act 1 goes out together when it's done.
 
-Days 1 and 2 are complete, with their pictures and fights. Days 3 and 4 are still my drafts. Not built yet: the other fights (each shows a card with its idea, and you win), the last night, the ending, and the real names in the Codex. They wait for the art.
+Days 1 to 3 are complete, with their pictures and fights (day 3 has none). Day 4 is still my draft. Not built yet: the other fights (each shows a card with its idea, and you win), the last night, the ending, and the real names in the Codex. They wait for the art.

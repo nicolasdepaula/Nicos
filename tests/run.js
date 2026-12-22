@@ -207,7 +207,7 @@ const TESTS = {
     for (let n = 1; n <= 5; n++) {
       need(await playUntil(bot, async (h3) => h3 === 'Map' && (await p.evaluate((k) => S.fin.n === k, n)), { ms: 90000, policy: first }), `day ${n} never got to the map: ` + JSON.stringify(await p.evaluate(() => [S.fin, S.day.n, S.day.t])));
       if (n === 2) need(await p.evaluate(() => { const ok = !partyNow().includes('blanche') && !partyIds().includes('blanche') && !!document.querySelector('.pin.off[data-k="blanche"]') && !!NEXT.night(); S.day.n++; const back = partyIds().includes('blanche') && !NEXT.night(); S.day.n--; return ok && back; }), 'day 2: Blanche should be away for the day, and only for the day');
-      if (n === 3) need(await p.evaluate(() => !partyIds().includes('isabella') && !partyIds().includes('john') && partyIds().includes('blanche')), 'day 3: Isabella and John should be out of reach');
+      if (n === 3) need(await p.evaluate(() => !partyIds().includes('isabella') && !partyIds().includes('john') && !partyIds().includes('blanche') && partyIds().includes('kaz')), 'day 3: Isabella and John should be out of reach, and Blanche busy');
       if (n < 4) { need(await p.evaluate((k) => S.fin.seen[k] === 1 && S.day.t === 1 && !S.fin.open && !document.querySelector('.arcbtn'), n), `day ${n}: not as it should be`); await p.evaluate(() => { S.day.t = 3; endDay(); }); await wait(500); }
       if (n === 3) n++; // (the fourth ends in a night at Blanche's, and wakes up on the fifth)
     }

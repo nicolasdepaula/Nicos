@@ -26,13 +26,11 @@ Five at a time, in story order. When a batch is in, its scenes get built, and th
 ## Batch 2: day 2, the High Priestess (in, and built)
 - [x] The library, empty; Blanche, worried; somebody in the chair; Irene's face; her sheet ("The Lady"); Blanche carrying her out. The Showman's new sheet
 
-## Batch 3: day 3, the Empress, and the first of day 4 (asked for)
-- [ ] 1. The park, empty: autumn, waist-high golden wheat where the grass was, a thrown-out sofa in the middle with things growing out of the cushions. Open ground (flattened wheat) across the lower half (the fight is here)
-- [ ] 2. The same, with her on the sofa, seen from a distance: broad, warm, sixties, a crown of little lights
-- [ ] 3. Her, up close: a kind smile, white skin, the stitches, the pale blue eyes, wheat in her hair
-- [ ] 4. Her sheet, laid out like the Lady's (portrait, standing, hit, defeated)
-- [ ] 5. The Vellgate's great hall: passengers in perfectly straight rows, holding their tickets, seen from behind. Far away, a throne made of luggage, empty. Open floor across the lower half
+## Batch 3: day 3, the Empress (in, and built)
+- [x] Mr. Grenkov's place with two empty chairs; the woman in the park among people; the same without them; Mr. Grenkov explaining. No fight, so no sheet
+
+## Batch 4: day 4, the Emperor (not asked for yet: the user is writing it)
+- [ ] The Vellgate's great hall with passengers in perfectly straight rows; the man on the throne, up close; his sheet (Marshall's old boss: fifties or older, heavy, square beard, never pleased); Mr. Grenkov at your door; the night at Blanche's
 
 ## After that (it can change)
-- **Batch 4, day 4:** the man on the throne, up close, his sheet (Marshall's old boss: fifties or older, heavy, square beard, never pleased), Mr. Grenkov at your door, the night at Blanche's
-- **Then:** the last night (the villain, Mr. Grenkov and Blanche at full power), the World, and the sixteen others, much simpler: one small sheet each (standing, hit, defeated), no places, several to a batch
+- The last night (the villain, Mr. Grenkov and Blanche at full power), the World, and the sixteen others, much simpler: one small sheet each (standing, hit, defeated), no places, several to a batch

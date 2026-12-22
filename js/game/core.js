@@ -44,6 +44,9 @@ function slowMo(ms, rate) {
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// what a part of the story that's still being written plugs into (it isn't in the players' game: see boot.js). morning(): after waking up, true if it takes
+// the day over; pins(): more places on the map; map(el): anything else on it; go(key): true if that pin is its own; jobDone(job); goal(): the journal's; title(): a title menu item
+const NEXT = {};
 const SLOTS = 3, slotKey = STORE.save;
 let SLOT = (() => { try { return Math.min(SLOTS, Math.max(1, +localStorage.getItem(STORE.slot) || 1)); } catch (e) { return 1; } })();
 const setSlot = (n) => { SLOT = n; try { localStorage.setItem(STORE.slot, String(n)); } catch (e) { /* ok */ } };
@@ -219,7 +222,7 @@ const DIFFS = {
 const diff = () => DIFFS[(S && S.diff) || 'normal'] || DIFFS.normal;
 function newState(name, skipTutorial, job, dif = 'normal') {
   const s = {
-    v: SAVE_V, name, diff: dif, ilm: null, outfit: null, tut: skipTutorial ? 0 : 1, seen: {}, day: null, task: null, cem: null, sch: null, r2: 0, aff: {}, hang: {}, affEv: {}, oldDay: 0, folk: {}, lvl: 1, xp: 0, cash: 25, kos: 0,
+    v: SAVE_V, name, diff: dif, ilm: null, outfit: null, tut: skipTutorial ? 0 : 1, seen: {}, day: null, task: null, cem: null, sch: null, fin: null, r2: 0, aff: {}, hang: {}, affEv: {}, oldDay: 0, folk: {}, lvl: 1, xp: 0, cash: 25, kos: 0,
     base: { maxHp: 38, maxSp: 9, str: 7, def: 4, agi: 6, vit: 2, ins: 2, wil: 2 }, apts: 0,
     items: { bandage: 2, energy: 1 },
     // gear: what each of you wears (ids from WEAPONS / GEAR), and the spare pieces you carry
@@ -345,6 +348,7 @@ function readSave(key) {
     if (!DIFFS[s.diff]) s.diff = 'normal'; // older saves: the game as it was
     if (s.cem === undefined) s.cem = null; // chapter 3, the old cemetery: what's left to find (story-ch3.js)
     s.sch = s.sch || null; // St. Cassian's College (story-ch3.js)
+    s.fin = s.fin || null; // the end of act 1, not in the game yet
     s.r2 = s.r2 || (s.chStep === 'roam2' ? 14 : 0); // the first free day after the revenant: day 14, unless noted
     s.abil = s.abil || {}; delete s.skills; delete s.pts; delete s.askills; // skill points gave way to abilities (moves now come with levels)
     return s;

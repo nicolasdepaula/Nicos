@@ -22,6 +22,7 @@ function title() {
     { label: 'New game', big: !last, sub: last ? '' : 'Raincourt, after midnight. It\'s raining.', help: last ? 'Start over in a save slot of your choice.' : 'Three save slots. The game saves itself as you go.', on: () => slotMenu('new') },
     last && { label: 'Load game', help: 'Pick one of your save slots.', on: () => slotMenu('load') },
     { label: 'Extras', help: 'The gallery, achievements, and free battle.', on: extras },
+    NEXT.title && NEXT.title(),
     { label: 'Options', help: 'Sound, music, vibration, text and battle speed, fullscreen.', on: () => options() },
   ].filter(Boolean));
 }
@@ -89,6 +90,7 @@ const ACH = [
 ];
 const achGot = () => { try { return JSON.parse(localStorage.getItem(STORE.achievements)) || {}; } catch (e) { return {}; } };
 function ach(id) {
+  if (SLOT === 'wip') return; // a preview of the unwritten story (boot.js) leaves your real progress alone
   const got = achGot(); if (got[id]) return;
   got[id] = Date.now(); try { localStorage.setItem(STORE.achievements, JSON.stringify(got)); } catch (e) { /* storage blocked */ }
   const a = ACH.find((x) => x[0] === id); if (!a) return;
@@ -138,7 +140,7 @@ const ART_AT = { city: 100, walk: 100, reach: 100, ghosts: 100, sit: 100, street
   cereal: 201, missions: 202, kaz: 204, kazsplash: 204, kazbus: 205, purrsec: 206, purrshop: 206, bar: 208, barmad: 208, barbg: 208, jukebox: 208, truedaemon: 210, aftermath: 210, recovery: 210,
   splash_kratos: 301, splash_metanoia: 301, splash_harmonia: 301, splash_genesis: 301, splash_gnosis: 301, splash_apeiron: 301, map_day: 301, map_night: 301, grenkovsplash: 301, blanchesplash: 301, laundry: 303, library_gren: 303, library: 304, vellgate: 306, kazmeals: 306, vellhall: 306, winniesign: 306, winniesplash: 306, cemetery: 307, tombs: 307, cemparty: 308, mausoleum: 308, revenant: 308, cemhurt: 309, john_door: 311, john_look: 311, lantern_wet: 311, cassian: 312, cassian_hall: 312, gryphon: 312, drama2: 312, toilet_girl: 315, stitches: 315, toilet: 315, oath_john: 315, johnsplash: 400, ranks: 401 };
 const artSeenSet = () => { try { return JSON.parse(localStorage.getItem(STORE.gallery)) || {}; } catch (e) { return {}; } };
-function artSeen(k) { const m = artSeenSet(); if (m[k]) return; m[k] = 1; try { localStorage.setItem(STORE.gallery, JSON.stringify(m)); } catch (e) { /* storage blocked */ } }
+function artSeen(k) { if (SLOT === 'wip') return; const m = artSeenSet(); if (m[k]) return; m[k] = 1; try { localStorage.setItem(STORE.gallery, JSON.stringify(m)); } catch (e) { /* storage blocked */ } }
 function galleryAll() {
   const seen = artSeenSet(), far = Math.max(0, ...slotList().filter((x) => x.s).map((x) => galProg(x.s))), got = achGot();
   const secret = Object.fromEntries(ACH.filter((a) => a[4] && a[4].reward).map((a) => [a[4].reward, a[0]]));

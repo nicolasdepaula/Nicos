@@ -5,7 +5,7 @@
 'use strict';
 
 // S.chStep: null = the chapter card; 'free' = free days in the city (the first morning of them at home, Blanche calls:
-// wakeUp3(), city.js); 'rank' = at Grenkov's, that same morning. S.seen.rank: he has his star, and everyone's stars show
+// wakeUp3(), city.js); 'rank' = at Grenkov's, that same morning. S.seen.rank: he has his star, and everyone's stars show (the day he got it)
 // (under: a black screen or a card that's still up, to fade out from)
 async function chapter4(under) {
   gameLayout(); vnHide(); menu('', []);
@@ -48,7 +48,7 @@ async function rankVisit(under) {
   await talk(P.rankLesson()); vnHide(); rankShow(null);
   setArt(null, 900); await sleep(300); view.focus = null; await sleep(700);
   await talk(P.rankMine()); vnHide(); menu('', []);
-  S.seen.rank = 1; S.chStep = 'free'; S.day.t = Math.max(S.day.t, 1); S.day.home = 0; drawHud(); save(); sfx('up'); // (the morning's gone)
+  S.seen.rank = S.day.n; S.chStep = 'free'; S.day.t = Math.max(S.day.t, 1); S.day.home = 0; drawHud(); save(); sfx('up'); // (the morning's gone)
   await popup({ kicker: 'Exorcist rank', title: 'One star', stamp: '★', html: `<span class="bigstar">★</span>${esc(S.name)} is a <b>one-star exorcist</b>.<br><br>From now on you can see everyone's rank: the exorcists' on their own pages (☰ → Party, Bonds and Codex), and an infernal creature's in the Codex, once you've beaten it.` });
   const e = await blackIn(1200); cityMap(); blackOut(e, 1500, false);
 }

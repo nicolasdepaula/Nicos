@@ -56,6 +56,7 @@ profile (`JOBS=1` for one at a time). A failed test saves a screenshot to `tests
 | `js/game/dialogue.js` | `P`: every line of dialogue, by scene |
 | `js/game/story-*.js` | The prologue and chapters 1 to 3: the scenes, hubs and story fights |
 | `js/game/city.js` | After "Fool's Errand" (`S.ch` 3): the city map, the day (morning, afternoon, night), missions (urgent ones too), time with friends and their bond perks, the weather, the old man's visit, the party picker and the map guide |
+| `wip/act1.js` | **Spoilers.** The end of act 1, still being written: not in the players' game. `npm run serve`, then open `http://localhost:8000/?wip` and pick "Preview: end of act 1" (it has a save of its own). It plugs in through `NEXT` (core.js). To host a copy with it in: `sh tools/build_web.sh preview`, then add `?wip` to the address. `npm test arc` plays it |
 | `js/game/townsfolk.js` | The townsfolk you run into on the city map (one a day at most, no time spent): who they are, what they give, and the encounters (their lines are `P.folk`; faces from `tools/build_npcs.py`, speaker `'n:<id>'`) |
 | `js/game/ilmondo.js` | Ilmondo, the card game at the Drowned Rat (after chapter 2, at night): the cards, the rules engine and its AI, the table, the deck builder and the regulars you play (their lines are `P.ilm`) |
 | `js/game/combat.js` | Fights: setup (every `battle()` option is listed above it), turns, moves, damage, rewards |

@@ -1,6 +1,6 @@
 // Smoke tests: the game played by a bot in a headless browser, looking for errors and dead ends.
 //   npm test              every test (the long ones take a few minutes each)
-//   npm test quick        just the fast ones (boot, steps, storage, free, boss, skills, john)
+//   npm test quick        just the fast ones (boot, steps, storage, free, boss, skills, john, arc)
 //   npm test bar steps    only the tests named (folk: every townsfolk encounter on the city map)
 //   SHOTS=1 npm test ...  also save screenshots to tests/out/
 //   JOBS=1 npm test ...   one at a time (four run side by side otherwise, each in its own browser profile)
@@ -175,6 +175,69 @@ const TESTS = {
     if (!ok) throw new Error('the prologue never finished: ' + JSON.stringify(await bot.state()));
   },
 
+  // the end of act 1, still being written (wip/act1.js): players never see any of it; and with ?wip, the days go round, guesses are
+  // judged, missions turn up clues, and time runs out
+  async arc(bot) {
+    const { p } = bot, need = (ok, msg) => { if (!ok) throw new Error(msg); };
+    // off: the file isn't loaded, nothing plugs in, and a player's days after the ranks are as they were
+    need(!(await bot.buttons()).some((b) => /Preview/.test(b.t)) && (await p.evaluate(() => !Object.keys(NEXT).length && typeof ARC === 'undefined')), 'the unwritten story is in the players\' game');
+    await bot.seed((s) => { Object.assign(s, { ch: 4, chStep: 'free', lvl: 12, oath: 'kratos', outfit: 'kratos' }); Object.assign(s.seen, { rank: 20, map: 1, wren: 1, billy: 1, stock: 1, oldman3: 1 }); s.day = { n: 40, t: 0, home: 1, w: 'sun', old: false, folk: null, mate: null, offers: [] }; });
+    need(await playUntil(bot, async (h3) => h3 === 'Home', { ms: 20000, policy: async () => true }), 'off: never woke up');
+    need(await p.evaluate(() => S.fin === null), 'off: it started anyway');
+    await p.evaluate(() => { S = null; }); await p.goto(p.url() + '?wip'); await p.waitForSelector('.menu button', { timeout: 20000 });
+    const real = await p.evaluate((k) => localStorage.getItem(k), KEY), ach0 = await p.evaluate(() => localStorage.getItem(STORE.achievements));
+    // what counts as an answer
+    const judged = await p.evaluate(() => { S = newState('Marshall', true, 'docks'); S.fin = { wrong: [] }; const k = (t) => arcJudge(t).k; const out = {
+      right: ['tarot', 'TAROT!!', 'They are the Major Arcanas', 'arcana', 'the arcanas?', 'tarrot cards', 'major arcanna', 'some kind of tarto thing', 'Arcánas'].filter((t) => k(t) !== 'right'),
+      no: ['arcane magic', 'carrots', 'start', 'the target', 'an army', 'parrot', 'arcade games', 'witches', 'a deck of cards', '22 of them', 'the magician and the empress'].filter((t) => k(t) === 'right'),
+      near: [['cards', 'playing cards'], ['set', 'a set of 22'], ['names', 'The High Priestess'], ['who', 'a witch'], ['kind', 'demons'], ['zodiac', 'star signs'], ['fortune', 'fortune telling'], ['empty', '  !? '], ['no', 'the weather']].filter(([w, t]) => k(t) !== w) }; S = null; return out; });
+    need(!judged.right.length && !judged.no.length && !judged.near.length, 'guesses: ' + JSON.stringify(judged));
+    // nothing on screen says it before it's solved
+    const leaks = await p.evaluate(() => { SLOT = 'wip'; S = newState('Marshall', true, 'docks'); S.day = newDay(1); S.fin = { n: 5, seen: {}, clues: [], wrong: [] }; S.allyId = 'winnie'; const all = [];
+      const txt = (ls) => ls.forEach((l) => all.push(typeof l[2] === 'function' ? l[2]() : l[2]));
+      for (const pair of [['kaz', 'winnie'], ['isabella', 'john']]) { S.oath = 'kratos'; applyParty(pair); Object.values(ARC).forEach((a) => { if (a.look) txt(a.look()); if (a.miss) txt(a.miss()); }); Object.values(ARC_STORY).forEach((a) => ['call', 'look', 'after'].forEach((k) => a[k] && txt(a[k]()))); }
+      Object.values(ARC).forEach((a) => all.push(a.name, a.where, a.note, a.lead)); Object.values(ARC_CLUES).forEach((c) => all.push(c.t)); ARC_NEAR.forEach((x) => txt(x[2])); ARC_NO.forEach(txt); S = null;
+      return { bad: all.filter((t) => /tarot|arcan|magician|priestess|empress|emperor|hierophant|hermit|temperance|the (fool|devil|lovers|chariot)/i.test(t)), stars: all.filter((t) => /\*\w/.test(t)), n: all.length }; });
+    need(!leaks.bad.length && !leaks.stars.length && leaks.n > 200, 'it gives itself away: ' + JSON.stringify(leaks).slice(0, 400));
+    const first = async (h3, bs) => { const i = bs.findIndex((b) => !b.d); if (i < 0) return false; await bot.clickNth(i); return true; };
+    const toMap = () => playUntil(bot, async (h3) => h3 === 'Map' && !(await p.$('.popup')), { ms: 60000, policy: first });
+    // from the first morning: four days that happen by themselves, then the investigation
+    await p.evaluate(() => title()); await bot.click(/^Preview/); await bot.click(/^From the start/);
+    for (let n = 1; n <= 5; n++) {
+      need(await playUntil(bot, async (h3) => h3 === 'Map' && (await p.evaluate((k) => S.fin.n === k, n)), { ms: 90000, policy: first }), `day ${n} never got to the map: ` + JSON.stringify(await p.evaluate(() => [S.fin, S.day.n, S.day.t])));
+      if (n < 4) { need(await p.evaluate((k) => S.fin.seen[k] === 1 && S.day.t === 1 && !S.fin.open && !document.querySelector('.arcbtn'), n), `day ${n}: not as it should be`); await p.evaluate(() => { S.day.t = 3; endDay(); }); await wait(500); }
+      if (n === 3) n++; // (the fourth ends in a night at Blanche's, and wakes up on the fifth)
+    }
+    need((await p.$('.arcbtn')) && (await p.$('.pin[data-k="arc"]')), 'day 5: no button, or no pin');
+    await bot.shot('map');
+    // a wrong guess: once this morning, and no time gone
+    const guess = async (t) => { await p.click('.arcbtn'); await p.waitForSelector('.arcask input'); await p.fill('.arcask input', t); await p.keyboard.press('Enter'); await wait(500); };
+    await guess('the weather'); need(await toMap(), 'no way back from a wrong guess');
+    need(await p.evaluate(() => S.fin.wrong.length === 1 && S.day.t === 0 && arcSpent()), 'a wrong guess cost something else');
+    await p.click('.arcbtn'); await wait(300); need(!(await p.$('.arcask input')), 'a second guess in one morning'); await p.click('.arcask [data-x]'); await wait(400);
+    // going to see today's
+    await p.click('.pin[data-k="arc"]'); need(await playUntil(bot, async (h3) => h3 === 'Map' && (await p.evaluate(() => !!S.fin.seen[5])), { ms: 60000, policy: first }), 'the visit never ended');
+    need(await p.evaluate(() => S.day.t === 1 && !arcSpent() && !document.querySelector('.pin[data-k="arc"]')), 'after the visit: the pin, the time or the guess is wrong');
+    // clues: never more than two dry missions in a row, never one twice
+    const clues = await p.evaluate(async () => { const pop = popup; const j = { pl: 'site' }; popup = async () => true; let dry = 0, worst = 0; S.fin.n = 12; const keep = S.fin.clues.slice();
+      for (let i = 0; i < 40; i++) { const a = S.fin.clues.length; await arcJobDone(j); if (S.fin.clues.length === a) dry++; else dry = 0; if (S.fin.clues.length < 8) worst = Math.max(worst, dry); }
+      const c = S.fin.clues.slice(); popup = pop; S.fin.n = 5; S.fin.clues = keep; return { worst, all: c.length, once: new Set(c).size }; });
+    need(clues.worst <= 2 && clues.all === clues.once && clues.all === 8, 'clues: ' + JSON.stringify(clues)); // (the witch's needs a coven, and Gus's the card table)
+    // his strength
+    need(await p.evaluate(() => { const at = (n) => { S.fin.n = n; return arcPower(); }; const a = [at(5), at(6), at(20)]; S.fin.n = 5; return a[0] === 1 && a[1] > 1 && Math.abs(a[2] - 1.9) < 1e-9; }), 'he isn\'t getting stronger');
+    // nobody else stands where today's one is, whichever it is
+    need(await p.evaluate(() => { for (let n = 5; n <= 20; n++) for (let i = 0; i < 30; i++) { S.fin.n = n; S.day = newDay(S.day.n); arcClear(); const sp = ARC[n].spot; if ((S.day.mate && S.day.mate.spot === sp) || (S.day.folk && S.day.folk.spot === sp)) return false; if (S.day.mate && S.day.folk && S.day.mate.spot === S.day.folk.spot) return false; } S.fin.n = 5; S.fin.day = S.day.n; return true; }), 'two people on one spot');
+    // too late: day 20 without an answer, and the way back
+    await p.evaluate(() => { S.fin.n = 20; S.fin.day = S.day.n; S.day.t = 3; endDay(); });
+    need(await playUntil(bot, async () => !!(await p.$('.popup')) && /Too late/.test(await p.$eval('.popup', (e) => e.textContent)), { ms: 60000, policy: first }) , 'the last day never came');
+    need(await toMap(), 'no way back from the end'); need(await p.evaluate(() => S.fin.n === 5 && S.fin.open === 1 && !S.fin.clues.length), 'back to the wrong night');
+    // the answer
+    await guess('Oh! They\'re the major arcanas'); need(await toMap(), 'no way on from the right answer');
+    need(await p.evaluate(() => S.fin.solved === 5 && !document.querySelector('.arcbtn')), 'solved, and it doesn\'t know');
+    await p.evaluate(() => { S.day.t = 3; endDay(); }); need(await toMap(), 'no morning after'); need(await p.evaluate(() => S.fin.n === 5), 'they keep coming');
+    need((await p.evaluate((k) => localStorage.getItem(k), KEY)) === real && (await p.evaluate(() => localStorage.getItem(STORE.achievements))) === ach0, 'the preview touched a real save');
+  },
+
   // the dive bar: the night bus, three humane waves, the daemon, the oath, her true form, and the end of the chapter
   // the townsfolk on the city map: every encounter, played once from the map and back to it (fights and all)
   async folk(bot) {
@@ -332,7 +395,7 @@ const TESTS = {
     }
   },
 };
-const QUICK = ['boot', 'steps', 'storage', 'free', 'boss', 'skills', 'john'];
+const QUICK = ['boot', 'steps', 'storage', 'free', 'boss', 'skills', 'john', 'arc'];
 
 // ------------------------------------------------------------------ run them
 (async () => {

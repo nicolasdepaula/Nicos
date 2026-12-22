@@ -11,7 +11,7 @@ Ten years ago, a huge number of infernal creatures appeared all over the world a
 ### Who it touched
 | Who | What happened |
 |---|---|
-| **Marshall** | Everything we glimpse of his past happened during the Confluence |
+| **Marshall** | Everything we glimpse of his past happened during the Confluence. **It gave him his powers**, but they slept for ten years, until the night on the street with Sayu (the prologue) |
 | **Isabella and her sister** (Maria) | Lost all the rest of their family, who died defending Spain |
 | **Kaz and Sayu** | Already orphans. They had a very rough time: Sayu's rare angel made the creatures want her dead above all |
 | **Winnie** | Her much older sister was a witch just before it |
@@ -20,8 +20,13 @@ Ten years ago, a huge number of infernal creatures appeared all over the world a
 ## The villain of act 1
 - No name yet. A witch who used to be an exorcist, and **John's mentor**.
 - Blanche and Mr. Grenkov thought he died in the Confluence.
-- He is stitched up himself.
-- He is making the twenty-two major arcana. If he finishes the World, it's over.
+- He is stitched up himself. **Winnie's sister did it.**
+- He is making the twenty-two major arcana. He believes the ritual will make him far more powerful: **powerful enough to destroy every infernal creature in the world**. If he finishes the World, it's over.
+
+## The ritual
+- It has been going on for **centuries**, passed from one pair of hands to the next.
+- The line we know: somebody unknown stitched **Winnie's sister** (or at least part of her) → she stitched **John's mentor** → he stitched **the girl** and the others → the girl inherits it.
+- Winnie doesn't know about her sister's part in any of this.
 
 ## The girl
 - She's the Fool, number zero. When he is beaten, she **inherits the ritual**. She has a role in act 2.
@@ -34,6 +39,7 @@ Ten years ago, a huge number of infernal creatures appeared all over the world a
 - Mr. Grenkov, whispering: "...and you are still alive..." New exorcists don't usually last.
 - John: "No one saved. Nothing defeated. No answer. You should get used to it." On funerals, asked if they stay buried: "Sometimes."
 - Isabella: her older sister is head of the house *now*. "Family business. My sister needs me."
-- Winnie won't say why she hates witches so much.
+- Winnie won't say why she hates witches so much. (Her sister.)
+- Marshall can suddenly see what haunts the city, that night with Sayu: it was in him all along.
 - John is third in line in Raincourt, after only Blanche and Grenkov: there was nobody else left.
 - The library book with chapters "torn out, neatly".

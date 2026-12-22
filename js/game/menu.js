@@ -259,7 +259,7 @@ setInterval(() => { if (S && document.visibilityState === 'visible') S.play = (S
 const hms = (t) => `${Math.floor(t / 3600)}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
 
 function objective() {
-  const p = prog();
+  const p = prog(), later = NEXT.goal && NEXT.goal(); if (later) return later;
   if (S.ch >= 3) {
     if (!S.chStep) return ['Answer the phone', 'Kaz is calling.'];
     if (S.chStep === 'laundry') return ['Required Reading', 'Day 8. Nobody is answering the door at 9 Lantern Row.'];

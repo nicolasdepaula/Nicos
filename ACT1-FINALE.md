@@ -262,6 +262,10 @@ The two bracketed lines change with the day. Solved on day 5, it's a stroke of g
 
 **Who he is [N]:** an exorcist Blanche and Mr. Grenkov thought had died ten years ago. He was **John's mentor**. He's stitched up too. No name yet: he's **V.** below.
 
+**What he wants [N]:** he believes the ritual will make him powerful enough to destroy every infernal creature in the world. He isn't cruel. He watched every exorcist in Raincourt die, and he wants it never to happen again, whatever it costs.
+
+**Who stitched him [N]:** Winnie's sister, and somebody else stitched (at least part of) her. The ritual is centuries old. None of that is told in act 1: only one "her", and a needle that somebody always picks up **[?]**. Winnie isn't in the room, so she never hears it.
+
 **Where:** I'd suggest **the mausoleum in the old cemetery [?]**. It's where the graves were opened, and the picture and the fight place already exist.
 
 > *A lamp. A table. A coat, folded, on the only clean stone. A man with his back to you, sewing. He doesn't look up.*
@@ -271,15 +275,26 @@ The two bracketed lines change with the day. Solved on day 5, it's a stroke of g
 > **Blanche:** We buried you.
 > **V.:** You buried a coat. It was a good coat. I was sorry to lose it.
 > *He turns round. The seams start at his collar and go all the way up. They're the same stitches. They're just older.*
-> **Marshall:** (He did himself first.)
+> **Marshall:** (They go all the way round the back. Nobody can sew the back of their own neck.) **[?]**
 > **Grenkov:** Ten years.
-> **V.:** Is it? It took a long time to find all of me.
+> **V.:** Is it? It took her a long time to find all of me.
+> **Blanche:** *Her?*
+> *He goes on sewing.* **[?]**
 > **Blanche:** John *watched you die*.
 > *For the first time, the needle stops.*
 > **V.:** ...How is he?
 > **Grenkov:** He walks.
 > **V.:** Yes. He would.
-> **V.:** **(what he wants from the World: to be written)**
+> **Blanche:** Those were *people*.
+> **V.:** They were dead, or nearly. I asked nobody who wasn't.
+> **Blanche:** That's not a no, is it? That's what you tell yourself.
+> **V.:** How many are there now, Grigori? Down there, in the streets. Every night. You lay one to rest, and two get up.
+> **Grenkov:** I do not count them.
+> **V.:** I do. When this is finished I'll be strong enough to end them. Not here. Not tonight. *Everywhere*. Every last one, all over the world, and nobody will ever have to stand in a room and watch again.
+> *He means it. That's what makes the room so cold.*
+> **Marshall:** And the city? Everybody in the ring?
+> **V.:** ...Twenty-two, boy. And then nobody, ever again. I did the sum. You would, too.
+> **Grenkov:** We taught you that sum. It was wrong then.
 > **Marshall:** You tore the pages out of the book.
 > **V.:** Ah. This one reads. How long has he been sworn, Grigori?
 > *Mr. Grenkov doesn't answer.*
@@ -302,7 +317,7 @@ That last line echoes Mr. Grenkov's whisper from the rank scene. It isn't explai
 **He falls**
 
 > *The thread goes, all at once, from the collar down.*
-> **V.:** Not finished. It doesn't matter. It was never going to be me who finished it.
+> **V.:** Not finished. ...No. It never is. Somebody always picks up the needle.
 > **Grenkov:** What does that mean?
 > **V.:** Where does it start, Grigori?
 > *He looks almost kind.*
@@ -356,10 +371,10 @@ The Fool **inherits the ritual [N]**. Nobody in the story knows yet; only the pl
 8. The twenty-two cards themselves, for the Codex once it's solved
 
 ## 9. Still open
-1. **What V. wants from the World.** Some ways to go **[?]**:
-   - *To be whole.* The World is the card of completion. He put himself back together, and something is still missing.
-   - *To undo it.* He wants the ten years back, and everyone who died in them. The hardest one to hate.
-   - *To finish it.* He thinks what happened ten years ago was only the first half.
-2. **Who stitched V.?** Himself, or somebody else? If somebody else, that's a villain for act 2.
-3. **Does John find out at the end?** The last scene above says yes, by himself.
-4. **V.'s name.**
+1. **V.'s name.**
+2. **Winnie's sister's name**, and whether V. should let that "her" slip at all in act 1, or say nothing.
+
+## 10. What's built
+Everything up to the right answer can be played (`wip/act1.js`, how to open it is in README.md): the four scripted days, the meeting at Blanche's, V to XX on the map with their hints and the morning-after news, the guess box, the clues, and the World with its way back. It's kept out of the players' game.
+
+Not built yet: the fights (each shows a card with its idea, and you win), the last night, the ending, and the real names in the Codex. They wait for the art.

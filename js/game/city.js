@@ -46,6 +46,8 @@ const MAP_SPOTS = [
   [0.95, 0.52, 'the far end of the river', 'cityday', 'nightcity', 'at'],
 ];
 const spotAt = (i) => `${MAP_SPOTS[i][5]} ${MAP_SPOTS[i][2]}`; // "in Old Town", "by the lake up north"
+// where that is on the map; on a phone the lake's pin moves out from under the health bars
+const spotPin = (i) => (i === 9 && innerHeight <= 540 ? [0.215, 0.2] : MAP_SPOTS[i]);
 const VELLGATE = 8; // Vellgate Central, the grand terminal on the river (the stranger's meeting place, from day 12)
 // what the clock on the map says under the day: the countdown to day 8, or the night's appointment
 const clockNote = () => (S.chStep === 'out' ? [trainWhen(), trainReady()] : S.chStep === 'caller' ? ['Tonight: the Vellgate', S.day.t === 2] : ['', false]);
@@ -327,6 +329,7 @@ async function jobDone3() {
   S.task = null; S.cash += j.reward + tip; S.jobs3 = (S.jobs3 || 0) + 1; sfx('up'); save();
   await popup({ kicker: 'Mission complete', title: j.name, body: `${j.inv ? (j.right ? 'You worked it out, and Grenkov is impressed (he doesn\'t say so): a bonus on top. ' : 'You got there in the end, the hard way. Grenkov docks you a little for the mess. ') : ''}The place is quiet again. Mr. Grenkov pays you $${j.reward}${tip ? `, Wren sends $${tip} for "the tip-off"` : ''}, and the work itself is worth ${j.xp} XP.`, foot: `$${S.cash} in your pocket.` });
   gainXp(j.xp); drawHud(); save();
+  if (NEXT.jobDone) await NEXT.jobDone(j);
   spend(2, `Job done. <b>+$${j.reward + tip}</b>, <b>+${j.xp} XP</b>.`);
 }
 
@@ -485,6 +488,7 @@ async function wakeUp3(dark) {
   if (S.chStep === 'roam2' && S.day.t === 0 && S.day.n >= S.r2 + JOHN_AFTER) return johnDay(); // a week after the revenant: to Grenkov's, for work
   if (S.chStep === 'roam3' && S.day.t === 0) return johnBack(); // (a save from before the story went on: the Quarter is empty now)
   if (rankDue()) return rankCall(); // chapter 4: Blanche, about the girl
+  if (NEXT.morning && await NEXT.morning()) return;
   if (newStock() && !S.seen.stock) await stockCalls(); // after the Infant Revenant: Blanche and Purrsec ring
   menu('Home', [{ label: 'Head out', help: 'Out into Raincourt.', on: async () => {
     menu('', []); S.day.home = 0; save();
@@ -500,6 +504,7 @@ function cityMap(msg) {
   vnHide();
   if (!$('.log')) gameLayout(); else drawHud();
   if (!S.day) S.day = newDay(1);
+  if (S.day.t >= 3) return endDay(); // the day was over already (a save from the way home)
   if (S.task && S.task.at) return jobHub3(); // mid-mission (from a save)
   if (S.chStep === 'out' && trainReady()) return laundryDay(); // the eighth day, after a job that ran into it
   if (ilmGiftNow()) return ilmGift(); // Gus, outside the Drowned Rat, with a deck of cards
@@ -591,15 +596,16 @@ function drawMap() {
   if (S.ilm && night && !(j && j.pl === 'bar')) pins.push(mapPin('rat', MAP_FIXED.rat, 'The Drowned Rat', '#d98a4a'));
   if (S.chStep === 'caller' && night) pins.push(mapPin('vellgate', MAP_SPOTS[VELLGATE], 'The Vellgate', '#ffb86b', ' hot')); // where she said she'd be
   if (j) pins.push(mapPin('job', JOB_PLACES[j.pl].pin, 'Mission', '#ff6a5a', ' hot'));
-  if (folkHere()) { const e = ENCOUNTERS[S.day.folk.id]; pins.push(mapPin('folk', MAP_SPOTS[S.day.folk.spot], encLabel(e), '#d9b98a', ' hot')); }
+  if (folkHere()) { const e = ENCOUNTERS[S.day.folk.id]; pins.push(mapPin('folk', spotPin(S.day.folk.spot), encLabel(e), '#d9b98a', ' hot')); }
   if (oldManToday()) pins.push(mapPin('oldman', MAP_SPOTS[OLDMAN_SPOT], 'The old man', '#e8d7b0', ' hot'));
-  if (m && !m.done && !(night && m.who === 'grenkov')) pins.push(mapPin('mate', MAP_SPOTS[m.spot], MATE_NAME[m.who], '#ff8fc8', ' hot'));
+  if (m && !m.done && !(night && m.who === 'grenkov')) pins.push(mapPin('mate', spotPin(m.spot), MATE_NAME[m.who], '#ff8fc8', ' hot'));
+  const more = NEXT.pins ? NEXT.pins() : []; more.forEach((p) => pins.push(mapPin(p.key, p.at, p.label, p.color, ' hot')));
   const el = document.createElement('div');
   el.className = 'cmap ' + PERIODS[t][0];
   el.innerHTML = `<div class="board"><img src="${(A.img[night ? 'art_map_night' : 'art_map_day'] || {}).src || ''}" alt="The map of Raincourt"><canvas class="wx"></canvas>${pins.join('')}</div>
     <button class="pbtn" title="Your party"><span class="pfs"></span><b>Party</b></button><button class="qbtn" title="How the map works">?</button>
     <div class="clock"><img src="${A.url(A.img['ic_' + PERIODS[t][0]])}" alt=""><div><b>${PERIODS[t][1]}</b><small>Day ${S.day.n} · ${WEATHER[wx()][0]} ${wxName()}</small>${clockNote()[0] ? `<em class="${clockNote()[1] ? 'now' : ''}">${clockNote()[0]}</em>` : ''}</div></div>`;
-  stage.wrap.append(el);
+  stage.wrap.append(el); if (NEXT.map) NEXT.map(el);
   // the pictures in the pins, once they have a size
   const size = el.querySelector('.ic').clientWidth || 48;
   el.querySelectorAll('.pin').forEach((b) => {
@@ -608,10 +614,11 @@ function drawMap() {
       const a = S.aff[m.who] || 0; if (affNow(m.who)) b.querySelector('.ico').insertAdjacentHTML('beforeend', '<i class="bd gold">♥!</i>'); else if (m.x2 && !affNext(m.who)) b.querySelector('.ico').insertAdjacentHTML('beforeend', '<i class="bd love x2">♥×2</i>'); else if (a) b.querySelector('.ico').insertAdjacentHTML('beforeend', `<i class="bd love">♥${a}</i>`); return; }
     if (k === 'folk') { const e = ENCOUNTERS[S.day.folk.id], cv = document.createElement('canvas'); ic.append(cv); pixelCanvas(cv, A.face(e.mood, 'npc_' + e.who), size * 1.45); ic.classList.add('face', 'folk'); b.querySelector('.ico').insertAdjacentHTML('beforeend', '<i class="bd">?</i>'); return; }
     if (k === 'oldman') { const cv = document.createElement('canvas'); ic.append(cv); pixelCanvas(cv, A.face('smile', 'oldman'), size * 0.92); ic.classList.add('face'); return; }
-    const [key, fx, fy, z] = k === 'job' ? [JOB_PLACES[j.pl].art, 0.5, 0.5, 1.5] : PIN_CROP[k === 'home' && night ? 'homeN' : k];
+    const [key, fx, fy, z] = k === 'job' ? [JOB_PLACES[j.pl].art, 0.5, 0.5, 1.5] : (more.find((p) => p.key === k) || {}).crop || PIN_CROP[k === 'home' && night ? 'homeN' : k];
     const im = A.img['art_' + key]; if (!im || !im.width) return;
     const h = size * z, w = (h * im.width) / im.height;
     Object.assign(ic.style, { backgroundImage: `url("${im.src}")`, backgroundSize: `${w}px ${h}px`, backgroundPosition: `${clamp(size / 2 - fx * w, size - w, 0)}px ${clamp(size / 2 - fy * h, size - h, 0)}px` }); // never past the picture's edge
+    const mine = more.find((p) => p.key === k); if (mine) b.querySelector('.ico').insertAdjacentHTML('beforeend', `<i class="bd">${mine.badge}</i>`);
     if (k === 'job') b.querySelector('.ico').insertAdjacentHTML('beforeend', '<i class="bd">!</i>');
     if (k === 'grenkov' && sleepy) b.querySelector('.ico').insertAdjacentHTML('beforeend', '<i class="bd zz">z</i>');
     if (k === 'vellgate') b.querySelector('.ico').insertAdjacentHTML('beforeend', '<i class="bd gold">?</i>');
@@ -628,6 +635,7 @@ async function mapGo(k) {
   if ($('.popup')) return;
   const t = S.day.t, per = periodName();
   const ask = async (title, body, go, label = 'Go', foot = costFoot(1)) => { if (await popup({ kicker: PERIODS[t][1], title, body, foot, buttons: [{ label, primary: true, value: true }, { label: 'Not now', value: false }] })) go(); };
+  if (NEXT.go && NEXT.go(k)) return;
   if (k === 'home') return homeVisit();
   if (k === 'grenkov') {
     if (t === 2) return popup({ kicker: '9 Lantern Row', title: 'Lights out', body: 'The windows at number 9 are dark. Mr. Grenkov goes to bed early, and he does not take visitors in his nightshirt. Come back in the morning.' });

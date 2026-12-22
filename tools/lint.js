@@ -26,12 +26,15 @@ for (const s of scripts) for (const m of fs.readFileSync(path.join(root, s), 'ut
 const config = (extra = {}) => [{ languageOptions: { ecmaVersion: 2023, sourceType: 'script', globals: { ...globals.browser, ...shared, ...extra } }, rules }];
 const linter = new Linter();
 
+// the story still being written (wip/, loaded by boot.js on ?wip) shares the game's scope too
+if (fs.existsSync(path.join(root, 'wip'))) for (const f of fs.readdirSync(path.join(root, 'wip'))) if (f.endsWith('.js')) scripts.push('wip/' + f);
+
 // the stand-alone scripts, one at a time
-for (const s of scripts.filter((x) => !x.startsWith('js/game/'))) {
+for (const s of scripts.filter((x) => !/^(js\/game|wip)\//.test(x))) {
   for (const m of linter.verify(fs.readFileSync(path.join(root, s), 'utf8'), config(), { filename: s })) say(s, m.line, m.column, m.severity, m.message, m.ruleId);
 }
 // the game, as the one scope it runs in
-const parts = scripts.filter((x) => x.startsWith('js/game/')).map((f) => ({ f, src: fs.readFileSync(path.join(root, f), 'utf8') }));
+const parts = scripts.filter((x) => /^(js\/game|wip)\//.test(x)).map((f) => ({ f, src: fs.readFileSync(path.join(root, f), 'utf8') }));
 let at = 1; const starts = parts.map((p) => { const s = at; at += p.src.split('\n').length - (p.src.endsWith('\n') ? 1 : 0); return s; });
 const joined = parts.map((p) => (p.src.endsWith('\n') ? p.src : p.src + '\n')).join('');
 const where = (line) => { let i = starts.length - 1; while (starts[i] > line) i--; return [parts[i].f, line - starts[i] + 1]; };

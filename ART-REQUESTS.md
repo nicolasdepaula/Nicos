@@ -24,10 +24,13 @@ Five at a time, in story order. When a batch is in, its scenes get built, and th
 - [ ] 2. The market, with the crowd and the man at his table
 - [ ] 3. The man, up close
 - [ ] 4. His sheet
+
+He has the face of the man who ran a cup-and-ball game outside Purrsec's shop: a small-time street hustler, forties, thin moustache, tired eyes, quick smile.
+
 - [ ] 5. His table and the four objects
 
 ## After that (it can change)
-- **Batch 2, day 2:** the reading room, the woman between the pillars, her sheet
-- **Batch 3, day 3:** the wheat in the park, the woman on the sofa, her sheet
-- **Batch 4, day 4:** Mr. Grenkov at your door, the great hall in rows, the man on the throne, his sheet, the night at Blanche's
-- **Then:** the last night (the villain, Mr. Grenkov and Blanche at full power), the World, and the sixteen others in groups
+- **Batch 2, day 2:** the reading room, the woman between the pillars, her sheet (she looks like a friend of Blanche's: sixties, neat, kind, gives nothing away)
+- **Batch 3, day 3:** the wheat in the park, the woman on the sofa, her sheet (the friend who gave Mr. Grenkov his teapot: broad, warm, sixties)
+- **Batch 4, day 4:** Mr. Grenkov at your door, the great hall in rows, the man on the throne, his sheet (Marshall's old boss: fifties or older, heavy, square beard, never pleased), the night at Blanche's
+- **Then:** the last night (the villain, Mr. Grenkov and Blanche at full power), the World, and the sixteen others, much simpler: one small sheet each (standing, hit, defeated), no places, several to a batch

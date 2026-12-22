@@ -44,7 +44,7 @@ const ARC = {
       ['narr', '', `They don't even turn round. "Shh," says the bus driver. "He's explaining."`],
       ...w('john', 'stern', `That is not a sermon.`), ...w('isabella', 'stern', `He has a congregation. We will have to go through them, and we may not hurt them.`)],
     miss: () => [['narr', '', `The radio: "...and in Old Town, two men were led out of a church last night after eighteen hours on their knees. One of them has asked to go back."`]],
-    fight: 'The two kneeling take his hits for him: get them out of the way first.' },
+    fight: 'His two listeners take the first hits for him.' },
   6: { real: 'the Lovers', name: 'The pair', art: 'cityday', where: 'The west bridge', spot: 2,
     note: 'Two people hand in hand, stitched together at the palm. Something with wings above them.',
     lead: 'The west bridge is closed to traffic. A couple are standing in the middle of it, and they won\'t let go.',
@@ -55,7 +55,7 @@ const ARC = {
       ['narr', '', `They look at each other. They seem to be deciding. Then they look at you, and they both look sorry.`],
       ...w('kaz', 'calm', `Mm. I don't think they wanted to come.`), ...w('winnie', 'calm', `Oh, that's horrible. That's really horrible. I don't have a joke.`)],
     miss: () => [['blaphone', 'calm', `They're at my office, sweetheart, the two from the bridge. I had to push the beds together. I didn't have the heart not to.`]],
-    fight: 'Two at once. If one falls and the other is still up a round later, the first gets up again.' },
+    fight: 'Two at once: beat them in the same round, or the first gets up again.' },
   7: { real: 'the Chariot', name: 'The driver', art: 'avenue', where: 'The ring road', spot: 1,
     note: 'A man standing up in a car with no roof and no engine, pulled by two dogs, one black and one white. No reins.',
     lead: 'The police are asking people to stay off the ring road. They won\'t say why. They sound embarrassed.',
@@ -66,7 +66,7 @@ const ARC = {
       ['narr', '', `The dogs want to go different ways. He looks straight ahead, and they go straight ahead.`],
       ...w('winnie', 'shout', `I want one! No, I don't! Yes, I DO!`), ...w('isabella', 'calm', `He is holding them with his will. Take that from him, and the dogs will do the rest.`)],
     miss: () => [['narr', '', `The radio: "...no explanation for the car found on the ring road this morning, with no engine, no driver, and two very tired dogs."`]],
-    fight: 'Very fast. He winds up a charge: Block it, or stop one of the dogs.' },
+    fight: 'Always goes first. Every third round he charges: Block it.' },
   8: { real: 'Strength', name: 'The gentle one', art: 'cityday', where: 'The old zoo, by the palace gardens', spot: 0,
     note: 'A woman in white holding a lion\'s mouth shut with her bare hands. Neither of them was trying very hard.',
     lead: 'The old zoo behind the palace gardens has been shut for thirty years. The neighbours say they can hear a lion.',
@@ -77,7 +77,7 @@ const ARC = {
       ['narr', '', `It's looking up at her as if she'd hung the moon.`],
       ...w('kaz', 'calm', `She's not forcing it. I don't think she could. I think it just likes her.`), ...w('john', 'calm', `Do not hit her. I would rather she held on.`)],
     miss: () => [['wrentext', 'smile', `There was a LION at the old zoo and a lady was HOLDING ITS FACE. I have eleven photos and in every one of them my thumb is over the lens. EVERY ONE.`]],
-    fight: 'Hit the woman and she lets go of the lion. Leave her alone, and it stays calm for a while.' },
+    fight: 'Hits very hard, but only if she was hit the round before.' },
   9: { real: 'the Hermit', name: 'The old man with the lamp', art: 'vellgate', where: 'The rail tunnels, under the Vellgate', spot: 8,
     note: 'An old man in a grey cloak, alone in the tunnels, with a stick and a lamp. There was a star inside the lamp.',
     lead: 'A light has been walking up and down the tunnels under the Vellgate all night. The drivers slow down for it. It never waves.',
@@ -89,7 +89,7 @@ const ARC = {
       ['hero', 'stern', `(I think he wanted to be by himself.)`],
       ...w('john', 'calm', `I understand him.`), ...w('winnie', 'smile', `He's like John, but chattier!`)],
     miss: () => [['narr', '', `The radio: "...trains are running normally again. Drivers report that the light in the tunnel has gone out. Several of them say they miss it."`]],
-    fight: 'Pitch dark. Most blows miss, unless he lifts the lamp or you put it out.' },
+    fight: 'Hard to hit while his lamp is lit.' },
   10: { real: 'the Wheel of Fortune', name: 'The big wheel', art: 'nightcity', where: 'The old funfair, at the docks', spot: 4,
     note: 'A wheel turning by itself, with creatures riding on it. Whoever was at the top was laughing. It changed every time.',
     lead: 'The funfair at the docks hasn\'t had electricity since the flood. This morning, the big wheel is going round.',
@@ -100,7 +100,7 @@ const ARC = {
       ['hero', 'stern', `So it's just... whoever's turn it is.`],
       ...w('isabella', 'squint', `I do not like things that cannot be prepared for.`), ...w('kaz', 'smile', `Mm. Up, down. That's most weeks, really.`)],
     miss: () => [['wrentext', 'oh', `So the big wheel at the docks went round all day with NO POWER. A man won four hundred dollars standing next to it. The man behind him broke his leg. COINCIDENCE???`]],
-    fight: 'It spins every round: good for you, bad for you, or everybody\'s luck changes places.' },
+    fight: 'Each round it lands on good luck or bad, for everybody.' },
   11: { real: 'Justice', name: 'The judge', art: 'avenue', where: 'The courthouse steps', spot: 7,
     note: 'A crowned woman on the courthouse steps. A sword in one hand, held straight up. Scales in the other.',
     lead: 'All the courts are closed today. There\'s already somebody sitting.',
@@ -111,7 +111,7 @@ const ARC = {
       ['narr', '', `You think about the noodles you never paid for in March. The scales dip a bit further.`],
       ...w('john', 'stern', `Do not hit her harder than you would like to be hit.`), ...w('winnie', 'shock', `Don't look at ME! Look at Kaz! Look at somebody nice!`)],
     miss: () => [['narr', '', `The radio: "...eleven people walked into the courthouse yesterday and confessed. Three of the crimes hadn't been reported. One was from primary school."`]],
-    fight: 'She gives back exactly what you do to her: small hits, or a very good Block.' },
+    fight: 'Gives back half of what she takes. Small hits, or Block.' },
   12: { real: 'the Hanged Man', name: 'The calm one', art: 'cityday', where: 'The big tree in the park', spot: 3,
     note: 'A man hanging upside down from a tree by one foot, the other leg crossed behind it. A light round his head. He looked happy.',
     lead: 'There\'s a man up a tree in the park. Well, down a tree. The fire brigade came, and he asked them not to.',
@@ -122,7 +122,7 @@ const ARC = {
       ['narr', '', `You tilt your head to see him properly. The whole park turns over with it, and for one second everything makes perfect sense. Then it's gone.`],
       ...w('kaz', 'smile', `He looks more comfortable than I've been all week.`), ...w('isabella', 'calm', `Nobody did this to him. He is waiting.`)],
     miss: () => [['wrentext', 'huff', `A MAN HUNG UPSIDE DOWN IN THE PARK ALL DAY AND WHEN THEY GOT HIM DOWN HE SAID THANK YOU. I'm on it!!`]],
-    fight: 'He does nothing at all for three rounds. Then he does all of it at once.' },
+    fight: 'Does nothing for two rounds, then hits everybody.' },
   13: { real: 'Death', name: 'The rider', art: 'cemetery', where: 'The old cemetery', spot: 5,
     note: 'A rider in black armour on a white horse, with a white rose on a black flag. Every clock nearby had stopped.',
     lead: 'Every clock on the east side stopped at the same minute this morning. So did your phone. It started again when you shook it.',
@@ -133,7 +133,7 @@ const ARC = {
       ['hero', 'stern', `(It isn't in a hurry. That's what's scaring me. It isn't in any hurry at all.)`],
       ...w('john', 'stern', `Stand behind me.`), ...w('winnie', 'calm', `...I'm going to be quiet for this one, if that's okay.`)],
     miss: () => [['blaphone', 'stern', `Every clock in this office stopped yesterday, darling. Even the one with no batteries that I keep for the look of it. ...You didn't go, did you? Good. No, I mean it. Good.`]],
-    fight: 'It marks one of you, and in three rounds they fall. Beat it first, or get the mark off.' },
+    fight: 'Marks one of you. Two rounds later, a very big blow lands on them.' },
   14: { real: 'Temperance', name: 'The one who pours', art: 'cityday', where: 'The waterworks, on the east bank', spot: 6,
     note: 'Somebody with wings, one foot in the water and one on the bank, pouring from one cup into another without spilling a drop.',
     lead: 'The water is off on the east bank. The waterworks say the pressure is perfect. They say it\'s never been so perfect.',
@@ -144,7 +144,7 @@ const ARC = {
       ['narr', '', `You look at your phone. You have been. It's been an hour.`],
       ...w('isabella', 'calm', `Everything in its measure. I would admire it, if it were not made of people.`), ...w('winnie', 'huff', `Is it ever going to DRINK it?`)],
     miss: () => [['narr', '', `The radio: "...and good news on the east bank, where the water is back. Residents say it's exactly the right temperature. Nobody has asked for it to be."`]],
-    fight: 'It keeps evening out everybody\'s health. Hit hard, and all at once.' },
+    fight: 'Heals a little every round.' },
   15: { real: 'the Devil', name: 'The landlord', art: 'bar', where: 'A nightclub cellar, by the docks', spot: 4,
     note: 'Something with horns, squatting on a block. Two people chained to it, by the neck. The chains were loose. They could have left.',
     lead: 'There\'s a club by the docks where nobody has gone home for two nights. Not because they can\'t. They keep saying one more.',
@@ -156,7 +156,7 @@ const ARC = {
       ['narr', '', `"I know," says the girl. "I will. In a minute."`],
       ...w('john', 'stern', `It is not a daemon. It is somebody's idea of one.`), ...w('kaz', 'calm', `Mm. This one's the saddest, I think.`)],
     miss: () => [['wrentext', 'sheepish', `That club by the docks finally shut. Everyone just walked out, blinking. I asked one why he'd stayed two days and he said "nobody was making me". Off the record, I didn't sleep great.`]],
-    fight: 'It turns one of your own against you for a round.' },
+    fight: 'One of yours can lose a turn, staring.' },
   16: { real: 'the Tower', name: 'The falling ones', art: 'nightcity', where: 'The unfinished high-rise, in the financial district', spot: 7,
     note: 'Lightning, out of a clear sky, hitting the top of a tall building. Two people falling from it. Then climbing back up, to fall again.',
     lead: 'Lightning hit the half-built high-rise in the financial district this morning. Eleven times. There isn\'t a cloud in the sky.',
@@ -167,7 +167,7 @@ const ARC = {
       ['narr', '', `They hit the ground. They get up. They straighten the crown, walk back in through the door, and start up the stairs.`],
       ...w('isabella', 'stern', `The building will not take many more of those.`), ...w('winnie', 'shout', `Somebody STOP them! It's a lot of STAIRS!`)],
     miss: () => [['narr', '', `The radio: "...what's left of the high-rise. The architect said, quote, it had to happen sooner or later. He then asked us not to print that."`]],
-    fight: 'The building comes down in six rounds, whoever is winning.' },
+    fight: 'Hits everybody, a little harder every round.' },
   17: { real: 'the Star', name: 'The girl with the jugs', art: 'nightcity', where: 'The lake up north', spot: 9,
     note: 'A young woman kneeling by the lake, pouring one jug into the water and one on the ground. One big light above her, and seven little ones.',
     lead: 'People have been walking up to the lake since before dawn. They come back looking rested. Nobody can say what they went for.',
@@ -179,7 +179,7 @@ const ARC = {
       ['narr', '', `She looks up. She doesn't want to fight. You're not sure she knows what it is.`],
       ...w('kaz', 'smile', `Can we just... stay for a minute? Before?`), ...w('john', 'calm', `One minute.`)],
     miss: () => [['blaphone', 'smile', `I went up to the lake, sweetheart. I know, I know. But I'd heard about it, and I was so tired. ...I'm not tired now. That's what frightens me.`]],
-    fight: 'She heals everyone, you too. She might not need to be fought at all.' },
+    fight: 'Heals everybody a little, you too. Barely fights back.' },
   18: { real: 'the Moon', name: 'The howling', art: 'nightcity', where: 'The river path, at the far end', spot: 11,
     note: 'A dog and a wolf howling side by side, and something with claws coming up out of the water. All looking up at the same thing.',
     lead: 'All the dogs in Raincourt started howling at four, all at the same spot in the sky. There was nothing there. You looked.',
@@ -191,7 +191,7 @@ const ARC = {
       ['narr', '', `It's only your friend. No, it isn't. Yes. It is. ...Is it?`],
       ...w('winnie', 'calm', `I'm Winnie. If I say I'm not Winnie, don't listen to her.`), ...w('isabella', 'stern', `Trust nothing you see here. Count us. Count us again.`)],
     miss: () => [['narr', '', `Nobody slept. On the radio they keep playing the same song, and you can't tell if they know. A man rings in to say his house is on the wrong side of the street.`]],
-    fight: 'Names and faces are swapped: nobody is who they look like.' },
+    fight: 'Your blows can land on somebody else.' },
   19: { real: 'the Sun', name: 'The child on the horse', art: 'cityday', where: 'A sunflower field by the old mansion', spot: 1,
     note: 'A small child on a white horse, waving a red flag over a wall of sunflowers. It was four in the morning, and it was noon.',
     lead: 'It\'s four in the morning and the sun is up. Only over the west side. The birds are very confused.',
@@ -213,7 +213,7 @@ const ARC = {
       ['hero', 'stern', `They think it's for them. They think somebody's come to get them.`],
       ['narr', '', `The horn comes down. There's room for one more breath. You have the feeling that after this one, there's only one thing left.`],
       ...w('john', 'stern', `Nobody else gets up tonight.`), ...w('isabella', 'stern', `After this, I think we are out of time.`)],
-    fight: 'Waves of the dead, and then the one with the horn.' },
+    fight: 'Calls up one of the dead, once, then fights beside it.' },
 };
 
 // ---- what missions turn up. from: only once that many have come. if: only when this is true
@@ -275,7 +275,16 @@ async function arcPlace(art, title) {
 // where its fight goes. There's no picture of any of them yet, and nobody gets a stand-in: a note in its place
 const arcFight = (n) => popup({ kicker: 'To come: a fight', title: cap(S.fin.solved ? ARC[n].real : ARC[n].name), body: ARC[n].fight, foot: 'It needs its picture first. For now, you win.' });
 
-// ---- the first four: they happen by themselves, one a morning
+// ---- the first four: they happen by themselves, one a morning. Each has the face of somebody one of you knew: a customer of
+// Purrsec's, a friend of Blanche's, the one who gave Mr. Grenkov his teapot, and the hero's old boss (from the job picked at the start)
+const ARC_BOSS = {
+  docks: `Six years of night shifts, and he never once learned your name. He called you "Crates".`,
+  watch: `He used to ring at four in the morning to check you were awake. He never said hello. He just breathed, and hung up.`,
+  diner: `He ran that kitchen like a warship. He once sent back a sandwich you'd made for yourself.`,
+  repair: `He docked you two dollars for every screw you lost. He kept a jar of them on the counter, with your name on it.`,
+  courier: `He used to time you. Every drop, every night. He never told you if you were fast.`,
+  care: `He had a rule for everything at Oakfield, even how long you could sit with somebody who was crying. Four minutes.`,
+};
 const ARC_STORY = {
   1: { call: () => [
     ['narr', '', `The phone. Blanche.`, () => ring()],
@@ -298,6 +307,14 @@ const ARC_STORY = {
     ['blanche', 'calm', `Four people. At least. The hands are from two different ones.`],
     ['hero', 'stern', `And the principle?`],
     ['blanche', 'stern', `Same as our girl. As if somebody had wiped it off with a cloth.`],
+    ['narr', '', `You send a photo to Purrsec. She knows everybody who sells anything. For once, she rings.`, () => ring()],
+    ['purrsec', 'bored', `Why do you have a picture of the cup guy.`],
+    ['hero', 'stern', `You know him?`],
+    ['purrsec', 'calm', `I know the face. He had a folding table outside my shop for two years. Three cups, one ball. He took forty dollars off me, and I had him on camera the whole time.`],
+    ['purrsec', 'think', `He died in spring. It was a small funeral. Not that I went.`],
+    ['hero', 'stern', `...I'm sorry.`],
+    ['purrsec', 'bored', `Why? He still owes me forty dollars.`],
+    ['narr', '', `She doesn't hang up for quite a while.`],
     ['blanche', 'calm', `But she couldn't be scratched, and you put him on the floor. Same stitches. Same hand. So what's different about her?`],
     ...(partyNow().includes('john') ? [['narr', '', `John is looking at the needlework. He looks at it for longer than he looks at most things.`], ['john', 'calm', `The knot is unusual.`], ['hero', 'stern', `You know about knots?`], ['john', 'calm', `I was taught one like it.`], ['narr', '', `He doesn't say by whom.`]] : [])] },
   2: { call: () => [
@@ -316,7 +333,14 @@ const ARC_STORY = {
     ['hero', 'shock', `Hello? HELLO! ...Oh, thank God.`],
     ['narr', '', `Forty people tell you to shush.`],
     ...w('isabella', 'calm', `She was guarding something. There is nothing here to guard.`), ...w('john', 'calm', `I did not mind the quiet.`),
-    ['blaphone', 'calm', `Two in two days, sweetheart. I'm going to need more beds.`]] },
+    ['blaphone', 'calm', `Two in two days, sweetheart. I'm going to need more beds. Bring her in. Let me see her.`]],
+  late: () => [
+    ['narr', '', `Blanche lifts the sheet. She puts it down again. Then she fetches a chair.`],
+    ['hero', 'stern', `Blanche?`],
+    ['blanche', 'calm', `That's a friend of mine, sweetheart. That's her face, anyway. She kept the records at the hospital when I was training. Thirty years of everybody's secrets, and she never let one slip. Not one.`],
+    ['blanche', 'calm', `I told her all of mine. She used to nod, and make me a coffee.`],
+    ['blanche', 'stern', `I signed her certificate myself. In March.`],
+    ['narr', '', `She tucks the sheet in at the sides, the way you would for somebody sleeping.`]] },
   3: { call: () => [
     ['narr', '', `You're waiting for it this time. The phone barely gets to ring.`, () => ring()],
     ['blaphone', 'calm', `The park. And bring something for hay fever.`]],
@@ -328,15 +352,28 @@ const ARC_STORY = {
     ['narr', '', `She smiles at you the way Blanche does. That's the worst part.`]],
   after: () => [
     ['blanche', 'calm', `Three, now. All different, and all the same.`],
+    ['narr', '', `The door opens. It's Mr. Grenkov, with wet shoes. He must have walked.`],
+    ['grenkov', 'stern', `The boy who brings the milk said there was wheat in the park. Show me.`],
+    ['narr', '', `Blanche shows him. He looks for a moment, and then he takes his hat off. You've never seen him do that for anybody.`],
+    ['grenkov', 'calm', `She fed the whole street. If you were thin, she was at your door. If you were not thin, she was at your door.`],
+    ['hero', 'stern', `You knew her.`],
+    ['grenkov', 'calm', `She gave me a teapot, once. I had told her I could not own one. She said that I was not to own it. I was to look after it.`],
+    ['hero', 'stern', `(The one that died. The spout came off in his hand.)`],
+    ['grenkov', 'stern', `Whoever has done this has very good hands, and no manners at all.`],
     ['blanche', 'calm', `I keep thinking about who sews like this. It isn't cruel work. It's careful. Whoever it is, they're proud of them.`]] },
   4: { call: () => [
     ['narr', '', `No phone call today. Somebody bangs on the door with a stick.`, () => sfx('knock')],
-    ['hero', 'shock', `Mr. Grenkov? You're... outside.`],
-    ['grenkov', 'stern', `I am aware of it. I do not care for it.`],
+    ['hero', 'shock', `Mr. Grenkov? You're outside. Again.`],
+    ['grenkov', 'stern', `Twice in two days. It must not become a habit.`],
     ['grenkov', 'stern', `There is a man sitting in the middle of the Vellgate. He has told the trains to stop. They have stopped.`]],
   look: () => [
     ['narr', '', `Every passenger in the great hall is standing in neat rows, facing the same way, holding their tickets.`],
     ['narr', '', `On a throne made of luggage sits an old man in armour, with a ram's head on each arm of the chair.`],
+    ['hero', 'shock', `...That's my boss.`],
+    ['grenkov', 'squint', `I am your boss.`],
+    ['hero', 'stern', `My old one. From before. That's his face.`],
+    ['narr', '', ARC_BOSS[S.job] || `You worked for him for years. He never once said well done.`],
+    ['hero', 'hurt', `(I didn't even know he'd died. Nobody told me. I never rang.)`],
     ['hero', 'stern', `What does he want?`],
     ['grenkov', 'stern', `Order. Look at them. It is very tidy.`],
     ...w('winnie', 'shout', `I hate it! Somebody untidy something!`),
@@ -350,7 +387,9 @@ async function arcStory(n) {
   await talk(T.look()); vnHide(); await arcFight(n);
   if (n === 4) return arcMeeting();
   if (n !== 2) await arcPlace('clinic', 'Blanche\'s office, later.');
-  await talk(T.after()); vnHide(); menu('', []);
+  await talk(T.after()); vnHide();
+  if (T.late) { await arcPlace('clinic', 'Blanche\'s office, later.'); await talk(T.late()); vnHide(); }
+  menu('', []);
   S.fin.seen[n] = 1; S.day.home = 0; save();
   spend(1);
 }
@@ -363,6 +402,8 @@ async function arcMeeting() {
     ['isabella', 'calm', `Five, with the girl.`],
     ['blanche', 'calm', `Five with the girl. And not one of them like another.`],
     ['winnie', 'smile', `A showman, a librarian, a lady with a garden and a grumpy king. It's like the start of a joke!`],
+    ['hero', 'stern', `One of us knew every one of them. Purrsec, Blanche, Mr. Grenkov. Me.`],
+    ['grenkov', 'calm', `It is an old city, apprentice. If you stay in it long enough, you know its dead.`],
     ['john', 'stern', `It is not random.`],
     ['kaz', 'calm', `Mm. No. Somebody's choosing them. In order.`],
     ['isabella', 'stern', `Then there is an end to it.`],

@@ -195,8 +195,8 @@ const TESTS = {
     // nothing on screen says it before it's solved
     const leaks = await p.evaluate(() => { SLOT = 'wip'; S = newState('Marshall', true, 'docks'); S.day = newDay(1); S.fin = { n: 5, seen: {}, clues: [], wrong: [] }; S.allyId = 'winnie'; const all = [];
       const txt = (ls) => ls.forEach((l) => all.push(typeof l[2] === 'function' ? l[2]() : l[2]));
-      for (const pair of [['kaz', 'winnie'], ['isabella', 'john']]) { S.oath = 'kratos'; applyParty(pair); Object.values(ARC).forEach((a) => { if (a.look) txt(a.look()); if (a.miss) txt(a.miss()); }); Object.values(ARC_STORY).forEach((a) => ['call', 'look', 'after'].forEach((k) => a[k] && txt(a[k]()))); }
-      Object.values(ARC).forEach((a) => all.push(a.name, a.where, a.note, a.lead)); Object.values(ARC_CLUES).forEach((c) => all.push(c.t)); ARC_NEAR.forEach((x) => txt(x[2])); ARC_NO.forEach(txt); S = null;
+      for (const pair of [['kaz', 'winnie'], ['isabella', 'john']]) { S.oath = 'kratos'; applyParty(pair); Object.values(ARC).forEach((a) => { if (a.look) txt(a.look()); if (a.miss) txt(a.miss()); }); Object.values(ARC_STORY).forEach((a) => ['call', 'look', 'after', 'late'].forEach((k) => a[k] && txt(a[k]()))); }
+      Object.values(ARC).forEach((a) => all.push(a.name, a.where, a.note, a.lead)); Object.values(ARC_CLUES).forEach((c) => all.push(c.t)); all.push(...Object.values(ARC_BOSS)); if (Object.keys(D.JOBS).some((k) => !ARC_BOSS[k])) all.push('* a job with no boss: *x'); ARC_NEAR.forEach((x) => txt(x[2])); ARC_NO.forEach(txt); S = null;
       return { bad: all.filter((t) => /tarot|arcan|magician|priestess|empress|emperor|hierophant|hermit|temperance|the (fool|devil|lovers|chariot)/i.test(t)), stars: all.filter((t) => /\*\w/.test(t)), n: all.length }; });
     need(!leaks.bad.length && !leaks.stars.length && leaks.n > 200, 'it gives itself away: ' + JSON.stringify(leaks).slice(0, 400));
     const first = async (h3, bs) => { const i = bs.findIndex((b) => !b.d); if (i < 0) return false; await bot.clickNth(i); return true; };

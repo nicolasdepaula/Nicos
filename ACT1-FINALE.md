@@ -165,29 +165,44 @@ Lines marked *(party)* are said by whoever is with you; if you're alone, they're
 
 **On screen:** the objective becomes *What are they?*, with a picture of each one found so far. The guess button appears.
 
+### Who they look like
+**[N]** Most of the first four look like somebody one of you knows. The scenes are in `wip/act1.js`; the details are suggestions **[?]**.
+
+| Card | Known to | Who it looks like | Why the card fits |
+|---|---|---|---|
+| Magician | Purrsec | The man who ran a cup-and-ball game outside her shop. He died in spring, and still owes her forty dollars | Tricks at a folding table |
+| High Priestess | Blanche | The hospital's records keeper, a friend from her training days. Blanche signed the certificate herself | Thirty years of secrets, and never told one |
+| Empress | Mr. Grenkov | The woman who fed the whole street, and gave him the teapot (the "old friend" from his bond scene) | She looked after everybody |
+| Emperor | Marshall | His old boss, from whichever job the player picked at the start. Same face, a different memory for each job | Rules, order, and no thanks |
+
+Mr. Grenkov therefore comes out twice: on day 3 to see her, and on day 4 to fetch Marshall.
+At the meeting Marshall notices that one of them knew every one. Mr. Grenkov says it's an old city. Whether it's chance is left open **[?]**.
+
 ## 4. V to XX, and the World
 
 One each morning. The place always fits the card, so once it's solved you can work out **where the next one will be**, and that's how you catch him **[?]**.
 
 | Day | Card | Codex name until solved | Where | What you see (the hint) | The fight |
 |---|---|---|---|---|---|
-| 5 | V Hierophant | The Man with the Keys | A church in Old Town | A robed man, two crossed keys, two fingers raised. Two men kneel to him and won't get up. | The kneeling two take his hits for him. Get them out of the way first. |
-| 6 | VI Lovers | The Pair | The canal bridge | Two people holding hands, stitched together at the palm. A paper angel hangs over them. They're sorry about this. | Two at once. If one falls and the other doesn't within a round, it gets up. |
-| 7 | VII Chariot | The Driver | The ring road | A man standing in a car with no roof, pulled by one black dog and one white. No reins. | Very fast. Winds up a charge: Block, or stop a dog. |
-| 8 | VIII Strength | The Gentle One | The closed zoo | A woman holding a lion's jaws shut with her bare hands. Neither of them is trying hard. | Leave the woman alone and the lion is loose. Hit her, and she lets go. |
-| 9 | IX Hermit | The Old Man with the Lamp | The rail tunnels | A grey cloak, a stick, a lamp with a star in it. He walks away from everybody. | Dark: most hits miss unless you put out his lamp, or he lifts it. |
-| 10 | X Wheel of Fortune | The Wheel | The old funfair | A big wheel turning by itself, with creatures riding it. Whoever's on top is laughing. | It spins each round: good for you, bad for you, or it swaps your health bars' order. |
-| 11 | XI Justice | The Judge | The courthouse steps | A crowned woman, a sword in one hand, scales in the other. She isn't blindfolded. | Gives back exactly what you do to her. Small hits, or a very good Block. |
-| 12 | XII Hanged Man | The Calm One | A tree in the park | Hanging upside down by one foot, one leg crossed over. A light round his head. He looks happy. | Does nothing for three rounds, then everything at once. |
-| 13 | XIII Death | The Rider | The old cemetery | A rider in black armour on a white horse, a white rose on the flag. The clocks have all stopped. | Marks someone, and in three rounds they fall. Beat her or take the mark off. |
-| 14 | XIV Temperance | The Pourer | The waterworks | Someone with wings, one foot in the water, pouring from one cup into another. Not a drop falls. | Evens out everybody's health, over and over. Burst damage. |
-| 15 | XV Devil | The Landlord | A nightclub cellar | A horned man on a block, and two people on long chains. The chains are loose. They could leave. | Turns a companion against you for a round. |
-| 16 | XVI Tower | The Falling Ones | The unfinished high-rise | Lightning strikes the top, out of a clear sky. Two figures fall from it. Then they climb back up. | A timer: the building comes down in six rounds. |
-| 17 | XVII Star | The Girl with the Jugs | The reservoir, at night | She kneels, pouring one jug into the water and one on the ground. One big light above her, and seven small. | Heals everyone, you too. She doesn't want to fight. |
-| 18 | XVIII Moon | The Howling | The river path | A dog, a wolf, and something with claws coming up out of the water, all looking up. | Nobody is who they look like: names and faces are swapped. |
+| 5 | V Hierophant | The Man with the Keys | A church in Old Town | A robed man, two crossed keys, two fingers raised. Two men kneel to him and won't get up. | His two listeners take the first hits for him. |
+| 6 | VI Lovers | The Pair | The canal bridge | Two people holding hands, stitched together at the palm. A paper angel hangs over them. They're sorry about this. | Two at once: beat them in the same round, or the first gets up again. |
+| 7 | VII Chariot | The Driver | The ring road | A man standing in a car with no roof, pulled by one black dog and one white. No reins. | Always goes first. Every third round he charges: Block it. |
+| 8 | VIII Strength | The Gentle One | The closed zoo | A woman holding a lion's jaws shut with her bare hands. Neither of them is trying hard. | Hits very hard, but only if she was hit the round before. |
+| 9 | IX Hermit | The Old Man with the Lamp | The rail tunnels | A grey cloak, a stick, a lamp with a star in it. He walks away from everybody. | Hard to hit while his lamp is lit. |
+| 10 | X Wheel of Fortune | The Wheel | The old funfair | A big wheel turning by itself, with creatures riding it. Whoever's on top is laughing. | Each round it lands on good luck or bad, for everybody. |
+| 11 | XI Justice | The Judge | The courthouse steps | A crowned woman, a sword in one hand, scales in the other. She isn't blindfolded. | Gives back half of what she takes. Small hits, or Block. |
+| 12 | XII Hanged Man | The Calm One | A tree in the park | Hanging upside down by one foot, one leg crossed over. A light round his head. He looks happy. | Does nothing for two rounds, then hits everybody. |
+| 13 | XIII Death | The Rider | The old cemetery | A rider in black armour on a white horse, a white rose on the flag. The clocks have all stopped. | Marks one of you. Two rounds later, a very big blow lands on them. |
+| 14 | XIV Temperance | The Pourer | The waterworks | Someone with wings, one foot in the water, pouring from one cup into another. Not a drop falls. | Heals a little every round. |
+| 15 | XV Devil | The Landlord | A nightclub cellar | A horned man on a block, and two people on long chains. The chains are loose. They could leave. | One of yours can lose a turn, staring. |
+| 16 | XVI Tower | The Falling Ones | The unfinished high-rise | Lightning strikes the top, out of a clear sky. Two figures fall from it. Then they climb back up. | Hits everybody, a little harder every round. |
+| 17 | XVII Star | The Girl with the Jugs | The reservoir, at night | She kneels, pouring one jug into the water and one on the ground. One big light above her, and seven small. | Heals everybody a little, you too. Barely fights back. |
+| 18 | XVIII Moon | The Howling | The river path | A dog, a wolf, and something with claws coming up out of the water, all looking up. | Your blows can land on somebody else. |
 | 19 | XIX Sun | The Child on the Horse | The sunflower field by the ring road | A small child on a white horse, waving a red flag. It's four in the morning, and it's noon. | So bright that everybody burns a little each round. |
-| 20 | XX Judgement | The Trumpet | The old cemetery, again | Somebody blows a horn, and every grave that was opened answers. | Waves of the dead, then the one with the horn. |
+| 20 | XX Judgement | The Trumpet | The old cemetery, again | Somebody blows a horn, and every grave that was opened answers. | Calls up one of the dead, once, then fights beside it. |
 | **21** | **XXI World** | | **Everywhere** | **Game over** | |
+
+**From V on they're much simpler [N].** One figure each and one trick each. Nobody knows them, and they need no picture of a place: a sheet is enough. Anything bigger round them (the lion, the dogs, the wheel, the tower) is told in the words, not drawn.
 
 **Two notes**
 - There's already an enemy called **Hanged Man** (the eidolon on Hollin Road). It could be a cheeky red herring. I'd keep it, since the new one is "The Calm One" until it's solved.

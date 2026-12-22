@@ -377,6 +377,8 @@ DX.data = (() => {
   // res: how much of each damage type they take (1 = normal, below 1 = resists, above = weak). People
   // (thugs, possessed bodies, exorcists) take every type the same: only infernal creatures (eidolons,
   // terans, daemons) have a res, bar the possessed man's aura in the prologue
+  // also: cycle (its moves come in the order they're listed), healBy (the share of its HP a 'heal' gives back), sleight (once angry it hides its
+  // next move), madLog (a line in the log when it gets angry)
   const E = (name, hp, atk, def, agi, xp, cash, a, extra = {}) => ({ name, hp, atk, def, agi, xp, cash, a, res: {}, ...extra });
   const ENEMIES = {
     street_thug: E('Street Thug', 22, 5, 1, 4, 8, [3, 10], [['Wild swing', 1, 80], ['Headbutt', 1.3, 65, 'stun', 1]]),

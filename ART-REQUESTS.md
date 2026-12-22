@@ -7,7 +7,7 @@ Five at a time, in story order. When a batch is in, its scenes get built, and th
 - **From far away to very close.** John by the door, then his face. A shape in the corner, then the girl.
 - **The camera is Marshall's eyes**, unless he's sharing the moment with somebody.
 - **Ordinary, lovely places with one thing wrong in them.** Warm light, wet stone, autumn leaves.
-- Scenes are 1672 × 941. Enemy sheets are 2172 × 724: a portrait, then full figures in a row.
+- Scenes are 1672 × 941. Enemy sheets: a portrait, then standing, hit and defeated on white cards (1774 × 887, like the Showman's, cuts best).
 
 ## What the game needs from a picture
 - **Any scene:** faces between about 15% and 70% of the way down. The health bars are along the top, and the words cover the bottom quarter.
@@ -19,18 +19,20 @@ Five at a time, in story order. When a batch is in, its scenes get built, and th
 - **Several corpses:** skin tones and sizes that don't match from one seam to the next. Not bloody.
 - **One soul:** the girl's eyes, pale blue with a white ring, the same in every one of them. (A suggestion. It ties them together before anybody says so.)
 
-## Batch 1: day 1, the Magician
-- [ ] 1. The market, empty
-- [ ] 2. The market, with the crowd and the man at his table
-- [ ] 3. The man, up close
-- [ ] 4. His sheet
+## Batch 1: day 1, the Magician (in, and built)
+- [x] The market, empty; with the crowd and the man at his table; the man up close; his sheet ("The Showman", his name in the game until it's solved)
+- No picture of the four objects: the user didn't want one. He takes them out of the boxes on his table, in words
 
-He has the face of the man who ran a cup-and-ball game outside Purrsec's shop: a small-time street hustler, forties, thin moustache, tired eyes, quick smile.
+## Batch 2: day 2, the High Priestess, and the first of day 3 (asked for)
+She has the face of Blanche's friend who kept the hospital's records: sixties, neat grey hair, kind, gives nothing away.
 
-- [ ] 5. His table and the four objects
+- [ ] 1. The reading room on Quill Street, empty: long tables, green lamps, tall windows, daylight. At the far end two pillars, one black and one white, an empty chair between them. Open floor across the lower half (the fight is here)
+- [ ] 2. The same, full and silent: about forty people from behind, perfectly still. She sits far away between the pillars, blue robes, a scroll in her lap
+- [ ] 3. Her, up close: almost a smile, a finger to her lips, half rolling up the scroll. The pale blue eyes with the white ring; stitches at neck and wrists; hands that don't match
+- [ ] 4. Her sheet, laid out like the Showman's (1774 x 887: portrait, standing, hit, defeated). Standing with the scroll. Defeated: sitting on the floor, the scroll unrolled beside her, blank
+- [ ] 5. The park, empty: autumn, waist-high golden wheat where the grass was, a thrown-out sofa in the middle with things growing out of the cushions. Open ground (flattened wheat) across the lower half
 
 ## After that (it can change)
-- **Batch 2, day 2:** the reading room, the woman between the pillars, her sheet (she looks like a friend of Blanche's: sixties, neat, kind, gives nothing away)
-- **Batch 3, day 3:** the wheat in the park, the woman on the sofa, her sheet (the friend who gave Mr. Grenkov his teapot: broad, warm, sixties)
-- **Batch 4, day 4:** Mr. Grenkov at your door, the great hall in rows, the man on the throne, his sheet (Marshall's old boss: fifties or older, heavy, square beard, never pleased), the night at Blanche's
+- **Batch 3, the rest of day 3 and the start of day 4:** the woman on the sofa, up close, her sheet (the friend who gave Mr. Grenkov his teapot: broad, warm, sixties)
+- **Batch 4, day 4:** Mr. Grenkov at your door, the great hall in rows (either could come in batch 3), the man on the throne, his sheet (Marshall's old boss: fifties or older, heavy, square beard, never pleased), the night at Blanche's
 - **Then:** the last night (the villain, Mr. Grenkov and Blanche at full power), the World, and the sixteen others, much simpler: one small sheet each (standing, hit, defeated), no places, several to a batch

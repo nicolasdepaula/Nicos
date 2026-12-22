@@ -167,12 +167,14 @@ Lines marked *(party)* are said by whoever is with you; if you're alone, they're
 
 **On screen:** the objective becomes *What are they?*, with a picture of each one found so far. The guess button appears.
 
+**Built, with the user's pictures:** I (the Showman). His fight: a cup, a knife, a stick, a coin, always in that order; at half health he hides which is next. The rest still show a card where the fight goes.
+
 ### Who they look like
 **[N]** Most of the first four look like somebody one of you knows. The scenes are in `wip/act1.js`; the details are suggestions **[?]**.
 
 | Card | Known to | Who it looks like | Why the card fits |
 |---|---|---|---|
-| Magician | Purrsec | The man who ran a cup-and-ball game outside her shop. He died in spring, and still owes her forty dollars | Tricks at a folding table |
+| Magician | Purrsec | The man who ran a cup-and-ball game outside her shop. He died in spring, and still owes her forty dollars. There are forty dollars in his hat when he falls | Tricks at a folding table |
 | High Priestess | Blanche | The hospital's records keeper, a friend from her training days. Blanche signed the certificate herself | Thirty years of secrets, and never told one |
 | Empress | Mr. Grenkov | The woman who fed the whole street, and gave him the teapot (the "old friend" from his bond scene) | She looked after everybody |
 | Emperor | Marshall | His old boss, from whichever job the player picked at the start. Same face, a different memory for each job | Rules, order, and no thanks |
@@ -380,4 +382,4 @@ Five at a time, in story order: ART-REQUESTS.md.
 ## 10. What's built
 Everything up to the right answer can be played (`wip/act1.js`, how to open it is in README.md): the four scripted days, the meeting at Blanche's, V to XX on the map with their hints and the morning-after news, the guess box, the clues, and the World with its way back. It's kept out of the players' game.
 
-Not built yet: the fights (each shows a card with its idea, and you win), the last night, the ending, and the real names in the Codex. They wait for the art.
+Day 1 is complete, with its pictures and its fight. Not built yet: the other fights (each shows a card with its idea, and you win), the last night, the ending, and the real names in the Codex. They wait for the art.

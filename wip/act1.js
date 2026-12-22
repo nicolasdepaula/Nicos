@@ -21,8 +21,8 @@ const w = (who, mood, text) => (partyNow().includes(who) ? [[who, mood, text]] :
 // and where it goes on the map (an index in MAP_SPOTS). note: what you write down. lead: how the morning tells you. look: the visit.
 // miss: the morning after, if you didn't go. fight: the idea for its fight (there's no picture of any of them yet)
 const ARC = {
-  1: { real: 'the Magician', name: 'The man at the table', art: 'avenue', where: 'The market',
-    note: 'A man in a red coat at a folding table, doing tricks with a cup, a knife, a stick and a coin. One arm up, one arm down.',
+  1: { real: 'the Magician', name: 'The Showman', art: 'market', where: 'The market',
+    note: 'A man in a red coat and hat at a folding table, doing tricks with a cup, a knife, a stick and a coin. One arm up, one arm down.',
     fight: 'A different object every round: the cup heals, the knife cuts, the stick hits hard, the coin shields. The next one is already on the table.' },
   2: { real: 'the High Priestess', name: 'The quiet woman', art: 'avenue', where: 'The reading room on Quill Street',
     note: 'A woman in blue between two pillars, one black and one white, with a scroll she won\'t let anybody read.',
@@ -273,7 +273,39 @@ async function arcPlace(art, title) {
   blackOut(d, 1400, false); await sleep(1100);
 }
 // where its fight goes. There's no picture of any of them yet, and nobody gets a stand-in: a note in its place
-const arcFight = (n) => popup({ kicker: 'To come: a fight', title: cap(S.fin.solved ? ARC[n].real : ARC[n].name), body: ARC[n].fight, foot: 'It needs its picture first. For now, you win.' });
+// ---- the ones whose pictures are in: their art (wip/art: scenes by name, a creature's by '<id>', '<id>_hit', '<id>_down' and its portrait), and their fight
+const ARC_ART = { scenes: ['market', 'market_show', 'showman'], foes: { showman: 6.799 } }; // foes: .res, printed by tools/build_enemies_hd.py
+const arcArt = Promise.all(ARC_ART.scenes.map((k) => ['art_' + k, k + '.jpg']).concat(...Object.keys(ARC_ART.foes).map((id) => ['', '_hit', '_down'].map((st) => ['enemy_' + id + st, id + st + '.png']).concat([['enemy_' + id + '_portrait', id + '_portrait.jpg']])))
+  .map(([k, f]) => new Promise((ok) => { const im = new Image(); im.onload = ok; im.onerror = () => { report('missing picture: wip/art/' + f); ok(); }; im.src = 'wip/art/' + f; A.img[k] = im; })));
+Object.assign(window.DX_ENEMY_HD, ARC_ART.foes);
+Object.assign(AIR, {
+  market: { glow: [0.3, 'lamp', 3], leaves: [7, AUTUMN], beams: [[0, 0, 0.35, 0, 0.45, 0.95, SUN, 0.07]], water: [[0.22, 0.56, 0.8, 0.95, 26, '255,235,205']], snd: ['birds', 'wind'] },
+  market_show: { glow: [0.3, 'lamp', 3], leaves: [6, AUTUMN], water: [[0.44, 0.7, 0.6, 0.95, 8, '255,235,205']] },
+  showman: { glow: [0.2, 'eyes', 3], leaves: [4, AUTUMN], vig: 0.3 },
+});
+FIGHT_AIR.market = { tint: 'rgb(255,242,226)', pool: ['255,220,165', 0.14], front: { a: 0.12, y0: 0.78, y1: 1, col: '225,215,205', v: 0.9 } };
+FIGHT_ART.market = PLACE_ART.market = 'market'; ART_Y.showman = 0; ART_Y.market_show = 0.6;
+ARC_ART.scenes.forEach((k) => DRY.add(k)); // blue sky
+D.ENEMIES.showman = { name: 'The Showman', hp: 1200, atk: 26, def: 6, agi: 12, xp: 260, cash: [0, 0], lv: 10, res: { slash: 1.25, blunt: 0.9 }, boss: true, kind: 'unknown', hidePr: true, cycle: true, sleight: true, healBy: 0.07,
+  a: [['The cup', 0, 100, 'heal'], ['The knife', 1.15, 90, 'bleed'], ['The stick', 1.8, 88, 'stun'], ['The burning coin', 0, 100, 'shield']],
+  madLog: 'He throws the cloth over the table. <b>You can\'t see what\'s next any more.</b> But he\'s never once changed the order.' };
+D.ATK_TYPE['The knife'] = 'slash';
+CX.ENEMIES.showman = ['Unknown', `A man in a red coat and a red hat, doing tricks at the market with his arms on wrong. Stitched by the same hand as the girl. A cup, a knife, a stick, a coin, always in that order: the cup mends him, the stick is the one to Block, and while the coin burns it takes half of every blow. His seams don't like a blade.`];
+const ARC_FIGHTS = { 1: { foe: 'showman', scene: 'market', sub: 'The market' } };
+// the fight itself: done once it's won. Losing it: another go, from how you were
+const arcFight = (n) => (ARC_FIGHTS[n] ? new Promise((won) => {
+  const F = ARC_FIGHTS[n], T = ARC_STORY[n], snap = { hp: S.hp, sp: S.sp, items: { ...S.items }, ally: S.ally && { ...S.ally }, ally2: S.ally2 && { ...S.ally2 } };
+  const go = () => battle([F.foe], { scene: F.scene, story: true, scale: true, hold: true, bossSub: F.sub, intro: T.intro, tips: T.tips && { 1: T.tips() }, onWin: won, onLose: fell });
+  const fell = async () => {
+    menu('', []); await talk([['narr', '', `You're on your back, looking at the sky. Somebody has you under the arms, and is pulling.`], ['hero', 'hurt', `...Again. Let me go again.`]]); vnHide();
+    menu('You fell', [{ label: 'Try again', help: 'Back to just before this fight (a little patched up), for another go.', on: () => {
+      Object.assign(S, { hp: Math.max(snap.hp, Math.ceil(stat('maxHp') * 0.6)), sp: snap.sp, items: { ...snap.items } });
+      ['ally', 'ally2'].forEach((k) => { if (S[k] && snap[k]) { S[k].hp = Math.max(snap[k].hp || 0, Math.ceil(aStat('maxHp', k) * 0.6)); S[k].sp = snap[k].sp ?? S[k].sp; } });
+      drawHud(); gameLayout(); go(); } }, { label: 'Title screen', help: 'Your progress is saved from just before this fight.', on: title }]);
+  };
+  go();
+}) : arcToCome(n));
+const arcToCome = (n) => popup({ kicker: 'To come: a fight', title: cap(S.fin.solved ? ARC[n].real : ARC[n].name), body: ARC[n].fight, foot: 'It needs its picture first. For now, you win.' });
 
 // ---- the first four: they happen by themselves, one a morning. Each has the face of somebody one of you knew: a customer of
 // Purrsec's, a friend of Blanche's, the one who gave Mr. Grenkov his teapot, and the hero's old boss (from the job picked at the start)
@@ -296,13 +328,27 @@ const ARC_STORY = {
     ['hero', 'stern', `He's selling something?`],
     ['blaphone', 'calm', `I didn't stay to ask. Be careful.`]],
   look: () => [
-    ['narr', '', `A crowd, clapping. In the middle, a man in a red coat behind a folding table.`],
-    ['narr', '', `A cup, a knife, a stick and a coin. He keeps putting them in a row, and the row keeps changing.`],
-    ['narr', '', `Then he stops, and lifts one arm to the sky. The other points at the ground. There are stitches at both wrists. The hands don't match.`],
+    ['narr', '', `Every stall is open. Peaches, lilies, phone cases. There's nobody behind any of them.`],
+    ['hero', 'stern', `(Where is everybody?)`],
+    ['narr', '', `Then you hear the clapping.`],
+    ['narr', '', `They're all here. In the middle, behind a folding table, stands a man in a red coat and a red hat.`, () => setArt('market_show', 900)],
+    ['narr', '', `He takes a cup out of a box. He takes a knife out of the cup. Then a stick, which is longer than the box was. Then a coin, from behind nobody's ear.`],
+    ['narr', '', `He bows. He lifts one arm to the sky, and points the other at the ground, and holds it there. The crowd loves it.`],
     ['hero', 'stern', `(They think it's a show.)`],
     ...w('winnie', 'smile', `Ooh, he's good! ...Oh. Oh, no. He's not doing a trick, is he?`), ...w('kaz', 'calm', `Mm. Sorry, everyone. Show's over. Mind the step.`),
     ...w('isabella', 'stern', `Clear the street. Now, please.`), ...w('john', 'stern', `That is not a man.`),
-    ['narr', '', `He looks up. He picks up the knife, and it's a coin. He picks up the coin, and it's burning.`]],
+    ['narr', '', `The clapping stops. He's looking at you.`, () => { view.hush = true; setArt('showman', 700); sfx('boom'); }],
+    ['narr', '', `There are stitches round both his wrists. One hand is pale and young. The other is brown, and old, and a size too big.`],
+    ['hero', 'shock', `(Those aren't his hands.)`],
+    ['narr', '', `His eyes are the girl's eyes. The same blue. The same white ring.`],
+    ['narr', '', `He's still smiling. He picks up the coin, and it's burning. People start to run.`, () => { view.hush = false; }]],
+  intro: '<em>He puts four things on the table, in a row: a cup, a knife, a stick, a coin.</em>',
+  tips: () => [['hero', 'stern', `(A cup, a knife, a stick, a coin. Left to right. The stick's the one to worry about.)`]],
+  won: () => [
+    ['narr', '', `He goes down on his hands and knees, and stays there. His hat rolls off and lands the right way up for coins.`],
+    ['narr', '', `There's money in it already. Forty dollars, folded very small.`, () => { S.cash += 40; drawHud(); }],
+    ['hero', 'stern', `...`],
+    ['narr', '', `Nobody claps.`]],
   after: () => [
     ['blanche', 'calm', `Four people. At least. The hands are from two different ones.`],
     ['hero', 'stern', `And the principle?`],
@@ -314,6 +360,11 @@ const ARC_STORY = {
     ['purrsec', 'think', `He died in spring. It was a small funeral. Not that I went.`],
     ['hero', 'stern', `...I'm sorry.`],
     ['purrsec', 'bored', `Why? He still owes me forty dollars.`],
+    ['hero', 'shock', `...How much?`],
+    ['purrsec', 'glare', `Forty. I just said.`],
+    ['hero', 'stern', `It was in his hat. I'll bring it round.`, () => { S.cash = Math.max(0, S.cash - 40); drawHud(); }],
+    ['purrsec', 'calm', `...`],
+    ['purrsec', 'bored', `Whatever. Wipe your feet.`],
     ['narr', '', `She doesn't hang up for quite a while.`],
     ['blanche', 'calm', `But she couldn't be scratched, and you put him on the floor. Same stitches. Same hand. So what's different about her?`],
     ...(partyNow().includes('john') ? [['narr', '', `John is looking at the needlework. He looks at it for longer than he looks at most things.`], ['john', 'calm', `The knot is unusual.`], ['hero', 'stern', `You know about knots?`], ['john', 'calm', `I was taught one like it.`], ['narr', '', `He doesn't say by whom.`]] : [])] },
@@ -385,6 +436,7 @@ async function arcStory(n) {
   await talk(T.call()); vnHide();
   await arcPlace(A0.art, `${A0.where}.`);
   await talk(T.look()); vnHide(); await arcFight(n);
+  if (T.won) { menu('', []); await sleep(700); await talk(T.won()); vnHide(); }
   if (n === 4) return arcMeeting();
   if (n !== 2) await arcPlace('clinic', 'Blanche\'s office, later.');
   await talk(T.after()); vnHide();
@@ -572,9 +624,12 @@ NEXT.goal = () => {
 // from the title screen: straight into it, on a save of its own (it never touches the three real slots)
 NEXT.title = () => { if (SLOT === 'wip') SLOT = 1; return { label: 'Preview: end of act 1', help: 'The part still being written, on a save of its own.', on: () => {
   const go = (n) => async () => {
-    await loading(); SLOT = 'wip'; S = newState('Marshall', true, 'docks');
+    await Promise.all([loading(), arcArt]); SLOT = 'wip'; S = newState('Marshall', true, 'docks');
     Object.assign(S, { ch: 4, chStep: 'free', lvl: 12, cash: 900, oath: 'kratos', outfit: 'kratos', metG: 1, metKaz: 1, purr: 1, metPurr: 1, blanche: 1, r2: 14, oldDay: 3 });
     Object.assign(S.seen, { rank: 22, map: 1, wren: 1, billy: 1, oldman3: 1, library: 1, principles: 1, stock: 1, winnie: 1, witches: 1, revenant: 1, john: 1, cassian: 1, drama: 1, girl: 1, johnIn: 1, gren3: 1, tapFoe: 1, order: 1 });
+    // as strong as somebody who has played this far: eleven levels, eleven points, and Purrsec's gear
+    const b = S.base, up = S.lvl - 1; b.maxHp += 8 * up; b.maxSp += 2 * up; b.str += up + 4; b.def += up; b.agi += up + 2; b.vit += 3; b.wil += 2;
+    Object.assign(S.eq.hero, { weapon: 'grim_sabre', head: 'warded_hood', torso: 'warded_coat', legs: 'warded_trousers', hands: 'warded_gloves', feet: 'warded_boots' }); Object.assign(S.items, { bandage: 4, salve: 2, energy: 3 });
     applyParty(['isabella', 'john']); S.day = newDay(24 + n); S.day.home = 1;
     if (n > 1) S.fin = { n: n - 1, day: 23 + n, seen: Object.fromEntries(Array.from({ length: n - 1 }, (_, i) => [i + 1, 1])), told: n - 1, clues: [], dry: 0, open: 1, guess: '', wrong: [], solved: 0 };
     fullHeal(); save(); intro();

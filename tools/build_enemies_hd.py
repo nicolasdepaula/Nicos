@@ -27,7 +27,12 @@ ERES = 2.3  # js/art.js: the old sheet's pixels per art pixel
 # boss enforcer, the prologue's big possessed thug: as tall as they are, and twice as wide)
 HEIGHT = {"street_thug": 151, "gang_member": 154, "boss_enforcer": 155,
           "witch_velvet": 156, "witch_lace": 142, "witch_leather": 150, "witch_goth": 146, "witch_fang": 152,
-          "infant_revenant": 104, "stitched_girl": 134}
+          "infant_revenant": 104, "stitched_girl": 134, "showman": 151}
+# sheets whose floor shadow is darker than the rest's, or lies under the figure: any flat grey patch near the ground goes
+SHADOW = {"showman"}
+# from the part of the story still being written: these go to wip/art, and their .res is only printed (wip/act1.js has it), so
+# the players' game knows nothing about them. Once their chapter is in the game, take them off this list
+WIP = {"showman"}
 CARDS = [(596, 963), (984, 1350), (1371, 1739)]  # standing, hit, defeated: the white cards' insides
 CARD_Y = (293, 825)
 PORTRAIT = (44, 242, 553, 818)  # inside the portrait's frame
@@ -131,6 +136,16 @@ def alpha(c, mirror=True):
     return clean(np.ascontiguousarray(rgba[:, ::-1] if mirror else rgba))
 
 
+def unshadow(f):
+    c = f[..., :3].astype(int)
+    grey = (f[..., 3] > 0) & (c.max(2) - c.min(2) < 18) & (c.mean(2) > 75)
+    lab, n = nd.label(grey)
+    for i, sl in enumerate(nd.find_objects(lab), 1):
+        m = lab[sl] == i
+        if sl[0].start > f.shape[0] * (0.72 if f.shape[0] < 300 else 0.93) and m.sum() > 12:
+            f[sl][m] = 0
+
+
 def main():
     hd = json.loads(open(os.path.join(OUT, "hd.js")).read().split(" = ", 1)[1].rstrip().rstrip(";")) if os.path.exists(os.path.join(OUT, "hd.js")) else {}
     only = os.environ.get("ONLY")  # ONLY=witch_goth,witch_fang: just these (the rest are already packed)
@@ -138,21 +153,25 @@ def main():
         eid = os.path.splitext(os.path.basename(path))[0].split("_", 1)[1]
         if only and eid not in only.split(","):
             continue
-        lay = LAYOUT.get(eid)
+        lay, out = LAYOUT.get(eid), os.path.join(ROOT, "wip", "art") if eid in WIP else OUT
         im = Image.open(path).convert("RGBA" if lay and lay.get("alpha") else "RGB")
         a = np.array(im)
         boxes = lay["cards"] if lay else [(x0, CARD_Y[0], x1, CARD_Y[1]) for x0, x1 in CARDS]
         if lay and lay.get("alpha"):
             figs = [alpha(a[y0:y1, x0:x1]) for x0, y0, x1, y1 in boxes]
             for st, (x0, y0, x1, y1) in lay.get("more", {}).items():
-                Image.fromarray(alpha(a[y0:y1, x0:x1])).save(os.path.join(OUT, eid + st + ".png"), optimize=True)
+                Image.fromarray(alpha(a[y0:y1, x0:x1])).save(os.path.join(out, eid + st + ".png"), optimize=True)
         elif lay and lay.get("ghost"):
             figs = [ghost(a[y0:y1, x0:x1], shadow=k < 2) for k, (x0, y0, x1, y1) in enumerate(boxes)]
         else:
             figs = [figure(a[y0:y1, x0:x1]) for x0, y0, x1, y1 in boxes]
         for f, st in zip(figs, STATES):
-            Image.fromarray(f).save(os.path.join(OUT, eid + st + ".png"), optimize=True)
-        hd[eid] = round(figs[0].shape[0] / (HEIGHT[eid] / ERES), 3)
+            if eid in SHADOW:
+                unshadow(f)
+            Image.fromarray(f).save(os.path.join(out, eid + st + ".png"), optimize=True)
+        res = round(figs[0].shape[0] / (HEIGHT[eid] / ERES), 3)
+        if eid not in WIP:
+            hd[eid] = res
         if lay and lay.get("scene"):
             name, box = lay["scene"]
             por = Image.open(os.path.join(ROOT, "art", "scenes", name)).convert("RGB").crop(box)
@@ -164,8 +183,8 @@ def main():
         else:
             por = im.crop(lay["portrait"] if lay else PORTRAIT)
         por.thumbnail((420, 420), Image.LANCZOS)
-        por.save(os.path.join(OUT, eid + "_portrait.jpg"), quality=88, optimize=True)
-        print(eid, "standing", figs[0].shape[1], "x", figs[0].shape[0], "res", hd[eid])
+        por.save(os.path.join(out, eid + "_portrait.jpg"), quality=88, optimize=True)
+        print(eid, "standing", figs[0].shape[1], "x", figs[0].shape[0], "res", res)
     with open(os.path.join(OUT, "hd.js"), "w") as f:
         f.write("// enemies drawn from the finer sheets (art/enemies, by tools/build_enemies_hd.py): sheet pixels per art pixel.\n")
         f.write("// Each also has a painted portrait, <id>_portrait.jpg, for when they speak\n")

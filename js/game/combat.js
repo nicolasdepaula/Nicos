@@ -123,7 +123,7 @@ function stageTap(e) {
   if (hitF) tapFoe(hitF);
 }
 // status effects as the player reads them (keys not listed are shown as they are); hide: keys kept out of sight
-const ST_NAME = { aegis: 'Angelus', mirage: 'safe passage', stone: 'stone skin', mirror: 'mirror', blade2: 'second blade', ward: 'guardian blade', regen: 'under the yew', omen: 'omen', stunned: 'dazed', silent: 'silenced', burn: 'burning', fists: 'scorching fists' };
+const ST_NAME = { aegis: 'Angelus', mirage: 'safe passage', stone: 'stone skin', mirror: 'mirror', blade2: 'second blade', ward: 'guardian blade', regen: 'under the yew', omen: 'omen', stunned: 'dazed', shield: 'shielded', silent: 'silenced', burn: 'burning', fists: 'scorching fists' };
 const stNames = (st, hide = []) => Object.keys(st).filter((k) => st[k] > 0 && !hide.includes(k)).map((k) => (k === 'poison' && st[k] > 1 ? `poison ×${st[k]}` : ST_NAME[k] || k));
 // what you've learned about an enemy's weak spots: shown on their tag once found
 const known = (f) => S.known[f.id] || {};
@@ -533,12 +533,13 @@ async function strike(m, t, F, prefix) {
   // it follows the ring (each strong against two, weak against two). Fists and plain steel carry none.
   // Against people, a supernatural hit is simply super effective
   const apr = inf ? ((m.armed && F.w && F.w.holy && F.w.pr) || (sup && prOfWho(F.who)) || null) : null, pm = D.principleMul(apr, t.pr);
-  const vsHuman = sup && !inf; // super effective against people
+  const vsHuman = sup && !inf && t.kind !== 'unknown'; // super effective against people
   dmg *= pm * (vsHuman ? D.P_HUMAN : 1);
   if (hero && pm > 1) dmg *= 1 + ab('down'); // On the Proper Bullying of Lesser Things
   // a follow-up: someone else's hit beat this one's principle earlier this round, so it's open
   const fol = t.st.exposed > 0 && t.exposedBy !== F.who, lit = t.st.lit > 0; // lit: in the Rose Window's light
   if (fol || lit) dmg *= lit ? 1.3 : FOLLOW_UP;
+  if (t.st.shield > 0) dmg *= 0.5; // behind a shield of their own (foeAttack: 'shield')
   if (m.voidPct && t.boss) dmg = t.maxHp * m.voidPct; // the story's big blast: a fixed share of her HP
   if (t.id === 'bloated_mass' && !S.seen.principles && !B.princTalk) {
     if (isMate(F.who) && pm < 1) B.princTalk = 'isa';
@@ -556,7 +557,7 @@ async function strike(m, t, F, prefix) {
     const more = ['slash', 'blunt', 'pierce'].filter((x) => kn[x] === undefined);
     if (more.length) { const x = pick(more); kn[x] = t.res[x] ?? 1; B.insight = x; }
   }
-  let line = `${prefix}${m.name} → ${esc(t.label)}: ${Math.max(1, Math.round(dmg))}${crit ? ' <b>critical!</b>' : '.'}`;
+  let line = `${prefix}${m.name} → ${esc(t.label)}: ${Math.max(1, Math.round(dmg))}${crit ? ' <b>critical!</b>' : '.'}${t.st.shield > 0 ? ' <em>The shield takes half.</em>' : ''}`;
   if (lit && !fol) line += ' <b class="prs">In the light!</b>';
   if (fol) { line += ' <b class="prs">Follow-up!</b>'; if (!B.folSeen) { B.folSeen = true; floatAt(t.x, 28, 'FOLLOW-UP', 'crit'); } }
   if (pm > 1) { line += ` <b class="prs">${prIcon(apr)} ${prName(apr)} beats ${prIcon(t.pr)} ${prName(t.pr)}!</b>`; if (!B.prSeen) { B.prSeen = true; floatAt(t.x, 40, 'STRONG!', 'crit'); } if (!FREE) ach('strong');
@@ -794,7 +795,7 @@ async function allOutAttack(who) {
   for (const t of alive()) {
     let dmg = 0;
     us.forEach((w) => { const F = fighter(w), steel = F.w ? F.w.atk : 0, dull = t.spirit && !(F.w && F.w.holy); dmg += (F.str + steel) * 0.85 * (dull ? t.spirit : 1); });
-    dmg = Math.max(1, Math.round(dmg * (0.9 + Math.random() * 0.2) - t.def * 0.6));
+    dmg = Math.max(1, Math.round(dmg * (0.9 + Math.random() * 0.2) - t.def * 0.6) * (t.st.shield > 0 ? 0.5 : 1));
     damage(t, dmg, true);
     log(`<b>All-out attack</b> on ${esc(t.label)}: <b>${dmg}</b>!${t.hp <= 0 ? ` <b>${esc(t.label)} goes down.</b>` : ''}`);
     await sleep(320);
@@ -901,14 +902,14 @@ async function showcase(who, m) {
 }
 // one enemy's turn: knocked down or dazed, it loses it; a coward might run; otherwise its planned move
 async function foeTurn(f) {
-  await sleep(250);
+  await sleep(250); f.st.shield = 0; // a shield lasts until their next turn
   if (f.st.down > 0) { f.st.down--; log(`${esc(f.label)} scrambles back up.`); return sleep(350); }
   if (f.st.stunned > 0) { f.st.stunned--; log(`${esc(f.label)} is reeling.`); return sleep(350); }
   if (f.coward && !f.boss && f.hp < f.maxHp * 0.3 && Math.random() < 0.35) {
     log(`${esc(f.label)} panics and runs off!`); f.hp = 0; f.fled = true; f.fadeAt = clock() + 500; return sleep(400);
   }
   // a boss pushed below half its HP gets angry, once: harder blows from here on (its tag says so)
-  if (f.boss && !f.mad && !B.opt.script && f.hp < f.maxHp * diff().enrage) { f.mad = true; f.st.rage = (f.st.rage || 0) + 2; floatAt(f.x, 60, 'ENRAGED', 'crit'); sfx('aura'); quake(600, 11); log(`<b>${esc(f.label)} is enraged.</b> Every blow lands harder from here on.`); jit('enrage'); await sleep(400); }
+  if (f.boss && !f.mad && !B.opt.script && f.hp < f.maxHp * diff().enrage) { f.mad = true; f.st.rage = (f.st.rage || 0) + 2; floatAt(f.x, 60, 'ENRAGED', 'crit'); sfx('aura'); quake(600, 11); log(`<b>${esc(f.label)} is enraged.</b> Every blow lands harder from here on.`); if (f.madLog) log(f.madLog); jit('enrage'); await sleep(400); }
   await foeAttack(f);
   await sleep(250);
 }
@@ -919,6 +920,10 @@ function planMove(f) {
   if (!moves.length) return (f.plan = null);
   if (B.opt.opener && !B.openerDone && f === alive()[0]) return (f.plan = f.a[0]); // a story opener: his biggest first
   const it = itemMove(f); if (it) return (f.plan = it);
+  if (f.cycle) { // moves in a fixed order (foeAttack moves it on), skipping what silence forbids
+    while (!moves.includes(f.a[(f.step || 0) % f.a.length])) f.step = (f.step || 0) + 1;
+    return (f.plan = f.a[(f.step || 0) % f.a.length]);
+  }
   const tot = moves.reduce((n, a) => n + (a[4] ?? 1), 0);
   let r = Math.random() * tot;
   for (const a of moves) { r -= a[4] ?? 1; if (r <= 0) return (f.plan = a); }
@@ -940,10 +945,12 @@ function intentOf(f) {
   const a = f.plan; if (!a || f.acted || f.hp <= 0) return '';
   if (f.st.down > 0 || f.st.stunned > 0) return '<span class="it off">loses this turn</span>';
   const [name, pow, , fx = ''] = a;
+  if (f.sleight && f.mad) return '<span class="it hex">? hidden</span>'; // an angry conjurer hides what's next
   if (a === f.big) return `<span class="it big">‼ ${esc(name)}</span>`;
   if (fx === 'still') return '<span class="it">…</span>';
   if (fx === 'charge') return '<span class="it big">⚠ winding up</span>';
-  if (fx === 'heal') return '<span class="it">✚ heals</span>';
+  if (fx === 'heal') return `<span class="it">✚ ${f.cycle ? esc(name) : 'heals'}</span>`;
+  if (fx === 'shield') return `<span class="it">◆ ${esc(name)}</span>`;
   if (fx.startsWith('item:')) { const k = fx.slice(5); return `<span class="it${FOE_ITEM[k] ? '' : ' hex'}">${FOE_ITEM[k] ? '✚' : '✦'} uses ${esc(name)}${k === 'firecracker' ? ' (everyone)' : ''}</span>`; }
   if (fx.startsWith('summon')) return '<span class="it">☎ calls for help</span>';
   if (fx === 'rage') return '<span class="it">▲ works up a rage</span>';
@@ -1016,6 +1023,7 @@ async function foeAttack(f) {
   const opener = B.opt.opener && !B.openerDone; if (opener) { B.openerDone = true; atk = f.a[0]; }
   // a wind-up last turn: the big blow comes now
   if (f.st.charged) { f.st.charged = 0; atk = f.big; }
+  if (f.cycle) f.step = (f.step || 0) + 1;
   const [name, pow, acc, fx = ''] = atk, type = D.ATK_TYPE[name] || 'blunt';
   if (fx === 'charge') {
     f.st.charged = 1; if (f.boss) { sfx('aura'); quake(500, 4); }
@@ -1037,7 +1045,8 @@ async function foeAttack(f) {
     return sleep(300);
   }
   // support moves
-  if (fx === 'heal') { const h = Math.round(f.maxHp * 0.15); f.hp = Math.min(f.maxHp, f.hp + h); floatAt(f.x, 70, '+' + h, 'heal'); log(`${esc(f.label)}: <i>${esc(name)}</i>. Recovers ${h}.`); return sleep(400); }
+  if (fx === 'heal') { const h = Math.round(f.maxHp * (f.healBy || 0.15)); f.hp = Math.min(f.maxHp, f.hp + h); floatAt(f.x, 70, '+' + h, 'heal'); log(`${esc(f.label)}: <i>${esc(name)}</i>. Recovers ${h}.`); return sleep(400); }
+  if (fx === 'shield') { f.st.shield = 1; sfx('aura'); spark(f.x, 110, 22, '255,170,70'); log(`${esc(f.label)}: <i>${esc(name)}</i>. <b>It takes half of every blow, until his next turn.</b>`); return sleep(450); }
   if (fx.startsWith('summon')) { const id = fx.split(':')[1]; if (addFoe(id)) log(`${esc(f.label)}: <i>${esc(name)}</i>! A ${esc(D.ENEMIES[id].name)} joins in.`); else log(`${esc(f.label)} shouts, but nobody else comes.`); return sleep(500); }
   if (fx === 'rage') { f.st.rage = (f.st.rage || 0) + 3; log(`${esc(f.label)}: <i>${esc(name)}</i>. Their eyes go wild.`); return sleep(400); }
   f.fx.lunge = clock() + 300;

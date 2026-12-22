@@ -69,7 +69,7 @@ const starsOf = (id) => (ranked() ? starTag(RANKS[id]) : '');
 // a creature's: nothing for people and witches, one for the weak ones, two for bosses. They show once it's beaten; nobody can place the girl
 function foeStars(id) {
   const e = D.ENEMIES[id], won = (k) => !!(S.dex[k] && S.dex[k].won); if (!ranked()) return '';
-  if (e.untouch) return starTag('?');
+  if (e.kind === 'unknown') return starTag('?');
   if (!D.infernal(e) || !(won(id) || (id === 'mv_daemon' && won('mv_true')))) return '';
   return starTag(e.boss ? '★★' : '★');
 }

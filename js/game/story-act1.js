@@ -715,9 +715,10 @@ const ARC_NIGHT = {
       ['narr', '', `Home. You've been up and down half of Raincourt today, and so has everybody else. Nobody has found another one. Winnie has found a very good hat.`],
       ['hero', 'stern', `(Notebook. Before I forget which street was which.)`]]); vnHide();
     await popup({ kicker: 'In your notes', title: 'The woman in the park', stamp: '✎', html: `<span class="jot"><i>Taller than anybody. She got inside people's heads. Not Mr. Grenkov's.</i><i>He insulted her FLOWERS and she still wouldn't leave.</i><i>One step out of the park, and she dropped. No reason.</i>
-      <i>The Showman and his table. Irene and her chair. Her and her bench.</i><i>They didn't wander in. Somebody PLACED them there. Most likely.</i><i>So who's doing the placing?</i></span>` });
+      <i>The Showman and his table. Irene and her chair. Her and her bench.</i><i>They didn't wander in. Somebody PLACED them there. Most likely.</i><i>So who is doing the placing, and why?</i></span>` });
     await talk([
-      ['hero', 'stern', `(It isn't much. It's more than yesterday.)`],
+      ['hero', 'stern', `(If somebody's placing them, then there's a reason. An order to it. Something that makes it THESE people, in THESE places.)`],
+      ['hero', 'stern', `(There's a pattern here. I just can't see it yet. And if I could... I think that could be the key to all of this.)`],
       ['narr', '', `You fall asleep with the pen in your hand. In the morning, there'll be a line on your face, and it won't be a clue.`]]);
   },
 };

@@ -29,6 +29,7 @@ Ten years ago, a huge number of infernal creatures appeared all over the world a
 - When whoever runs it falls, **a random corpse used in the sacrifice inherits it**. That's how John's mentor came to it, and this time it falls to the girl.
 - The line we know: somebody unknown stitched **Winnie's sister** (or at least part of her) → she stitched **John's mentor** → he stitched **the girl** and the others → the girl inherits it.
 - Winnie doesn't know about her sister's part in any of this.
+- That the first four look like people Purrsec, Blanche, Mr. Grenkov and Marshall knew is **pure chance**. He didn't choose them for it.
 
 ## The girl
 - She's the Fool, number zero. When he is beaten, she **inherits the ritual**. She has a role in act 2.

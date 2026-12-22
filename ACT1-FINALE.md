@@ -147,8 +147,10 @@ Lines marked *(party)* are said by whoever is with you; if you're alone, they're
 > **Isabella:** Five, with the girl.
 > **Blanche:** Five with the girl. And not one of them like another.
 > **Winnie:** A showman, a librarian, a lady with a garden, and a grumpy king. It's like the start of a joke!
-> **John:** It is not random.
-> **Kaz:** Mm. No. Somebody's choosing them. In order.
+> **Marshall:** One of us knew every one of them. Purrsec, Blanche, Mr. Grenkov. Me.
+> **Grenkov:** It is an old city, apprentice. If you stay in it long enough, you know its dead.
+> **John:** The faces are chance. The rest is not.
+> **Kaz:** Mm. No. Somebody's making them in order.
 > **Isabella:** Then there is an end to it.
 > *Nobody likes the sound of that.*
 > **Grenkov:** The seams. Show me the seams.
@@ -176,7 +178,7 @@ Lines marked *(party)* are said by whoever is with you; if you're alone, they're
 | Emperor | Marshall | His old boss, from whichever job the player picked at the start. Same face, a different memory for each job | Rules, order, and no thanks |
 
 Mr. Grenkov therefore comes out twice: on day 3 to see her, and on day 4 to fetch Marshall.
-At the meeting Marshall notices that one of them knew every one. Mr. Grenkov says it's an old city. Whether it's chance is left open **[?]**.
+At the meeting Marshall notices that one of them knew every one. Mr. Grenkov says it's an old city. He's right: **it was chance, the villain didn't choose them [N]**.
 
 ## 4. V to XX, and the World
 

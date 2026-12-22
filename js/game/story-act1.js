@@ -343,7 +343,7 @@ const ARC_STORY = {
   look: () => [
     ['narr', '', `It looks as if half of Raincourt is here. Peaches, lilies, phone cases, a man selling honey that nobody can afford.`],
     ['hero', 'stern', `(It's a really nice day. That's never a good sign.)`],
-    ...w('kaz', 'calm', `Mm. Somebody's making waffles. ...I didn't say anything.`), ...w('winnie', 'happy', `Apprentice! There's a stall that's ONLY hats! ...After. I know. After.`),
+    ...w('kaz', 'calm', `Mm. Somebody's making waffles. ...I didn't say anything.`), ...w('winnie', 'laugh', `Apprentice! There's a stall that's ONLY hats! ...After. I know. After.`),
     ...w('isabella', 'stern', `So many people. If this goes wrong, it goes wrong for all of them.`), ...w('john', 'stern', `Too many people.`),
     ...w('grenkov', 'stern', `Twelve dollars, for honey. The dead are not the only criminals here.`), ...w('blanche', 'smile', `Ooh, lilies! ...Yes, yes, darling. Afterwards.`),
     ['narr', '', `They're all drifting the same way, though. Slowly, without looking at each other, as if each of them had thought of it alone.`, () => dread(0.2, 3000)],
@@ -392,7 +392,7 @@ const ARC_STORY = {
     ...(S.seen.billy ? [['hero', 'shock', `That's Billy's bakery! Does Billy know about this?`], ['purrsec', 'laugh', `He's about to.`]] : [['hero', 'shock', `Is any of that true?`], ['purrsec', 'laugh', `It is now.`]]),
     ['purrsec', 'sweat', `Okay. Your turn. I'm going to go and stand somewhere that isn't here.`],
     ['narr', '', `And then there's nobody. Stalls, and lilies, and wet stones. Nobody but you, and him.`, () => { setArt('market', 1500); dread(0.35, 3000); }],
-    ['narr', '', `Somewhere, very quietly, somebody is still clapping. You can't see who.`, () => sfx('clap')],
+    ['narr', '', `It's so quiet that you can hear the lamps.`],
     ['narr', '', `He finishes his bow. Then he looks up. At you.`, () => { view.hush = true; setArt('showman', 700); sfx('boom'); dread(0.75, 900); }],
     ['narr', '', `He's still smiling. He picks a coin up off the table, and it's burning.`, () => { view.hush = false; }]],
   intro: '<em>He lays four rows of things out on the table: cups, knives, coins and sticks.</em>',

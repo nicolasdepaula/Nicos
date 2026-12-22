@@ -487,6 +487,7 @@ async function schScene(under, place, title, lines, out = 1500) {
 async function johnDay(under) {
   menu('', []); mapOff(); vnHide();
   if (!$('.log')) gameLayout(); else drawHud();
+  if (!S.day) S.day = newDay((S.r2 || CALL_DAY + 2) + JOHN_AFTER);
   if (S.chStep !== 'john') { // still at home
     await talk(P.johnMorning()); vnHide(); menu('', []);
     S.sch = { party: partyNow() }; applyParty([]);
@@ -577,7 +578,7 @@ async function gryphonEnd() {
   const party = (S.sch && S.sch.party) || [];
   S.sch = null; S.chStep = 'roam3'; applyParty(party.filter((id) => partyIds().includes(id)));
   if (S.task && S.task.urgent && !S.task.at) { S.seen.lapsed = S.task.name.replace(/^Urgent: /, ''); S.task = null; } // an urgent job doesn't wait
-  S.day = newDay((S.day ? S.day.n : S.r2 + JOHN_AFTER) + 1); S.day.home = 1; fullHeal(); drawHud(); save();
+  S.day = newDay((S.day ? S.day.n : (S.r2 || CALL_DAY + 2) + JOHN_AFTER) + 1); S.day.home = 1; fullHeal(); drawHud(); save();
   await popup({ kicker: 'Main story', title: 'To be continued', stamp: '…',
     html: 'Something is hiding in the Gryphon Quarter, and it was careful not to be found. The story picks up from here soon.<br><br>Until then, the days are yours again.' });
   wakeUp3(d);

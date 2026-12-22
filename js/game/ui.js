@@ -42,6 +42,7 @@ function menu(title, items, kind) {
   const el = $('.menu');
   el.classList.toggle('list', !kind && (items.length > 7 || items.some((it) => it.head)));
   el.classList.toggle('choice', kind === 'choice');
+  el.classList.toggle('two', kind === 'choice' && items.length > 5 && items.every((it) => it.label.length < 30)); // a lot of short choices: two columns, so they all fit
   el.classList.remove('left'); // the shops put theirs on the left themselves
   el.classList.toggle('turn', kind === 'fight'); // someone's turn in a fight: on a phone, one row of commands
   const ts = $('.stage.title'); if (ts) ts.classList.toggle('sub', !!title); // the title's own menu shows the emblem, the ones under it the wordmark
@@ -151,7 +152,7 @@ function doorFace() {
   c.getContext('2d').drawImage(im, Math.round(cx - side / 2), Math.round(cy - side / 2), side, side, 0, 0, side, side);
   return (doorFace_ = c);
 }
-const isChar = (who) => who === 'hero' || who === 'sayu' || who === 'grenkov' || who === 'isabella' || who === 'blanche' || who === 'oldman' || who === 'kaz' || who === 'purrsec' || who === 'daemon' || who === 'wren' || who === 'billy' || who === 'winnie' || who.startsWith('e:') || who.startsWith('n:');
+const isChar = (who) => who === 'hero' || who === 'sayu' || who === 'grenkov' || who === 'isabella' || who === 'blanche' || who === 'oldman' || who === 'kaz' || who === 'purrsec' || who === 'daemon' || who === 'wren' || who === 'billy' || who === 'winnie' || who === 'john' || who.startsWith('e:') || who.startsWith('n:');
 function vnPic(who, mood) {
   if (who === 'hero') return A.face(mood || 'stern', 'hero');
   if (who === 'sayu') return A.flip(A.face(mood || 'smile', 'aoife')); // on the right, facing him
@@ -166,6 +167,7 @@ function vnPic(who, mood) {
   if (who === 'wren') return A.flip(A.face(mood || 'calm', 'wren'));
   if (who === 'billy') return A.flip(A.face(mood || 'grin', 'billy'));
   if (who === 'winnie') return A.flip(A.face(mood || 'smile', 'winnie'));
+  if (who === 'john') return A.face(mood || 'calm', 'john'); // not mirrored: his eyepatch would change eyes
   return enemyBust(who.split(':')[1]);
 }
 // Blanche's faces are cut from her painted art, so they scale smoothly
@@ -231,6 +233,7 @@ function talk(lines) {
       else if (who === 'wren' || who === 'wrentext') { pixelCanvas(cv, A.face(mood || 'calm', 'wren'), PF); h.textContent = (S.seen.wren ? 'Wren' : '???') + (who === 'wrentext' ? ' · message' : ''); }
       else if (who === 'billy' || who === 'billytext') { pixelCanvas(cv, A.face(mood || 'grin', 'billy'), PF); h.textContent = (S.seen.billy ? 'Billy' : '???') + (who === 'billytext' ? ' · message' : ''); }
       else if (who === 'winnie') { pixelCanvas(cv, A.face(mood || 'smile', 'winnie'), PF); h.textContent = S.seen.winnie ? 'Winnie' : '???'; }
+      else if (who === 'john') { pixelCanvas(cv, A.face(mood || 'calm', 'john'), PF); h.textContent = S.seen.john ? 'John' : '???'; }
       else if (who === 'kaz') { pixelCanvas(cv, A.face(mood || 'calm', 'kaz'), PF); h.textContent = 'Kaz'; }
       else if (who === 'purrsec') { pixelCanvas(cv, A.face(mood || 'bored', 'purrsec'), PF); h.textContent = S.metPurr ? 'Purrsec' : '???'; }
       else if (who === 'angel') { if (angelFace) pixelCanvas(cv, angelFace, PF); h.textContent = angelName(view.oathPr || 'kratos'); }
@@ -247,7 +250,7 @@ function talk(lines) {
       if (timer) { clearInterval(timer); timer = null; p.textContent = full; return; }
       i++; sfx('blip'); show();
     }
-    box.querySelector('.skipall').addEventListener('click', (e) => { e.stopPropagation(); if (timer) clearInterval(timer); timer = null; i = lines.length; sfx('blip'); show(); });
+    box.querySelector('.skipall').addEventListener('click', (e) => { e.stopPropagation(); if (timer) clearInterval(timer); timer = null; i = lines.length; if (view.memory) memory(false); sfx('blip'); show(); }); // (a memory skipped halfway through doesn't leave the picture red)
     // tap anywhere on the stage (not just the box) to move on
     const tapStage = (e) => { if (talking === next && !box.contains(e.target)) next(); };
     stage.wrap.addEventListener('click', tapStage);

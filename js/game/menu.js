@@ -269,7 +269,11 @@ function objective() {
     if (S.task) return [S.task.name, `${JOB_PLACES[S.task.pl].where}. ${S.task.txt} ${S.task.inv ? `${(S.task.notes || []).length} notes so far.` : `${S.task.n}/${S.task.goal} so far.`} Reward: $${S.task.reward}. It's on your map.`];
     if (S.chStep === 'caller') return ['The Vellgate, tonight', 'A stranger with a happy voice says Grenkov told her to take you on a mission. She\'ll be waiting tonight at the Vellgate, the grand terminal on the river.'];
     if (S.chStep === 'cem2') return S.cem && S.cem.in ? ['The mausoleum', 'Something was let out of a tomb in the old cemetery. Find it in the mausoleum before it grows.'] : ['Back to the cemetery', 'Opened tombs upset the dead. Tonight, in the rain, Winnie and Kaz are going back to the old cemetery with you, before something comes out of one.'];
-    if (S.chStep === 'roam2') return ['After the revenant', 'Blanche put the three of you back together. Somebody is still opening graves in the old cemetery. (The story continues soon.) Until then, the days are yours.'];
+    if (S.chStep === 'roam2') return ['After the revenant', 'Blanche put the three of you back together. Somebody is still opening graves in the old cemetery, and nobody knows who. Until there\'s news, the days are yours.'];
+    if (S.chStep === 'john') return ['A man of few words', 'A priest was waiting outside Mr. Grenkov\'s door, and he told you to follow him.'];
+    if (S.chStep === 'cassian') return ['St. Cassian\'s College', 'Something is off in a religious school on the far side of the city. John Bellarmine wants a second exorcist with him.'];
+    if (S.chStep === 'gryphon') return ['The Gryphon Quarter', `Something in this part of St. Cassian\'s has been off since yesterday, and John can\'t feel it. Look for it the old way, with him and Isabella: open doors, and look closely. ${(S.sch && S.sch.odd) || 0}/${SCH_ODD} odd things found.`];
+    if (S.chStep === 'roam3') return ['After St. Cassian\'s', 'Something is hiding in the Gryphon Quarter. Father Stone is keeping it closed, and John will come for you when it\'s time to go back. (The story continues soon.) Until then, the days are yours.'];
     if (S.chStep === 'roam') return ['Free days', 'Mr. Grenkov says he\'ll be in touch soon, with a mission in mind. Until then: missions, friends, and the books in his library (☰ → Party → you → Abilities).'];
     return ['Seven days', `Mr. Grenkov starts your training on day ${TRAIN_DAY} (${trainWhen().toLowerCase()}). Until then: rest, practise, take his missions at 9 Lantern Row.`];
   }
@@ -416,9 +420,9 @@ function foeCard(det, id) {
     ${won ? `<h4>Moves</h4><div class="moves">${e.a.map(([n]) => `<div class="mv"><b>${esc(n)}</b></div>`).concat(e.big ? [`<div class="mv"><b>${esc(e.big[0])}</b><small>after a wind-up</small></div>`] : []).join('')}</div>` : ''}`;
   pixelCanvas(det.querySelector('.fig canvas'), A.enemy(id), 230);
 }
-const PSHEET = { hero: 'hero', sayu: 'aoife', grenkov: 'grenkov', isabella: 'isabella', blanche: 'blanche', kaz: 'kaz', purrsec: 'purrsec', wren: 'wren', billy: 'billy', winnie: 'winnie' };
+const PSHEET = { hero: 'hero', sayu: 'aoife', grenkov: 'grenkov', isabella: 'isabella', blanche: 'blanche', kaz: 'kaz', purrsec: 'purrsec', wren: 'wren', billy: 'billy', winnie: 'winnie', john: 'john' };
 const sheetFor = (id) => PSHEET[id];
-const faceOf = (id) => ({ hero: 'smile', sayu: 'smile', grenkov: 'grin', isabella: 'calm', blanche: 'smile', kaz: 'grin', purrsec: 'grin', wren: 'smile', billy: 'grin', winnie: 'smile' })[id];
+const faceOf = (id) => ({ hero: 'smile', sayu: 'smile', grenkov: 'grin', isabella: 'calm', blanche: 'smile', kaz: 'grin', purrsec: 'grin', wren: 'smile', billy: 'grin', winnie: 'smile', john: 'calm' })[id];
 const facesOf = (sheet) => Object.keys(A.img).filter((k) => k.startsWith(sheet + '_face_')).map((k) => k.slice(sheet.length + 6));
 // the figure turning in place: front, three-quarter, side, back, and the mirror of each on the way round
 function turnFrames(sheet) {

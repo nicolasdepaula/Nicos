@@ -15,6 +15,7 @@ function pickTrack() {
   if (/^aff_/.test(view.art || '')) return 'tender'; // time with one of them
   if (B) return B.foes.some((f) => f.boss && f.hp > 0) ? 'boss' : B.foes.some((f) => f.spirit) ? 'ghost' : 'battle';
   if (['house', 'yard', 'cellar', 'cemetery', 'mausoleum'].includes(view.scene) || EERIE.has(view.art)) return 'eerie';
+  if (S.chStep === 'gryphon' && S.sch) return 'eerie'; // St. Cassian's, looking for whatever is wrong with it
   if (STATION.has(view.art)) return 'citynight';
   if (NIGHT_ART.has(view.art) || !S.ch) return 'title';
   return 'calm';

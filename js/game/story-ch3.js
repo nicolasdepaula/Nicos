@@ -9,8 +9,9 @@
 // 'library' = upstairs in Grenkov's library, choosing abilities; 'roam' = free days again; 'caller' = a
 // stranger has called: the Vellgate, tonight; 'vellgate' = that night, in the great hall with Winnie and
 // Kaz; 'cemetery' = the old cemetery, hunting witches with them; 'cem2' = the next day: Winnie's call, and that
-// night the cemetery again, in the rain, the mausoleum and a revenant; 'roam2' = free days again (the story
-// stops there for now)
+// night the cemetery again, in the rain, the mausoleum and a revenant; 'roam2' = free days again; a week
+// later, 'john' = a priest outside Grenkov's door; 'cassian' = the school he walks you to; 'gryphon' = looking for what's
+// wrong there, with him and Isabella; 'roam3' = free days again (the story stops there for now)
 // the hero's oath outfits (assets/outfits/<principle>/), worn from this chapter on: S.outfit
 const OUTFIT_NAME = { kratos: 'Church Grim', metanoia: 'Gargoyle', harmonia: 'Church Bells', genesis: 'Yew Tree', gnosis: 'Stained Glass', apeiron: 'Pilgrim' };
 // the hero's splash art (the gear and skill menus): his oath outfit's, once he wears one
@@ -20,7 +21,7 @@ const heroSplash = () => (S && S.outfit ? 'splash_' + S.outfit : 'splash');
 const OUTFIT_TIP = 'Outfits change your splash art, your portraits and your sprites (in the streets and in fights). The painted story scenes always show you in the clothes you started in.';
 const oathOutfit = () => S.oath || S.oathPr || 'kratos';
 // the free days in the city (city.js): before day 8, and after it
-const roaming = () => !!S && S.ch === 3 && ['out', 'roam', 'caller', 'roam2'].includes(S.chStep);
+const roaming = () => !!S && S.ch === 3 && ['out', 'roam', 'caller', 'roam2', 'roam3'].includes(S.chStep);
 const canChangeOutfit = () => !!S && !FREE && !B && (S.ch > 3 || roaming() || (S.ch === 3 && S.chStep === 'library'));
 // the Outfit button (☰ → Party → you): true if he changed
 async function wardrobe() {
@@ -40,6 +41,9 @@ async function chapter3(under) {
   if (S.chStep === 'vellgate') { await A.dress(S.outfit); return vellBrief(under); }
   if (S.chStep === 'cemetery') { await A.dress(S.outfit); return S.cem && S.cem.prep ? cemPrep(under) : cemHub(under); }
   if (S.chStep === 'cem2') { await A.dress(S.outfit); return cem2(under); }
+  if (S.chStep === 'john') { await A.dress(S.outfit); return johnDay(under); }
+  if (S.chStep === 'cassian') { await A.dress(S.outfit); return cassian(under); }
+  if (S.chStep === 'gryphon') { await A.dress(S.outfit); return gryphonHub(under); }
   if (roaming()) { // free days in the city (city.js)
     await A.dress(S.outfit);
     if (S.chStep === 'out' && trainReady() && !(S.task && S.task.at)) return laundryDay(under); // the eighth day: straight to Lantern Row
@@ -462,8 +466,119 @@ async function revWon() {
     await sleep(400); d.classList.add('on'); await sleep(3600); d.classList.add('off'); await sleep(1500);
   }
   S.cem = null; S.chStep = 'roam2';
-  S.day = newDay((S.day ? S.day.n : CALL_DAY) + 1); S.day.home = 1; fullHeal(); drawHud(); save();
+  S.day = newDay((S.day ? S.day.n : CALL_DAY) + 1); S.day.home = 1; S.r2 = S.day.n; fullHeal(); drawHud(); save();
+  await popup({ kicker: 'Main story', title: 'Free days', stamp: '…',
+    html: 'Somebody is opening the graves in the old cemetery, and it isn\'t the witches. Nobody knows who, yet.<br><br>Until there\'s news, the days are yours again. <b>Winnie</b> can join your party now: the Party button on the map.' });
+  wakeUp3(d);
+}
+
+// ------------------------------------------------------------------ A week later: John Bellarmine, and St. Cassian's College
+// JOHN_AFTER days after the first free day (S.r2), in the morning, he goes to Grenkov's for work and finds a priest
+// outside the door. S.sch: who was in the party before (party), and in the Gryphon Quarter, the places not yet looked at
+// (left) and how many odd things have turned up (odd)
+const JOHN_AFTER = 7;
+// a scene in one place: the black lifts on it, people talk in front of it, and the black comes back (returned)
+async function schScene(under, place, title, lines, out = 1500) {
+  clearStage(place, { art: null, focus: null }); log(title, true);
+  await sleep(300); blackOut(under, 1800, false); await sleep(1700);
+  await talk(lines); vnHide(); menu('', []);
+  return out ? blackIn(out) : null;
+}
+async function johnDay(under) {
+  menu('', []); mapOff(); vnHide();
+  if (!$('.log')) gameLayout(); else drawHud();
+  if (S.chStep !== 'john') { // still at home
+    await talk(P.johnMorning()); vnHide(); menu('', []);
+    S.sch = { party: partyNow() }; applyParty([]);
+    S.chStep = 'john'; S.day.home = 0; save();
+  }
+  if (!under) under = await blackIn(1400);
+  const card = await titleCard(`Day ${S.day.n}`, 'A Man of Few Words', { hold: 2200, keep: true });
+  under.remove();
+  clearStage('lantern_wet', { art: null, focus: null }); setArt('john_door', 1);
+  log('<b>A Man of Few Words.</b> Lantern Row, in the morning.', true);
+  await blackOut(card, 2600);
+  await talk(P.johnDoor());
+  setArt('john_look', 260); await sleep(900);
+  await talk(P.johnLook());
+  const no = (await ask('Are you an exorcist?', P.johnAsk())) === 1;
+  setArt(null, 900); await sleep(900);
+  artSeen('lantern_wet');
+  await talk(P.johnName()); S.seen.john = 1; // his name is on the box from here on (saved after the talk: the codex note would land on his face)
+  await talk(P.johnTalk(no)); vnHide(); menu('', []);
+  const d = await blackIn(1800);
+  S.chStep = 'cassian'; save();
+  cassian(d);
+}
+// the school: the gates, the corridors, the Gryphon Quarter, and somebody he knows behind one of the doors
+async function cassian(under) {
+  if (!$('.log')) gameLayout(); else drawHud();
+  if (!under) under = await blackIn(1200);
+  S.seen.john = 1;
+  ['cassian', 'cassian_hall', 'gryphon'].forEach(artSeen);
+  let d = await schScene(under, 'cassian', '<b>St. Cassian\'s College.</b> The far side of the city, a long walk later.', P.casGates());
+  d = await schScene(d, 'cassian_hall', 'Inside St. Cassian\'s.', P.casHall());
+  await schScene(d, 'gryphon', '<b>The Gryphon Quarter.</b> Nobody about.', P.casQuarter(), 0);
+  // the last door: first her, then her and what she sees
+  setArt('drama1', 900); await sleep(1100);
+  await talk(P.casHamlet());
+  sfx('pop'); setArt('drama2', 220); await sleep(900);
+  await talk(P.casCaught());
+  setArt(null, 900); await sleep(900);
+  await talk(P.casIsabella()); vnHide(); menu('', []);
+  d = await blackIn(1600);
+  S.seen.cassian = S.seen.drama = 1; S.chStep = 'gryphon'; schStart(); save();
+  await sleep(700);
+  clearStage('gryphon', { art: null }); drawHud();
+  blackOut(d, 1800, false); await sleep(1500);
+  await talk(P.casColada()); vnHide(); menu('', []);
+  await popup({ kicker: 'Party', title: 'Isabella joined the party', body: 'And she has Colada with her. John Bellarmine is coming along too.', stamp: 'Joined', buttons: [{ label: 'OK', primary: true, value: true }] });
+  gryphonHub();
+}
+// where to look: [id, the place, something odd (counts) or not]. What they find is in P.schFind
+const SCH_SPOTS = [['r2a', 'Room 2A', 0], ['r2b', 'Room 2B', 1], ['r2c', 'Room 2C', 1], ['window', 'The bench by the window', 1], ['chart', 'The star chart on the wall', 1], ['music', 'The music room', 0], ['closet', 'The broom cupboard', 0], ['staff', 'The staff room', 0]];
+const SCH_ODD = SCH_SPOTS.filter((s) => s[2]).length;
+function schStart() {
+  S.sch = { ...(S.sch || {}), left: shuffled(SCH_SPOTS.map((s) => s[0])), odd: 0 };
+  applyParty(['isabella']);
+}
+function gryphonHub(under) {
+  vnHide();
+  if (!$('.log')) gameLayout(); else drawHud();
+  if (!S.sch || !S.sch.left) schStart();
+  if (S.allyId !== 'isabella' || !S.ally) applyParty(['isabella']);
+  clearStage('gryphon', { art: null }); setArt('gryphon', under ? 1 : 500);
+  if (under) blackOut(under, 1500, false);
+  save();
+  if (S.sch.odd >= SCH_ODD) return gryphonEnd();
+  log(`The Gryphon Quarter, with Isabella and John. ${S.sch.odd ? `Odd things found: <b>${S.sch.odd} of ${SCH_ODD}</b>.` : 'Somewhere in here, something is off.'}`, true);
+  menu('Where do you look?', S.sch.left.map((k) => ({ label: SCH_SPOTS.find((s) => s[0] === k)[1], help: 'Look for anything out of place: an odd energy, or something slightly off.', on: () => schLook(k) })), 'choice');
+  quitOk = true;
+}
+async function schLook(k) {
+  menu('', []);
+  const odd = SCH_SPOTS.find((s) => s[0] === k)[2];
+  setArt(null, 1);
+  if (/^r2|music|closet|staff/.test(k)) { sfx('creak'); await sleep(500); }
+  await talk(P.schFind(k)); vnHide(); menu('', []);
+  S.sch.left = S.sch.left.filter((x) => x !== k);
+  if (odd) { S.sch.odd++; toast(`<b>Something odd</b><span>${S.sch.odd} of ${SCH_ODD}</span>`, 2200); }
+  if (k === 'staff') { S.items.energy = (S.items.energy || 0) + 2; sfx('up'); toast(`<b>Found</b><span>2 × ${esc(D.ITEMS.energy.name)}</span>`, 2200); }
+  save();
+  gryphonHub();
+}
+// every odd thing found, and the bell: whatever it is, it's here, but not with four hundred students in the corridor.
+// The story stops here for now, and the free days start again
+async function gryphonEnd() {
+  menu('', []);
+  setArt(null, 1); await sleep(700);
+  await talk(P.schEnd()); vnHide(); menu('', []);
+  const d = await blackIn(2000);
+  const party = (S.sch && S.sch.party) || [];
+  S.sch = null; S.chStep = 'roam3'; applyParty(party.filter((id) => partyIds().includes(id)));
+  if (S.task && S.task.urgent && !S.task.at) { S.seen.lapsed = S.task.name.replace(/^Urgent: /, ''); S.task = null; } // an urgent job doesn't wait
+  S.day = newDay((S.day ? S.day.n : S.r2 + JOHN_AFTER) + 1); S.day.home = 1; fullHeal(); drawHud(); save();
   await popup({ kicker: 'Main story', title: 'To be continued', stamp: '…',
-    html: 'Somebody is opening the graves in the old cemetery, and it isn\'t the witches. The story picks up from here soon.<br><br>Until then, the days are yours again. <b>Winnie</b> can join your party now: the Party button on the map.' });
+    html: 'Something is hiding in the Gryphon Quarter, and it was careful not to be found. The story picks up from here soon.<br><br>Until then, the days are yours again.' });
   wakeUp3(d);
 }

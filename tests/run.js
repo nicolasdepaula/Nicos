@@ -239,6 +239,30 @@ const TESTS = {
     if (!shown) throw new Error('Winnie never blinded or silenced anyone');
     if (!shifted) throw new Error('the revenant never changed its principle');
   },
+
+  // a week after the revenant: not a day early, and then John Bellarmine, St. Cassian's, every place in the Gryphon
+  // Quarter, and back to the free days with the same party as before
+  async school(bot) {
+    await bot.seed((s) => {
+      Object.assign(s, { ch: 3, chStep: 'roam2', r2: 0, lvl: 12, oath: 'kratos', outfit: 'kratos', metG: 1, metKaz: 1, purr: 1, blanche: 1, allyId: 'winnie', allyId2: 'kaz', cash: 200, tut: 0,
+        day: { n: 20, t: 0, home: 1, w: 'sun', old: false, folk: null, mate: null, offers: [] }, seen: { map: 1, wren: 1, billy: 1, library: 1, principles: 1, stock: 1, winnie: 1, witches: 1, revenant: 1 } });
+      s.ally = { hp: 90, sp: 20 }; s.ally2 = { hp: 90, sp: 20 };
+    });
+    await bot.p.waitForFunction(() => !!S, null, { timeout: 15000 });
+    if (!(await playUntil(bot, async (h3) => h3 === 'Home', { ms: 60000 }))) throw new Error('day 20 never started');
+    const early = await bot.p.evaluate(() => ({ step: S.chStep, r2: S.r2 }));
+    if (early.step !== 'roam2' || early.r2 !== 14) throw new Error('the day before: ' + JSON.stringify(early));
+    await bot.p.evaluate(() => { S.day.n = 21; wakeUp3(); });
+    let hall = '';
+    const ok = await playUntil(bot, async (h3) => { if (h3 === 'Where do you look?') hall = await bot.p.evaluate(() => [S.allyId, S.allyId2].join()); return h3 === 'Home' && (await bot.state()).step === 'roam3'; }, { ms: 240000, policy: async (h3) => {
+      if (h3 === 'Are you an exorcist?') return bot.click(/^No/);
+      if (h3 === 'Where do you look?') return bot.click(/./);
+      return false;
+    } });
+    const r = await bot.p.evaluate(() => ({ step: S.chStep, john: S.seen.john, drama: S.seen.drama, sch: S.sch, party: partyNow(), day: S.day.n, stock: newStock() }));
+    if (!ok || r.step !== 'roam3' || !r.john || !r.drama || r.sch || r.party.join() !== 'winnie,kaz' || r.day !== 22 || !r.stock) throw new Error('St. Cassian\'s stopped at ' + JSON.stringify(r));
+    if (!/^isabella,?$/.test(hall)) throw new Error('in the Gryphon Quarter the party was ' + hall);
+  },
 };
 const QUICK = ['boot', 'steps', 'storage', 'free'];
 
@@ -252,7 +276,7 @@ const QUICK = ['boot', 'steps', 'storage', 'free'];
   // the jobs, a few at a time: every test is one, and steps is five. Each has its own page and its own storage
   const JOBS = Math.max(1, +process.env.JOBS || 4);
   const jobs = names.flatMap((n) => (n === 'steps' ? [0, 1, 2, 3, 4].map((k) => ({ n, label: `steps ${k + 1}/5`, arg: [k, 5] })) : [{ n, label: n }]));
-  const LONG = ['witches', 'bar', 'prologue', 'folk']; // the longest first, so nothing long is left to run on its own at the end
+  const LONG = ['witches', 'bar', 'prologue', 'folk', 'school']; // the longest first, so nothing long is left to run on its own at the end
   jobs.sort((x, y) => (LONG.indexOf(x.n) + 1 || 99) - (LONG.indexOf(y.n) + 1 || 99));
   let failed = 0;
   const run = async ({ n, label, arg }) => {

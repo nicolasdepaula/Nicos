@@ -5,7 +5,7 @@ the sheet's resolution and drawn smoothly by the game ("faux pixel"). Each cut r
 white grid background by flooding it in from the edges of the box, then peels off the pale
 anti-aliased halo the background leaves around the dark outline.
 
-    python3 tools/build_protagonist.py      -> assets/protagonist/, assets/aoife/, assets/grenkov/, assets/isabella/, assets/blanche/, assets/kaz/, assets/winnie/ + manifest.js
+    python3 tools/build_protagonist.py      -> assets/protagonist/, assets/aoife/, assets/grenkov/, assets/isabella/, assets/blanche/, assets/kaz/, assets/winnie/, assets/john/ + manifest.js
     ONLY=outfits python3 tools/build_protagonist.py  -> assets/outfits/<principle>/ + manifest.js (the hero's oath outfits)
 """
 import json
@@ -136,6 +136,22 @@ WINNIE_BOXES = {
 }
 WINNIE_FACES = ["calm", "wink", "laugh", "smile", "shout", "smug"]
 WINNIE_FACE_X = [(10, 120), (120, 225), (225, 335), (335, 445), (445, 555), (555, 660)]
+# John Bellarmine's sheet (art/hero/john_sheet.png): Winnie's layout. Faces, left to right: calm, stern, wry (the
+# corner of his mouth, barely), flat, shout (burst mark, removed), eyes closed
+JOHN_BOXES = {
+    "standard": (306, 158, 420, 432, False),
+    "front": (440, 158, 558, 432, False),
+    "side": (574, 158, 668, 432, False),
+    "back": (692, 158, 818, 432, False),
+    "c_punch": (818, 158, 972, 432, False),
+    "c_kick": (971, 158, 1103, 432, False),
+    "c_special": (1099, 158, 1262, 432, False),
+    "c_item": (1257, 158, 1382, 432, False),
+    "c_back": (1385, 158, 1526, 432, False),
+    "portrait": (12, 62, 278, 422, True),
+}
+JOHN_FACES = ["calm", "stern", "wry", "flat", "shout", "closed"]
+JOHN_FACE_X = [(13, 122), (124, 229), (231, 337), (338, 442), (444, 549), (551, 656)]
 CHARS = [
     ("protagonist_sheet.png", "protagonist", "DX_HERO", HERO_BOXES, HERO_FACE_X, (860, 1000)),
     ("sayu_sheet.png", "aoife", "DX_AOIFE", SAYU_BOXES, SAYU_FACE_X, (860, 1004)),
@@ -144,6 +160,7 @@ CHARS = [
     ("blanche_sheet.png", "blanche", "DX_BLANCHE", BLANCHE_BOXES, BLANCHE_FACE_X, (860, 1004), BLANCHE_FACES),
     ("kaz_sheet.png", "kaz", "DX_KAZ", KAZ_BOXES, KAZ_FACE_X, (852, 1008), KAZ_FACES),
     ("winnie_sheet.png", "winnie", "DX_WINNIE", WINNIE_BOXES, WINNIE_FACE_X, (860, 1004), WINNIE_FACES),
+    ("john_sheet.png", "john", "DX_JOHN", JOHN_BOXES, JOHN_FACE_X, (860, 1004), JOHN_FACES),
 ]
 
 
@@ -185,6 +202,23 @@ def drop_strays(img):
             out[lab == i, 3] = 0
     ys, xs = np.where(out[..., 3] > 0)
     return out[ys.min(): ys.max() + 1, xs.min(): xs.max() + 1]
+
+
+def fill_collar(img, src, at, y0, y1):
+    """John's clerical collar is as white as the paper, so it gets holes: put back what is closed in between y0 and y1
+    (shares of the height). src: the box he was cut from; at: where the sprite sits in it."""
+    clear = img[..., 3] == 0
+    lab, n = nd.label(clear)
+    edge = set(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]).tolist())
+    h, w = clear.shape
+    out = img.copy()
+    for i in set(range(1, n + 1)) - edge:
+        m = lab == i
+        cy = np.where(m)[0].mean() / h
+        if y0 <= cy <= y1:
+            out[m, :3] = src[at[1]: at[1] + h, at[0]: at[0] + w][m]
+            out[m, 3] = 255
+    return out
 
 
 def cut(a, x0, y0, x1, y1, open_bottom, close_up=False, keep_face=None, side_seeds=1.0):
@@ -296,16 +330,20 @@ def main():
             keep = (0.3, 0.88, 0.3, 1.0) if (folder, name) == ("isabella", "portrait") else None
             if folder == "blanche":  # her white lab coat: keep its flat whites, everywhere
                 keep = (0, 1, 0, 1)
-            img, _ = cut(a, x0, y0, x1, y1, ob, keep_face=keep, side_seeds=0.6 if (folder, name) == ("blanche", "portrait") else 1.0)
-            if folder in ("kaz", "blanche") and name.startswith("c_"):
+            img, at = cut(a, x0, y0, x1, y1, ob, keep_face=keep, side_seeds=0.6 if (folder, name) == ("blanche", "portrait") else 1.0)
+            if folder == "john" and name in ("standard", "front", "side", "portrait"):
+                img = fill_collar(img, a[y0:y1, x0:x1], at, *((0.6, 0.9) if name == "portrait" else (0.14, 0.24)))
+            if (folder in ("kaz", "blanche") and name.startswith("c_")) or (folder == "john" and name != "portrait"):
                 img = drop_strays(img)
             Image.fromarray(img).save(os.path.join(out, name + ".png"))
             man["sprites"][name] = [img.shape[1], img.shape[0]]
         for name, (x0, x1) in zip(faces, face_x):
-            img, _ = cut(a, x0, face_y[0], x1, face_y[1], True, folder in ("aoife", "isabella", "blanche"), (0.35, 0.95, 0.3, 0.85) if folder in ("grenkov", "kaz") else None)
-            if (folder in ("isabella", "blanche", "kaz") and name == "shock") or (folder, name) == ("winnie", "laugh"):
+            img, at = cut(a, x0, face_y[0], x1, face_y[1], True, folder in ("aoife", "isabella", "blanche"), (0.35, 0.95, 0.3, 0.85) if folder in ("grenkov", "kaz") else None)
+            if folder == "john":
+                img = fill_collar(img, a[face_y[0]: face_y[1], x0:x1], at, 0.7, 1)
+            if (folder in ("isabella", "blanche", "kaz") and name == "shock") or (folder, name) in (("winnie", "laugh"), ("john", "shout")):
                 img = drop_marks(img)
-            if (folder, name) == ("winnie", "smile"):  # the end of the laugh's burst mark
+            if (folder, name) in (("winnie", "smile"), ("john", "closed")):  # the end of the laugh's (or the shout's) burst mark
                 img = drop_marks(img, left=True)
             Image.fromarray(img).save(os.path.join(out, "face_" + name + ".png"))
             man["sprites"]["face_" + name] = [img.shape[1], img.shape[0]]

@@ -191,7 +191,7 @@ const DIFFS = {
 const diff = () => DIFFS[(S && S.diff) || 'normal'] || DIFFS.normal;
 function newState(name, skipTutorial, job, dif = 'normal') {
   const s = {
-    v: SAVE_V, name, diff: dif, ilm: null, outfit: null, tut: skipTutorial ? 0 : 1, seen: {}, day: null, task: null, cem: null, aff: {}, hang: {}, affEv: {}, oldDay: 0, folk: {}, lvl: 1, xp: 0, cash: 25, kos: 0,
+    v: SAVE_V, name, diff: dif, ilm: null, outfit: null, tut: skipTutorial ? 0 : 1, seen: {}, day: null, task: null, cem: null, sch: null, r2: 0, aff: {}, hang: {}, affEv: {}, oldDay: 0, folk: {}, lvl: 1, xp: 0, cash: 25, kos: 0,
     base: { maxHp: 38, maxSp: 9, str: 7, def: 4, agi: 6, vit: 2, ins: 2, wil: 2 }, apts: 0,
     items: { bandage: 2, energy: 1 },
     // gear: what each of you wears (ids from WEAPONS / GEAR), and the spare pieces you carry
@@ -314,6 +314,8 @@ function readSave(key) {
     delete s.inv.oath_sabre; delete s.inv.colada;
     if (!DIFFS[s.diff]) s.diff = 'normal'; // older saves: the game as it was
     if (s.cem === undefined) s.cem = null; // chapter 3, the old cemetery: what's left to find (story-ch3.js)
+    s.sch = s.sch || null; // St. Cassian's College (story-ch3.js)
+    s.r2 = s.r2 || (s.chStep === 'roam2' ? 14 : 0); // the first free day after the revenant: day 14, unless noted
     s.abil = s.abil || {}; delete s.skills; delete s.pts; delete s.askills; // skill points gave way to abilities (moves now come with levels)
     return s;
   } catch (e) { return null; }

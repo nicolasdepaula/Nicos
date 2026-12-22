@@ -1148,3 +1148,6 @@ button.row2.own[disabled]{opacity:1}button.row2.own .tx small{color:var(--gold)}
 }
 /* an enemy's tag beside its head (no room above): on a phone, a long name wraps */
 @media (max-width:899px){.tag.side{width:max-content;max-width:144px;white-space:normal}}
+/* a lot of short choices (where to look): two columns */
+body.play .menu.choice.two{grid-template-columns:1fr 1fr}
+@media (max-height:520px){body.play .menu.choice.two{max-height:62vh}body.play .menu.choice.two button{min-height:36px;padding-top:5px;padding-bottom:5px}}

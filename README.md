@@ -48,6 +48,7 @@ profile (`JOBS=1` for one at a time). A failed test saves a screenshot to `tests
 | `js/art.js` | `DX.art` (`A`): loads every image; sprites, faces, scenes, weapon icons |
 | `js/music.js` | `DX.music`: the soundtrack (synth tracks, picked in `boot.js` by what's on screen) |
 | `js/game/core.js` | Shared helpers, options, sound (blips, fight sounds, the rain loop), safeguards, the save and the storage keys, everyone's stats |
+| `js/game/ambience.js` | The atmosphere: what light, fog, dust, rain and sound each picture and fight gets (the `AIR` and `FIGHT_AIR` tables), and Options → Effects |
 | `js/game/stage.js` | The canvas and render loop: scenes, story pictures, fighters, effects |
 | `js/game/ui.js` | Layout, the log, menus, dialogue (`talk`, `ask`, `choose`), cut-ins, picture staging |
 | `js/game/screens.js` | Title, achievements, gallery, loading screens, free battle, new game, the hub, popups |

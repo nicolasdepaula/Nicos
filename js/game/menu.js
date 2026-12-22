@@ -464,6 +464,7 @@ function personCard(det, id) {
 // options: sound, speed, fullscreen; and the way out
 const MUSIC = [[0, 'Off'], [0.35, 'Low'], [0.6, 'Medium'], [1, 'High']];
 const SPEEDS = [[1, 'Normal'], [1.5, 'Fast'], [2.5, 'Fastest']], TEXTS = [[1, 'Normal'], [2, 'Fast'], [3, 'Instant']];
+const FXS = [['auto', 'Auto'], ['full', 'Full'], ['light', 'Light'], ['off', 'Off']]; // fog, light, sparks (ambience.js)
 const cyc = (list, v) => list[(list.findIndex(([x]) => x === v) + 1) % list.length][0];
 const optName = (list, v) => (list.find(([x]) => x === v) || list[0])[1];
 const optRows = () => [
@@ -472,6 +473,7 @@ const optRows = () => [
   ['haptics', 'Vibration', OPT.haptics ? 'On' : 'Off', () => { OPT.haptics = !OPT.haptics; buzz('up'); }, !navigator.vibrate],
   ['text', 'Text speed', optName(TEXTS, OPT.text), () => (OPT.text = cyc(TEXTS, OPT.text))],
   ['speed', 'Battle speed', optName(SPEEDS, OPT.speed), () => (OPT.speed = cyc(SPEEDS, OPT.speed))],
+  ['fx', 'Effects', optName(FXS, OPT.fx), () => { OPT.fx = cyc(FXS, OPT.fx); airQ.low = false; airQ.slow = 0; }],
   ['full', 'Fullscreen', isFull() ? 'On' : 'Off', toggleFull, !canFull()],
   ['diff', 'Difficulty', diff().name, () => { const ks = Object.keys(DIFFS); S.diff = ks[(ks.indexOf(S.diff) + 1) % ks.length]; save(); }, !S || FREE],
 ];

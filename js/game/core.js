@@ -19,7 +19,7 @@ const STORE = {
 };
 try { localStorage.removeItem(STORE.upright); } catch (e) { /* storage may be blocked */ }
 // ------------------------------------------------------------------ options (kept apart from the save)
-const OPT = Object.assign({ sound: true, music: 0.6, haptics: true, text: 1, speed: 1 }, (() => { try { return JSON.parse(localStorage.getItem(STORE.options)) || {}; } catch (e) { return {}; } })());
+const OPT = Object.assign({ sound: true, music: 0.6, haptics: true, text: 1, speed: 1, fx: 'auto' }, (() => { try { return JSON.parse(localStorage.getItem(STORE.options)) || {}; } catch (e) { return {}; } })());
 const saveOpt = () => { try { localStorage.setItem(STORE.options, JSON.stringify(OPT)); } catch (e) { /* storage may be blocked */ } };
 // every pause in the game goes through here, so battle speed shortens them all
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms / OPT.speed));

@@ -422,13 +422,16 @@ async function flee() {
   else { log('<em>You try to run, but they cut you off!</em>'); await sleep(500); heroDone(); }
 }
 
-function damage(f, amt, crit) {
+// col: the colour of the sparks it throws ('r,g,b')
+function damage(f, amt, crit, col = '255,225,180') {
   amt = Math.max(1, Math.round(amt));
   f.hp -= amt;
   if (B && B.opt.floor && f.boss && !B.broke) f.hp = Math.max(1, f.hp); // she can't go down yet: the story breaks in first
   const now = performance.now();
   f.fx.flash = now + 160; f.fx.shake = now + 260; f.fx.hit = now + 480;
   floatAt(f.x, 70, (crit ? amt + '!' : amt), crit ? 'crit' : 'hurt');
+  const im = A.enemy(f.id); if (im) spark(f.x, footY(f) - im.height * scaleOf(im, foeSc(f)) * 0.55, crit ? 26 : 12, col, crit ? 1.5 : 1);
+  if (crit) quake(220);
   if (f.hp <= 0) { f.fadeAt = now + 1800; } // lies there a moment, then fades
   if (f.hp <= 0 && f.aura) { // the thing inside him tears loose
     f.aura = false;
@@ -506,7 +509,7 @@ async function strike(m, t, F, prefix) {
   sfx(raw || (m.holy && t.spirit) ? 'holy' : type === 'slash' ? 'slash' : type === 'pierce' ? 'stab' : m.kick ? 'kick' : 'punch'); // what the blow sounds like
   if (crit) sfx('crit');
   if (m.armed && m.wid && !m.throw) swingAt(m.wid, t);
-  damage(t, dmg, crit);
+  damage(t, dmg, crit, raw || apr ? prRgb(apr || prOfWho(F.who)) : TYPE_RGB[type]);
   // you learn how they take this kind of hit
   const kn = (S.known[t.id] = S.known[t.id] || {}), fresh = !raw && kn[type] === undefined;
   if (!raw) kn[type] = mul;
@@ -1024,7 +1027,7 @@ async function foeAttack(f) {
     if (onAlly) {
       const me = S[who], Hs = cap(she(who));
       me.hp = Math.max(B.opt.solo ? 1 : 0, me.hp - dmg); // the lesson can't be lost
-      fxOf(who).flash = now + 150; fxOf(who).shake = now + 260;
+      fxOf(who).flash = now + 150; fxOf(who).shake = now + 260; spark(posX(who), 138, 9, '255,110,90');
       line = `${esc(f.label)}: <i>${esc(name)}</i>. <em>${A_.name} takes ${dmg}</em>${B.guard[who] ? ' (blocked)' : ''}${warded ? ' (Colada turns half of it aside)' : ''}.${dpm > 1 ? ` <em class="prw">${prIcon(fpr)} ${prName(fpr)} beats ${her(who)} ${prIcon(A_.pr)} ${prName(A_.pr)}.</em>` : dpm < 1 ? ` <b class="prs">${cap(her(who))} ${prIcon(A_.pr)} ${prName(A_.pr)} shrugs off ${prIcon(fpr)} ${prName(fpr)}.</b>` : ''}${dhum ? ` <em class="prw">Supernatural, and ${she(who)} has no oath to stand on: super effective.</em>` : ''}`;
       if (fx === 'bleed' && Math.random() < 0.45 * (1 - Math.min(0.6, statOf(who, 'def') * 0.02))) { tps.bleed = 3; line += ` <em>${Hs}'s bleeding.</em>`; }
       if (fx === 'stun' && Math.random() < 0.3 * (1 - Math.min(0.6, statOf(who, 'wil') * 0.06))) { tps.stun = 1; line += ` <em>${Hs}'s stunned!</em>`; }
@@ -1033,7 +1036,7 @@ async function foeAttack(f) {
       const wind = S.hp - dmg <= 0 && abTop('iron') && !B.secondWind; // Second Wind: once a fight, you stay up
       if (wind) B.secondWind = true;
       S.hp = Math.max(B.opt.protect && !B.phase2Done ? 1 : wind ? 1 : 0, S.hp - dmg); // protected: the warm-up can't be lost
-      fxOf('hero').flash = now + 150; fxOf('hero').shake = now + 260; view.flash = now + 120;
+      fxOf('hero').flash = now + 150; fxOf('hero').shake = now + 260; view.flash = now + 120; spark(posX('hero'), 138, 12, '255,95,80');
       if (S.hp > 0) setMood('shock', 600);
       line = `${esc(f.label)}: <i>${esc(name)}</i>. <em>${dmg} damage</em>${B.guard.hero ? ' (blocked)' : ''}${tps.stone > 0 ? ' on stone' : ''}.`;
       if (dpm > 1) line += ` <em class="prw">${prIcon(fpr)} ${prName(fpr)} beats your ${prIcon(tpr)} ${prName(tpr)}.</em>`;

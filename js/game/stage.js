@@ -191,12 +191,12 @@ function drawColada(x, who, cx, cy, k, t) {
 function drawArt(x, key, dt, W, H) {
   if (key === 'oath') { drawOath(x, W, H, dt); return true; }
   const im = A.img['art_' + key]; if (!im || !im.width) return false;
-  const a0 = x.globalAlpha;
+  const a0 = x.globalAlpha, push = dt > 0 ? camPush(key, performance.now()) : 0; // (a fight's backdrop holds still: dt 0)
   if (SPLASH.has(key)) {
     const e = clamp(dt / 750, 0, 1), out = 1 - Math.pow(1 - e, 3);
     const sc = 1.1 - 0.08 * out + 0.02 * (1 - Math.cos(dt / 2600)) / 2, dx = -26 * (1 - out);
     const sh = Math.min(im.height, (im.width * H) / W), w = W * sc, h = H * sc;
-    x.drawImage(im, 0, 0, im.width, sh, (W - w) / 2 + dx, (H - h) * 0.1, w, h); // kept to the top, where their faces are
+    airPut(x, im, 0, 0, im.width, sh, (W - w) / 2 + dx, (H - h) * 0.1, w, h); // kept to the top, where their faces are
     if (dt < 900) { // the light streak
       const k = dt / 900, cx = -W * 0.3 + k * W * 1.6;
       const g = x.createLinearGradient(cx - 60, 0, cx + 60, H * 0.4);
@@ -211,7 +211,7 @@ function drawArt(x, key, dt, W, H) {
     const sh = Math.min(im.height, (im.width * H) / W), oy = (im.height - sh) / 2;
     const cx = clamp(fx, 0.5 / z, 1 - 0.5 / z), cy = clamp((fy * im.height - oy) / sh, 0.5 / z, 1 - 0.5 / z);
     const sw = im.width / z, sh2 = sh / z;
-    x.drawImage(im, cx * im.width - sw / 2, oy + cy * sh - sh2 / 2, sw, sh2, 0, 0, W, H);
+    airPut(x, im, cx * im.width - sw / 2, oy + cy * sh - sh2 / 2, sw, sh2, 0, 0, W, H);
     return true;
   }
   if (key === 'ghosts') { // a strip of four panels, each quarter appearing in turn
@@ -225,16 +225,16 @@ function drawArt(x, key, dt, W, H) {
     x.globalAlpha = a0;
   } else if (WHOLE.has(key)) { // shown whole, on black, however wide or narrow the screen
     const k = Math.min(W / im.width, H / im.height), w = im.width * k, h = im.height * k;
-    x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+    x.fillStyle = '#000'; x.fillRect(0, 0, W, H); airPut(x, im, 0, 0, im.width, im.height, (W - w) / 2, (H - h) / 2, w, h);
   } else if (im.width / im.height > W / H + 0.05) { // wider than the stage: a slow pan across it
     const sw = (im.height * W) / H, e = clamp(dt / 48000, 0, 1), ease = e * e * (3 - 2 * e);
-    x.drawImage(im, (im.width - sw) * ease, 0, sw, im.height, 0, 0, W, H);
+    airPut(x, im, (im.width - sw) * ease, 0, sw, im.height, 0, 0, W, H, push);
   } else if (im.width / im.height < 1.3) { // much narrower than 16:9: shown whole, on black
     const w = (im.width * H) / im.height;
-    x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.drawImage(im, (W - w) / 2, 0, w, H);
+    x.fillStyle = '#000'; x.fillRect(0, 0, W, H); airPut(x, im, 0, 0, im.width, im.height, (W - w) / 2, 0, w, H);
   } else { // fills the stage: on a wider screen, cropped a little top and bottom
     const sh = Math.min(im.height, (im.width * H) / W);
-    x.drawImage(im, 0, (im.height - sh) * (ART_Y[key] ?? 0.5), im.width, sh, 0, 0, W, H);
+    airPut(x, im, 0, (im.height - sh) * (ART_Y[key] ?? 0.5), im.width, sh, 0, 0, W, H, push);
   }
   return true;
 }
@@ -287,6 +287,9 @@ function frame(t) {
     }
     x.globalAlpha = 1; x.imageSmoothingEnabled = false;
   } else drawScene(x, W, H);
+  const airKey = art ? artKey : FIGHT_ART[view.scene]; // what's in the air (ambience.js)
+  if (airKey) airBack(x, W, H, t, airKey, !art && inFight());
+  if (!art) airPool(x, W, H, t);
   if (view.fightMiasma && !art) { // her true form, before the oath: the miasma fills the whole bar
     drawMiasma(x, W * 0.62, H * 0.6, W * 1.1, H * 1.25, t, 0.95, 16);
     const v = x.createRadialGradient(W / 2, H / 2, H * 0.25, W / 2, H / 2, W * 0.7);
@@ -309,7 +312,9 @@ function frame(t) {
     x.fillStyle = '#0008'; x.beginPath(); x.ellipse(e.x, base + 2, w * 0.35, bigFoe(e) ? 7 : 5, 0, 0, 7); x.fill();
     if (e.aura && e.hp > 0) drawAura(x, e.x, ey + h * 0.45, h * 1.15, t, x.globalAlpha);
     if (e.miasma && e.hp > 0) drawMiasma(x, e.x, ey + h * 0.5, Math.max(w, h * 0.6) * 1.9, h * 1.4, t, x.globalAlpha, 14);
+    airFoe(x, e, e.x, ey, h, w, t, false);
     blit(x, im, ex, ey, sc);
+    airFoe(x, e, e.x, ey, h, w, t, true);
     if (e.miasma && e.hp > 0) drawMiasma(x, e.x, ey + h * 0.75, w * 1.4, h * 0.7, t + 2600, x.globalAlpha * 0.55, 5);
     if (fx.flash > t) { x.globalAlpha = 0.85; blit(x, A.white(im), ex, ey, sc); }
     x.globalAlpha = 1;
@@ -422,8 +427,10 @@ function frame(t) {
     });
     x.imageSmoothingEnabled = false;
   }
+  drawSparks(x, t);
   // rain
   x.setTransform(DPU, 0, 0, DPU, 0, 0);
+  if (!art) airFront(x, W, H, t, airKey);
   if (view.memory) { // the night he can't remember: a red miasma over everything, slowly churning
     x.save(); x.globalCompositeOperation = 'multiply'; x.fillStyle = view.dream ? 'rgb(222,140,158)' : 'rgb(205,70,80)'; x.fillRect(0, 0, W, H); // (thinner in the dream, for the blue light)
     x.globalCompositeOperation = 'screen';
@@ -438,6 +445,7 @@ function frame(t) {
   const drizzle = DRIZZLE.has(artKey);
   const outdoors = artKey !== 'home' && !SPLASH.has(artKey) && !INDOOR.has(artKey) && !INDOOR.has(view.scene) && !dry(artKey) && !dry(view.scene) && (view.scene !== 'room' || drizzle);
   view.wet = !artKey ? 0 : drizzle ? 1 : outdoors ? 2 : 0; // for the rain you hear (boot.js)
+  if (airKey) airRain(x, W, H, t, airKey, drizzle ? 1 : outdoors ? 2 : 0);
   if (drizzle) { // daytime: a thin, light drizzle, no storm (view.pour: proper daytime rain)
     x.strokeStyle = view.pour ? '#e6eeff5c' : '#e6eeff40'; x.lineWidth = 0.6; x.beginPath();
     rain.forEach((r, i) => { r[1] += r[2] * (view.pour ? 1 : 0.7); r[0] -= r[2] * 0.12; if (r[1] > H) { r[1] = -5; r[0] = Math.random() * (W + 40); } if (view.pour || i % 3 === 0) { x.moveTo(r[0], r[1]); x.lineTo(r[0] + 0.6, r[1] - 4); } });

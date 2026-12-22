@@ -30,6 +30,9 @@ Read README.md first (how to run, lint and test; where everything is). This file
 - Voices: VOICES.md. The angels speak King James English. Keep the city's crime "high but ordinary".
 - A hub scene starts with `clearStage(place, extra)`; a story picture with `setArt(key)` (images are
   `assets/scenes/<key>.jpg`, listed in js/art.js: a missing one is reported as an error).
+- A new picture gets a line in `AIR` (js/game/ambience.js): flickering lights, fog, dust, steam, rain on its windows, sounds. Places
+  in it are fractions of the picture; a new fight place also gets one in `FIGHT_AIR`. Keep fog and light off faces. Big soft layers are
+  drawn small and stretched with `soft()`: painting them at full size is far too slow on a phone.
 - Every story `battle()` gets `onWin` and `onLose` (and `onFlee` if running away should be possible).
   The options are documented above `battle()` in combat.js.
 

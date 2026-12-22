@@ -84,7 +84,7 @@ const on = (root, sel, fn) => root.querySelectorAll(sel).forEach((b) => b.addEve
 function partyView(body) {
   body.innerHTML = `<div class="cards${party().length > 2 ? ' three' : ''}">${party().map((who) => `<button class="pcard${hpOf(who) <= 0 ? ' down' : ''}" data-who="${who}" data-k="p-${who}">
       <div class="pic"><canvas width="1" height="1"></canvas></div>
-      <div class="info"><h3>${esc(whoName(who))}${prIcon(prOfWho(who))}</h3><small>${lvLine(who)}</small>
+      <div class="info"><h3>${esc(whoName(who))}${prIcon(prOfWho(who))}${starsOf(isMate(who) ? idOf(who) : 'hero')}</h3><small>${lvLine(who)}</small>
       ${meter('HP', hpOf(who), statOf(who, 'maxHp'), 'var(--hp)')}${meter('SP', spNow(who), statOf(who, 'maxSp'), 'var(--sp)')}
       ${who === 'hero' ? meter('XP', S.xp, xpNext(), 'var(--gold)') : ''}</div>
       ${apPending(who) ? '<i class="flag">Attribute point!</i>' : pending(who) ? '<i class="flag">Ability point!</i>' : ''}</button>`).join('')}</div>
@@ -102,7 +102,7 @@ function memberView(body) {
   if (DK.sub === 'skills' || (DK.sub === 'abil' && (who !== 'hero' || !abOpen()))) DK.sub = 'status';
   body.innerHTML = `<div class="mem${im ? '' : ' nosplash'}">
     <div class="art">${im ? `<img src="${im.src}" alt=""${SPLASH_POS[spl] ? ` style="object-position:${SPLASH_POS[spl]}"` : ''}>` : '<canvas width="1" height="1"></canvas>'}
-      <div class="plate"><h2>${esc(whoName(who))}</h2><small>${lvLine(who)}</small>${who === 'hero' && canChangeOutfit() ? `<button class="outfit" data-k="outfit" title="Change what you wear">Outfit</button>` : ''}</div></div>
+      <div class="plate"><h2>${esc(whoName(who))}</h2>${starsOf(isMate(who) ? idOf(who) : 'hero')}<small>${lvLine(who)}</small>${who === 'hero' && canChangeOutfit() ? `<button class="outfit" data-k="outfit" title="Change what you wear">Outfit</button>` : ''}</div></div>
     <div class="side"><nav class="subs"><button class="back" data-k="back" aria-label="Back to the party">‹</button>${subs.map(([k, l]) => `<button data-sub="${k}" data-k="s-${k}" class="${DK.sub === k ? 'on' : ''}"${k === 'abil' && !abOpen() ? ' disabled title="Not yet. Mr. Grenkov has something to show you first."' : ''}>${l}${k === 'abil' && pending(who) ? '<i class="dot"></i>' : ''}</button>`).join('')}
       ${other ? `<button class="swap" data-k="swap" title="Switch to ${esc(whoName(other))}">⇄ <span>${esc(whoName(other))}</span></button>` : ''}</nav>
     <div class="pane"></div></div></div>`;
@@ -276,7 +276,8 @@ function objective() {
     if (S.chStep === 'roam3') return ['After St. Cassian\'s', 'Something is hiding in the Gryphon Quarter. Father Stone is keeping it closed, and John will come for you in the morning.'];
     if (S.chStep === 'toilet') return ['The last door', 'Everything odd in the Gryphon Quarter points at one door: the girls\' toilet. Isabella has gone in to look.'];
     if (S.chStep === 'office') return ['The girl', 'Nothing you did could hurt her, and then she fainted by herself. John carried her to Blanche\'s.'];
-    if (S.ch === 4) return ['Nothing, perhaps', 'The girl from St. Cassian\'s is asleep at Blanche\'s office, and nobody can say what she is. (The story continues soon.) Until then, the days are yours.'];
+    if (S.chStep === 'rank') return ['Good news', 'Mr. Grenkov wants to talk to you, at 9 Lantern Row. Blanche says it\'s good news.'];
+    if (S.ch === 4) return ['Foundations', `${S.seen.rank ? 'You have your first star. ' : ''}The girl from St. Cassian\'s is still at Blanche\'s office, and nobody can say what she is. (The story continues soon.) Until then, the days are yours.`];
     if (S.chStep === 'roam') return ['Free days', 'Mr. Grenkov says he\'ll be in touch soon, with a mission in mind. Until then: missions, friends, and the books in his library (☰ → Party → you → Abilities).'];
     return ['Seven days', `Mr. Grenkov starts your training on day ${TRAIN_DAY} (${trainWhen().toLowerCase()}). Until then: rest, practise, take his missions at 9 Lantern Row.`];
   }
@@ -316,7 +317,7 @@ function objective() {
   ][Math.max(0, p - 1 + (S.chStep ? 1 : 0))] || ['Find Mr. Grenkov', '9 Lantern Row, in Old Town.'];
   return ['Get home', 'It\'s a little after midnight, and it\'s raining. Just get home.'];
 }
-const CHAPTERS = [['Prologue', 'The Messenger'], ['Chapter 1', 'Principles'], ['Chapter 2', 'Bound by an Oath'], ['Chapter 3', 'Fool\'s Errand'], ['Story', 'Chapter 4']]; // (chapter 4 has no title yet)
+const CHAPTERS = [['Prologue', 'The Messenger'], ['Chapter 1', 'Principles'], ['Chapter 2', 'Bound by an Oath'], ['Chapter 3', 'Fool\'s Errand'], ['Chapter 4', 'Foundations']];
 // how close you are to each of the others: hearts, and what comes next
 // the bonds: Marshall's phone, open on his contacts; the one picked shows beside it
 const CONTACT = { kaz: ['Kaz Hirano', 'Exorcist · Apeiron'], isabella: ['Isabella de Torquemada', 'Exorcist · Kratos'], grenkov: ['Mr. Grigori Grenkov', 'No phone. 9 Lantern Row: knock.'],
@@ -333,7 +334,7 @@ function bondsView(body) {
   const day = S.day ? `Day ${S.day.n}` : '', time = S.day ? PHONE_TIME[Math.min(2, S.day.t)] : '--:--';
   body.innerHTML = `<div class="pbook"><div class="phone"><div class="pbar"><span>${time}</span><span>${day}</span><span class="sig">▂▄▆ ▮</span></div>
       <h4>Contacts</h4><div class="cts">${rows}</div></div>
-    <div class="ccard"><canvas class="big"></canvas><div class="cinfo"><h3>${esc(CONTACT[who][0])}</h3><p class="sub">${esc(CONTACT[who][1])}</p>
+    <div class="ccard"><canvas class="big"></canvas><div class="cinfo"><h3>${esc(CONTACT[who][0])}${starsOf(who)}</h3><p class="sub">${esc(CONTACT[who][1])}</p>
       <span class="hearts">${'♥'.repeat(Math.min(slots, a))}${'♡'.repeat(Math.max(0, slots - a))}</span>
       <p>${next}</p>
       <p class="perk${ev ? '' : ' locked'}">${ev ? `<b>Bond:</b> ${PERK[who]}` : '<b>Bond:</b> ??? Grow closer to find out.'}</p>
@@ -374,11 +375,11 @@ function codexView(body) {
     list.innerHTML = html; items = termsOn().map((t) => t[0]);
   } else if (sub === 'enemies') {
     const ids = foesOn();
-    list.innerHTML = `<p class="note">${ids.length} recorded</p>` + ids.map((id) => `<button class="row2 ce" data-sel="${id}" data-k="ce-${id}"><span class="ic"><canvas width="1" height="1"></canvas></span><span class="tx"><b>${esc(foeName(id))}${prIcon(D.ENEMIES[id].pr)}</b><small>${esc(CX.ENEMIES[id][0])}</small></span>${S.cdx['e:' + id] ? '' : '<i class="pill new">new</i>'}</button>`).join('');
+    list.innerHTML = `<p class="note">${ids.length} recorded</p>` + ids.map((id) => `<button class="row2 ce" data-sel="${id}" data-k="ce-${id}"><span class="ic"><canvas width="1" height="1"></canvas></span><span class="tx"><b>${esc(foeName(id))}${prIcon(D.ENEMIES[id].pr)}</b><small>${foeStars(id)}${esc(CX.ENEMIES[id][0])}</small></span>${S.cdx['e:' + id] ? '' : '<i class="pill new">new</i>'}</button>`).join('');
     list.querySelectorAll('[data-sel]').forEach((b) => pixelCanvas(b.querySelector('canvas'), enemyHead(b.dataset.sel), 34));
     items = ids;
   } else {
-    list.innerHTML = peopleOn().map((p) => `<button class="row2 ce" data-sel="${p.id}" data-k="ce-${p.id}"><span class="ic face"><canvas width="1" height="1"></canvas></span><span class="tx"><b>${esc(personName(p))}${prIcon(val(p.pr))}</b><small>${esc(val(p.role))}</small></span>${S.cdx['p:' + p.id] ? '' : '<i class="pill new">new</i>'}</button>`).join('');
+    list.innerHTML = peopleOn().map((p) => `<button class="row2 ce" data-sel="${p.id}" data-k="ce-${p.id}"><span class="ic face"><canvas width="1" height="1"></canvas></span><span class="tx"><b>${esc(personName(p))}${prIcon(val(p.pr))}</b><small>${starsOf(p.id)}${esc(val(p.role))}</small></span>${S.cdx['p:' + p.id] ? '' : '<i class="pill new">new</i>'}</button>`).join('');
     list.querySelectorAll('[data-sel]').forEach((b) => pixelCanvas(b.querySelector('canvas'), A.face(faceOf(b.dataset.sel), sheetFor(b.dataset.sel)), 34));
     items = peopleOn().map((p) => p.id);
   }
@@ -414,7 +415,7 @@ function foeCard(det, id) {
     return `<div class="${v === 'Weak' ? 'wk' : v === 'Resists' ? 'rs' : ''}"><small>${D.TYPES[t].name}</small><b>${v}</b></div>`;
   }).join('');
   det.innerHTML = `<div class="foe"><div class="fig${e.aura ? ' aura' : ''}"><canvas width="1" height="1"></canvas></div><div class="fx">
-    <small class="kick">${esc(CX.ENEMIES[id][0])}</small><h2>${esc(foeName(id))}${prIcon(e.pr, 'big')}</h2><p class="lore">${esc(CX.ENEMIES[id][1])}</p>
+    <small class="kick">${esc(CX.ENEMIES[id][0])}</small><h2>${esc(foeName(id))}${prIcon(e.pr, 'big')}${foeStars(id)}</h2><p class="lore">${esc(CX.ENEMIES[id][1])}</p>
     ${e.pr ? prLine(e.pr) + (e.spirit && !e.boss ? '<p class="note">Usually, anyway: Grenkov\'s notes say when it\'s another.</p>' : '') : e.hidePr ? `<p class="note">Principle: <b>unknown</b>. ${e.untouch ? 'Nobody can tell.' : 'Something blocks the view.'}</p>` : ''}
     <p class="note">${won ? `Beaten ${d.won} time${d.won > 1 ? 's' : ''}.` : id === 'possessed' ? 'Not beaten. Not that night.' : e.untouch ? 'Not beaten. Not even scratched. She fainted by herself.' : 'Not beaten yet: win a fight against one to learn more.'}</p></div></div>
     ${won ? `<h4>Stats</h4><div class="stats">${[['HP', e.hp], ['Might', e.atk], ['Guard', e.def], ['Agility', e.agi], ['XP', e.xp], ['Cash', e.cash[1] ? `$${e.cash[0]}–${e.cash[1]}` : '—']].map(([l, v]) => `<div><small>${l}</small><b>${v}</b></div>`).join('')}</div>` : ''}
@@ -437,7 +438,7 @@ function personCard(det, id) {
   const facts = [['Role', val(p.role)], ...p.facts.map(([l, v]) => [l, val(v)]), ['Oath', val(p.oath)]], ppr = val(p.pr);
   det.innerHTML = `<div class="who"><div class="por"><canvas width="1" height="1"></canvas></div>
       <div class="turn"><canvas width="1" height="1"></canvas><div class="spin"><button data-k="sp-l" data-d="-1" aria-label="Turn left">‹</button><button data-k="sp-r" data-d="1" aria-label="Turn right">›</button></div></div></div>
-    <h2>${esc(personName(p))}${prIcon(ppr, 'big')}</h2><div class="facts">${facts.map(([l, v]) => `<div><small>${esc(l)}</small><b>${esc(v)}</b></div>`).join('')}${ppr ? `<div><small>Principle</small><b>${prIcon(ppr)} ${prName(ppr)}</b></div>` : id === 'hero' && S.seen.principles ? `<div><small>Principle</small><b>None: no oath yet</b></div>` : ''}</div>
+    <h2>${esc(personName(p))}${prIcon(ppr, 'big')}${starsOf(id)}</h2><div class="facts">${facts.map(([l, v]) => `<div><small>${esc(l)}</small><b>${esc(v)}</b></div>`).join('')}${ppr ? `<div><small>Principle</small><b>${prIcon(ppr)} ${prName(ppr)}</b></div>` : id === 'hero' && S.seen.principles ? `<div><small>Principle</small><b>None: no oath yet</b></div>` : ''}</div>
     ${p.bio.filter(([at]) => (typeof at === 'function' ? at(S) : pr >= at)).map(([, t]) => `<p class="lore">${esc(val(t))}</p>`).join('')}
     <h4>Expressions</h4><div class="faces">${facesOf(sh).map(() => '<canvas width="1" height="1"></canvas>').join('')}</div>`;
   const H = window.innerHeight < 520 ? 150 : 210; // short phone screens get a smaller figure

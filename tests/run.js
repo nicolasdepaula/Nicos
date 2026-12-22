@@ -259,20 +259,23 @@ const TESTS = {
     if (early.step !== 'roam2' || early.r2 !== 14) throw new Error('the day before: ' + JSON.stringify(early));
     await bot.p.evaluate(() => { S.day.n = 21; wakeUp3(); });
     let hall = '', fight = 0;
-    const ok = await playUntil(bot, async (h3) => { if (h3 === 'Where do you look?') hall = await bot.p.evaluate(() => [S.allyId, S.allyId2].join()); fight = Math.max(fight, await bot.p.evaluate(() => (B && B.foes[0].untouch ? ((B.foes[0].hp === B.foes[0].maxHp || (B.round === 2 && !B.foes[0].hp)) && !B.foes[0].st.burn ? B.round : 99) : 0))); return h3 === 'Home' && (await bot.state()).step === 'free'; }, { ms: 240000, policy: async (h3) => {
+    const ok = await playUntil(bot, async (h3) => { if (h3 === 'Where do you look?') hall = await bot.p.evaluate(() => [S.allyId, S.allyId2].join()); fight = Math.max(fight, await bot.p.evaluate(() => (B && B.foes[0].untouch ? ((B.foes[0].hp === B.foes[0].maxHp || (B.round === 2 && !B.foes[0].hp)) && !B.foes[0].st.burn ? B.round : 99) : 0))); return h3 === 'Map' && (await bot.state()).step === 'free'; }, { ms: 240000, policy: async (h3) => {
       if (h3 === 'Are you an exorcist?') return bot.click(/^No/);
       if (h3 === 'Where do you look?') return bot.click(/./);
       return false;
     } });
     const r = await bot.p.evaluate(() => ({ step: S.chStep, john: S.seen.john, girl: S.seen.girl, ids: partyIds().join(), drama: S.seen.drama, sch: S.sch, party: partyNow(), day: S.day.n, stock: newStock() }));
     if (!ok || r.step !== 'free' || !r.john || !r.girl || !/john/.test(r.ids) || !r.drama || r.sch || r.party.join() !== 'winnie,kaz' || r.day !== 22 || !r.stock) throw new Error('St. Cassian\'s stopped at ' + JSON.stringify(r));
+    // Mr. Grenkov's ranks: nothing before he explains them, and then everyone who should have stars has them
+    const st = await bot.p.evaluate(() => { const all = () => Object.keys(D.ENEMIES).map((k) => { S.dex[k] = { won: 1 }; return [k, foeStars(k).replace(/<[^>]*>/g, '')]; }); const e = Object.fromEntries(all()); S.dex.bloated_mass.won = 0; const hid = foeStars('bloated_mass'); const me = starsOf('hero'); S.seen.rank = 0; const none = starsOf('john') + starsOf('hero') + all().map((x) => x[1]).join(''); S.seen.rank = 1; return { me: /★</.test(me), hid, none, e }; });
+    if (!st.me || st.hid || st.none || st.e.child_spirit !== '★' || st.e.infant_revenant !== '★★' || st.e.stitched_girl !== '?' || st.e.witch_goth || st.e.masked_boss || r.day !== 22) throw new Error('the stars: ' + JSON.stringify(st));
     if (hall !== 'isabella,john') throw new Error('in the Gryphon Quarter the party was ' + hall);
     if (fight !== 2) throw new Error('the girl in the toilet: round ' + fight + ' (2 rounds, and nothing touches her)');
     // a save from when the story stopped after the bell: the next morning John comes back, and it goes on from there
     await bot.seed((s) => { Object.assign(s, { ch: 3, chStep: 'roam3', r2: 14, lvl: 12, oath: 'kratos', outfit: 'kratos', metG: 1, metKaz: 1, purr: 1, blanche: 1, allyId: 'winnie', allyId2: 'kaz', tut: 0,
       day: { n: 23, t: 0, home: 1, w: 'sun', old: false, folk: null, mate: null, offers: [] }, seen: { map: 1, wren: 1, billy: 1, library: 1, principles: 1, stock: 1, winnie: 1, witches: 1, revenant: 1, john: 1, cassian: 1, drama: 1 } }); s.ally = { hp: 90, sp: 20 }; s.ally2 = { hp: 90, sp: 20 }; });
     await bot.p.waitForFunction(() => !!S, null, { timeout: 15000 });
-    const back = await playUntil(bot, async (h3) => h3 === 'Home' && (await bot.state()).step === 'free', { ms: 120000 });
+    const back = await playUntil(bot, async (h3) => h3 === 'Map' && (await bot.state()).step === 'free', { ms: 120000 });
     const r2 = await bot.p.evaluate(() => ({ step: S.chStep, party: partyNow().join(), day: S.day.n, johnIn: S.seen.johnIn }));
     if (!back || r2.party !== 'winnie,kaz' || r2.day !== 24 || !r2.johnIn) throw new Error('from an older save it stopped at ' + JSON.stringify(r2));
   },

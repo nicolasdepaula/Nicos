@@ -708,6 +708,18 @@ button.row2.own[disabled]{opacity:1}button.row2.own .tx small{color:var(--gold)}
 /* principles: a small icon beside a name */
 .pri{width:1.4em;height:1.4em;vertical-align:-0.36em;margin:0 0 0 .3em;display:inline-block;filter:drop-shadow(0 0 3px rgba(0,0,0,.6));image-rendering:auto}
 .tag .pri{margin:0 .3em 0 0}
+/* ranks: the stars by a name (starTag(), story-ch4.js), and the row of them over Grenkov's drawing */
+.stars{display:inline-block;margin-left:.4em;font:400 .72em/1 'Crimson Pro',Georgia,serif;letter-spacing:.06em;color:#ffd36b;text-shadow:0 0 8px rgba(255,180,60,.55);white-space:nowrap;vertical-align:.08em}
+.stars b{font:700 1.25em/0 'Marcellus',Georgia,serif;color:inherit;letter-spacing:0}
+.ce small .stars{margin:0 .5em 0 0;font-size:12px;vertical-align:0}
+.mem .plate .stars{margin:4px 0 2px;font-size:22px;display:block}
+.bigstar{display:block;font-size:54px;line-height:1.1;color:#ffd36b;text-shadow:0 0 22px rgba(255,180,60,.7)}
+.rankrow{position:absolute;left:50%;top:62px;transform:translateX(-50%);z-index:6;padding:8px 18px 9px;text-align:center;background:rgba(12,8,6,.82);border:1px solid rgba(255,205,120,.35);border-radius:12px;pointer-events:none;white-space:nowrap}
+.rankrow b{display:block;font-size:30px;line-height:1;letter-spacing:.12em;margin-right:-.12em}.rankrow i{font-style:normal;color:rgba(255,235,200,.18)}
+.rankrow i.on{color:#ffd36b;text-shadow:0 0 12px rgba(255,180,60,.8);animation:starin .4s backwards cubic-bezier(.2,1.6,.4,1);display:inline-block}
+.rankrow small{display:block;margin-top:5px;font:500 16px 'Crimson Pro',Georgia,serif;color:#f3e4c8}
+@keyframes starin{from{transform:scale(0) rotate(-70deg);opacity:0}}
+@media (max-height:520px){.ce .ic.face+.tx b{white-space:nowrap;font-size:14px}.ce .ic.face+.tx .pri{width:1.15em;height:1.15em;margin-left:.2em;vertical-align:-.2em}.info h3 .stars{display:block;margin:3px 0 0}.rankrow{top:46px;padding:5px 14px 6px}.rankrow b{font-size:22px}.rankrow small{font-size:14px;margin-top:3px}}
 .pri.q{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:#2a1530;border:1px solid #a06ad0;color:#e6c8ff;font-weight:700;font-size:.8em;line-height:1}
 .pri.big{width:36px;height:36px;vertical-align:-7px;margin-left:8px}
 .prl .pri{margin:0 .15em 0 0}

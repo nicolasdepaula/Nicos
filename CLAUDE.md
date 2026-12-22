@@ -52,6 +52,7 @@ Read README.md first (how to run, lint and test; where everything is). This file
 - Menu items take `big`, `face` and `brief` (documented above `menu()` in ui.js). On a phone a list has no help
   line, so give a row a `brief` if its `help` is long.
 - Fights outside the story pass `scale: true`, so enemies grow with the player's level (`D.GROW`, each enemy's `lv`).
+- Ranks: `RANKS`, `starsOf(id)`, `foeStars(id)` (story-ch4.js). Stars show only after Mr. Grenkov explains them (`S.seen.rank`), a creature's only once it's beaten. A new exorcist needs a line in `RANKS`.
 - A mission's place and its pin on the map are in `JOB_PLACES` (city.js). Pins must not cover each other on a phone.
 
 ## Code style

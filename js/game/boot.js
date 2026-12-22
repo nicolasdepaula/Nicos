@@ -33,7 +33,7 @@ function musicTick() {
 }
 setInterval(musicTick, 500);
 // sound can only start from a tap or a key: the first one wakes it up
-const wakeAudio = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { /* no audio */ } };
+const wakeAudio = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state !== 'running') { const r = actx.resume(); if (r && r.catch) r.catch(() => {}); } } catch (e) { /* no audio */ } }; // (an iPhone calls it 'interrupted' after a phone call)
 document.addEventListener('keydown', wakeAudio, { passive: true });
 
 // ------------------------------------------------------------------ phone comforts

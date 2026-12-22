@@ -40,6 +40,7 @@ function logWake(el) {
 // shop) a panel down the right side, a story choice a column of full sentences
 function menu(title, items, kind) {
   quitOk = false; // the hubs say so again right after their menu: Save & quit only from a safe spot
+  const lg = items.length && $('.log.open'); if (lg) { lg.classList.remove('open'); lg.scrollTop = lg.scrollHeight; } // done reading back: there's something to pick
   const el = $('.menu');
   el.classList.toggle('list', !kind && (items.length > 7 || items.some((it) => it.head)));
   el.classList.toggle('choice', kind === 'choice');

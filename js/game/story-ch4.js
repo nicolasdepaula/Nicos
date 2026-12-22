@@ -35,6 +35,7 @@ async function rankCall() {
 // 9 Lantern Row: good news, and another drawing
 async function rankVisit(under) {
   if (!$('.log')) gameLayout(); else drawHud();
+  if (!S.day) S.day = newDay(1);
   if (!under) under = await blackIn(1200);
   clearStage('lantern', { art: null, focus: null }); log('<b>9 Lantern Row.</b> The green door.', true);
   await sleep(300); blackOut(under, 1800, false); await sleep(1700);

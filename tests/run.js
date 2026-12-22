@@ -117,8 +117,8 @@ const TESTS = {
       await bot.p.waitForFunction(() => typeof S !== 'undefined' && !!S, null, { timeout: 15000 });
       const at = await bot.state();
       if (!at || at.ch !== (ch || 1) || (at.step || null) !== st) throw new Error(`chapter ${ch} step ${st}: loaded ${JSON.stringify(at)} instead`);
-      const ok = await playUntil(bot, async (h3) => !!h3, { ms: 25000, policy: async () => true });
-      if (!ok) throw new Error(`chapter ${ch} step ${st}: nothing to click after 25s`);
+      const ok = await playUntil(bot, async (h3) => !!h3, { ms: 60000, policy: async () => true }); // (some steps open on a long talk)
+      if (!ok) throw new Error(`chapter ${ch} step ${st}: nothing to click after 60s`);
       if (bot.errors.length) throw new Error(`chapter ${ch} step ${st}: ${bot.errors[0]}`);
       await bot.shot(`ch${ch}_${st}`);
     }
@@ -323,9 +323,10 @@ const TESTS = {
         fullHeal(); let won = false, falls = 0; const land = bossLand; bossLand = (f) => { falls++; land(f); };
         battle([k], { scene: 'alley', practice: true, onWin() { won = true; }, onLose() {} }); await sleep(3000); vnHide(); menu('', []);
         const f = B.foes[0], c0 = clock(), r0 = performance.now(); f.hp = 1; damage(f, 50, false); if (!(f.fallAt > c0)) return 'no slow fall';
-        await sleep(100); const slowed = (clock() - c0) / (performance.now() - r0); await allDown(); bossLand = land;
-        await sleep(1500); const c1 = clock(), r1 = performance.now(); await sleep(500); const back = (clock() - c1) / (performance.now() - r1);
-        const bad = Object.entries({ won, falls: falls === 1, slowed: slowed < 0.6, back: Math.abs(back - 1) < 0.05, dark: !view.last, hidden: !document.querySelector('.lastblow') }).filter(([, v]) => !v).map(([n]) => n);
+        await new Promise((ok) => setTimeout(ok, 350)); const slowed = (clock() - c0) / (performance.now() - r0); await allDown();
+        await sleep(1500); bossLand = land; // (he lands on a drawn frame, which can come late on a busy machine)
+        const c1 = clock(), r1 = performance.now(); await sleep(500); const back = (clock() - c1) / (performance.now() - r1);
+        const bad = Object.entries({ won, falls: falls === 1, slowed: slowed < 0.4, /* (not sleep(): that waits the slow motion out) */ back: Math.abs(back - 1) < 0.05, dark: !view.last, hidden: !document.querySelector('.lastblow') }).filter(([, v]) => !v).map(([n]) => n);
         document.querySelectorAll('.popup').forEach((e) => e.remove()); return bad.length ? `${bad} (slowed ${slowed.toFixed(2)}, back ${back.toFixed(2)}, falls ${falls})` : '';
       }, id);
       if (r) throw new Error(`${id}: ${r}`);

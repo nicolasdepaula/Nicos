@@ -14,7 +14,9 @@ const slots = () => { const w = (x, k) => Math.round(x + OX * k); return { 1: [w
 const isPerson = (e) => { const k = D.kindOf(e); return !k || k === 'witch' || !!e.human; };
 const bigFoe = (e) => e.boss && !e.small && !isPerson(e);
 const foeSc = (e) => (bigFoe(e) ? BOSS_SC : e.boss ? 2.12 : 2) * (e.size || 1) * (SW > A.W * 1.12 ? 0.9 : 1); // a touch smaller on a phone, so the names clear their heads
-const footY = (e) => view.base + (bigFoe(e) ? 22 : e.boss ? 8 : 0);
+const floorY = (e) => view.base + (bigFoe(e) ? 22 : e.boss ? 8 : 0);
+// the Acrobat hangs from a rope (D.ENEMIES .up: how far off the floor), until it lets go of him
+const footY = (e) => floorY(e) - (e.up ? e.up * (e.hp > 0 ? 1 : e.fallAt > clock() ? 1 - (1 - (e.fallAt - clock()) / e.fallMs) ** 2 : 0) : 0);
 // the party on the left: whoever is acting takes the front slot (bigger, further right, drawn
 // on top); the next to act waits a step behind, the one after that further back
 const teamOnStage = () => (view.solo ? ['ally'] : ['hero'].concat(MATES.filter((w) => view[w] && allyUp(w))));
@@ -449,7 +451,7 @@ async function flee() {
 // col: the colour of the sparks it throws ('r,g,b')
 function damage(f, amt, crit, col = '255,225,180') {
   amt = f.untouch ? 0 : Math.max(1, Math.round(amt));
-  f.hp -= amt;
+  f.hp -= amt; f.took = (f.took || 0) + amt; // (the Headmistress remembers: judged())
   if (f.stock && f.stock.cup > 0 && f.hp <= 0) { f.hp = 1; f.saved = 1; } // his hand finds a cup (cupSave())
   if (B && B.opt.floor && f.boss && !B.broke) f.hp = Math.max(1, f.hp); // she can't go down yet: the story breaks in first
   if (B && f.renew && f.hp > 0 && f.hp <= f.maxHp * f.renew && f.knit == null) knitStart(f);
@@ -979,6 +981,8 @@ function intentOf(f) {
   if (a === f.big) return `<span class="it big">‼ ${esc(name)}</span>`;
   if (fx === 'still') return '<span class="it">…</span>';
   if (fx === 'charge') return '<span class="it big">⚠ winding up</span>';
+  if (fx === 'spin') return '<span class="it hex">? the wheel decides</span>';
+  if (fx === 'judge') { const p = judged(f); return `<span class="it${p >= 1.4 ? ' big' : ''}">${p >= 1.4 ? '▲' : '⚔'} gives it back</span>`; }
   if (fx === 'heal') return `<span class="it">✚ heals</span>`;
   if (fx === 'shield') return `<span class="it">◆ ${esc(name)}</span>`;
   if (fx.startsWith('item:')) { const k = fx.slice(5); return `<span class="it${FOE_ITEM[k] ? '' : ' hex'}">${FOE_ITEM[k] ? '✚' : '✦'} uses ${esc(name)}${k === 'firecracker' ? ' (everyone)' : ''}</span>`; }
@@ -986,6 +990,18 @@ function intentOf(f) {
   if (fx === 'rage') return '<span class="it">▲ works up a rage</span>';
   if (!pow) return `<span class="it hex">✦ ${esc({ blind: 'blinds', weaken: 'weakens', fear: 'scares', steal: 'steals' }[fx] || name)}</span>`;
   return `<span class="it${pow >= 1.4 ? ' big' : ''}">${pow >= 1.4 ? '▲' : '⚔'} ${esc(name)}${fx === 'double' ? ' ×2' : ''}</span>`; // ▲: a heavy blow
+}
+// days 10 and 11 of act 1. The Headmistress gives back what she's been given since her last turn (f.took, damage())
+const judged = (f) => Math.min(2.1, 0.6 + 6 * ((f.took || 0) / f.maxHp));
+// the Spinner: where the wheel stops. [what it says, how likely, how hard a blow, 'us' (it heals the party) or 'her']
+const WHEEL = [['It stops on something small', 3, 0.5], ['It stops', 4, 1.05], ['It stops on something red', 3, 1.8], ['It stops on something gold. It\'s your lucky day', 2, 0, 'us'], ['It stops on something gold. It\'s HER lucky day', 1.5, 0, 'her']];
+async function spinWheel(f) {
+  const tot = WHEEL.reduce((n, a) => n + a[1], 0); let r = Math.random() * tot; const [say, , pow, luck] = WHEEL.find((a) => (r -= a[1]) <= 0) || WHEEL[1];
+  sfx('mirror'); log(`${esc(f.label)} spins the wheel. Round, and round...`); await sleep(650); if (!B || f.hp <= 0) return;
+  log(`<b>${say}.</b>`);
+  if (luck === 'us') { for (const u of ['hero'].concat(matesUp())) { const me = mate(u), amt = Math.min(statOf(u, 'maxHp') - me.hp, Math.round(statOf(u, 'maxHp') * 0.15)); if (me.hp > 0 && amt > 0) { me.hp += amt; floatAt(posX(u), 110, '+' + amt, 'heal'); } } drawHud(); return sleep(500); }
+  if (luck) { const h = Math.min(Math.round(f.maxHp * 0.08), f.maxHp - f.hp); f.hp += h; if (h) floatAt(f.x, 70, '+' + h, 'heal'); drawHud(); return sleep(500); }
+  return foeAttack(f, ['The golden wheel', pow, 92]);
 }
 // ---- an enemy that fights with things that run out (D.ENEMIES .stock and .props: the Showman). Two of them every turn, always in the same
 // order: a cup and a knife, then a coin and a stick; when one kind is gone, the other does its job. Weak spots and critical hits knock
@@ -1090,6 +1106,9 @@ async function endRound() {
       if (--f.poisonT <= 0) f.st.poison = 0;
       log(`${esc(f.label)} takes ${p} from the poison.${f.hp <= 0 ? ` <b>${esc(f.label)} goes down.</b>` : ''}`);
     }
+    if (f.mends && f.hp > 0 && f.hp < f.maxHp && !(f.st.silent > 0)) { // the Sommelier: a sip at the end of every round
+      const h = Math.min(Math.round(f.maxHp * f.mends), f.maxHp - f.hp); f.hp += h; floatAt(f.x, 70, '+' + h, 'heal'); log(`${esc(f.label)} takes a sip, and mends a little (${h}).`);
+    }
     ['blind', 'omen', 'fear', 'lit', 'silent'].forEach((k) => { if (f.st[k] > 0) f.st[k]--; });
     f.st.exposed = 0; // the opening closes
   }
@@ -1140,6 +1159,8 @@ async function foeAttack(f, given) { // given: this move, whatever was planned
   const opener = B.opt.opener && !B.openerDone; if (opener) { B.openerDone = true; atk = f.a[0]; }
   // a wind-up last turn: the big blow comes now
   if (f.st.charged) { f.st.charged = 0; atk = f.big; }
+  if (atk[3] === 'spin') return spinWheel(f);
+  if (atk[3] === 'judge') { const p = judged(f); atk = [atk[0], p, atk[2]]; f.took = 0; if (p >= 1.4) log(`${esc(f.label)} has been counting. <b>All of it.</b>`); }
   const [name, pow, acc, fx = ''] = atk, type = D.ATK_TYPE[name] || 'blunt';
   if (fx === 'charge') {
     f.st.charged = 1; if (f.boss) { sfx('aura'); quake(500, 4); }
@@ -1161,7 +1182,7 @@ async function foeAttack(f, given) { // given: this move, whatever was planned
     return sleep(300);
   }
   // support moves
-  if (fx === 'heal') { const h = Math.min(Math.round(f.maxHp * (f.healBy || 0.15)), f.maxHp - f.hp); f.hp += h; if (h) floatAt(f.x, 70, '+' + h, 'heal'); log(`${esc(f.label)}: <i>${esc(name)}</i>. ${h ? `Recovers ${h}.` : 'He isn\'t hurt. He drinks it anyway.'}`); return sleep(400); }
+  if (fx === 'heal') { const h = Math.min(Math.round(f.maxHp * (f.healBy || 0.15)), f.maxHp - f.hp); f.hp += h; if (h) floatAt(f.x, 70, '+' + h, 'heal'); log(`${esc(f.label)}: <i>${esc(name)}</i>. ${h ? `Recovers ${h}.` : f.healSay || 'He isn\'t hurt. He drinks it anyway.'}`); return sleep(400); }
   if (fx === 'shield') { f.st.shield = 1; sfx('aura'); spark(f.x, 110, 22, '255,170,70'); log(`${esc(f.label)}: <i>${esc(name)}</i>. <b>It takes half of every blow, until his next turn.</b>`); return sleep(450); }
   if (fx.startsWith('summon')) { const id = fx.split(':')[1]; if (addFoe(id)) log(`${esc(f.label)}: <i>${esc(name)}</i>! A ${esc(D.ENEMIES[id].name)} joins in.`); else log(`${esc(f.label)} shouts, but nobody else comes.`); return sleep(500); }
   if (fx === 'rage') { f.st.rage = (f.st.rage || 0) + 3; log(`${esc(f.label)}: <i>${esc(name)}</i>. Their eyes go wild.`); return sleep(400); }

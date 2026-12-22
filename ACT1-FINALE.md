@@ -108,17 +108,17 @@ The place suits the card, out of the ones we already have.
 
 | Day | Card | Called, until solved | Where | What you see | Its one trick |
 |---|---|---|---|---|---|
-| 5 | the Hierophant | The man with the keys | The old chapel, behind the cemetery | A man in heavy robes in front of the altar, two keys crossed at his feet, two fingers raised. Two people kneeling in front of him, listening. | He hits, and he blesses himself: a little health back now and then. |
-| 6 | the Lovers | The pair | Lantern Row, Old Town | Two people hand in hand, stitched together at the palm, with a paper angel hung above them. | Two of them at once. |
-| 7 | the Chariot | The driver | The avenue, downtown | A man standing up in a car with no roof and no engine, pulled by two dogs, one black and one white. No reins. | Fast: he always goes first. |
-| 8 | Strength | The gentle one | The garden on Hollin Road | A woman in white holding a lion's mouth shut with her bare hands. Neither of them was trying very hard. | One heavy blow after another. |
-| 9 | the Hermit | The old man with the lamp | The empty house on Hollin Road | An old man in a grey cloak, alone in an empty house, with a stick and a lamp. There was a star inside the lamp. | His lamp gets in your eyes. |
-| 10 | the Wheel of Fortune | The big wheel | The great hall of the Vellgate | A wheel turning by itself under the station clock, with creatures riding on it. Whoever was at the top was laughing. It changed every time. | You never know how hard the next one will hit. |
-| 11 | Justice | The judge | The Gryphon Quarter, at St. Cassian's | A crowned woman in a chair, at the end of a school corridor. A sword in one hand, held straight up. Scales in the other. | She hits as hard as she's been hit. |
-| 12 | the Hanged Man | The calm one | The Chainer Street site | A man hanging upside down from the scaffolding by one foot, the other leg crossed behind it. A light round his head. He looked happy. | He waits, and then he hits very hard. |
-| 13 | Death | The rider | The old cemetery | A rider in black armour on a white horse, with a white rose on a black flag. Every clock nearby had stopped. | Slow, and every blow is a big one. |
-| 14 | Temperance | The one who pours | The girls' toilets, at St. Cassian's | Somebody with wings, one foot in the water and one on dry tiles, pouring from one cup into another without spilling a drop. | Mends itself a little, every round. |
-| 15 | the Devil | The landlord | The Drowned Rat | Something with horns, squatting on the bar. Two people chained to it, by the neck. The chains were loose. They could have left. | He gets into your head: you may lose your nerve. |
+| 5 | the Hierophant | The Vicar | The old chapel, behind the cemetery | A priest in black and red in front of an altar nobody uses, with a golden staff as tall as he is. Two men were kneeling in front of him, listening. | He knocks on the floor, and mends a little. |
+| 6 | the Lovers | The Pair | Lantern Row, Old Town | A man and a woman hand in hand, stitched together at the fingers. Between the two of them they had one pair of red wings: his on one side, hers on the other. | They hit one after the other, hand in hand. |
+| 7 | the Chariot | The Racer | The avenue, downtown | A young woman in leather and goggles, leaning on a big motorbike in the middle of an empty avenue. She looked as if she'd already won. | Very fast. She revs it, and next round she runs you down: Block. |
+| 8 | Strength | The Tamer | The garden on Hollin Road | A boy in a red scarf, with one hand on the head of a lion. Neither of them was afraid of the other. | The lion bites (bleeding), and roars (you hit less hard). |
+| 9 | the Hermit | The Hiker | The empty house on Hollin Road | An old man in a white hood, alone in an empty house, with a rucksack, a crooked stick and a big torch. He seemed to be looking for somebody. | His torch gets in your eyes. |
+| 10 | the Wheel of Fortune | The Spinner | The great hall of the Vellgate | A woman in red and gold, spinning a golden wheel on one hand, under the station clock. Sometimes it was good for you, sometimes it wasn't. She didn't seem to mind which. | The wheel decides: a tap, a blow, a terrible blow, or luck for you or for her. Even she doesn't know. |
+| 11 | Justice | The Headmistress | The Gryphon Quarter, at St. Cassian's | A stern woman in a dark red dress at the end of a school corridor, one hand on a golden sword. A pair of scales was embroidered on her skirt. | The more you've hurt her since her last turn, the harder she hits. |
+| 12 | the Hanged Man | The Acrobat | The Chainer Street site | A man in striped trousers, hanging upside down from the scaffolding on a rope, with his arms out. He was having a lovely time. | He swings back, and next round he lands it: Block. |
+| 13 | Death | The Constable | The old cemetery | A mounted policeman in black riot gear, on a white horse, riding round and round the graves. There was only a skull under the visor. Every clock nearby had stopped. | Slow, and every blow is a big one. |
+| 14 | Temperance | The Sommelier | The Drowned Rat | A handsome blond man in a gold and black coat, behind the bar, pouring from one golden cup into another and back again. He never spilled a drop. | Mends himself a little, every round, unless he's silenced. |
+| 15 | the Devil | The landlord | The cellar on Hollin Road | Something with horns, squatting on a workbench in a cellar. Two people chained to it, by the neck. The chains were loose. They could have left. | He gets into your head: you may lose your nerve. |
 | 16 | the Tower | The falling ones | The Town Hall | Lightning, hitting the clock tower over and over. Two people falling from it. Then climbing back up, to fall again. | He hits everybody at once. |
 | 17 | the Star | The girl with the jugs | The square outside the Vellgate | A young woman kneeling on wet stones, pouring one jug into a puddle and one on dry ground. One big light above her, and seven little ones. | She heals. She barely fights back. |
 | 18 | the Moon | The howling | The back alleys, by the old arch | A dog and a wolf howling side by side, and something with claws coming up out of a drain. All looking up at the same thing. | Hard to hit: is it there, or is it there? |
@@ -126,10 +126,10 @@ The place suits the card, out of the ones we already have.
 | 20 | Judgement | The trumpet | The opened graves, in the old cemetery | Somebody with wings, blowing a horn over the old cemetery, and every opened grave getting up to answer. | The last one, and the strongest. |
 | **21** | **the World** | | **Everywhere** | | **Game over** |
 
-**From V on they're much simpler [N].** One figure each and one trick each. Nobody knows them, and they need no picture of a place: a sheet is enough. Anything bigger round them (the lion, the dogs, the wheel, the tower) is told in the words, not drawn.
+**From V on they're much simpler [N].** One figure each and one trick each. Nobody knows them. **V to XIV are in, from the user's two sheets of ten**, with their fights: the words were rewritten to match the pictures. XV to XX are still "To come" cards. The Drowned Rat went to the Sommelier, so XV moved to the cellar.
 
 **Two notes**
-- There's already an enemy called **Hanged Man** (the eidolon on Hollin Road). A cheeky red herring: the new one is "The Calm One" until it's solved.
+- There's already an enemy called **Hanged Man** (the eidolon on Hollin Road). A cheeky red herring: the new one is "The Acrobat" until it's solved.
 - The Sun is a child, so that one is *not* a fight: you talk him down from the horse **[?]**.
 
 The morning after each of them, the radio, Wren or Blanche has something to say about it (`next` in `ARC`).
@@ -273,4 +273,4 @@ Five at a time, in story order: ART-REQUESTS.md.
 ## 10. What's built
 Everything up to the right answer can be played (`js/game/story-act1.js`; the title screen's "Preview: end of act 1" jumps into it): the four scripted days, the morning to get ready, and days 5 to 20 one after the other, with the World and its way back.
 
-Days 1 to 4 are complete, with their pictures and fights (day 3 has none). Not built yet: the sixteen fights (each shows a card with its idea, and you win), the last night, the ending, the game over picture, and the real names in the Codex. They wait for the art.
+Days 1 to 4 are complete, with their pictures and fights (day 3 has none). Days 5 to 14 too, one simple fight each. Not built yet: the fights of days 15 to 20 (each shows a card with its idea, and you win), the last night, the ending, the game over picture, and the real names in the Codex. They wait for the art.

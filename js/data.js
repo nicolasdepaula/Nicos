@@ -447,6 +447,31 @@ DX.data = (() => {
     lady: E('The Lady', 700, 34, 5, 11, 280, [0, 0], [['Cold fingers', 1, 90], ['Her hair', 0.7, 90, 'double'], ['Holds on', 1.45, 84], ['Shh', 0, 92, 'weaken', 0.5], ['The long look', 0, 92, 'fear', 0.4]],
       { boss: true, stitched: true, kind: 'unknown', hidePr: true, lv: 10, renew: 0.25, res: { pierce: 1.25, slash: 0.9 }, madLog: 'Her hair lifts off her shoulders, slowly, as if the whole room were under water.' }),
     // no trick at all: he hits. (For a party of two: you and Sayu)
+    // days 5 to 20, one a day: simpler, with one trick each. (Their sheets: tools/build_enemies_loop.py)
+    vicar: E('The Vicar', 640, 35, 5, 9, 200, [0, 0], [['The golden staff', 1.1, 90], ['The other end of it', 0.85, 92, 'stun'], ['Knocks on the floor', 0, 100, 'heal', 0.8]],
+      { boss: true, stitched: true, kind: 'unknown', hidePr: true, lv: 10, healBy: 0.09, healSay: 'There was nothing to mend.', res: { slash: 1.25, blunt: 0.9 }, madLog: 'The bell starts again. Nobody is pulling the rope.' }),
+    pair: E('The Pair', 660, 34, 4, 11, 200, [0, 0], [['Hand in hand', 0.72, 90, 'double', 1.6], ['His turn', 1.2, 86, 'stun'], ['Her turn', 1, 90, 'bleed']],
+      { boss: true, stitched: true, kind: 'unknown', hidePr: true, lv: 10, res: { slash: 1.25, pierce: 0.9 }, madLog: 'They look at each other, and hold on tighter.' }),
+    racer: E('The Racer', 600, 33, 4, 26, 200, [0, 0], [['Boot', 0.9, 92], ['Wheel spin', 0.55, 88, 'double'], ['Revs it', 0, 100, 'charge', 0.8]],
+      { boss: true, stitched: true, kind: 'unknown', hidePr: true, lv: 10, big: ['Full throttle', 2.1, 92], res: { pierce: 1.25, blunt: 0.9 }, madLog: 'She pulls her goggles down.' }),
+    tamer: E('The Tamer', 700, 37, 5, 8, 200, [0, 0], [['The lion bites', 1.3, 84, 'bleed'], ['Both paws', 0.65, 88, 'double'], ['It roars', 0, 92, 'fear', 0.5]],
+      { boss: true, stitched: true, kind: 'unknown', hidePr: true, lv: 10, res: { pierce: 1.25, blunt: 0.9 }, madLog: 'He whispers something in its ear.' }),
+    hiker: E('The Hiker', 700, 38, 6, 7, 200, [0, 0], [['The crooked stick', 1.1, 90], ['Shines it in your eyes', 0, 94, 'blind', 0.8], ['The rucksack', 1.45, 80, 'stun', 0.7]],
+      { boss: true, stitched: true, kind: 'unknown', hidePr: true, lv: 10, res: { blunt: 1.25, pierce: 0.9 }, madLog: 'The torch gets so bright that you can see the bones in your hand.' }),
+    // spin: she never knows what it'll be, either (combat.js spinWheel())
+    spinner: E('The Spinner', 720, 37, 4, 12, 200, [0, 0], [['Spins the wheel', 1, 92, 'spin']],
+      { boss: true, stitched: true, kind: 'unknown', hidePr: true, lv: 10, res: { blunt: 1.25, slash: 0.9 }, madLog: 'She gives it a much harder push.' }),
+    // judge: she hits as hard as she's been hit since her last turn (combat.js judged())
+    headmistress: E('The Headmistress', 740, 37, 6, 10, 200, [0, 0], [['The golden sword', 0.6, 95, 'judge']],
+      { boss: true, stitched: true, kind: 'unknown', hidePr: true, lv: 10, res: { pierce: 1.25, slash: 0.9 }, madLog: 'She tuts.' }),
+    // up: how far off the ground he hangs (stage.js draws the rest of the rope)
+    acrobat: E('The Acrobat', 700, 39, 3, 10, 200, [0, 0], [['Swings back', 0, 100, 'charge', 2], ['A slap in passing', 0.7, 90]],
+      { boss: true, stitched: true, kind: 'unknown', hidePr: true, lv: 10, up: 36, size: 0.92, big: ['The big swing', 1.9, 92], res: { slash: 1.25, blunt: 0.9 }, madLog: 'The rope creaks. He\'s swinging higher, and laughing without any noise.' }),
+    constable: E('The Constable', 780, 37, 8, 2, 220, [0, 0], [['Hooves', 1.5, 84, 'stun'], ['The long baton', 1.4, 88], ['Rides you down', 1.75, 76]],
+      { boss: true, stitched: true, kind: 'unknown', hidePr: true, lv: 10, res: { blunt: 1.25, pierce: 0.9 }, madLog: 'The horse stops walking, and starts to trot.' }),
+    // mends: this share of his HP, at the end of every round (unless he's silenced)
+    sommelier: E('The Sommelier', 680, 39, 5, 11, 210, [0, 0], [['One cup', 1, 90], ['And the other', 0.65, 90, 'double'], ['Throws it in your face', 0, 92, 'blind', 0.5], ['A strong one', 0, 92, 'weaken', 0.5]],
+      { boss: true, stitched: true, kind: 'unknown', hidePr: true, lv: 10, mends: 0.02, res: { slash: 1.25, blunt: 0.9 }, madLog: 'He stops pouring. A single drop falls. He looks at it as if it were your fault.' }),
     patriarch: E('The Patriarch', 1000, 50, 8, 9, 300, [0, 0], [['The axe', 1.15, 88], ['The haft', 0.9, 92, 'stun'], ['The iron fist', 1.05, 90], ['Straight down', 1.6, 80]],
       { boss: true, stitched: true, kind: 'unknown', hidePr: true, lv: 10, big: ['The axe comes down', 2.3, 94], res: { blunt: 1.25, slash: 0.9 }, madLog: 'He takes the axe in both hands. He hadn\'t been, before.' }),
     masked_boss: E('The Kingpin', 230, 15, 6, 9, 400, [300, 400], [['Crushing blow', 1.6, 80, 'stun'], ['Chain lash', 0.8, 95, 'blind'], ['Rally', 0, 100, 'summon:assassin', 0.4], ['Slow stare', 0, 100, 'fear', 0.4]], { boss: true }),
@@ -459,7 +484,7 @@ DX.data = (() => {
   // coming, hitting weak spots) and not just the attack button. The prologue's two are left as they are: they teach the game
   const TOUGH = { hp: 1.15, boss: 1.22, witch: 1.8, atk: 1.08 };
   Object.entries(ENEMIES).forEach(([id, e]) => {
-    if (['possessed', 'possessed2', 'showman', 'lady', 'patriarch'].includes(id)) return; // (and the last three were weighed as they are)
+    if (['possessed', 'possessed2', 'showman', 'lady', 'patriarch', 'vicar', 'pair', 'racer', 'tamer', 'hiker', 'spinner', 'headmistress', 'acrobat', 'constable', 'sommelier'].includes(id)) return; // (and the stitched ones were weighed as they are)
     e.hp = Math.round(e.hp * (e.kind === 'witch' ? TOUGH.witch : e.boss ? TOUGH.boss : TOUGH.hp));
     if (e.atk >= 9) e.atk = Math.round(e.atk * TOUGH.atk + (e.kind === 'witch' ? 3 : 0));
   });
@@ -468,7 +493,7 @@ DX.data = (() => {
   // cemetery) they grow with you from there: GROW, per level past it (hp and xp: a share of what they have; the rest: points)
   const LV = { rioter: 2, madman: 3, gang_leader: 4, club_brawler: 4, debt_collector: 5, informant: 4, hacker: 4, yakuza_enforcer: 7, private_security: 6, fanatic_cultist: 6, hitman: 7, chemist: 8, corrupt_cop: 8, assassin: 8, sniper: 8,
     serial_killer: 10, executive: 10, masked_boss: 13, restless_worker: 2, child_spirit: 4, wailing_woman: 4, hanged_man: 4, possessed_worker: 3, bloated_mass: 5, mv_daemon: 7, mv_true: 7,
-    witch_velvet: 8, witch_lace: 8, witch_leather: 8, witch_goth: 8, witch_fang: 8, infant_revenant: 9, showman: 10, lady: 10, patriarch: 10 };
+    witch_velvet: 8, witch_lace: 8, witch_leather: 8, witch_goth: 8, witch_fang: 8, infant_revenant: 9, showman: 10, lady: 10, patriarch: 10, vicar: 10, pair: 10, racer: 10, tamer: 10, hiker: 10, spinner: 10, headmistress: 10, acrobat: 10, constable: 10, sommelier: 10 };
   Object.entries(ENEMIES).forEach(([id, e]) => (e.lv = LV[id] || 1));
   const GROW = { hp: 0.36, xp: 0.12, atk: 2.3, def: 0.6, agi: 1.3 };
 
@@ -478,6 +503,7 @@ DX.data = (() => {
     'Knife slash': 'slash', 'Tanto slash': 'slash', 'Iai strike': 'slash', 'Ritual dagger': 'pierce', 'Meat cleaver': 'slash',
     'Knife flick': 'slash', 'Box cutter': 'slash', 'Aimed shot': 'pierce', 'Quick shot': 'pierce', 'Cleaver': 'slash',
     'Hack and hack': 'slash', 'Clawing grief': 'slash', 'Bile': 'pierce', 'Broken bottle': 'slash', 'Spiked fist': 'pierce', 'Acid flask': 'slash', 'Taser': 'pierce', 'Grab and bite': 'pierce',
+    'Her turn': 'slash', 'The lion bites': 'pierce', 'The golden sword': 'slash',
     'Cane-sword': 'slash', 'Hatpin': 'pierce', 'Athame': 'pierce', 'Iron stake': 'pierce',
   };
 

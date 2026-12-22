@@ -32,20 +32,13 @@ Five at a time, in story order. When a batch is in, its scenes get built, and th
 ## Batch 4: day 4, the Emperor (in, and built)
 - [x] The Town Hall in the rain; him turning away; the walk, in three parts; Sayu's kick; Sayu; her splash and her oath picture; the sheet ("The Patriarch")
 
-## Now: the sixteen (the user is drawing them)
-One small sheet each: **standing, hit, defeated**, on white cards. No places, no portraits. White skin, the girl's stitches, no numbers or lettering. When one arrives it gets an entry in `ARC_FIGHTS` (story-act1.js) and an enemy in js/data.js, and its "To come" card goes. In the order they turn up:
+## Batch 5: days 5 to 14 (in, and built)
+- [x] Ten on two sheets, five to a sheet, standing, hit and defeated, on a transparent background: the Vicar, the Pair, the Racer, the Tamer, the Hiker, the Spinner, the Headmistress, the Acrobat, the Constable, the Sommelier. They cut perfectly like that (`art/enemies/loop/`, `tools/build_enemies_loop.py`)
 
-- [ ] Day 5, **the Hierophant** ("The man with the keys"). A man in heavy robes in front of the altar, two keys crossed at his feet, two fingers raised. Two people kneeling in front of him, listening. *The old chapel, behind the cemetery*
-- [ ] Day 6, **the Lovers** ("The pair"). Two people hand in hand, stitched together at the palm, with a paper angel hung above them. *Lantern Row, Old Town*
-- [ ] Day 7, **the Chariot** ("The driver"). A man standing up in a car with no roof and no engine, pulled by two dogs, one black and one white. No reins. *The avenue, downtown*
-- [ ] Day 8, **Strength** ("The gentle one"). A woman in white holding a lion's mouth shut with her bare hands. Neither of them was trying very hard. *The garden on Hollin Road*
-- [ ] Day 9, **the Hermit** ("The old man with the lamp"). An old man in a grey cloak, alone in an empty house, with a stick and a lamp. There was a star inside the lamp. *The empty house on Hollin Road*
-- [ ] Day 10, **the Wheel of Fortune** ("The big wheel"). A wheel turning by itself under the station clock, with creatures riding on it. Whoever was at the top was laughing. It changed every time. *The great hall of the Vellgate*
-- [ ] Day 11, **Justice** ("The judge"). A crowned woman in a chair, at the end of a school corridor. A sword in one hand, held straight up. Scales in the other. *The Gryphon Quarter, at St. Cassian's*
-- [ ] Day 12, **the Hanged Man** ("The calm one"). A man hanging upside down from the scaffolding by one foot, the other leg crossed behind it. A light round his head. He looked happy. *The Chainer Street site*
-- [ ] Day 13, **Death** ("The rider"). A rider in black armour on a white horse, with a white rose on a black flag. Every clock nearby had stopped. *The old cemetery*
-- [ ] Day 14, **Temperance** ("The one who pours"). Somebody with wings, one foot in the water and one on dry tiles, pouring from one cup into another without spilling a drop. *The girls' toilets, at St. Cassian's*
-- [ ] Day 15, **the Devil** ("The landlord"). Something with horns, squatting on the bar. Two people chained to it, by the neck. The chains were loose. They could have left. *The Drowned Rat*
+## Now: the last six (the user is drawing them)
+The same kind of sheet: standing, hit, defeated, transparent, no places and no portraits. White skin, the girl's stitches, no numbers. The words get rewritten to match whatever the picture shows. When they arrive: a line in `SHEETS` (tools/build_enemies_loop.py), an enemy in js/data.js and js/codex.js, `foe:` on its day in `ARC` (story-act1.js) and a place in `FREE_BOSSES` (screens.js), and its "To come" card goes. In the order they turn up:
+
+- [ ] Day 15, **the Devil** ("The landlord"). Something with horns, squatting on a workbench in a cellar. Two people chained to it, by the neck. The chains were loose. They could have left. *The cellar on Hollin Road*
 - [ ] Day 16, **the Tower** ("The falling ones"). Lightning, hitting the clock tower over and over. Two people falling from it. Then climbing back up, to fall again. *The Town Hall*
 - [ ] Day 17, **the Star** ("The girl with the jugs"). A young woman kneeling on wet stones, pouring one jug into a puddle and one on dry ground. One big light above her, and seven little ones. *The square outside the Vellgate*
 - [ ] Day 18, **the Moon** ("The howling"). A dog and a wolf howling side by side, and something with claws coming up out of a drain. All looking up at the same thing. *The back alleys, by the old arch*

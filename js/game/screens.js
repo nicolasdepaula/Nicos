@@ -273,7 +273,8 @@ const freeIds = () => FREE_IDS.filter((id) => (id !== 'winnie' || freeWitches())
 // and the witches can be fought too, once the save has met them
 const freeWitches = () => !!(JSON.parse(FREE.base).seen || {}).witches;
 // the story's bosses you've beaten in the save can be fought again
-const FREE_BOSSES = { possessed_worker: 'site', bloated_mass: 'cellar', mv_true: 'bar', infant_revenant: 'mausoleum', showman: 'market', lady: 'stacks', patriarch: 'townhall' };
+const FREE_BOSSES = { possessed_worker: 'site', bloated_mass: 'cellar', mv_true: 'bar', infant_revenant: 'mausoleum', showman: 'market', lady: 'stacks', patriarch: 'townhall',
+  vicar: 'mausoleum', pair: 'lantern', racer: 'avenue', tamer: 'yard', hiker: 'house', spinner: 'vellhall', headmistress: 'gryphon', acrobat: 'site', constable: 'cemetery', sommelier: 'bar' };
 const freeBosses = () => { const dex = JSON.parse(FREE.base).dex || {}; return Object.keys(FREE_BOSSES).filter((id) => dex[id] && dex[id].won > 0); };
 const freeFoesNext = () => { const ks = Object.keys(FREE_FOES).filter((k) => k !== 'witches' || freeWitches()); return ks[(ks.indexOf(FREE.foes) + 1) % ks.length]; };
 async function freeBattle() {

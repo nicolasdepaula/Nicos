@@ -223,15 +223,16 @@ const TESTS = {
       await wait(600); const y0 = await doneAt(); await p.hover('.menu [data-back]'); await wait(150); need(Math.abs((await doneAt()) - y0) < 2, k + ': Done moves away from under the mouse');
       need(await playUntil(bot, async (h3) => h3 === 'Map', { ms: 30000, policy: async () => bot.click(/^Done/) }), k + ': no way out'); need(await p.evaluate(() => S.day.t === 0 && S.fin.prep === 1), k + ': it cost time');
     }
-    const copied = await p.evaluate(async () => { const pop = popup, had = localStorage.getItem(slotKey(3)), nh = localStorage.getItem(slotKey(3) + '-night'); SLOT = 2; popup = async (o) => (o.buttons.find((x) => x.value === 3) ? 3 : true); await arcCopy(); popup = pop; const s = readSave(slotKey(3)); SLOT = 'wip';
-      for (const [k, v] of [[slotKey(3), had], [slotKey(3) + '-night', nh]]) { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } for (const k of [slotKey(2), slotKey(2) + '-night']) localStorage.removeItem(k); return s && s.name === S.name && s.fin.prep === 1; });
+    const copied = await p.evaluate(async () => { const pop = popup, ach = localStorage.getItem(STORE.achievements), had = localStorage.getItem(slotKey(3)), nh = localStorage.getItem(slotKey(3) + '-night'); SLOT = 2; popup = async (o) => (o.buttons.find((x) => x.value === 3) ? 3 : true); await arcCopy(); popup = pop; const s = readSave(slotKey(3)); SLOT = 'wip';
+      for (const [k, v] of [[STORE.achievements, ach], [slotKey(3), had], [slotKey(3) + '-night', nh]]) { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } for (const k of [slotKey(2), slotKey(2) + '-night']) localStorage.removeItem(k); return s && s.name === S.name && s.fin.prep === 1; });
     need(copied, 'the save wasn\'t copied');
     // home, and it starts: notes, the line to type on, the call, the party, the fight, a clue, Blanche's, the night, and round again
     const home = async () => { await p.click('.pin[data-k="home"]'); await wait(300); };
     const upTo = (sel, ms = 60000) => playUntil(bot, () => p.evaluate((s) => !!document.querySelector(s), sel), { ms, policy: first });
     const say = async (t) => { need(await upTo('.arcask input'), 'never asked: ' + t); await p.fill('.arcask input', t); await p.keyboard.press('Enter'); await wait(400); };
-    await home(); await say('the weather'); need(await upTo('.ppick'), 'nobody rang, or nobody was asked along');
-    need(await p.evaluate(() => S.fin.wrong.length === 1 && !S.fin.clues.length && arcSpent() && S.fin.open === 1 && S.fin.by.length === 1 && !document.querySelector('.cmap') && NEXT.shut()), 'after a wrong answer: not as it should be');
+    await home(); await upTo('.arcask input'); await p.click('.arcask .go'); await wait(400); need(await p.evaluate(() => !!document.querySelector('.arcask') && !arcSpent()), 'an empty line cost him the day\'s answer');
+    await say('the weather'); need(await upTo('.ppick'), 'nobody rang, or nobody was asked along');
+    const said = await p.evaluate(() => [S.fin.wrong.length === 1, !S.fin.clues.length, arcSpent(), S.fin.open === 1, S.fin.by.length === 1, !document.querySelector('.cmap'), !!NEXT.shut()]); need(said.every(Boolean), 'after a wrong answer: not as it should be: ' + said);
     // closed halfway through the day: no second answer, and the same one rings
     await p.evaluate(() => { document.querySelectorAll('.popup').forEach((x) => x.remove()); S = loadSave('wip'); hub(); });
     need(await playUntil(bot, () => p.evaluate(() => { if (document.querySelector('.arcask')) window.twice = true; return S.fin.n === 6 && !!document.querySelector('.arcask input'); }), { ms: 90000, policy: first }), 'the sixth day never came');
@@ -455,6 +456,21 @@ const TESTS = {
     if (r.length) throw new Error(r.join('; '));
   },
   // Sayu: a wing that stops one blow, a cure for anybody, a jump, a blessing, and the wings that stay; and she's only there once she's joined
+  async loop(bot) {
+    const r = await bot.p.evaluate(async () => {
+      setSlot(1); S = newState('Marshall', true, 'docks'); Object.assign(S, { ch: 4, chStep: 'free', tut: 0, lvl: 12, oath: 'kratos', outfit: 'kratos' }); Object.assign(S.seen, { tapFoe: 1, order: 1, principles: 1 }); gameLayout(); jit = () => {};
+      const bad = [], need = (ok, m) => { if (!ok) bad.push(m); }, ids = Object.values(ARC).filter((a) => a.foe).map((a) => a.foe); S.base.maxHp += 900; fullHeal();
+      need(ids.length >= 10 && ids.every((id) => ARC_FIGHTS[Object.keys(ARC).find((n) => ARC[n].foe === id)].foe === id), 'a day without its fight');
+      for (const id of ids) { const e = D.ENEMIES[id], n = Object.keys(ARC).find((k) => ARC[k].foe === id); need(e.boss && e.stitched && e.hidePr && D.kindOf({ id, ...e }) === 'unknown', id + ': not one of the stitched'); need(e.name === ARC[n].name && !!CX.ENEMIES[id], id + ': name or notes'); need(FREE_BOSSES[id] === ARC[n].scene, id + ': fought somewhere else in free battle'); need(['', '_hit', '_down'].every((st) => A.enemy(id, st)) && A.portrait(id), id + ': a picture is missing'); }
+      const start = async (id) => { battle([id], { scene: 'site', practice: true, order: () => ['hero'], onWin() {}, onLose() {} }); await sleep(3000); vnHide(); menu('', []); const f = B.foes[0]; need(!!view.pale, id + ': no white light'); return f; }, stop = async () => { await sleep(400); stopFight(() => {}); await sleep(300); document.querySelectorAll('.popup').forEach((e) => e.remove()); }, real = Math.random;
+      let f = await start('spinner'); const at = async (r0) => { let first = true; Math.random = () => (first ? ((first = false), r0) : 0.3); S.hp = 300; f.hp = 300; f.plan = f.a[0]; await foeAttack(f); Math.random = real; return [S.hp - 300, f.hp - 300]; };
+      need(/wheel/.test(intentOf(Object.assign(f, { plan: f.a[0] }))), 'the wheel should keep its secret'); const lo = await at(0), hi = await at(0.7), us = await at(0.8), her = await at(0.99); need(lo[0] < 0 && hi[0] < lo[0] * 2 && us[0] > 0 && her[1] > 0, 'the wheel: ' + JSON.stringify([lo, hi, us, her])); await stop();
+      f = await start('headmistress'); const back = async (took) => { f.took = took; S.hp = 900; f.plan = f.a[0]; Math.random = () => 0.3; await foeAttack(f); Math.random = real; return 900 - S.hp; }; const a = await back(0), b = await back(f.maxHp * 0.2); need(b > a * 2 && f.took === 0, `she doesn't give it back: ${a}, ${b}`); damage(f, 50, false); need(f.took === 50, 'she isn\'t counting'); await stop();
+      f = await start('sommelier'); f.hp = 200; await endRound(); need(f.hp > 200, 'he didn\'t mend'); vnHide(); menu('', []); f.hp = 200; f.st.silent = 2; await endRound(); need(f.hp === 200, 'he mends while silenced'); vnHide(); menu('', []); await stop();
+      f = await start('acrobat'); need(footY(f) < floorY(f), 'he isn\'t hanging'); damage(f, 9999, false); await sleep(3500); need(footY(f) === floorY(f), 'he never came down'); await stop(); return bad;
+    });
+    if (r.length) throw new Error(r.join('; '));
+  },
   async sayu(bot) {
     const r = await bot.p.evaluate(async () => {
       setSlot(1); S = newState('Marshall', true, 'docks'); Object.assign(S, { ch: 4, chStep: 'free', tut: 0, lvl: 12, oath: 'kratos', outfit: 'kratos' }); Object.assign(S.seen, { tapFoe: 1, order: 1, principles: 1 }); gameLayout(); jit = () => {};
@@ -472,7 +488,7 @@ const TESTS = {
     if (r.length) throw new Error(r.join('; '));
   },
 };
-const QUICK = ['boot', 'steps', 'storage', 'free', 'boss', 'table', 'knit', 'sayu', 'skills', 'john', 'arc'];
+const QUICK = ['boot', 'steps', 'storage', 'free', 'boss', 'table', 'knit', 'sayu', 'loop', 'skills', 'john', 'arc'];
 
 // ------------------------------------------------------------------ run them
 (async () => {

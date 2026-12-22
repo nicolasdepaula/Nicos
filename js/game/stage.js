@@ -360,10 +360,11 @@ function frame(t) {
     if (fx.lunge > t) { const k = (fx.lunge - t) / 300; const s = Math.sin(k * Math.PI); ey += s * (e.boss ? 20 : 14); if (e.boss) ex -= s * 24; }
     if (view.blackout > 0.5) return; // Winnie's Dark Room: nothing to see (skillfx.js)
     if (e.hp <= 0) { const a = (e.fadeAt - t) / 600; if (a <= 0) return; x.globalAlpha = Math.min(1, a); }
-    x.fillStyle = '#0008'; x.beginPath(); x.ellipse(e.x, base + 2, w * 0.35, bigFoe(e) ? 7 : 5, 0, 0, 7); x.fill();
+    x.fillStyle = '#0008'; x.beginPath(); x.ellipse(e.x, floorY(e) + 2, w * (base < floorY(e) ? 0.22 : 0.35), bigFoe(e) ? 7 : 5, 0, 0, 7); x.fill();
     if (e.aura && e.hp > 0) drawAura(x, e.x, ey + h * 0.45, h * 1.15, t, x.globalAlpha);
     if (e.miasma && e.hp > 0) drawMiasma(x, e.x, ey + h * 0.5, Math.max(w, h * 0.6) * 1.9, h * 1.4, t, x.globalAlpha, 14);
-    if (falling) { x.save(); x.translate(e.x + falling * 12, base); x.rotate(0.2 * falling * falling); x.translate(-e.x, -base); } // reeling back
+    const hangs = e.up && (e.hp > 0 || falling); if (hangs) hangFrom(x, e, im, sc, ey, t, falling);
+    else if (falling) { x.save(); x.translate(e.x + falling * 12, base); x.rotate(0.2 * falling * falling); x.translate(-e.x, -base); } // reeling back
     airFoe(x, e, e.x, ey, h, w, t, false);
     blit(x, im, ex, ey, sc);
     airFoe(x, e, e.x, ey, h, w, t, true);
@@ -371,7 +372,7 @@ function frame(t) {
     if (e.aura && e.hp > 0) drawAura(x, e.x, ey + h * 0.45, h * 1.15, t, x.globalAlpha, 0, true);
     if (e.miasma && e.hp > 0) drawMiasma(x, e.x, ey + h * 0.75, w * 1.4, h * 0.7, t + 2600, x.globalAlpha * 0.55, 5);
     if (fx.flash > t) { x.globalAlpha = 0.85; blit(x, A.white(im), ex, ey, sc); }
-    if (falling) x.restore();
+    if (falling || hangs) x.restore();
     x.globalAlpha = 1;
     e.box = { x: e.x, y: ey };
   });
@@ -577,6 +578,17 @@ const DRY = new Set(['market', 'market_crowd', 'purr_wave', 'market_show', 'show
 const SPLASH = new Set(['splash', 'splash_kratos', 'splash_metanoia', 'splash_harmonia', 'splash_genesis', 'splash_gnosis', 'splash_apeiron', 'isabella', 'kazsplash', 'grenkovsplash', 'blanchesplash', 'winniesplash', 'johnsplash', 'sayusplash']); // splash art behind the gear and skill menus
 const ART_Y = { townhall_turn: 0.1, sayu_kick: 0.15, sayu_wink: 0.12, oath_sayu: 0.1, townhall: 0.6, park_crowd: 0.4, park_lady: 0, grenkov_tells: 0.05, stacks_blanche: 0, stacks_lady: 0.3, irene: 0.12, burial: 0.05, showman: 0, market_crowd: 0.62, purr_wave: 0.1, market_show: 0.6, hug: 0.05, busstop: 0.1, truedaemon: 0, missions: 0, aff_blanche: 0.05, aff_purrsec: 0.05, aff_billy: 0.1, aff_kaz: 0.15, aff_winnie: 0.1, aff_grenkov: 0.1, aff_john: 0, winniesign: 0.05, billy_cafe: 0.1, laundry: 0.05, recovery: 0.2, kazmeals: 0.15, oath_kaz: 0.05, oath_isabella: 0.1, oath_winnie: 0.2, john_look: 0, john_door: 0.7, stitches: 0.04, oath_john: 0.1 }; // where a cropped picture keeps its view (0 = top, default the middle)
 const PLACE_ART = { townhall: 'townhall', market: 'market', stacks: 'stacks', library: 'library', lantern: 'lantern', hollin: 'leave', alley: 'street', parlour: 'parlour', site: 'site', avenue: 'avenue', clinic: 'clinic', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg', vellhall: 'vellhall', cemetery: 'cemetery', mausoleum: 'mausoleum', lantern_wet: 'lantern_wet', cassian: 'cassian', cassian_hall: 'cassian_hall', gryphon: 'gryphon' }, FIGHT_ART = { townhall: 'townhall', market: 'market', stacks: 'stacks', alley: 'fight', site: 'site', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg', cemetery: 'cemetery', mausoleum: 'mausoleum', toilet: 'toilet', lantern: 'lantern', avenue: 'avenue', vellhall: 'vellhall', vellgate: 'vellgate', gryphon: 'gryphon' };
+
+// somebody on a rope (D.ENEMIES .up: the Acrobat): he swings a little from somewhere above the picture, further when he's winding up, and the rope goes
+// on up out of sight, made of more of the one on his sheet. Leaves the canvas turned: the caller puts it back
+function hangFrom(x, e, im, sc, ey, t, falling) {
+  const wind = e.st && e.st.charged ? 1 : 0; e.swing = (e.swing || 0) + (wind - (e.swing || 0)) * 0.05;
+  x.save(); if (!CALM.matches) { x.translate(e.x, -40); x.rotate((Math.sin(t / 900) * (0.012 + 0.07 * e.swing)) * (1 - falling)); x.translate(-e.x, 40); }
+  if (falling) return; // it's let go of him
+  if (!im.rope) { const d = im.getContext('2d').getImageData(0, 3, im.width, 1).data, on = []; for (let i = 0; i < im.width; i++) if (d[i * 4 + 3] > 200) on.push(i); im.rope = [on[0], on[on.length - 1] - on[0] + 1]; }
+  const [rx, rw] = im.rope, h = 18, left = e.x - (im.width * sc) / 2;
+  for (let y = ey + sc; y > -40; y -= h * sc) x.drawImage(im, rx, 1, rw, h, left + rx * sc, y - h * sc, rw * sc, h * sc + 0.4);
+}
 
 // how tall everyone is. Each sheet was drawn to fill its own frame, so the pictures say nothing about it: this does (1: Kaz).
 // John, Grenkov, Blanche, Kaz, the hero, Winnie, Sayu, Isabella, from tallest to shortest

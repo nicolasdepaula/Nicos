@@ -23,8 +23,8 @@ const MATES3 = ['kaz', 'isabella', 'grenkov', 'blanche', 'purrsec', 'wren', 'bil
 // the ones you know: Wren only once she's caught up with you (her first night, endDay)
 const MET_LATER = ['wren', 'billy', 'winnie']; // friends you meet during the free days: they join your phone once you have
 const matesKnown = () => MATES3.filter((w) => !MET_LATER.includes(w) || S.seen[w]);
-const MATE_NAME = { kaz: 'Kaz', isabella: 'Isabella', grenkov: 'Mr. Grenkov', blanche: 'Blanche', purrsec: 'Purrsec', wren: 'Wren', billy: 'Billy', winnie: 'Winnie' };
-const MATE_HIM = { kaz: 'him', isabella: 'her', grenkov: 'him', blanche: 'her', purrsec: 'her', wren: 'her', billy: 'him', winnie: 'her' };
+const MATE_NAME = { kaz: 'Kaz', isabella: 'Isabella', grenkov: 'Mr. Grenkov', blanche: 'Blanche', purrsec: 'Purrsec', wren: 'Wren', billy: 'Billy', winnie: 'Winnie', john: 'John' };
+const MATE_HIM = { kaz: 'him', isabella: 'her', grenkov: 'him', blanche: 'her', purrsec: 'her', wren: 'her', billy: 'him', winnie: 'her', john: 'him' };
 // the four places that never move (x, y: share of the map's width and height)
 const MAP_FIXED = { home: [0.343, 0.744], blanche: [0.197, 0.426], purrsec: [0.859, 0.347], grenkov: [0.618, 0.496], rat: [0.72, 0.70] }; // rat: the Drowned Rat (Ilmondo, at night)
 // where colleagues and missions turn up: [x, y, name, picture by day, picture by night]
@@ -480,6 +480,7 @@ async function wakeUp3(dark) {
   }
   if (S.chStep === 'roam' && S.day.n >= CALL_DAY) await strangerCall(); // three days on: a number you don't know
   if (S.chStep === 'roam2' && S.day.t === 0 && S.day.n >= S.r2 + JOHN_AFTER) return johnDay(); // a week after the revenant: to Grenkov's, for work
+  if (S.chStep === 'roam3' && S.day.t === 0) return johnBack(); // (a save from before the story went on: the Quarter is empty now)
   if (newStock() && !S.seen.stock) await stockCalls(); // after the Infant Revenant: Blanche and Purrsec ring
   menu('Home', [{ label: 'Head out', help: 'Out into Raincourt.', on: async () => {
     menu('', []); S.day.home = 0; save();
@@ -640,7 +641,7 @@ async function mapGo(k) {
 
 // ------------------------------------------------------------------ the party: you and up to two exorcists
 const PARTY_IDS = ['isabella', 'kaz', 'grenkov', 'blanche'];
-const partyIds = () => PARTY_IDS.concat(S.seen && S.seen.witches ? ['winnie'] : []); // Winnie, once you've hunted witches with her
+const partyIds = () => PARTY_IDS.concat(S.seen && S.seen.witches ? ['winnie'] : [], S.seen && S.seen.johnIn ? ['john'] : []); // Winnie, once you've hunted witches with her; John, once chapter 3 is over
 const ALLY_GEAR = { isabella: { weapon: 'colada' }, kaz: { weapon: 'thorn_bat' }, grenkov: { weapon: 'grenkov_cane' }, blanche: { weapon: 'blanche_scalpel' }, winnie: { weapon: 'witchbreaker' } };
 // a good pair for each oath: between the three of you, most principles are beaten, and what beats you, they beat
 const STARTER = { harmonia: ['kaz', 'blanche'], kratos: ['kaz', 'blanche'], genesis: ['kaz', 'grenkov'], gnosis: ['isabella', 'grenkov'], apeiron: ['grenkov', 'blanche'], metanoia: ['isabella', 'blanche'] };
@@ -680,7 +681,7 @@ function partyPick(back) {
     const skills = a.skills.map((k) => D.ALLY_SKILLS[k].name).join(' · ');
     return `<span role="button" class="pm${sel.includes(id) ? ' on' : ''}${rec.includes(id) ? ' rec' : ''}" data-id="${id}"><canvas></canvas><span class="nm">${a.name}${rec.includes(id) ? ' <i>★</i>' : ''}</span><span class="pr">${prIcon(a.pr)} ${prName(a.pr)}</span><span class="skl">${skills}</span><span class="nt">${note}</span></span>`;
   };
-  const html = `<span class="ppick">${partyIds().map(card).join('')}</span><span class="pverd"></span>${me ? `<span class="prec">★ Suggested for a ${prIcon(me)} ${prName(me)} oath: <b>${rec.map((id) => D.ALLIES[id].name).join(' and ')}</b>. Only a suggestion: take whoever you like.</span>` : ''}`;
+  const html = `<span class="ppick${partyIds().length > 5 ? ' six' : ''}">${partyIds().map(card).join('')}</span><span class="pverd"></span>${me ? `<span class="prec">★ Suggested for a ${prIcon(me)} ${prName(me)} oath: <b>${rec.map((id) => D.ALLIES[id].name).join(' and ')}</b>. Only a suggestion: take whoever you like.</span>` : ''}`;
   const p = popup({ kicker: 'You and up to two more', title: 'Your party', html, buttons: [{ label: 'Done', primary: true, value: 'done' }].concat(rec.length ? [{ label: '★ Suggested', value: 'rec' }] : []).concat([{ label: 'Cancel', value: null }]) });
   const el = [...document.querySelectorAll('.popup')].pop(); el.classList.add('wide');
   const verdict = () => { el.querySelector('.pverd').innerHTML = sel.length ? `<b>${['You'].concat(sel.map((id) => D.ALLIES[id].name)).join(', ')}.</b> ${partyVerdict(sel)}` : 'Just you. Pick up to two.'; };

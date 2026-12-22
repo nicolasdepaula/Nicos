@@ -243,6 +243,7 @@ const MATES = ['ally', 'ally2'];
 const isMate = (who) => who === 'ally' || who === 'ally2';
 // a companion's own gear that never comes off (Isabella's Colada): its id, or null
 const boundOf = (who, slot) => (isMate(who) && ((AL(who) || {}).bound || {})[slot]) || null;
+const bareHands = (who) => isMate(who) && !!(AL(who) || {}).bare; // John: no weapon, ever
 const idOf = (who) => (who === 'ally2' ? S && S.allyId2 : (S && S.allyId) || 'sayu');
 const AL = (who = 'ally') => D.ALLIES[idOf(who) || 'sayu'];
 const aStat = (k, who = 'ally') => (AL(who).base[k] ?? 2) + Math.floor((AL(who).grow[k] || 0) * (S.lvl - 1)) + bonus(who, k) + prBonus(who, k) + derived(k, (j) => aStat(j, who));

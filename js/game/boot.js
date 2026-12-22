@@ -6,7 +6,7 @@
 // ------------------------------------------------------------------ music (js/music.js)
 // what's on screen picks the track: fights (bosses, spirits), the haunted house, the city at night, the day
 const NIGHT_ART = new Set(['street', 'walk', 'reach', 'fight', 'city', 'ghosts', 'sit', 'home', 'splash', 'splash_kratos', 'splash_metanoia', 'splash_harmonia', 'splash_genesis', 'splash_gnosis', 'splash_apeiron']);
-const EERIE = new Set(['leave', 'nightcity', 'hhouse', 'hinside', 'photo', 'yard', 'trapdoor', 'cellar', 'cellar_dark', 'shed', 'cemetery', 'tombs', 'mausoleum', 'revenant', 'cemparty', 'cemhurt', 'barmad', 'jukebox', 'truedaemon', 'aftermath']);
+const EERIE = new Set(['leave', 'nightcity', 'hhouse', 'hinside', 'photo', 'yard', 'trapdoor', 'cellar', 'cellar_dark', 'shed', 'cemetery', 'tombs', 'mausoleum', 'revenant', 'cemparty', 'cemhurt', 'barmad', 'jukebox', 'truedaemon', 'aftermath', 'toilet_girl', 'stitches']);
 const STATION = new Set(['vellgate', 'vellhall', 'winniesign', 'kazmeals', 'wren_tail', 'bar', 'kazbus']); // out at night, but nothing's wrong (yet)
 function pickTrack() {
   if (!S) return 'title';
@@ -15,6 +15,7 @@ function pickTrack() {
   if (view.scene === 'dark') return null; // and waking from it
   if ($('.cmap')) return S.day && S.day.t === 2 ? 'citynight' : 'cityday'; // the city map
   if (/^aff_/.test(view.art || '')) return 'tender'; // time with one of them
+  if (view.scene === 'toilet') return 'eerie'; // whatever she is, it isn't a battle
   if (B) return B.foes.some((f) => f.boss && f.hp > 0) ? 'boss' : B.foes.some((f) => f.spirit) ? 'ghost' : 'battle';
   if (['house', 'yard', 'cellar', 'cemetery', 'mausoleum'].includes(view.scene) || EERIE.has(view.art)) return 'eerie';
   if (S.chStep === 'gryphon' && S.sch) return 'eerie'; // St. Cassian's, looking for whatever is wrong with it

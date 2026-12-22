@@ -7,7 +7,7 @@
 // a fresh stage for a new place: nobody on it, nothing left over from the scene before.
 // extra: anything else to set (art: null drops the story picture, hero: 'front' puts him on stage...)
 function clearStage(scene, extra = {}) {
-  Object.assign(view, { scene, hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false, hush: false, over: false, memory: false, dream: null }, extra);
+  Object.assign(view, { scene, hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false, hush: false, over: false, memory: false, dream: null, pale: null }, extra);
 }
 let stage = null; // {cv, ctx, ov, view}
 const view = { scene: 'title', hero: null, enemies: [], fx: {}, pose: {} };
@@ -162,6 +162,7 @@ const HANDS = {
   aoife: { back: [118, 131], punch: [126, 62], kick: [80, 74], special: [125, 88] },
   isabella: {}, // Colada is drawn into her own sprites (on her hip, or in the swing)
   kaz: { back: [124, 58], punch: [142, 36], kick: [88, 47], special: [134, 72] }, // his bat sits in his right fist
+  john: {}, // nothing, ever
   winnie: { back: [122, 105], punch: [127, 35], kick: [90, 47], special: [112, 82] }, // her hammer
   outfit: { back: [123, -130], punch: [127, -185], kick: [84, -165], special: [125, -158] }, // the hero's oath outfits: y from the feet up (the special's swirl changes the top)
 };
@@ -206,9 +207,9 @@ function drawArt(x, key, dt, W, H) {
     return true;
   }
   if (key === view.art && view.focus) { // zoomed in on one spot of the picture, easing there
-    const f = view.focus, k = clamp((performance.now() - f.t0) / 1400, 0, 1), e = k * k * (3 - 2 * k);
+    const f = view.focus, k = clamp((performance.now() - f.t0) / (f.ms || 1400), 0, 1), e = k * k * (3 - 2 * k);
     const z = f.pz + (f.z - f.pz) * e, fx = f.px + (f.x - f.px) * e, fy = f.py + (f.y - f.py) * e;
-    const sh = Math.min(im.height, (im.width * H) / W), oy = (im.height - sh) / 2;
+    const sh = Math.min(im.height, (im.width * H) / W), oy = (im.height - sh) * (ART_Y[key] ?? 0.5);
     const cx = clamp(fx, 0.5 / z, 1 - 0.5 / z), cy = clamp((fy * im.height - oy) / sh, 0.5 / z, 1 - 0.5 / z);
     const sw = im.width / z, sh2 = sh / z;
     airPut(x, im, cx * im.width - sw / 2, oy + cy * sh - sh2 / 2, sw, sh2, 0, 0, W, H);
@@ -289,6 +290,7 @@ function frame(t) {
   } else drawScene(x, W, H);
   const airKey = art ? artKey : FIGHT_ART[view.scene]; // what's in the air (ambience.js)
   if (airKey) airBack(x, W, H, t, airKey, !art && inFight());
+  if (view.pale) paleBack(x, W, H, t);
   if (!art) airPool(x, W, H, t);
   if (view.fightMiasma && !art) { // her true form, before the oath: the miasma fills the whole bar
     drawMiasma(x, W * 0.62, H * 0.6, W * 1.1, H * 1.25, t, 0.95, 16);
@@ -302,7 +304,7 @@ function frame(t) {
   // bosses stand a step closer (bigger, lower) and are drawn over their guards
   [...(art ? [] : view.enemies)].sort((a, b) => !!a.boss - !!b.boss).forEach((e, i) => {
     // standing, recoiling for a moment after a hit, or down on the ground once beaten
-    const state = e.hp <= 0 ? (e.fled ? '' : '_down') : e.fx.hit > t ? '_hit' : '';
+    const state = e.hp <= 0 ? (e.fled ? '' : '_down') : e.pose || (e.fx.hit > t ? '_hit' : ''); // (pose: how the story has them standing)
     const im = A.enemy(e.id, state); if (!im) return;
     const base = footY(e), fx = e.fx, sc = scaleOf(im, foeSc(e)), w = im.width * sc, h = im.height * sc;
     let ex = e.x - w / 2, ey = base - h + Math.round(Math.sin(t / 380 + i) * 1.2);
@@ -431,6 +433,7 @@ function frame(t) {
   // rain
   x.setTransform(DPU, 0, 0, DPU, 0, 0);
   if (!art) airFront(x, W, H, t, airKey);
+  if (view.pale) paleFront(x, W, H, t);
   if (view.memory) { // the night he can't remember: a red miasma over everything, slowly churning
     x.save(); x.globalCompositeOperation = 'multiply'; x.fillStyle = view.dream ? 'rgb(222,140,158)' : 'rgb(205,70,80)'; x.fillRect(0, 0, W, H); // (thinner in the dream, for the blue light)
     x.globalCompositeOperation = 'screen';
@@ -494,14 +497,14 @@ function drawScene(x, W, H) {
 }
 // places with a painting: one to talk (or just linger) in front of, and one to fight in
 const DRIZZLE = new Set(['cityday', 'lantern', 'door', 'farewell', 'busstop', 'avenue', 'aff_kaz']); // daytime pictures: drizzle, not storm
-const INDOOR = new Set(['dream', 'dark', 'aff_winnie', 'mausoleum', 'revenant', 'parlour', 'lesson', 'hug', 'blanche', 'clinic', 'house', 'hinside', 'photo', 'cellar', 'cellar_dark', 'shed', 'cereal', 'missions', 'kaz', 'kazbus', 'purrsec', 'purrshop', 'bar', 'barmad', 'barbg', 'jukebox', 'truedaemon', 'aff_grenkov', 'aff_blanche', 'aff_purrsec', 'billy_cafe', 'aff_billy', 'vellhall', 'winniesign', 'library', 'library_gren', 'laundry', 'recovery', 'aftermath', 'morning', 'cassian_hall', 'gryphon', 'drama1', 'drama2']);
+const INDOOR = new Set(['dream', 'dark', 'aff_winnie', 'mausoleum', 'revenant', 'parlour', 'lesson', 'hug', 'blanche', 'clinic', 'house', 'hinside', 'photo', 'cellar', 'cellar_dark', 'shed', 'cereal', 'missions', 'kaz', 'kazbus', 'purrsec', 'purrshop', 'bar', 'barmad', 'barbg', 'jukebox', 'truedaemon', 'aff_grenkov', 'aff_blanche', 'aff_purrsec', 'billy_cafe', 'aff_billy', 'vellhall', 'winniesign', 'library', 'library_gren', 'laundry', 'recovery', 'aftermath', 'morning', 'cassian_hall', 'gryphon', 'drama1', 'drama2', 'toilet_girl', 'stitches', 'toilet', 'oath_john']);
 const WHOLE = new Set(['photo', 'trapdoor', 'drama1', 'drama2']); // pictures shown whole, on black, however wide the screen
 // dry(k): no rain on k. The old cemetery: dry the first night (the moon is out), pouring the second
 const dry = (k) => DRY.has(k) && !(k === 'cemetery' && S && S.chStep === 'cem2');
 const DRY = new Set(['aff_wren', 'site', 'scaffold', 'meet', 'aff_isabella', 'map_day', 'map_night', 'cemetery', 'tombs', 'cemparty', 'john_door', 'john_look', 'lantern_wet', 'cassian']); // the rain has stopped (puddles, sun; the moon over the old cemetery)
-const SPLASH = new Set(['splash', 'splash_kratos', 'splash_metanoia', 'splash_harmonia', 'splash_genesis', 'splash_gnosis', 'splash_apeiron', 'isabella', 'kazsplash', 'grenkovsplash', 'blanchesplash', 'winniesplash']); // splash art behind the gear and skill menus
-const ART_Y = { hug: 0.05, busstop: 0.1, truedaemon: 0, missions: 0, aff_blanche: 0.05, aff_purrsec: 0.05, aff_billy: 0.1, aff_kaz: 0.15, aff_winnie: 0.1, aff_grenkov: 0.1, winniesign: 0.05, billy_cafe: 0.1, laundry: 0.05, recovery: 0.2, kazmeals: 0.15, oath_kaz: 0.05, oath_isabella: 0.1, oath_winnie: 0.2, john_look: 0, john_door: 0.7 }; // where a cropped picture keeps its view (0 = top, default the middle)
-const PLACE_ART = { library: 'library', lantern: 'lantern', hollin: 'leave', alley: 'street', parlour: 'parlour', site: 'site', avenue: 'avenue', clinic: 'clinic', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg', vellhall: 'vellhall', cemetery: 'cemetery', mausoleum: 'mausoleum', lantern_wet: 'lantern_wet', cassian: 'cassian', cassian_hall: 'cassian_hall', gryphon: 'gryphon' }, FIGHT_ART = { alley: 'fight', site: 'site', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg', cemetery: 'cemetery', mausoleum: 'mausoleum' };
+const SPLASH = new Set(['splash', 'splash_kratos', 'splash_metanoia', 'splash_harmonia', 'splash_genesis', 'splash_gnosis', 'splash_apeiron', 'isabella', 'kazsplash', 'grenkovsplash', 'blanchesplash', 'winniesplash', 'johnsplash']); // splash art behind the gear and skill menus
+const ART_Y = { hug: 0.05, busstop: 0.1, truedaemon: 0, missions: 0, aff_blanche: 0.05, aff_purrsec: 0.05, aff_billy: 0.1, aff_kaz: 0.15, aff_winnie: 0.1, aff_grenkov: 0.1, winniesign: 0.05, billy_cafe: 0.1, laundry: 0.05, recovery: 0.2, kazmeals: 0.15, oath_kaz: 0.05, oath_isabella: 0.1, oath_winnie: 0.2, john_look: 0, john_door: 0.7, stitches: 0.04, oath_john: 0.1 }; // where a cropped picture keeps its view (0 = top, default the middle)
+const PLACE_ART = { library: 'library', lantern: 'lantern', hollin: 'leave', alley: 'street', parlour: 'parlour', site: 'site', avenue: 'avenue', clinic: 'clinic', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg', vellhall: 'vellhall', cemetery: 'cemetery', mausoleum: 'mausoleum', lantern_wet: 'lantern_wet', cassian: 'cassian', cassian_hall: 'cassian_hall', gryphon: 'gryphon' }, FIGHT_ART = { alley: 'fight', site: 'site', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg', cemetery: 'cemetery', mausoleum: 'mausoleum', toilet: 'toilet' };
 
 // copy a sprite into a canvas `cssH` CSS px tall, sized in CSS to match exactly. Plain art
 // gets a whole number of device pixels per art pixel; finer composites (.res) and anything

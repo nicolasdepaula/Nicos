@@ -205,6 +205,10 @@ const AIR = {
   cassian_hall: { beams: [[0.08, 0.06, 0.2, 0.52, 0.36, 0.46, SUN, 0.22], [0.31, 0.12, 0.345, 0.46, 0.22, 0.42, SUN, 0.18]], dust: [34, SUN], snd: ['birds'] },
   gryphon: { beams: [[0.07, 0.06, 0.18, 0.56, 0.38, 0.42, SUN, 0.22], [0.34, 0.16, 0.4, 0.5, 0.24, 0.4, SUN, 0.18]], dust: [34, SUN], glow: [0.2, 'candle', 3], chill: true },
   drama1: { dust: [14, SUN] }, drama2: { dust: [14, SUN] },
+  // the girls' toilet, and who is in it (the white light round her is view.pale, below)
+  toilet_girl: { glow: [0.3, 'lamp', 2], beams: [[0.13, 0.02, 0.22, 0.42, 0.42, 0.5, '255,190,110', 0.2]], dust: [20, '255,205,140'], vig: 0.3, snd: ['drip'] },
+  stitches: { glow: [0.25, 'eyes', 3], dust: [10, '200,215,235'], vig: 0.3, snd: ['drip', 'drone'] },
+  toilet: { glow: [0.5, 'bad', 2], dark: 0.35, pane: [[0.11, 0, 0.2, 0.4]], dust: [12, '205,210,200'], fog: { a: 0.2, y0: 0.55, y1: 1, col: '130,140,140', v: 0.5 }, vig: 0.4, snd: ['drip', 'drone'] },
   // Purrsec's
   purrsec: { glow: [0.4, 'neon', 2], spots: [[0.86, 0.11, 60, '190,70,255', 0.3, 'neon'], [0.39, 0.07, 46, '255,190,110', 0.2, 'lamp']], steam: [[0.3, 0.71, 34]], blink: [[0.93, 0.37, 4, '80,170,255', 700], [0.96, 0.42, 4, '80,170,255', 1130], [0.93, 0.45, 4, '90,255,170', 1900]], dust: [8, '200,160,255'] },
   aff_purrsec: { glow: [0.35, 'neon', 2], spots: [[0.79, 0.07, 56, '190,70,255', 0.28, 'neon']], steam: [[0.1, 0.67, 34]], dust: [8, '200,160,255'] },
@@ -220,7 +224,7 @@ const AIR = {
   aff_winnie: { glow: [0.35, 'candle', 2], spots: [[0.03, 0.35, 60, '255,170,80', 0.3, 'candle']], pane: [[0.7, 0.06, 0.86, 0.36]], dust: [10, WARM] },
 };
 // the splash arts: sparks in the colour of the principle
-Object.entries({ splash: '150,225,205', splash_kratos: '255,80,80', splash_metanoia: '255,160,70', splash_harmonia: '255,215,110', splash_genesis: '150,235,110', splash_gnosis: '190,100,255', splash_apeiron: '90,170,255', isabella: '255,80,90', kazsplash: '90,190,255', grenkovsplash: '220,235,255', blanchesplash: '150,235,120', winniesplash: '200,100,255' })
+Object.entries({ splash: '150,225,205', splash_kratos: '255,80,80', splash_metanoia: '255,160,70', splash_harmonia: '255,215,110', splash_genesis: '150,235,110', splash_gnosis: '190,100,255', splash_apeiron: '90,170,255', isabella: '255,80,90', kazsplash: '90,190,255', grenkovsplash: '220,235,255', blanchesplash: '150,235,120', johnsplash: '255,160,70', winniesplash: '200,100,255' })
   .forEach(([k, c]) => (AIR[k] = { embers: [26, c], glow: [0.22, 'eyes', 2] }));
 
 // ---- drawing it
@@ -327,6 +331,7 @@ const FIGHT_AIR = {
   bar: { tint: 'rgb(244,218,178)', pool: ['255,200,120', 0.22], front: { a: 0.2, y0: 0.74, y1: 1, col: '140,120,100', v: 0.7 } },
   cemetery: { tint: 'rgb(198,204,250)', pool: ['130,150,235', 0.32], front: { a: 0.5, y0: 0.68, y1: 1, col: '125,142,200', v: 1.2 } },
   mausoleum: { tint: 'rgb(192,204,240)', pool: ['100,140,215', 0.32], front: { a: 0.46, y0: 0.68, y1: 1, col: '110,128,178', v: 1 } },
+  toilet: { tint: 'rgb(222,226,220)', pool: ['190,200,195', 0.14], front: { a: 0.2, y0: 0.76, y1: 1, col: '150,160,158', v: 0.7 } },
 };
 const inFight = () => !!B && view.hero === 'back' && !view.dream;
 function airPool(x, W, H, t) {
@@ -414,4 +419,46 @@ function airSound() {
   if (want.includes('owl')) every('owl', 13, 30, (t) => [0, 0.5, 0.68].forEach((d, i) => sTone(t + d, i ? 0.16 : 0.34, 0.05 * vol, 'sine', 390, 350)));
   if (want.includes('birds')) every('birds', 1.8, 6.5, (t) => { const f = 2300 + Math.random() * 1500; for (let i = 0; i < 2 + Math.random() * 4; i++) sTone(t + i * 0.13, 0.08, 0.03 * vol, 'sine', f * (1 + 0.1 * Math.random()), f * (i % 2 ? 0.8 : 1.25)); });
   if (fight && OPT.sound) every('heart', 0.8, 0.85, (t) => { sTone(t, 0.14, 0.3 * vol, 'sine', 62, 38); sTone(t + 0.27, 0.12, 0.2 * vol, 'sine', 56, 36); });
+}
+
+// ---- the light round the girl in the toilet: white, and not quite see-through, like milk in water. It covers instead of shining
+// ('source-over', nothing else in the game does), it comes in slow uneven blades, and everything loose in the air drifts towards her.
+// view.pale: { t0 (it grows from there), out (it dies away from there), at [x, y] (the spot in the picture; in a fight, round her) }.
+// paleWhite(from, to, ms) fades a sheet of plain white over everything
+const paleK = (t) => { const p = view.pale, a = clamp((t - p.t0) / 2200, 0, 1), b = p.out ? clamp(1 - (t - p.out) / 1800, 0, 1) : 1; return a * a * (3 - 2 * a) * b; };
+const paleWhite = (from, to, ms) => { if (view.pale) view.pale.white = { from, to, ms: ms / OPT.speed, t0: performance.now() }; };
+let paleCv = null;
+function paleAt(W, H) {
+  const f = view.enemies[0]; if (f) { const im = A.enemy(f.id); return [f.x + OX, footY(f) - im.height * scaleOf(im, foeSc(f)) * (f.pose === '_crouch' ? 0.38 : 0.55)]; }
+  return airMap && view.pale.at ? airAt(...view.pale.at) : [W / 2, H / 2];
+}
+function paleVeil(x, W, H, t, a) {
+  const w = Math.ceil(W / 3), h = Math.ceil(H / 3), [px, py] = paleAt(W, H), cx = px / 3, cy = py / 3, R = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy));
+  if (!paleCv) paleCv = document.createElement('canvas');
+  if (paleCv.width !== w || paleCv.height !== h) { paleCv.width = w; paleCv.height = h; }
+  const y = paleCv.getContext('2d'); y.globalCompositeOperation = 'source-over'; y.globalAlpha = 1; y.clearRect(0, 0, w, h);
+  const g = y.createRadialGradient(cx, cy, 0, cx, cy, R), b = 0.5 + 0.5 * Math.sin(t / 1300);
+  g.addColorStop(0, 'rgba(246,248,250,0.16)'); g.addColorStop(0.14, 'rgba(246,248,250,0.2)'); g.addColorStop(0.3, `rgba(248,249,250,${0.42 + 0.12 * b})`); g.addColorStop(0.62, `rgba(236,240,244,${0.3 + 0.08 * b})`); g.addColorStop(1, 'rgba(225,230,238,0.2)');
+  y.fillStyle = g; y.fillRect(0, 0, w, h);
+  for (let i = 0; i < 11; i++) { // the blades: each opens, leans and closes in its own time
+    const an = (i / 11) * Math.PI * 2 + 0.5 * Math.sin(t / 4300 + i * 2.3), sp = 0.05 + 0.1 * wob(t / 1700 + i * 5), k = wob(t / 1200 + i * 9);
+    const l = y.createRadialGradient(cx, cy, R * 0.1, cx, cy, R); l.addColorStop(0, 'rgba(255,255,255,0)'); l.addColorStop(0.2, `rgba(255,255,255,${0.42 * k})`); l.addColorStop(1, 'rgba(255,255,255,0)');
+    y.fillStyle = l; y.beginPath(); y.moveTo(cx, cy); y.arc(cx, cy, R, an - sp, an + sp); y.closePath(); y.fill();
+  }
+  y.lineWidth = 3; // rings, closing in on her
+  for (let i = 0; i < 3; i++) { const p = 1 - ((t / 5200 + i / 3) % 1); y.globalAlpha = 0.34 * Math.sin(p * Math.PI); y.strokeStyle = '#fff'; y.beginPath(); y.arc(cx, cy, 6 + p * R * 0.8, 0, 7); y.stroke(); }
+  if (airLevel() === 2) { y.globalAlpha = 0.4; const im = smoke('255,255,255'), o = (t * 0.003) % 90; for (let py2 = -o; py2 < h; py2 += 90) for (let px2 = -((t * 0.0017) % 120); px2 < w; px2 += 120) y.drawImage(im, px2, py2, 120, 90); }
+  x.save(); soft(x); x.globalAlpha = a; x.drawImage(paleCv, 0, 0, W, H); x.restore();
+}
+function paleBack(x, W, H, t) { if (view.enemies.length) paleVeil(x, W, H, t, paleK(t) * 0.95); } // in a fight: behind everyone
+function paleFront(x, W, H, t) {
+  const k = paleK(t), fight = view.enemies.length > 0, [cx, cy] = paleAt(W, H);
+  if (!fight) paleVeil(x, W, H, t, k * (view.focus && view.focus.z > 1 ? 0.62 : 0.9)); // (thinner over her face, close up)
+  x.save(); soft(x);
+  for (let i = 0; i < (airLevel() === 2 ? 34 : 16); i++) { // flakes, falling towards her from every side
+    const T = 5200 + 4200 * hsh(i + 3), u = t / T + hsh(i), c = Math.floor(u), p = u - c, an = hsh(c * 7 + i) * 6.283, r = (1 - p) * W * 0.55 + H * 0.16;
+    dab(x, 'puff', '255,255,255', cx + Math.cos(an + p) * r, cy + Math.sin(an + p) * r * 0.62, 1.6 + 2.6 * hsh(i + 9), k * 0.95 * Math.sin(p * Math.PI));
+  }
+  const s = view.pale.white; if (s) { const q = clamp((t - s.t0) / s.ms, 0, 1); x.globalAlpha = clamp(s.from + (s.to - s.from) * q * q * (3 - 2 * q), 0, 1); x.fillStyle = '#f6f8fa'; x.fillRect(0, 0, W, H); }
+  x.restore();
 }

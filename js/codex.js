@@ -86,6 +86,7 @@ DX.codex = (() => {
     witch_leather: ['Human · witch', `Leather, fishnets and a chain she swings twice before you see it once. Chants herself into a fury, and her kiss leaves you weak.`],
     witch_goth: ['Human · witch', `Black everything, a ritual knife and a pocket full of grave dirt for your eyes. The youngest-looking of them, and not the least dangerous.`],
     infant_revenant: ['Eidolon · revenant', `A baby's eidolon, called back out of its tomb by somebody else's black magic. Cold hands, a scream that goes through walls, and already the revenant's trick: it changes its principle, then changes it back. Small. Not weak.`],
+    stitched_girl: ['Unknown', `She was hiding in the girls' toilet at St. Cassian's: a girl in a long red coat, frightened of everybody, with stitches all over her. No energy John could name. A white light nobody could explain. Every blow landed and none of them did anything, and then she fainted by herself. Not an eidolon. Not a daemon. A teran, John says, because nothing else is left.`],
     witch_fang: ['Human · witch', `Long coat, fang piercing, an iron stake. When he draws the dark in, something big is coming next turn: Block when he does, or silence him first.`],
     hanged_man: ['Eidolon', `He comes down the stairs without touching them, to the creak of a rope. When the creaking stops, get your guard up: the drop comes next. Cut the rope: blades bite, blows just set him swinging.`],
   };
@@ -183,12 +184,14 @@ DX.codex = (() => {
         [(S) => !!S.seen.revenant, `She stood between you and the thing in the mausoleum without a joke, for once. The jokes came back on the way to Blanche's.`],
         [(S) => !!(S.affEv || {}).winnie, `Gets invited to every witch party in town, because she looks like she'd be fun at a ritual, and goes back later with the hammer. Why she hates them so much, she'll tell you one day. Maybe.`],
       ] },
-    { id: 'john', name: 'John', sheet: 'john', at: (S) => !!(S.seen && S.seen.john), role: () => 'Exorcist · priest', oath: '???',
+    { id: 'john', name: 'John', sheet: 'john', at: (S) => !!(S.seen && S.seen.john), role: () => 'Exorcist · priest', pr: (S) => (S.seen.girl ? 'metanoia' : null), oath: '???',
       facts: [['Full name', 'John Bellarmine'], ['Met', 'Outside 9 Lantern Row'], ['Travels', 'On foot']],
       bio: [
         [0, `A tall priest with an eyepatch, a scar and very few words. He was standing outside Mr. Grenkov's door one morning, asked if you were an exorcist, and told you to follow him. You did.`],
         [(S) => !!S.seen.cassian, `The third most experienced exorcist in Raincourt, after Mr. Grenkov and Blanche, and the only one who is ordained. Hears about trouble from a network of priests who help each other. Admires Winnie's work, and likes working with her. You can't picture it.`],
         [(S) => !!S.seen.drama, `Can normally feel it when something is wrong with a place. At St. Cassian's, he couldn't. Also, he may have made a joke. Nobody is sure.`],
+        [(S) => !!S.seen.girl, `Fights with his bare hands. His oath skill is Scorching Fists: his fists catch fire, and what they hit burns. In the girls' toilet at St. Cassian's he threw a punch that would have gone through a wall, and it did nothing. He didn't like that.`],
+        [(S) => !!S.seen.johnIn, `Says a mission will sometimes come to nothing, and that you should get used to it. Then he asked your name, and smiled. You're nearly sure.`],
       ] },
   ];
 

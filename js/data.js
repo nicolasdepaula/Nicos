@@ -284,8 +284,18 @@ DX.data = (() => {
       tree: ['scalpel', 'bedside', 'triage'],
       base: { maxHp: 30, maxSp: 14, str: 5, def: 3, agi: 6, vit: 5, ins: 5, wil: 5 },
       grow: { maxHp: 5, maxSp: 3, str: 0.7, def: 0.8, agi: 0.8, vit: 0.8, wil: 0.4 } },
+    // John: Metanoia. A priest who fights with his bare hands (bare: he never carries a weapon). His fists, once lit, are the weapon
+    john: { name: 'John', sheet: 'john', skills: ['scorch'], faces: ['calm', 'stern', 'shout'], splash: 'johnsplash', oathArt: 'oath_john', his: 'his', role: 'Exorcist · priest', pr: 'metanoia', bare: true,
+      tree: ['quiet', 'cassock', 'penance'],
+      base: { maxHp: 40, maxSp: 12, str: 16, def: 4, agi: 6, vit: 4, ins: 5, wil: 5 },
+      grow: { maxHp: 7, maxSp: 2, str: 1.8, def: 1, agi: 0.8, ins: 0.4 } },
   };
   const ALLY_SKILLS = {
+    // John's: his fists catch fire. One huge punch now, and until the fire goes out (rounds) his bare hands strike with Metanoia
+    scorch: { name: 'Scorching Fists', sp: 6, pow: 1.5, sure: true, oath: true, type: 'blunt', burn: 3, fists: 3, pose: 'special', txt: 'His fists catch fire: one huge punch of Metanoia that never misses and always burns for three rounds. His fists stay lit for three rounds too, and every punch burns.' },
+    quiet: { branch: 'Hands', name: 'Quiet Blow', lvl: 1, sp: 3, pow: 1.4, acc: 95, stun: 15, type: 'blunt', pose: 'punch', txt: 'One punch, and no wasted movement. Can daze.' },
+    cassock: { branch: 'Vows', name: 'Heavy Cassock', lvl: 1, passive: { def: 2, maxHp: 12 }, txt: '+2 Guard, +12 max HP.' },
+    penance: { branch: 'Vows', name: 'Penance', lvl: 3, req: 'cassock', passive: { maxSp: 6, crit: 5 }, txt: '+6 max SP, +5% crit.' },
     // Grenkov's: the wall goes up in front of everyone; then he pushes it over onto them
     bulwark: { name: 'Bulwark', sp: 4, kind: 'wall', self: true, pose: 'back', txt: 'Bricks, railings, a bus shelter: whatever is near becomes a wall. The whole party blocks this round.' },
     ram: { name: 'Battering Wall', sp: 8, pow: 1.05, all: true, sure: true, oath: true, knock: 40, type: 'blunt', pose: 'special', txt: 'He raises a wall and shoves it onto them. Hits every enemy, never misses, can knock them down.' },
@@ -416,6 +426,9 @@ DX.data = (() => {
     // shift: it changes its principle, [to, rounds as itself, rounds as the other] (combat.js shiftPr)
     infant_revenant: E('Infant Revenant', 720, 20, 5, 12, 240, [0, 0], [['Cold hands', 1.2, 90, 'weaken'], ['Clutch & bite', 1.45, 84, 'bleed'], ['Cries', 0, 100, 'fear', 0.5], ['Feeds', 0, 100, 'heal', 0.3], ['Deep breath', 0, 100, 'charge', 0.55]],
       { boss: true, pr: 'metanoia', shift: ['kratos', 2, 2], spirit: 0.25, res: { slash: 1.25, pierce: 0.75 }, big: ['The scream', 2.4, 96] }),
+    // chapter 3, the girls' toilet at St. Cassian's. Nobody knows what she is. untouch: every hit lands and does nothing, and no
+    // status takes hold (combat.js). She never attacks: the story plays her turns (story-ch3.js)
+    stitched_girl: E('???', 100, 0, 0, 1, 0, [0, 0], [['Nothing', 0, 100, 'still']], { hidePr: true, untouch: true, kind: 'unknown' }),
     masked_boss: E('The Kingpin', 230, 15, 6, 9, 400, [300, 400], [['Crushing blow', 1.6, 80, 'stun'], ['Chain lash', 0.8, 95, 'blind'], ['Rally', 0, 100, 'summon:assassin', 0.4], ['Slow stare', 0, 100, 'fear', 0.4]], { boss: true }),
   };
   // what some of them carry (combat.js itemMove): the same bandages, pills, spray and firecrackers you buy. Used once each;

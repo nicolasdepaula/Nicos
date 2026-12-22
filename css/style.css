@@ -837,6 +837,7 @@ button.row2.own[disabled]{opacity:1}button.row2.own .tx small{color:var(--gold)}
 .popup.book .card{width:min(700px,94vw)}.popup.book h2{font-size:34px}
 @media(orientation:landscape) and (max-height:540px){.popup.book h2{font-size:26px}.popup.book p{font-size:16px}}
 .popup .ppick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 8px}
+.popup .ppick.six{grid-template-columns:repeat(3,1fr)}
 .popup .pm{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;border-radius:14px;border:2px solid #3a3150;background:#1a1524;cursor:pointer;text-align:center;opacity:.75;transition:opacity .15s,border-color .15s,transform .15s}
 .popup .pm:hover{opacity:1}
 .popup .pm.on{opacity:1;border-color:var(--gold);background:linear-gradient(180deg,#3a2f20,#1d1726);transform:translateY(-2px)}
@@ -855,6 +856,7 @@ button.row2.own[disabled]{opacity:1}button.row2.own .tx small{color:var(--gold)}
   .popup.wide .card{padding:10px 14px 10px}
   .popup.wide h2{font-size:30px;margin:0 0 4px}
   .popup .pm{padding:4px}
+  .popup .ppick.six{grid-template-columns:repeat(6,1fr);gap:5px}.popup .six .pm .pr{font-size:14px}.popup .six .pm .nt{font-size:12.5px}
   .popup .pm canvas{width:36px!important;height:36px!important}
   .popup .pm .nm{font-size:16px}.popup .pm .skl{display:none}
   .popup .pverd{font-size:15px}.popup .prec{font-size:13px;margin-top:2px}

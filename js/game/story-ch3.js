@@ -11,7 +11,9 @@
 // Kaz; 'cemetery' = the old cemetery, hunting witches with them; 'cem2' = the next day: Winnie's call, and that
 // night the cemetery again, in the rain, the mausoleum and a revenant; 'roam2' = free days again; a week
 // later, 'john' = a priest outside Grenkov's door; 'cassian' = the school he walks you to; 'gryphon' = looking for what's
-// wrong there, with him and Isabella; 'roam3' = free days again (the story stops there for now)
+// wrong there, with him and Isabella; 'toilet' = what Isabella finds; 'office' = that night, at Blanche's, and goodbyes
+// outside: the end of the chapter; 'roam4' = free days again (the story stops there for now). 'roam3' = free days in a save
+// from when the story stopped after 'gryphon': the next morning John comes for you (johnBack)
 // the hero's oath outfits (assets/outfits/<principle>/), worn from this chapter on: S.outfit
 const OUTFIT_NAME = { kratos: 'Church Grim', metanoia: 'Gargoyle', harmonia: 'Church Bells', genesis: 'Yew Tree', gnosis: 'Stained Glass', apeiron: 'Pilgrim' };
 // the hero's splash art (the gear and skill menus): his oath outfit's, once he wears one
@@ -21,7 +23,7 @@ const heroSplash = () => (S && S.outfit ? 'splash_' + S.outfit : 'splash');
 const OUTFIT_TIP = 'Outfits change your splash art, your portraits and your sprites (in the streets and in fights). The painted story scenes always show you in the clothes you started in.';
 const oathOutfit = () => S.oath || S.oathPr || 'kratos';
 // the free days in the city (city.js): before day 8, and after it
-const roaming = () => !!S && S.ch === 3 && ['out', 'roam', 'caller', 'roam2', 'roam3'].includes(S.chStep);
+const roaming = () => !!S && S.ch === 3 && ['out', 'roam', 'caller', 'roam2', 'roam3', 'roam4'].includes(S.chStep);
 const canChangeOutfit = () => !!S && !FREE && !B && (S.ch > 3 || roaming() || (S.ch === 3 && S.chStep === 'library'));
 // the Outfit button (☰ → Party → you): true if he changed
 async function wardrobe() {
@@ -43,6 +45,8 @@ async function chapter3(under) {
   if (S.chStep === 'cem2') { await A.dress(S.outfit); return cem2(under); }
   if (S.chStep === 'john') { await A.dress(S.outfit); return johnDay(under); }
   if (S.chStep === 'cassian') { await A.dress(S.outfit); return cassian(under); }
+  if (S.chStep === 'toilet') { await A.dress(S.outfit); return girlFound(under); }
+  if (S.chStep === 'office') { await A.dress(S.outfit); return girlOffice(under); }
   if (S.chStep === 'gryphon') { await A.dress(S.outfit); return gryphonHub(under); }
   if (roaming()) { // free days in the city (city.js)
     await A.dress(S.outfit);
@@ -533,21 +537,22 @@ async function cassian(under) {
   clearStage('gryphon', { art: null }); drawHud();
   blackOut(d, 1800, false); await sleep(1500);
   await talk(P.casColada()); vnHide(); menu('', []);
-  await popup({ kicker: 'Party', title: 'Isabella joined the party', body: 'And she has Colada with her. John Bellarmine is coming along too.', stamp: 'Joined', buttons: [{ label: 'OK', primary: true, value: true }] });
+  await popup({ kicker: 'Party', title: 'Isabella and John joined the party', body: 'She has Colada with her. He has his hands.', stamp: 'Joined', buttons: [{ label: 'OK', primary: true, value: true }] });
   gryphonHub();
 }
 // where to look: [id, the place, something odd (counts) or not]. What they find is in P.schFind
 const SCH_SPOTS = [['r2a', 'Room 2A', 0], ['r2b', 'Room 2B', 1], ['r2c', 'Room 2C', 1], ['window', 'The bench by the window', 1], ['chart', 'The star chart on the wall', 1], ['music', 'The music room', 0], ['closet', 'The broom cupboard', 0], ['staff', 'The staff room', 0]];
 const SCH_ODD = SCH_SPOTS.filter((s) => s[2]).length;
+const SCH_PARTY = ['isabella', 'john'];
 function schStart() {
   S.sch = { ...(S.sch || {}), left: shuffled(SCH_SPOTS.map((s) => s[0])), odd: 0 };
-  applyParty(['isabella']);
+  applyParty(SCH_PARTY);
 }
 function gryphonHub(under) {
   vnHide();
   if (!$('.log')) gameLayout(); else drawHud();
   if (!S.sch || !S.sch.left) schStart();
-  if (S.allyId !== 'isabella' || !S.ally) applyParty(['isabella']);
+  if (partyNow().join() !== SCH_PARTY.join()) applyParty(SCH_PARTY);
   clearStage('gryphon', { art: null }); setArt('gryphon', under ? 1 : 500);
   if (under) blackOut(under, 1500, false);
   save();
@@ -568,18 +573,93 @@ async function schLook(k) {
   save();
   gryphonHub();
 }
-// every odd thing found, and the bell: whatever it is, it's here, but not with four hundred students in the corridor.
-// The story stops here for now, and the free days start again
+// every odd thing found, and one door left that nobody has opened
 async function gryphonEnd() {
   menu('', []);
   setArt(null, 1); await sleep(700);
   await talk(P.schEnd()); vnHide(); menu('', []);
+  S.chStep = 'toilet'; save();
+  sfx('creak');
+  girlFound(await blackIn(1400));
+}
+// a save from when the story stopped here: the Quarter has been emptied, and John walks over to fetch you
+async function johnBack() {
+  menu('', []);
+  await talk(P.johnBack()); vnHide(); menu('', []);
+  S.sch = { party: partyNow() }; applyParty(SCH_PARTY); S.chStep = 'toilet'; S.day.home = 0; fullHeal(); save();
+  const d = await blackIn(1800);
+  await sleep(500);
+  const e = await schScene(d, 'gryphon', '<b>The Gryphon Quarter.</b> Late in the afternoon. Not a soul.', P.johnBack2());
+  girlFound(e);
+}
+// the girls' toilet. Isabella goes in alone, and calls the other two; then the white light, and a fight that isn't one
+async function girlFound(under) {
+  if (!$('.log')) gameLayout(); else drawHud();
+  if (!under) under = await blackIn(1200);
+  if (partyNow().join() !== SCH_PARTY.join()) { if (!S.sch || !S.sch.party) S.sch = { ...(S.sch || {}), party: [] }; applyParty(SCH_PARTY); }
+  clearStage('toilet', { art: null, focus: null }); setArt('toilet_girl', 1);
+  log('<b>The girls\' toilet.</b> The Gryphon Quarter.', true);
+  await sleep(300); blackOut(under, 2400, false); await sleep(2300);
+  await talk(P.girlSeen());
+  view.focus = null; focusArt(0.5, 0.4, 1, 1); setArt('stitches', 1200); await sleep(1400);
+  await talk(P.girlClose()); vnHide();
+  view.pale = { t0: performance.now(), at: [0.5, 0.25] }; sfx('mirror'); await sleep(2600);
+  await talk(P.girlLight()); vnHide(); menu('', []);
+  focusArt(0.5, 0.225, 3.4, 2600); sfx('holy'); await sleep(1700);
+  paleWhite(0, 1, 1500); await sleep(1700);
+  girlFight();
+}
+// nothing works on her (js/data.js: untouch). Round one: the hero, Isabella, her, then John and his Scorching Fists; round two,
+// the three of them again, and before anything else can happen she faints
+function girlFight() {
+  S.seen.girl = 1;
+  const said = {};
+  const done = () => girlDown();
+  battle(['stitched_girl'], { scene: 'toilet', story: true, pose: '_crouch', mustHit: 1, intro: '<em>She doesn\'t get up.</em>',
+    order: (n) => (n === 1 ? ['hero', 'isabella', 'foe', 'john'] : ['hero', 'isabella', 'john', 'foe']),
+    tips: { 1: P.girlStart() },
+    after: async (id, n) => { if (n === 1 && !said[id] && P.girlZero(id)) { said[id] = 1; await sleep(350); await talk(P.girlZero(id)); } },
+    cue: async (id, n) => { if (id !== 'john' || n !== 1) return null; await talk(P.johnFists()); return 'scorch'; },
+    foeTurn: async (f, n) => {
+      await sleep(400);
+      if (n === 1) { // she gets to her feet, and that's all
+        f.pose = null; log(`<b>???</b> stands up. She does nothing else.`); await sleep(900); return;
+      }
+      f.pose = '_stagger'; sfx('swish'); await sleep(900);
+      await talk(P.girlFaint()); vnHide();
+      f.hp = 0; f.pose = null; f.fadeAt = Infinity; f.tag.remove(); sfx('hit'); if (view.pale) view.pale.out = performance.now(); // and the light goes with her
+      log('<b>???</b> faints.'); await sleep(2000);
+      stopFight(done);
+    },
+    onWin: done, onLose: done });
+  view.pale = { t0: performance.now() - 9000 }; view.focus = null; paleWhite(1, 0, 1600);
+}
+async function girlDown() {
+  view.pale = null;
+  await talk(P.girlDown()); vnHide();
+  const w = await blackIn(1100); // a few minutes later
+  w.innerHTML = '<div><small>Nobody moves. Nobody says anything.</small><b>A few minutes later</b></div>'; await sleep(200); w.classList.add('on'); await sleep(2600); w.classList.add('off'); await sleep(1000);
+  await blackOut(w, 1400);
+  await talk(P.girlWhat()); vnHide(); menu('', []);
   const d = await blackIn(2000);
+  S.chStep = 'office'; fullHeal(); save();
+  await sleep(500);
+  girlOffice(d);
+}
+// Blanche's, that night; then the street outside, and the end of the chapter. John can be asked along from here on
+async function girlOffice(under) {
+  if (!$('.log')) gameLayout(); else drawHud();
+  if (!under) under = await blackIn(1200);
+  let d = await schScene(under, 'clinic', '<b>14 Stillwater Lane.</b> Blanche\'s office, that night.', P.girlOffice(), 1700);
+  d = await schScene(d, 'avenue', 'Stillwater Lane, a few minutes later.', P.girlBye(), 2600);
+  await sleep(400);
   const party = (S.sch && S.sch.party) || [];
-  S.sch = null; S.chStep = 'roam3'; applyParty(party.filter((id) => partyIds().includes(id)));
+  S.seen.johnIn = 1; S.sch = null; S.chStep = 'roam4'; applyParty(party.filter((id) => partyIds().includes(id)));
   if (S.task && S.task.urgent && !S.task.at) { S.seen.lapsed = S.task.name.replace(/^Urgent: /, ''); S.task = null; } // an urgent job doesn't wait
   S.day = newDay((S.day ? S.day.n : (S.r2 || CALL_DAY + 2) + JOHN_AFTER) + 1); S.day.home = 1; fullHeal(); drawHud(); save();
+  const card = await titleCard('Chapter 3 · Fool\'s Errand', 'End', { fadeIn: 1, hold: 3000, keep: true });
+  if (d) d.remove();
   await popup({ kicker: 'Main story', title: 'To be continued', stamp: '…',
-    html: 'Something is hiding in the Gryphon Quarter, and it was careful not to be found. The story picks up from here soon.<br><br>Until then, the days are yours again.' });
-  wakeUp3(d);
+    html: 'A girl nobody can hurt is asleep in Blanche\'s office, and nobody knows what she is. The story picks up from here soon.<br><br>Until then, the days are yours again. <b>John</b> can join your party now: the Party button on the map.' });
+  wakeUp3(card);
 }

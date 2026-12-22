@@ -93,7 +93,7 @@ function partyView(body) {
   on(body, '.pcard', (b) => { sfx('blip'); openMenu('party', b.dataset.who, apPending(b.dataset.who) ? 'status' : pending(b.dataset.who) ? 'abil' : 'status'); });
 }
 // where to centre a splash in the tall frame, when he isn't in the middle of it
-const SPLASH_POS = { splash_apeiron: '74% 30%', isabella: '36% 20%', grenkovsplash: '40% 20%', kazsplash: '34% 18%' };
+const SPLASH_POS = { splash_apeiron: '74% 30%', isabella: '36% 20%', grenkovsplash: '40% 20%', kazsplash: '34% 18%', johnsplash: '50% 15%' };
 // one of you: their picture, and Status / Gear (and the hero's Abilities, greyed out until Grenkov's library) beside it
 function memberView(body) {
   const who = DK.who, pt = party(), other = pt.length > 1 ? pt[(pt.indexOf(who) + 1) % pt.length] : null;
@@ -146,9 +146,9 @@ function gearPane(pane, who) {
   if (DK.slot) return gearPick(pane, who);
   const lock = !!B;
   pane.innerHTML = `<div class="rows">${D.SLOTS.map(([slot, label]) => {
-    const id = S.eq[who][slot], own = boundOf(who, slot), spare = own ? 0 : Object.keys(S.inv).filter((k) => S.inv[k] > 0 && slotOf(k) === slot).length, ic = id && iconOf(id);
-    return `<button class="row2${own ? ' own' : ''}" data-slot="${slot}" data-k="g-${slot}" ${lock || own ? 'disabled' : ''}${own ? ` title="${esc(itemOf(id).name)} never leaves ${her(who)} hand."` : ''}><span class="ic">${ic ? `<img src="${ic}" alt="">` : ''}</span>
-      <span class="tx"><small>${esc(label)}${own ? ` · ${her(who) === 'his' ? 'his' : 'hers'} alone` : ''}</small><b>${id ? esc(itemOf(id).name) : '—'}</b>${id ? `<em>${esc(statLine(id))}</em>` : ''}${own ? `<p>${esc(itemOf(id).txt)}</p>` : ''}</span>${spare ? `<i class="pill new">${spare} spare</i>` : ''}</button>`;
+    const bare = slot === 'weapon' && bareHands(who), id = S.eq[who][slot], own = boundOf(who, slot) || bare, spare = own ? 0 : Object.keys(S.inv).filter((k) => S.inv[k] > 0 && slotOf(k) === slot).length, ic = id && iconOf(id);
+    return `<button class="row2${own ? ' own' : ''}" data-slot="${slot}" data-k="g-${slot}" ${lock || own ? 'disabled' : ''}${own ? ` title="${bare ? `${esc(whoName(who))} doesn't carry a weapon.` : `${esc(itemOf(id).name)} never leaves ${her(who)} hand.`}"` : ''}><span class="ic">${ic ? `<img src="${ic}" alt="">` : ''}</span>
+      <span class="tx"><small>${esc(label)}${own ? ` · ${her(who) === 'his' ? 'his' : 'hers'} alone` : ''}</small><b>${id ? esc(itemOf(id).name) : bare ? 'Bare hands' : '—'}</b>${id ? `<em>${esc(statLine(id))}</em>` : ''}${bare ? '<p>No weapon, ever. His fists are enough.</p>' : own ? `<p>${esc(itemOf(id).txt)}</p>` : ''}</span>${spare ? `<i class="pill new">${spare} spare</i>` : ''}</button>`;
   }).join('')}</div>${lock ? '<p class="note">No changing gear in the middle of a fight. Weapons are the exception: pick Weapon in the battle menu. It takes the whole turn.</p>' : ''}`;
   on(pane, '[data-slot]', (b) => { sfx('blip'); DK.slot = b.dataset.slot; renderDeck(); });
 }
@@ -273,7 +273,10 @@ function objective() {
     if (S.chStep === 'john') return ['A man of few words', 'A priest was waiting outside Mr. Grenkov\'s door, and he told you to follow him.'];
     if (S.chStep === 'cassian') return ['St. Cassian\'s College', 'Something is off in a religious school on the far side of the city. John Bellarmine wants a second exorcist with him.'];
     if (S.chStep === 'gryphon') return ['The Gryphon Quarter', `Something in this part of St. Cassian\'s has been off since yesterday, and John can\'t feel it. Look for it the old way, with him and Isabella: open doors, and look closely. ${(S.sch && S.sch.odd) || 0}/${SCH_ODD} odd things found.`];
-    if (S.chStep === 'roam3') return ['After St. Cassian\'s', 'Something is hiding in the Gryphon Quarter. Father Stone is keeping it closed, and John will come for you when it\'s time to go back. (The story continues soon.) Until then, the days are yours.'];
+    if (S.chStep === 'roam3') return ['After St. Cassian\'s', 'Something is hiding in the Gryphon Quarter. Father Stone is keeping it closed, and John will come for you in the morning.'];
+    if (S.chStep === 'toilet') return ['The last door', 'Everything odd in the Gryphon Quarter points at one door: the girls\' toilet. Isabella has gone in to look.'];
+    if (S.chStep === 'office') return ['The girl', 'Nothing you did could hurt her, and then she fainted by herself. John carried her to Blanche\'s.'];
+    if (S.chStep === 'roam4') return ['Nothing, perhaps', 'The girl from St. Cassian\'s is asleep at Blanche\'s office, and nobody can say what she is. (The story continues soon.) Until then, the days are yours.'];
     if (S.chStep === 'roam') return ['Free days', 'Mr. Grenkov says he\'ll be in touch soon, with a mission in mind. Until then: missions, friends, and the books in his library (☰ → Party → you → Abilities).'];
     return ['Seven days', `Mr. Grenkov starts your training on day ${TRAIN_DAY} (${trainWhen().toLowerCase()}). Until then: rest, practise, take his missions at 9 Lantern Row.`];
   }
@@ -412,10 +415,10 @@ function foeCard(det, id) {
   }).join('');
   det.innerHTML = `<div class="foe"><div class="fig${e.aura ? ' aura' : ''}"><canvas width="1" height="1"></canvas></div><div class="fx">
     <small class="kick">${esc(CX.ENEMIES[id][0])}</small><h2>${esc(foeName(id))}${prIcon(e.pr, 'big')}</h2><p class="lore">${esc(CX.ENEMIES[id][1])}</p>
-    ${e.pr ? prLine(e.pr) + (e.spirit && !e.boss ? '<p class="note">Usually, anyway: Grenkov\'s notes say when it\'s another.</p>' : '') : e.hidePr ? '<p class="note">Principle: <b>unknown</b>. Something blocks the view.</p>' : ''}
-    <p class="note">${won ? `Beaten ${d.won} time${d.won > 1 ? 's' : ''}.` : id === 'possessed' ? 'Not beaten. Not that night.' : 'Not beaten yet: win a fight against one to learn more.'}</p></div></div>
+    ${e.pr ? prLine(e.pr) + (e.spirit && !e.boss ? '<p class="note">Usually, anyway: Grenkov\'s notes say when it\'s another.</p>' : '') : e.hidePr ? `<p class="note">Principle: <b>unknown</b>. ${e.untouch ? 'Nobody can tell.' : 'Something blocks the view.'}</p>` : ''}
+    <p class="note">${won ? `Beaten ${d.won} time${d.won > 1 ? 's' : ''}.` : id === 'possessed' ? 'Not beaten. Not that night.' : e.untouch ? 'Not beaten. Not even scratched. She fainted by herself.' : 'Not beaten yet: win a fight against one to learn more.'}</p></div></div>
     ${won ? `<h4>Stats</h4><div class="stats">${[['HP', e.hp], ['Might', e.atk], ['Guard', e.def], ['Agility', e.agi], ['XP', e.xp], ['Cash', e.cash[1] ? `$${e.cash[0]}–${e.cash[1]}` : '—']].map(([l, v]) => `<div><small>${l}</small><b>${v}</b></div>`).join('')}</div>` : ''}
-    <h4>Takes</h4><div class="stats takes">${takes}</div><p class="note">${hum ? `Only human: every damage type lands the same, and supernatural attacks (oath skills) are super effective.` : `Supernatural: its every move is too. Against you, it follows the principles if you're sworn to one; if you aren't, it's super effective.`}</p>
+    <h4>Takes</h4><div class="stats takes">${takes}</div><p class="note">${e.untouch ? 'Fists, steel, fire, an oath skill: every hit landed, and every hit did nothing.' : hum ? `Only human: every damage type lands the same, and supernatural attacks (oath skills) are super effective.` : `Supernatural: its every move is too. Against you, it follows the principles if you're sworn to one; if you aren't, it's super effective.`}</p>
     ${e.spirit ? `<p class="note">A spirit: fists and ordinary weapons do ${Math.round(e.spirit * 100)}% damage. Consecrated steel and holy water do full.</p>` : ''}
     ${won ? `<h4>Moves</h4><div class="moves">${e.a.map(([n]) => `<div class="mv"><b>${esc(n)}</b></div>`).concat(e.big ? [`<div class="mv"><b>${esc(e.big[0])}</b><small>after a wind-up</small></div>`] : []).join('')}</div>` : ''}`;
   pixelCanvas(det.querySelector('.fig canvas'), A.enemy(id), 230);

@@ -329,10 +329,10 @@ function oathCut(who, m) {
 // ------------------------------------------------------------------ staging: story pictures, focus, fades, chapter cards
 // show a story artwork over the whole picture (null: back to the scene and sprites)
 // ease the current picture's view to a spot (x, y as fractions of the picture), z times bigger
-function focusArt(x = 0.5, y = 0.5, z = 1) {
+function focusArt(x = 0.5, y = 0.5, z = 1, ms = 1400) {
   const o = view.focus || { x: 0.5, y: 0.5, z: 1, t0: 0, px: 0.5, py: 0.5, pz: 1 };
-  const k = clamp((performance.now() - o.t0) / 1400, 0, 1), e = k * k * (3 - 2 * k);
-  view.focus = { x, y, z, t0: performance.now(), px: o.px + (o.x - o.px) * e, py: o.py + (o.y - o.py) * e, pz: o.pz + (o.z - o.pz) * e };
+  const k = clamp((performance.now() - o.t0) / (o.ms || 1400), 0, 1), e = k * k * (3 - 2 * k);
+  view.focus = { x, y, z, ms, t0: performance.now(), px: o.px + (o.x - o.px) * e, py: o.py + (o.y - o.py) * e, pz: o.pz + (o.z - o.pz) * e };
 }
 const setArt = (k, ms = 900) => {
   if (k && k !== 'oath' && !(A.img['art_' + k] || {}).width) report(`no story picture called "${k}" (assets/scenes/${k}.jpg, listed in js/art.js)`);

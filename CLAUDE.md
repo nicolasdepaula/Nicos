@@ -33,6 +33,8 @@ Read README.md first (how to run, lint and test; where everything is). This file
 - A new picture gets a line in `AIR` (js/game/ambience.js): flickering lights, fog, dust, steam, rain on its windows, sounds. Places
   in it are fractions of the picture; a new fight place also gets one in `FIGHT_AIR`. Keep fog and light off faces. Big soft layers are
   drawn small and stretched with `soft()`: painting them at full size is far too slow on a phone.
+- A fight the story plays itself (the girl in the toilet, story-ch3.js `girlFight()`) uses `order`, `cue`, `after` and `foeTurn`, and
+  ends with `stopFight()`; an enemy with `untouch` can't be hurt. `view.pale` is the white light round her (ambience.js).
 - Every story `battle()` gets `onWin` and `onLose` (and `onFlee` if running away should be possible).
   The options are documented above `battle()` in combat.js.
 

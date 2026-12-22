@@ -27,7 +27,7 @@ ERES = 2.3  # js/art.js: the old sheet's pixels per art pixel
 # boss enforcer, the prologue's big possessed thug: as tall as they are, and twice as wide)
 HEIGHT = {"street_thug": 151, "gang_member": 154, "boss_enforcer": 155,
           "witch_velvet": 156, "witch_lace": 142, "witch_leather": 150, "witch_goth": 146, "witch_fang": 152,
-          "infant_revenant": 104}
+          "infant_revenant": 104, "stitched_girl": 134}
 CARDS = [(596, 963), (984, 1350), (1371, 1739)]  # standing, hit, defeated: the white cards' insides
 CARD_Y = (293, 825)
 PORTRAIT = (44, 242, 553, 818)  # inside the portrait's frame
@@ -44,6 +44,9 @@ LAYOUT = {
     # a ghost (ghost: True, cut by ghost() below): no portrait on the sheet, so one is cropped from a story
     # scene (scene: art/scenes/<file>, and the box)
     "infant_revenant": {"ghost": True, "scene": ("revenant.png", (600, 140, 1120, 660)), "cards": [(110, 212, 705, 695), (725, 212, 1320, 695), (1340, 212, 2125, 698)]},
+    # a sheet with real transparency (alpha: True, cut by alpha() below), and two more poses (more: crouching, staggering)
+    "stitched_girl": {"alpha": True, "portrait": (0, 0, 484, 681), "cards": [(505, 40, 775, 680), (1140, 80, 1400, 680), (1730, 440, 2172, 680)],
+                      "more": {"_crouch": (780, 250, 1132, 684), "_stagger": (1424, 120, 1770, 682)}},
 }
 BACKDROP = (58, 42, 44)  # behind a cut-out portrait: the framed portraits' dark sepia
 
@@ -117,6 +120,17 @@ def ghost(c, shadow=True, tol=34):
     return clean(np.ascontiguousarray(rgba[:, ::-1]))
 
 
+def alpha(c, mirror=True):
+    """The biggest piece of a sheet that is already transparent (the hit burst and stray specks are apart from it)."""
+    lab, n = nd.label(c[..., 3] > 40)
+    big = int(np.argmax(nd.sum(c[..., 3] > 40, lab, range(1, n + 1)))) + 1
+    m = nd.binary_dilation(lab == big) & ((lab == big) | (lab == 0))  # and its soft edge
+    ys, xs = np.where(m)
+    sl = (slice(ys.min(), ys.max() + 1), slice(xs.min(), xs.max() + 1))
+    rgba = np.dstack([c[sl][..., :3], np.where(m[sl], c[sl][..., 3], 0)]).astype(np.uint8)
+    return clean(np.ascontiguousarray(rgba[:, ::-1] if mirror else rgba))
+
+
 def main():
     hd = json.loads(open(os.path.join(OUT, "hd.js")).read().split(" = ", 1)[1].rstrip().rstrip(";")) if os.path.exists(os.path.join(OUT, "hd.js")) else {}
     only = os.environ.get("ONLY")  # ONLY=witch_goth,witch_fang: just these (the rest are already packed)
@@ -124,11 +138,15 @@ def main():
         eid = os.path.splitext(os.path.basename(path))[0].split("_", 1)[1]
         if only and eid not in only.split(","):
             continue
-        im = Image.open(path).convert("RGB")
-        a = np.array(im)
         lay = LAYOUT.get(eid)
+        im = Image.open(path).convert("RGBA" if lay and lay.get("alpha") else "RGB")
+        a = np.array(im)
         boxes = lay["cards"] if lay else [(x0, CARD_Y[0], x1, CARD_Y[1]) for x0, x1 in CARDS]
-        if lay and lay.get("ghost"):
+        if lay and lay.get("alpha"):
+            figs = [alpha(a[y0:y1, x0:x1]) for x0, y0, x1, y1 in boxes]
+            for st, (x0, y0, x1, y1) in lay.get("more", {}).items():
+                Image.fromarray(alpha(a[y0:y1, x0:x1])).save(os.path.join(OUT, eid + st + ".png"), optimize=True)
+        elif lay and lay.get("ghost"):
             figs = [ghost(a[y0:y1, x0:x1], shadow=k < 2) for k, (x0, y0, x1, y1) in enumerate(boxes)]
         else:
             figs = [figure(a[y0:y1, x0:x1]) for x0, y0, x1, y1 in boxes]
@@ -138,9 +156,9 @@ def main():
         if lay and lay.get("scene"):
             name, box = lay["scene"]
             por = Image.open(os.path.join(ROOT, "art", "scenes", name)).convert("RGB").crop(box)
-        elif lay and lay.get("cut"):
+        elif lay and (lay.get("cut") or lay.get("alpha")):
             x0, y0, x1, y1 = lay["portrait"]
-            f = Image.fromarray(figure(a[y0:y1, x0:x1], mirror=False))
+            f = Image.fromarray((alpha if lay.get("alpha") else figure)(a[y0:y1, x0:x1], mirror=False))
             por = Image.new("RGB", (x1 - x0, y1 - y0), BACKDROP)
             por.paste(f, (0, (y1 - y0) - f.height), f)  # the bust sits on the bottom edge
         else:

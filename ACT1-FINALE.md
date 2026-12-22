@@ -70,29 +70,17 @@ Lines marked *(party)* are said by whoever is with you; if you're alone, they're
 
 **Fight [N]: he has lots of things and uses them all the time, and you win by exhausting them.** Every turn he uses two: a cup (heals) and a knife (bleeds), then a burning coin (halves damage) and a stick (hits hard, stuns). What he'll use next and how many are left show under his name. A weak-spot hit or a critical knocks one off the table, once a round for each of you. While he has a cup, he won't stay down. When it's all gone he loses a turn looking for more, and from then on every blow does three times as much.
 
-### Day 2. The High Priestess
-**Blanche's back room, morning. The girl is awake, sitting on the edge of the bed. She has never spoken.**
-
-> **Blanche:** She woke up at four and hasn't moved since. She's looking at that wall.
-> **Marshall:** What's behind the wall?
-> **Blanche:** Eleven miles of city, darling.
-> *Purrsec texts: "library on Quill Street. everyone inside stopped talking an hour ago. not a normal amount of quiet."*
-
-**The reading room.** *(Quill Street is a new name [?])*
-
-> *Forty people, all sitting, all silent, all alive. At the far end, between two pillars, one black and one white, a woman in blue sits with a scroll in her lap.*
-> **Marshall:** Hello?
-> *Your mouth moves. Nothing comes out.*
-> *She rolls up the scroll before you can read it, as if you'd been rude.*
-
-**Fight.** Everyone on your side is silenced: no oath skills until one of the pillars is broken. She does very little herself; she writes down what you do, and does it back.
-
-> **Marshall:** (Finally. Sound.)
-> **Isabella** *(party)*: She was guarding something. There is nothing here to guard.
-> **John** *(party)*: I did not mind the quiet.
-> **Blanche** *(phone)*: Two in two days, sweetheart. I'm going to need more beds.
+### Day 2. The High Priestess (built, to the user's script [N])
+- **The night before:** he writes down what he saw, and tells everybody what happened.
+- **Morning:** Blanche rings. Irene, who got her through medical school, was seen wandering the library. She died five years ago, and Blanche wrote her obituary. Blanche has to come along; the player picks one other.
+- **The library:** empty, every lamp lit. Blanche, behind you: did you see anything? No. "Then... who is that person behind you?" The chair between the pillars isn't empty any more. "Oh... Irene..." She nearly cries, and snaps out of it.
+- **The fight:** "The Lady". At 25% she counts her stitches and heals completely, every time. Finish her first, or daze or silence her.
+- **After:** black, then Blanche carrying her out. No examination: a proper burial, in case her soul is being tortured. Blanche is away for the rest of the day.
+- **That night:** Blanche rings, still sad. Mr. Grenkov is stepping in to help with the searches, and will let every exorcist know if he finds anything.
 
 ### Day 3. The Empress
+**Built, to the user's script [N], up to where he left off:** Marshall tries to find the pattern by himself (a very vague clue: they look arranged, like a small picture you'd hold). Kaz rings in the commercial district: everyone to Mr. Grenkov's. Isabella went out to investigate and hasn't been back; John is out of reach (neither can join that day). Why is Sayu never around? Kaz: she beats to her own drum. Winnie: she'll show up when you least expect it and most need it. Marshall remembers the prologue. **The rest is still to come;** for now Mr. Grenkov only says that the next one is in the park, which leads into the older draft below.
+
 **The park, in the wrong season. Wheat, waist high, where there was grass last night.**
 
 > **Marshall:** This was a car park on Tuesday.
@@ -155,11 +143,11 @@ Lines marked *(party)* are said by whoever is with you; if you're alone, they're
 | Card | Known to | Who it looks like | Why the card fits |
 |---|---|---|---|
 | Magician | Purrsec | **[N]** The man who did magic tricks and gambled outside her shop, and borrowed forty dollars. A few months ago people said the mafia had killed him. She takes the forty out of his hat | Tricks at a folding table |
-| High Priestess | Blanche | The hospital's records keeper, a friend from her training days. Blanche signed the certificate herself | Thirty years of secrets, and never told one |
+| High Priestess | Blanche | **[N]** Irene, a dear colleague who helped her through medical school. Died five years ago; Blanche wrote the obituary | She sits between the two pillars, and says nothing |
 | Empress | Mr. Grenkov | The woman who fed the whole street, and gave him the teapot (the "old friend" from his bond scene) | She looked after everybody |
 | Emperor | Marshall | His old boss, from whichever job the player picked at the start. Same face, a different memory for each job | Rules, order, and no thanks |
 
-Mr. Grenkov therefore comes out twice: on day 3 to see her, and on day 4 to fetch Marshall.
+From day 3 on Mr. Grenkov is out searching **[N]**: he calls everybody to his place on day 3, and fetches Marshall himself on day 4.
 At the meeting Marshall notices that one of them knew every one. Mr. Grenkov says it's an old city. He's right: **it was chance, the villain didn't choose them [N]**.
 
 ## 4. V to XX, and the World
@@ -362,4 +350,4 @@ Five at a time, in story order: ART-REQUESTS.md.
 ## 10. What's built
 Everything up to the right answer can be played (`js/game/story-act1.js`; the title screen's "Preview: end of act 1" jumps into it): the four scripted days, the meeting at Blanche's, V to XX on the map with their hints and the morning-after news, the guess box, the clues, and the World with its way back. It's in the game like everything else: the whole of act 1 goes out together when it's done.
 
-Day 1 is complete, with its pictures and its fight. Not built yet: the other fights (each shows a card with its idea, and you win), the last night, the ending, and the real names in the Codex. They wait for the art.
+Days 1 and 2 are complete, with their pictures and fights. Days 3 and 4 are still my drafts. Not built yet: the other fights (each shows a card with its idea, and you win), the last night, the ending, and the real names in the Codex. They wait for the art.

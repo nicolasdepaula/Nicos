@@ -1,6 +1,6 @@
 // Smoke tests: the game played by a bot in a headless browser, looking for errors and dead ends.
 //   npm test              every test (the long ones take a few minutes each)
-//   npm test quick        just the fast ones (boot, steps, storage, free, boss, table, skills, john, arc)
+//   npm test quick        just the fast ones (boot, steps, storage, free, boss, table, knit, skills, john, arc)
 //   npm test bar steps    only the tests named (folk: every townsfolk encounter on the city map)
 //   SHOTS=1 npm test ...  also save screenshots to tests/out/
 //   JOBS=1 npm test ...   one at a time (four run side by side otherwise, each in its own browser profile)
@@ -192,9 +192,10 @@ const TESTS = {
       near: [['cards', 'playing cards'], ['set', 'a set of 22'], ['names', 'The High Priestess'], ['who', 'a witch'], ['kind', 'demons'], ['zodiac', 'star signs'], ['fortune', 'fortune telling'], ['empty', '  !? '], ['no', 'the weather']].filter(([w, t]) => k(t) !== w) }; S = null; return out; });
     need(!judged.right.length && !judged.no.length && !judged.near.length, 'guesses: ' + JSON.stringify(judged));
     // nothing on screen says it before it's solved
-    const leaks = await p.evaluate(() => { SLOT = 'wip'; S = newState('Marshall', true, 'docks'); S.day = newDay(1); S.fin = { n: 5, seen: {}, clues: [], wrong: [] }; S.allyId = 'winnie'; const all = [];
+    const leaks = await p.evaluate(async () => { SLOT = 'wip'; S = newState('Marshall', true, 'docks'); S.day = newDay(1); S.fin = { n: 5, seen: {}, clues: [], wrong: [] }; S.allyId = 'winnie'; const all = [];
       const txt = (ls) => ls.forEach((l) => all.push(typeof l[2] === 'function' ? l[2]() : l[2]));
-      for (const pair of [['kaz', 'winnie'], ['isabella', 'john']]) { S.oath = 'kratos'; applyParty(pair); Object.values(ARC).forEach((a) => { if (a.look) txt(a.look()); if (a.miss) txt(a.miss()); }); Object.values(ARC_STORY).forEach((a) => { ['call', 'look', 'won', 'coda', 'after', 'late'].forEach((k) => a[k] && txt(a[k]())); if (a.fight) Object.values(a.fight().tips).forEach(txt); if (a.intro) all.push(a.intro); }); }
+      for (const pair of [['kaz', 'winnie'], ['isabella', 'john']]) { S.oath = 'kratos'; applyParty(pair); Object.values(ARC).forEach((a) => { if (a.look) txt(a.look()); if (a.miss) txt(a.miss()); }); Object.values(ARC_STORY).forEach((a) => { ['call', 'look', 'won', 'coda', 'after'].forEach((k) => a[k] && txt(a[k]())); if (a.fight) Object.values(a.fight().tips).forEach(txt); if (a.intro) all.push(a.intro); if (a.party) all.push(a.party.kicker, a.party.title); });
+        const t0 = talk, p0 = popup; talk = async (ls) => txt(ls); popup = async (o) => { all.push(o.title, o.html || ''); return true; }; for (const f of Object.values(ARC_NIGHT)) await f(); const F2 = ARC_STORY[2].fight(); await F2.onKnit(); await F2.onRenew(); const a0 = arcPlace; arcPlace = async () => {}; await ARC_STORY[3].road(); arcPlace = a0; talk = t0; popup = p0; }
       Object.values(ARC).forEach((a) => all.push(a.name, a.where, a.note, a.lead)); Object.values(ARC_CLUES).forEach((c) => all.push(c.t)); all.push(...Object.values(ARC_BOSS)); if (Object.keys(D.JOBS).some((k) => !ARC_BOSS[k])) all.push('* a job with no boss: *x'); ARC_NEAR.forEach((x) => txt(x[2])); ARC_NO.forEach(txt); S = null;
       return { bad: all.filter((t) => /tarot|arcan|magician|priestess|empress|emperor|hierophant|hermit|temperance|the (fool|devil|lovers|chariot)/i.test(t)), stars: all.filter((t) => /\*\w/.test(t)), n: all.length }; });
     need(!leaks.bad.length && !leaks.stars.length && leaks.n > 200, 'it gives itself away: ' + JSON.stringify(leaks).slice(0, 400));
@@ -205,6 +206,8 @@ const TESTS = {
     await p.evaluate(() => title()); await bot.click(/^Preview/); await bot.click(/^From the start/);
     for (let n = 1; n <= 5; n++) {
       need(await playUntil(bot, async (h3) => h3 === 'Map' && (await p.evaluate((k) => S.fin.n === k, n)), { ms: 90000, policy: first }), `day ${n} never got to the map: ` + JSON.stringify(await p.evaluate(() => [S.fin, S.day.n, S.day.t])));
+      if (n === 2) need(await p.evaluate(() => { const ok = !partyNow().includes('blanche') && !partyIds().includes('blanche') && !!document.querySelector('.pin.off[data-k="blanche"]') && !!NEXT.night(); S.day.n++; const back = partyIds().includes('blanche') && !NEXT.night(); S.day.n--; return ok && back; }), 'day 2: Blanche should be away for the day, and only for the day');
+      if (n === 3) need(await p.evaluate(() => !partyIds().includes('isabella') && !partyIds().includes('john') && partyIds().includes('blanche')), 'day 3: Isabella and John should be out of reach');
       if (n < 4) { need(await p.evaluate((k) => S.fin.seen[k] === 1 && S.day.t === 1 && !S.fin.open && !document.querySelector('.arcbtn'), n), `day ${n}: not as it should be`); await p.evaluate(() => { S.day.t = 3; endDay(); }); await wait(500); }
       if (n === 3) n++; // (the fourth ends in a night at Blanche's, and wakes up on the fifth)
     }
@@ -378,6 +381,28 @@ const TESTS = {
     if (bad.length) throw new Error(bad.join('; '));
   },
   // every boss goes down once, in slow motion, and the fight still ends: time back to normal, nothing left hidden or dark
+  async knit(bot) {
+    const r = await bot.p.evaluate(async () => {
+      setSlot(1); S = newState('Marshall', true, 'docks'); Object.assign(S, { ch: 4, chStep: 'free', tut: 0, lvl: 12, oath: 'kratos', outfit: 'kratos' }); Object.assign(S.seen, { tapFoe: 1, order: 1, principles: 1 }); gameLayout(); jit = () => {};
+      const bad = [], need = (ok, m) => { if (!ok) bad.push(m); }, tag = () => { updateTags(); return document.querySelector('.tag').textContent; };
+      // who has to come, comes
+      partyPick(() => {}, { must: ['blanche'], title: 'x' }); const on = () => [...document.querySelectorAll('.pm.on')].map((e) => e.dataset.id).sort().join(), tap = (id) => document.querySelector(`.pm[data-id="${id}"]`).click();
+      if (on() !== 'blanche') document.querySelectorAll('.pm.on:not(.must)').forEach((e) => tap(e.dataset.id)); tap('blanche'); need(on() === 'blanche', 'she should have to come: ' + on()); tap('kaz'); tap('isabella'); need(on() === 'blanche,isabella', 'and one other: ' + on());
+      document.querySelectorAll('.popup').forEach((e) => e.remove());
+      applyParty(['blanche', 'winnie']); fullHeal(); let told = 0, again = 0, won = 0;
+      battle(['lady'], { scene: 'stacks', practice: true, order: () => ['hero'], onKnit: async () => { told++; }, onRenew: async () => { again++; }, onWin() { won++; }, onLose() {} }); await sleep(3000); vnHide(); menu('', []);
+      const f = B.foes[0]; f.hp = Math.round(f.maxHp * 0.3); damage(f, 1, false); need(f.knit == null, 'she counts too soon');
+      f.hp = Math.round(f.maxHp * 0.25) + 5; B.cur = 'hero'; damage(f, 10, false); need(f.knit === 3 && /completely in 3/.test(tag()), `at a quarter: ${f.knit}, ${tag()}`);
+      await knitTick(); need(f.knit === 3 && told === 1, 'the move that got her there counted, or nobody said anything'); await knitTick(); need(f.knit === 2, 'one move: ' + f.knit);
+      f.st.silent = 2; need(/can't count/.test(tag()), 'silenced: ' + tag()); await knitTick(); need(f.knit === 3 && !knitDone(f), 'silenced, and still counting: ' + f.knit); f.st.silent = 0;
+      await knitTick(); await knitTick(); need(f.knit === 1); f.st.stunned = 1; knitLost(f); await knitTick(); need(f.knit === 3, 'dazed: ' + f.knit); f.st.stunned = 0; f.lost = 0;
+      for (let i = 0; i < 3; i++) await knitTick(); need(f.knit === 0 && knitDone(f) && /next/.test(tag()), 'the end of the count: ' + tag()); f.st.bleed = 3; fullHeal(); const hp = S.hp + S.ally.hp + S.ally2.hp;
+      await foeAttack(f); need(f.hp === f.maxHp && f.knit == null && f.renews === 1 && again === 1 && !f.st.bleed && S.hp + S.ally.hp + S.ally2.hp === hp, 'as good as new, and nothing else that turn');
+      f.hp = 20; damage(f, 5, false); need(f.knit === 3 && told === 1, 'the second time'); damage(f, 500, false); need(f.hp <= 0, 'she would not go down'); await allDown(); await sleep(1500); need(won === 1, 'no win');
+      document.querySelectorAll('.popup').forEach((e) => e.remove()); return bad;
+    });
+    if (r.length) throw new Error(r.join('; '));
+  },
   async boss(bot) {
     await bot.p.evaluate(() => { setSlot(1); S = newState('Marshall', true, 'docks'); Object.assign(S, { ch: 4, chStep: 'free', tut: 0, lvl: 10, oath: 'kratos', outfit: 'kratos' }); Object.assign(S.seen, { tapFoe: 1, order: 1, principles: 1 }); applyParty(['isabella', 'john']); gameLayout(); jit = () => {}; });
     const ids = await bot.p.evaluate(() => Object.keys(D.ENEMIES).filter((k) => D.ENEMIES[k].boss && !D.ENEMIES[k].untouch));
@@ -414,7 +439,7 @@ const TESTS = {
     if (r.length) throw new Error(r.join('; '));
   },
 };
-const QUICK = ['boot', 'steps', 'storage', 'free', 'boss', 'table', 'skills', 'john', 'arc'];
+const QUICK = ['boot', 'steps', 'storage', 'free', 'boss', 'table', 'knit', 'skills', 'john', 'arc'];
 
 // ------------------------------------------------------------------ run them
 (async () => {

@@ -342,6 +342,19 @@ function statusOver(x, who, p, im, px, py, sc, t) {
     x.globalAlpha = 0.9; x.strokeStyle = 'rgba(190,235,255,0.8)'; x.lineWidth = 1.2; x.stroke(); x.fillStyle = 'rgba(120,190,255,0.2)'; x.fill(); x.clip(); poly(x, [[mx - 20, my + s], [mx + 20, my + s - 22], [mx + 20, my + s - 10], [mx - 20, my + s + 12]], 'rgba(255,255,255,0.5)', 0.8); }
   x.restore(); x.globalAlpha = 1;
 }
+// an enemy sewing itself shut (combat.js knitStart()): rows of white stitches climb round her from the hem up, one more row for every move you make, and stop
+// below her face. When she loses count they hang loose
+function knitOn(x, e, cx, top, h, t) {
+  if (!airLevel()) return;
+  const all = 1 + (B ? matesUp().length : 2), stuck = e.st.silent > 0 || e.st.stunned > 0 || e.st.down > 0, k = clamp(1 - e.knit / all, 0, 1), rows = stuck ? 1 : 2 + Math.round(k * 5), run = CALM.matches || stuck ? 0 : t / 900;
+  x.save(); soft(x); x.lineCap = 'round';
+  for (let r = 0; r < rows; r++) {
+    const y = top + h * (0.9 - r * 0.082), rx = h * (0.215 - r * 0.0155), ry = 5.5, a = (stuck ? 0.4 : 0.85) * (r === rows - 1 && !stuck ? 0.55 + 0.45 * Math.sin(t / 160) : 1);
+    x.globalAlpha = a; x.strokeStyle = 'rgba(255,255,255,0.9)'; x.shadowColor = '#fff'; x.shadowBlur = airLevel() === 2 ? 4 : 0; x.lineWidth = 0.9; x.beginPath(); x.ellipse(cx, y, rx, ry, 0, 0.12, Math.PI - 0.12); x.stroke();
+    for (let i = 0; i < 9; i++) { const an = 0.12 + (((i + run * (r % 2 ? -1 : 1)) / 9 % 1) + 1) % 1 * (Math.PI - 0.24), px = cx + Math.cos(an) * rx, py = y + Math.sin(an) * ry; x.lineWidth = 1.5; x.beginPath(); x.moveTo(px - 1, py - 3.2); x.lineTo(px + 1, py + 3.2 + (stuck ? 4 : 0)); x.stroke(); }
+  }
+  x.restore(); x.globalAlpha = 1;
+}
 function fistsOn(x, who, spots, k, t) { // John's: red hot, with fire coming off them
   if (!B || !(bst(who).fists > 0) || !airLevel()) return;
   x.save(); soft(x); add(x);

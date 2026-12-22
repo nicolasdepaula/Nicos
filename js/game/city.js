@@ -406,6 +406,7 @@ async function affEvent(who) {
 // from their first event on, you can ask any of them to meet up (from the Bonds contacts, on the map):
 // a period of the day, once a day each. Grenkov has no phone, so you knock, and not at night
 function meetWhy(who) {
+  if (awayNow().includes(who)) return `${MATE_NAME[who]} has something to do today. Leave ${MATE_HIM[who]} be.`;
   if (!S.affEv[who]) return `Grow closer to ${MATE_NAME[who]} first.`;
   if (!S.day || !$('.cmap') || $('.popup')) return 'Open your phone on the city map to meet up.';
   if (who === 'grenkov' && S.day.t === 2) return 'Mr. Grenkov is asleep. Knock in the morning.';
@@ -457,9 +458,11 @@ async function endDay() {
     vnHide(); menu('', []); S.seen.wren = 1; save();
     await popup({ kicker: 'New contact', title: 'Wren Calloway', html: 'Raincourt Courier. She\'s on your phone now (☰ → Bonds), and she\'ll turn up around the city like the others.<br><br>Whatever you do, don\'t tell her what you really do.', stamp: '✎' });
   } else {
+    const night = NEXT.night && NEXT.night(); // the story may have something for tonight
     clearStage('room', { art: null }); setArt('home', 1); log('', true);
     blackOut(d, 1600, false); await sleep(1300);
-    await talk(P.dayEnd()); vnHide(); menu('', []);
+    if (night) await night(); else await talk(P.dayEnd());
+    vnHide(); menu('', []);
   }
   const e = await blackIn(2200);
   const carry = Math.max(0, S.day.t - 3);
@@ -596,7 +599,7 @@ function drawMap() {
   const t = S.day.t, night = t === 2, m = S.day.mate, j = S.task, sleepy = night;
   const pins = [
     mapPin('home', MAP_FIXED.home, 'Home', '#7ddc6a'),
-    mapPin('blanche', MAP_FIXED.blanche, 'Blanche\'s', '#6fb4ff'),
+    mapPin('blanche', MAP_FIXED.blanche, awayNow().includes('blanche') ? 'Closed' : 'Blanche\'s', '#6fb4ff', awayNow().includes('blanche') ? ' off' : ''),
     mapPin('purrsec', MAP_FIXED.purrsec, 'Purrsec\'s', '#b48cff'),
     mapPin('grenkov', MAP_FIXED.grenkov, sleepy ? 'Asleep' : 'Grenkov\'s', '#f2c14e', sleepy ? ' off' : ''),
   ];
@@ -648,6 +651,7 @@ async function mapGo(k) {
     if (t === 2) return popup({ kicker: '9 Lantern Row', title: 'Lights out', body: 'The windows at number 9 are dark. Mr. Grenkov goes to bed early, and he does not take visitors in his nightshirt. Come back in the morning.' });
     return visitGren3();
   }
+  if (k === 'blanche' && awayNow().includes('blanche')) return popup({ kicker: '14 Stillwater Lane', title: 'Closed', body: 'There\'s a card in the window, in very neat handwriting. "Back tomorrow. If you\'re bleeding, go home, lie down and put your feet up. B."' });
   if (k === 'blanche') return ask('Blanche\'s office', `14 Stillwater Lane. Supplies, holy water, and free patching up. Takes the ${per}.`, () => visitShop3('blanche'));
   if (k === 'purrsec') return ask('Purrsec\'s', `Downtown, next to the bus stop. Weapons and gear, no questions. Takes the ${per}.`, () => visitShop3('purrsec'));
   if (k === 'job') return ask(S.task.name, `${JOB_PLACES[S.task.pl].where}. ${S.task.txt} ${S.task.n ? `${S.task.n}/${S.task.goal} done. ` : ''}Takes ${jobCost()}. Once you're there, no leaving until it's done.${S.task.pl === 'bar' && S.ilm ? ' No cards there until it\'s quiet again.' : ''}`, goJob3, 'Take the job', `⏱ Takes ${jobCost()}, ${afterK(2)}.   💰 Pays $${S.task.reward} and ${S.task.xp} XP.${S.task.urgent ? '   ⚠ Today only.' : ''}`);
@@ -660,7 +664,8 @@ async function mapGo(k) {
 
 // ------------------------------------------------------------------ the party: you and up to two exorcists
 const PARTY_IDS = ['isabella', 'kaz', 'grenkov', 'blanche'];
-const partyIds = () => PARTY_IDS.concat(S.seen && S.seen.witches ? ['winnie'] : [], S.seen && S.seen.johnIn ? ['john'] : []); // Winnie, once you've hunted witches with her; John, once chapter 3 is over
+const awayNow = () => (NEXT.away && S.fin && S.day ? NEXT.away() : []); // who the story has kept busy for the day
+const partyIds = () => PARTY_IDS.concat(S.seen && S.seen.witches ? ['winnie'] : [], S.seen && S.seen.johnIn ? ['john'] : []).filter((id) => !awayNow().includes(id)); // Winnie, once you've hunted witches with her; John, once chapter 3 is over
 const ALLY_GEAR = { isabella: { weapon: 'colada' }, kaz: { weapon: 'thorn_bat' }, grenkov: { weapon: 'grenkov_cane' }, blanche: { weapon: 'blanche_scalpel' }, winnie: { weapon: 'witchbreaker' } };
 // a good pair for each oath: between the three of you, most principles are beaten, and what beats you, they beat
 const STARTER = { harmonia: ['kaz', 'blanche'], kratos: ['kaz', 'blanche'], genesis: ['kaz', 'grenkov'], gnosis: ['isabella', 'grenkov'], apeiron: ['grenkov', 'blanche'], metanoia: ['isabella', 'blanche'] };
@@ -691,25 +696,27 @@ function partyVerdict(ids) {
   if (twice.length) out.push(`<em>Careful: ${prIcons(twice)} beat${twice.length > 1 ? '' : 's'} two of you.</em>`);
   return out.join(' ');
 }
-// back(): once it's closed. head: other words for the top of it (kicker, title), when somebody's waiting for you to choose
+// back(): once it's closed. head: other words for the top of it (kicker, title), when somebody's waiting for you to choose; and must: who's coming whatever you say
 function partyPick(back, head) {
-  let sel = partyNow().filter((id) => partyIds().includes(id));
-  const me = S.oath, rec = STARTER[me] || [];
+  const must = (head && head.must) || [], fill = (l) => must.concat(l.filter((id) => partyIds().includes(id) && !must.includes(id))).slice(0, 2);
+  let sel = fill(partyNow());
+  const me = S.oath, rec = fill(STARTER[me] || []).filter((id) => partyIds().includes(id));
   const card = (id) => {
     const a = D.ALLIES[id], same = a.pr === me, helps = me && D.weakTo(me).some((w) => D.BEATS[a.pr].includes(w));
-    const note = same ? `<em>Same principle as you: what beats you beats ${a.his === 'his' ? 'him' : 'her'} too.</em>` : helps ? `<b>Beats what beats you.</b>` : '';
+    const note = must.includes(id) ? '<b class="sure">Coming with you.</b>' : same ? `<em>Same principle as you: what beats you beats ${a.his === 'his' ? 'him' : 'her'} too.</em>` : helps ? `<b>Beats what beats you.</b>` : '';
     const skills = a.skills.map((k) => D.ALLY_SKILLS[k].name).join(' · ');
-    return `<span role="button" class="pm${sel.includes(id) ? ' on' : ''}${rec.includes(id) ? ' rec' : ''}" data-id="${id}"><canvas></canvas><span class="nm">${a.name}${rec.includes(id) ? ' <i>★</i>' : ''}</span><span class="pr">${prIcon(a.pr)} ${prName(a.pr)}</span><span class="skl">${skills}</span><span class="nt">${note}</span></span>`;
+    return `<span role="button" class="pm${sel.includes(id) ? ' on' : ''}${rec.includes(id) ? ' rec' : ''}${must.includes(id) ? ' must' : ''}" data-id="${id}"><canvas></canvas><span class="nm">${a.name}${rec.includes(id) ? ' <i>★</i>' : ''}</span><span class="pr">${prIcon(a.pr)} ${prName(a.pr)}</span><span class="skl">${skills}</span><span class="nt">${note}</span></span>`;
   };
   const html = `<span class="ppick${partyIds().length > 5 ? ' six' : ''}">${partyIds().map(card).join('')}</span><span class="pverd"></span>${me ? `<span class="prec">★ Suggested for a ${prIcon(me)} ${prName(me)} oath: <b>${rec.map((id) => D.ALLIES[id].name).join(' and ')}</b>. Only a suggestion: take whoever you like.</span>` : ''}`;
-  const p = popup({ kicker: 'You and up to two more', title: 'Your party', ...head, html, buttons: [{ label: 'Done', primary: true, value: 'done' }].concat(rec.length ? [{ label: '★ Suggested', value: 'rec' }] : []).concat(head ? [] : [{ label: 'Cancel', value: null }]) });
+  const p = popup({ kicker: 'You and up to two more', title: 'Your party', ...head, must: undefined, html, buttons: [{ label: 'Done', primary: true, value: 'done' }].concat(rec.length ? [{ label: '★ Suggested', value: 'rec' }] : []).concat(head ? [] : [{ label: 'Cancel', value: null }]) });
   const el = [...document.querySelectorAll('.popup')].pop(); el.classList.add('wide');
-  const verdict = () => { el.querySelector('.pverd').innerHTML = sel.length ? `<b>${['You'].concat(sel.map((id) => D.ALLIES[id].name)).join(', ')}.</b> ${partyVerdict(sel)}` : 'Just you. Pick up to two.'; };
+  const verdict = () => { el.querySelector('.pverd').innerHTML = sel.length ? `<b>${['You'].concat(sel.map((id) => D.ALLIES[id].name)).join(', ')}.</b> ${partyVerdict(sel)}${must.length && sel.length < 2 ? ' There\'s room for one more.' : ''}` : 'Just you. Pick up to two.'; };
   el.querySelectorAll('.pm').forEach((b) => {
     const id = b.dataset.id; pixelCanvas(b.querySelector('canvas'), A.face(D.ALLIES[id].faces[0], D.ALLIES[id].sheet), 52);
     b.addEventListener('click', (e) => {
       e.stopPropagation(); sfx('blip');
-      if (sel.includes(id)) sel = sel.filter((x) => x !== id); else { sel.push(id); if (sel.length > 2) sel.shift(); }
+      if (must.includes(id)) return; // no use arguing
+      if (sel.includes(id)) sel = sel.filter((x) => x !== id); else { sel.push(id); if (sel.length > 2) sel.splice(must.length, 1); }
       el.querySelectorAll('.pm').forEach((c) => c.classList.toggle('on', sel.includes(c.dataset.id)));
       verdict();
     });

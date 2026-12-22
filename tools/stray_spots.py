@@ -52,5 +52,5 @@ HOLES = {
     "harmonia/c_item": [(97, 40, SCREEN)],
     "enemies/infant_revenant": [(184, 64), (140, 54)], "enemies/infant_revenant_hit": [(288, 71), (254, 47)],
     "enemies/infant_revenant_down": [(193, 335)], "enemies/street_thug_hit": [(191, 59)], "enemies/executive_hit": [(21, 36, (150, 140, 140))],
-    "enemies/showman_down": [(138, 208, (236, 214, 208))], "enemies/witch_lace_hit": [(131, 99, (190, 160, 172)), (137, 96, (190, 160, 172))], "oldman/face_pray": [(141, 50, (74, 44, 34))],
+    "enemies/showman_down": [(187, 161, (236, 228, 226))], "enemies/witch_lace_hit": [(131, 99, (190, 160, 172)), (137, 96, (190, 160, 172))], "oldman/face_pray": [(141, 50, (74, 44, 34))],
 }

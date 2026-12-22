@@ -60,6 +60,7 @@ const newFoe = (id, x, { hpMul = 1, scale = false, eidPr = null } = {}) => { con
 //               onShift(f, changed) (a foe with e.shift just changed its principle; changed: away from its own)
 //               live (what's said in `tips` is said on the stage: no portraits in front of anybody)
 //               onBare() (a foe with e.stock has just found out there's nothing left on its table)
+//               onKnit(f), onRenew(f) (a foe with e.renew starts to mend itself, the first time; and each time it's as good as new)
 //   losing      again (losing offers Fight again: the same fight, from the same HP, SP and items; also when there's no onLose)
 function battle(ids, opt) {
   const xs = slots()[ids.length];
@@ -171,7 +172,7 @@ function updateTags() {
     f.tag.style.left = ((f.x + OX) / SW + side / (sr.width || 1)) * 100 + '%'; f.tag.style.top = (top / A.H) * 100 + '%';
     const sts = stNames(f.st).join(' ');
     const kn = known(f), weak = Object.keys(kn).filter((t) => kn[t] > 1.05);
-    const it = intentOf(f) + (f.stock && f.hp > 0 && !f.bare ? `<span class="it stk">${Object.keys(f.stock).map((k) => `<i class="${f.stock[k] ? k : 'no'}"><b>${PROPS[k][0]}</b>${f.stock[k]}</i>`).join('')}</span>` : ''), st2 = `${esc(sts)}${weak.length ? ` <span class="wk">weak: ${weak.join('/')}</span>` : ''}`;
+    const it = (f.knit != null && f.hp > 0 ? knitTag(f) : intentOf(f)) + (f.stock && f.hp > 0 && !f.bare ? `<span class="it stk">${Object.keys(f.stock).map((k) => `<i class="${f.stock[k] ? k : 'no'}"><b>${PROPS[k][0]}</b>${f.stock[k]}</i>`).join('')}</span>` : ''), st2 = `${esc(sts)}${weak.length ? ` <span class="wk">weak: ${weak.join('/')}</span>` : ''}`;
     f.tag.className = 'tag' + (f.hp <= 0 ? ' dead' : '') + (B.aim === f ? ' pick' : '') + (/class="it big/.test(it) ? ' warn' : '') + (side ? ' side' : '');
     const html = `<span class="nm">${f.hidePr ? '<span class="pri q" title="Principle hidden">?</span>' : prIcon(f.pr)}${esc(f.label)}</span>${bar(Math.max(0, f.hp), f.maxHp, 'var(--hp)')}${it}${st2.trim() ? `<div class="st">${st2}</div>` : ''}`;
     if (f.tag._h !== html) { f.tag.innerHTML = html; f.tag._h = html; }
@@ -446,6 +447,7 @@ function damage(f, amt, crit, col = '255,225,180') {
   f.hp -= amt;
   if (f.stock && f.stock.cup > 0 && f.hp <= 0) { f.hp = 1; f.saved = 1; } // his hand finds a cup (cupSave())
   if (B && B.opt.floor && f.boss && !B.broke) f.hp = Math.max(1, f.hp); // she can't go down yet: the story breaks in first
+  if (B && f.renew && f.hp > 0 && f.hp <= f.maxHp * f.renew && f.knit == null) knitStart(f);
   const t = clock();
   f.fx.flash = t + 160; f.fx.shake = t + 260; f.fx.hit = t + 480;
   if (f.hp <= 0) { f.fadeAt = t + 1800; } // lies there a moment, then fades
@@ -547,6 +549,7 @@ async function strike(m, t, F, prefix) {
   if (fol || lit) dmg *= lit ? 1.3 : FOLLOW_UP;
   if (t.st.shield > 0) dmg *= 0.5; // behind a shield of their own (foeAttack: 'shield')
   if (t.bare) dmg *= BARE; // nothing left on his table to hide behind
+  if (t.renews) dmg *= 1 + KNIT_WORN * t.renews; // sewn shut again through the same holes: they're a little wider every time
   if (m.voidPct && t.boss) dmg = t.maxHp * m.voidPct; // the story's big blast: a fixed share of her HP
   if (t.id === 'bloated_mass' && !S.seen.principles && !B.princTalk) {
     if (isMate(F.who) && pm < 1) B.princTalk = 'isa';
@@ -590,9 +593,10 @@ async function strike(m, t, F, prefix) {
     if (m.poison) { t.st.poison = Math.min(3, (t.st.poison || 0) + 1); t.poisonT = 4; line += t.st.poison > 1 ? ` Poisoned (×${t.st.poison})!` : ' Poisoned!'; }
     if (!raw && type === 'slash' && Math.random() * 100 < 30 + passive('bleed', F.who)) { t.st.bleed = 3; line += ' Bleeding!'; }
     const daze = (!raw && type === 'blunt' ? 12 + passive('daze', F.who) + (hero && abTop('blunt') ? 25 : 0) + (m.armed && F.w ? F.w.stun || 0 : 0) : 0) + (m.stun || 0); // Skull Breaker
-    if (daze && Math.random() * 100 < daze) { t.st.stunned = Math.max(t.st.stunned || 0, 1); line += ' Dazed!'; }
+    if (daze && Math.random() * 100 < daze * (t.knit != null ? KNIT_DAZE : 1)) { t.st.stunned = Math.max(t.st.stunned || 0, 1); line += ' Dazed!'; }
     if (m.knock && Math.random() * 100 < m.knock) { t.st.down = 1; line += ' Knocked down!'; }
     if (m.flat && !t.boss && !(t.st.down > 0)) { t.st.down = 1; line += ' <b>Flattened!</b>'; }
+    if (t.knit != null && (t.st.stunned > 0 || t.st.down > 0) && !t.lost) line += knitLost(t);
   } else line += ` <b>${esc(t.label)} goes down.</b>`;
   if (B.insight) { line += ` <em>You notice how it would take ${B.insight}: ${kn[B.insight] > 1.05 ? 'badly' : kn[B.insight] < 0.95 ? 'well' : 'normally'}.</em>`; B.insight = null; }
   log(line);
@@ -771,6 +775,7 @@ const JIT = {
   weak: 'A weak spot! Hit an enemy with a damage type it\'s weak to, or a principle that beats its own, and it goes DOWN (it loses its next turn) and you get ONE MORE move.',
   weakboss: 'A weak spot! A boss never goes down, but hitting where it\'s weak still gives you ONE MORE move: once a round, for the whole party.',
   stock: 'He never stops using things, but he only has what\'s on his table: ✚ cups, ⚔ knives, ◆ coins and ▲ sticks. What\'s left is under his name. Hit his weak spot, or land a critical, and one goes flying. While he has a cup he won\'t stay down. With nothing left, he\'s wide open.',
+  renew: 'She\'s counting her stitches. When the number under her name runs out, she heals COMPLETELY, and she\'ll do it every time she drops this low. Everything you\'ve got, now: finish her first. Or make her stop: a daze makes her lose count (and she\'s twice as easy to daze while she counts), and silenced, she can\'t count at all.',
   allout: 'Every enemy is down. All-out attack: everyone standing piles in at once.',
   combo: 'Your bond is strong enough for a combo: it\'s under Oath Skills. Once a fight, for 8 SP from each of you.',
   enrage: 'A badly hurt boss gets enraged and hits harder from then on. Keep your HP up, and finish it fast.',
@@ -788,6 +793,7 @@ async function teach() {
 async function oneMore(who) {
   B.oneMore = null; B.extra[who] = 1; B.moved[who] = 0;
   if (who === 'hero' ? S.hp <= 0 : !allyUp(who)) return nextTurn();
+  await knitTalk(); if (!B) return;
   sfx('crit'); floatAt(posX(who), 96, 'ONE MORE!', 'crit');
   const up = alive(), all = up.length && up.every((f) => f.st.down > 0);
   B.allOut = all ? who : null;
@@ -850,6 +856,7 @@ function stopFight(then) {
 async function nextTurn() {
   if (!B) return; menu('', []); // (nothing left to press: a second tap on an item or a weapon would start a second turn alongside this one)
   const was = B && B.cur; // whoever has just acted: the story may have something to say about it
+  if (typeof was === 'string') await knitTick();
   if (B && B.opt.after && typeof was === 'string') { B.cur = null; await B.opt.after(was === 'hero' ? was : idOf(was), B.round); vnHide(); if (!B) return; }
   if (await breakCheck()) return;
   if (await allDown()) return;
@@ -916,8 +923,8 @@ async function showcase(who, m) {
 // one enemy's turn: knocked down or dazed, it loses it; a coward might run; otherwise its planned move
 async function foeTurn(f) {
   await sleep(250); f.st.shield = 0; // a shield lasts until their next turn
-  if (f.st.down > 0) { f.st.down--; log(`${esc(f.label)} scrambles back up.`); return sleep(350); }
-  if (f.st.stunned > 0) { f.st.stunned--; log(`${esc(f.label)} is reeling.`); return sleep(350); }
+  if (f.st.down > 0) { f.st.down--; f.lost = 0; log(`${esc(f.label)} scrambles back up.`); return sleep(350); }
+  if (f.st.stunned > 0) { f.st.stunned--; f.lost = 0; log(`${esc(f.label)} is reeling.`); return sleep(350); }
   if (f.coward && !f.boss && f.hp < f.maxHp * 0.3 && Math.random() < 0.35) {
     log(`${esc(f.label)} panics and runs off!`); f.hp = 0; f.fled = true; f.fadeAt = clock() + 500; return sleep(400);
   }
@@ -1015,6 +1022,45 @@ async function cupSave() {
   const h = Math.round(f.maxHp * f.healBy * 1.5); f.hp = Math.min(f.maxHp, h); propGone(f, 'cup'); if (!f.acted) planProps(f);
   floatAt(f.x, 70, '+' + h, 'heal'); log(`${esc(f.label)} goes down on one knee. <b>His hand finds a cup.</b> He drinks it, and gets up again.`); await sleep(700);
 }
+// ---- an enemy that mends itself completely (D.ENEMIES .renew: the Lady). At that share of its HP it starts to count its stitches: everybody standing
+// gets one move (f.knit: how many are left), and then, on its next turn, it's as good as new. Every single time. So: finish it off first, or make it
+// lose count. Dazed, it has to start again (and it's twice as easy to daze while it counts); silenced, it can't count at all.
+// Each time, the thread goes through the same holes, and holds a little less: every blow after that does more (KNIT_WORN), so it can't go on for ever.
+// opt.onKnit(f): the first time it starts; opt.onRenew(f): each time it's done
+const KNIT_DAZE = 2, KNIT_WORN = 0.15;
+const knitAll = () => 1 + matesUp().length;
+function knitStart(f) {
+  f.knit = knitAll(); f.knitHold = typeof B.cur === 'string'; // (the turn that brought it here isn't one of them)
+  sfx('mirror'); floatAt(f.x, 44, 'COUNTING...', 'crit'); jit('renew');
+  if (!f.counted) { f.counted = 1; B.knitNew = f; }
+  log(`<b>${esc(f.label)}'s lips start to move. She's counting her stitches.</b> And one after another, they're pulling tight.`);
+}
+function knitLost(f) { f.lost = 1; sfx('glass'); return ` <b class="prs">${esc(f.label)} loses count. She has to start again.</b>`; }
+const knitDone = (f) => f.knit != null && f.knit <= 0 && !knitStuck(f);
+const knitStuck = (f) => f.st.silent > 0 || f.st.stunned > 0 || f.st.down > 0;
+// one of you has made a move: one less to go (while it's silenced or dazed, it's back at the start)
+async function knitTick() {
+  if (!B) return;
+  B.foes.forEach((f) => { if (f.knit == null || f.hp <= 0) return; if (f.knitHold) f.knitHold = false; else f.knit = knitStuck(f) ? knitAll() : Math.max(0, f.knit - 1); });
+  await knitTalk();
+}
+async function knitTalk() {
+  const f = B.knitNew; B.knitNew = null;
+  if (f && f.hp > 0 && B.opt.onKnit) { menu('', []); await sleep(500); if (B) await B.opt.onKnit(f); vnHide(); }
+}
+async function knitHeal(f) {
+  const h = f.maxHp - f.hp; menu('', []);
+  log(`${esc(f.label)} stops counting.`); sfx('holy'); if (view.pale) paleWhite(0.75, 0, 1100); quake(500, 5); f.fx.flash = clock() + 420; await sleep(500); if (!B) return;
+  f.hp = f.maxHp; f.knit = null; ['bleed', 'burn', 'poison'].forEach((k) => (f.st[k] = 0)); f.renews = (f.renews || 0) + 1; f.plan = null;
+  floatAt(f.x, 70, '+' + h, 'heal'); log(`<b>Every stitch pulls tight at once. ${esc(f.label)} is as good as new.</b>`); await sleep(700);
+  if (B && B.opt.onRenew) { await B.opt.onRenew(f); vnHide(); }
+}
+function knitTag(f) {
+  const n = f.knit;
+  if (f.st.silent > 0) return `<span class="it off">silenced: she can't count</span>${intentOf(f)}`;
+  if (f.st.stunned > 0 || f.st.down > 0) return `<span class="it off">${f.acted ? 'loses her next turn' : 'loses this turn'}</span><span class="it off">lost count</span>`;
+  return n > 0 ? `<span class="it knit">✚ heals completely in <b>${n}</b></span>${intentOf(f)}` : '<span class="it big">‼ heals completely next</span>';
+}
 // the end of the round: bleeding and poison, statuses wear off, then the next round
 async function endRound() {
   menu('', []);
@@ -1073,6 +1119,7 @@ function foeTarget() {
 }
 async function foeAttack(f, given) { // given: this move, whatever was planned
   if (f.stock && !given) return propsTurn(f);
+  if (!given && knitDone(f)) return knitHeal(f);
   // silenced (Soundproof Room): no hexes, chants, heals or calls, only the moves that hit
   // its planned move (planMove), unless it was silenced since and the plan was a hex
   if (!given && (!f.plan || (f.st.silent > 0 && !f.plan[1] && f.plan !== f.big && !String(f.plan[3]).startsWith('item:')))) planMove(f);
@@ -1235,13 +1282,13 @@ function toSnap(snap, k = 0) {
   matesIn().forEach((w) => { const m = snap[w]; if (m) S[w] = { ...m, hp: Math.max(m.hp, Math.ceil(aStat('maxHp', w) * k)) }; });
 }
 // a story fight, lost: a few words (lines), then another go from just before it (snap: fightSnap(), go: starts the fight), or the title screen
-async function retryMenu(lines, snap, go, swap) { // swap: the party can be changed first
+async function retryMenu(lines, snap, go, swap) { // swap: the party can be changed first (true, or how partyPick() is headed)
   menu('', []);
   await talk(lines); vnHide();
   const ask = () => menu('You fell', [
     { label: 'Try again', help: 'Back to just before this fight (a little patched up), for another go.', on: () => { toSnap(snap, 0.6); drawHud(); gameLayout(); go(); } },
     { label: 'Title screen', help: 'Your progress is saved from just before this fight.', on: () => { toSnap(snap, 0.6); save(); title(); } },
-  ].concat(swap ? [{ label: 'Change your party', help: 'Take somebody else along, and then try again.', on: () => { toSnap(snap, 0.6); partyPick(() => { Object.assign(snap, fightSnap()); ask(); }); } }] : []));
+  ].concat(swap ? [{ label: 'Change your party', help: 'Take somebody else along, and then try again.', on: () => { toSnap(snap, 0.6); partyPick(() => { Object.assign(snap, fightSnap()); ask(); }, swap === true ? undefined : swap); } }] : []));
   ask();
 }
 // lost a fight that can be fought again: the same enemies, from where you stood when it started, or give up

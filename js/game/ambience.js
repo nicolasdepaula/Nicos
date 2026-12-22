@@ -212,6 +212,12 @@ const AIR = {
   purr_wave: { glow: [0.3, 'lamp', 3], leaves: [6, AUTUMN], snd: ['birds', 'wind'] },
   market_show: { glow: [0.3, 'lamp', 3], leaves: [6, AUTUMN], water: [[0.44, 0.7, 0.6, 0.95, 8, '255,235,205']] },
   showman: { glow: [0.2, 'eyes', 3], leaves: [4, AUTUMN], vig: 0.3 },
+  stacks: { glow: [0.35, 'candle', 2], beams: [[0.02, 0.1, 0.1, 0.1, 0.2, 0.72, SUN, 0.12], [0.185, 0.08, 0.232, 0.08, 0.17, 0.62, SUN, 0.11], [0.272, 0.12, 0.3, 0.12, 0.15, 0.46, SUN, 0.09]], dust: [34, SUN], snd: ['creak'] },
+  stacks_blanche: { glow: [0.3, 'lamp', 2], beams: [[0.03, 0.02, 0.12, 0.02, 0.22, 0.9, SUN, 0.1], [0.215, 0.04, 0.27, 0.04, 0.12, 0.78, SUN, 0.08]], dust: [22, SUN], snd: ['creak'] },
+  stacks_lady: { glow: [0.35, 'candle', 2], beams: [[0.02, 0.1, 0.1, 0.1, 0.2, 0.72, SUN, 0.1], [0.185, 0.08, 0.232, 0.08, 0.17, 0.62, SUN, 0.09]], dust: [26, SUN], vig: 0.35, snd: ['creak'] },
+  irene: { glow: [0.2, 'eyes', 3], dust: [10, '200,215,235'], vig: 0.35 },
+  council: { glow: [0.6, 'candle', 1], spots: [[0.53, 0.59, 70, '255,170,85', 0.36, 'candle'], [0.139, 0.44, 48, '255,165,80', 0.28, 'candle'], [0.635, 0.1, 80, '255,175,95', 0.26, 'candle'], [0.965, 0.25, 52, '255,165,80', 0.26, 'candle']], dust: [16, '255,190,120'], snd: ['fire'] },
+  burial: { glow: [0.3, 'lamp', 3], leaves: [8, AUTUMN], water: [[0.4, 0.56, 0.95, 0.96, 22, '255,225,170']], ground: 0.62, snd: ['wind'] },
   // the girls' toilet, and who is in it (the white light round her is view.pale, below)
   toilet_girl: { glow: [0.3, 'lamp', 2], beams: [[0.13, 0.02, 0.22, 0.42, 0.42, 0.5, '255,190,110', 0.2]], dust: [20, '255,205,140'], vig: 0.3, snd: ['drip'] },
   stitches: { glow: [0.25, 'eyes', 3], dust: [10, '200,215,235'], vig: 0.3, snd: ['drip', 'drone'] },
@@ -331,6 +337,7 @@ function airRain(x, W, H, t, key, wet) {
 // ---- in a fight. What each place does to the people in it: tint, the colour its light gives them (they'd look pasted on without it);
 // pool [colour, strength], a patch of light behind them; front, a thin bank of fog round everyone's feet
 const FIGHT_AIR = {
+  stacks: { tint: 'rgb(255,226,200)', pool: ['255,190,120', 0.18], front: { a: 0.1, y0: 0.8, y1: 1, col: '190,165,140', v: 0.6 } },
   market: { tint: 'rgb(255,242,226)', pool: ['255,220,165', 0.14], front: { a: 0.12, y0: 0.78, y1: 1, col: '225,215,205', v: 0.9 } },
   alley: { tint: 'rgb(196,206,244)', pool: ['120,150,215', 0.3], front: { a: 0.34, y0: 0.72, y1: 1, col: '130,150,200', v: 1.2 } },
   site: { tint: 'rgb(255,238,216)', pool: ['255,215,150', 0.16], front: { a: 0.16, y0: 0.74, y1: 1, col: '225,205,175', v: 1.4 } },

@@ -23,16 +23,16 @@ Five at a time, in story order. When a batch is in, its scenes get built, and th
 - [x] The street fair, empty; full of people; Purrsec reaching out of the crowd; the show; the man up close; his sheet ("The Showman", his name in the game until it's solved). He was redrawn: **white skin all over, stitched like the girl**
 - No picture of the four objects: the user didn't want one. He takes them out of the boxes on his table, in words
 
-## Batch 2: day 2, the High Priestess, and the first of day 3 (asked for)
-She has the face of Blanche's friend who kept the hospital's records: sixties, neat grey hair, kind, gives nothing away.
+## Batch 2: day 2, the High Priestess (in, and built)
+- [x] The library, empty; Blanche, worried; somebody in the chair; Irene's face; her sheet ("The Lady"); Blanche carrying her out. The Showman's new sheet
 
-- [ ] 1. The reading room on Quill Street, empty: long tables, green lamps, tall windows, daylight. At the far end two pillars, one black and one white, an empty chair between them. Open floor across the lower half (the fight is here)
-- [ ] 2. The same, full and silent: about forty people from behind, perfectly still. She sits far away between the pillars, blue robes, a scroll in her lap
-- [ ] 3. Her, up close: almost a smile, a finger to her lips, half rolling up the scroll. The pale blue eyes with the white ring; stitches at neck and wrists; hands that don't match
-- [ ] 4. Her sheet, laid out like the Showman's (1774 x 887: portrait, standing, hit, defeated). Standing with the scroll. Defeated: sitting on the floor, the scroll unrolled beside her, blank
-- [ ] 5. The park, empty: autumn, waist-high golden wheat where the grass was, a thrown-out sofa in the middle with things growing out of the cushions. Open ground (flattened wheat) across the lower half
+## Batch 3: day 3, the Empress, and the first of day 4 (asked for)
+- [ ] 1. The park, empty: autumn, waist-high golden wheat where the grass was, a thrown-out sofa in the middle with things growing out of the cushions. Open ground (flattened wheat) across the lower half (the fight is here)
+- [ ] 2. The same, with her on the sofa, seen from a distance: broad, warm, sixties, a crown of little lights
+- [ ] 3. Her, up close: a kind smile, white skin, the stitches, the pale blue eyes, wheat in her hair
+- [ ] 4. Her sheet, laid out like the Lady's (portrait, standing, hit, defeated)
+- [ ] 5. The Vellgate's great hall: passengers in perfectly straight rows, holding their tickets, seen from behind. Far away, a throne made of luggage, empty. Open floor across the lower half
 
 ## After that (it can change)
-- **Batch 3, the rest of day 3 and the start of day 4:** the woman on the sofa, up close, her sheet (the friend who gave Mr. Grenkov his teapot: broad, warm, sixties)
-- **Batch 4, day 4:** Mr. Grenkov at your door, the great hall in rows (either could come in batch 3), the man on the throne, his sheet (Marshall's old boss: fifties or older, heavy, square beard, never pleased), the night at Blanche's
+- **Batch 4, day 4:** the man on the throne, up close, his sheet (Marshall's old boss: fifties or older, heavy, square beard, never pleased), Mr. Grenkov at your door, the night at Blanche's
 - **Then:** the last night (the villain, Mr. Grenkov and Blanche at full power), the World, and the sixteen others, much simpler: one small sheet each (standing, hit, defeated), no places, several to a batch

@@ -24,9 +24,9 @@ const ARC = {
   1: { real: 'the Magician', name: 'The Showman', art: 'market_crowd', where: 'The street fair, downtown',
     note: 'A man in a red coat and hat at a folding table, doing tricks with a cup, a knife, a stick and a coin. One arm up, one arm down. He owed Purrsec forty dollars.',
     fight: 'He uses something every turn: cups heal, knives cut, coins shield, sticks hit hard. It\'s the table you have to beat: when it\'s empty, so is he.' },
-  2: { real: 'the High Priestess', name: 'The quiet woman', art: 'avenue', where: 'The reading room on Quill Street',
-    note: 'A woman in blue between two pillars, one black and one white, with a scroll she won\'t let anybody read.',
-    fight: 'Everyone is silenced until one of the pillars is broken. She writes down what you do, and does it back.' },
+  2: { real: 'the High Priestess', name: 'The lady in the library', art: 'stacks', where: 'The library',
+    note: 'A woman in pale blue, in a chair between two pillars, one black and one white. Her face was Irene\'s, a friend of Blanche\'s who died five years ago. She counted her stitches under her breath, and they closed.',
+    fight: 'At a quarter of her health she counts her stitches, and heals completely. Finish her first, or make her lose count.' },
   3: { real: 'the Empress', name: 'The woman in the wheat', art: 'cityday', where: 'The park',
     note: 'A woman with a crown of little lights, on a sofa, in the middle of a wheat field that wasn\'t there yesterday.',
     fight: 'She heals, and grows helpers out of the wheat. Fire clears it.' },
@@ -274,13 +274,13 @@ async function arcPlace(art, title) {
 }
 // ---- the fights: the ones whose pictures are in. foe: in js/data.js; face: the picture of them close up, and where their face is in it
 // (shares of the picture). The rest get a note in its place (arcToCome), and nobody gets a stand-in
-const ARC_FIGHTS = { 1: { foe: 'showman', scene: 'market', sub: 'The street fair', face: ['showman', 0.48, 0.24] } };
+const ARC_FIGHTS = { 1: { foe: 'showman', scene: 'market', sub: 'The street fair', face: ['showman', 0.48, 0.24] }, 2: { foe: 'lady', scene: 'stacks', sub: 'The library', face: ['irene', 0.56, 0.33] } };
 // the fight itself: done once it's won. Losing it: another go, from how you were, with other people if you like. (T.fight: the story's
 // part of it. What's said the first time isn't said again)
 const arcFight = (n) => (ARC_FIGHTS[n] ? new Promise((won) => {
   const F = ARC_FIGHTS[n], T = ARC_STORY[n], snap = fightSnap(); let said = T.fight ? T.fight() : {};
   const go = () => battle([F.foe], { scene: F.scene, story: true, scale: true, hold: true, bossSub: F.sub, intro: T.intro, live: true, ...said, onWin: won, onLose: fell });
-  const fell = () => { said = { ...said, tips: null }; return retryMenu([['narr', '', `You're on your back, looking at the sky. Somebody has you under the arms, and is pulling.`], ['hero', 'hurt', `...Again. Let me go again.`]], snap, go, true); };
+  const fell = () => { said = { ...said, tips: null, onKnit: null }; return retryMenu([['narr', '', `You're on your back, looking at the ${n === 2 ? 'ceiling' : 'sky'}. Somebody has you under the arms, and is pulling.`], ['hero', 'hurt', `...Again. Let me go again.`]], snap, go, T.party || true); };
   go();
 }) : arcToCome(n));
 // the white light they all have (ambience.js): round their face and into the fight, or, with no picture of them yet, only the light
@@ -452,33 +452,148 @@ const ARC_STORY = {
     ['blanche', 'stern', `Same as our girl. As if somebody had wiped it off with a cloth.`],
     ['blanche', 'calm', `But she couldn't be scratched, and you put him on the floor. Same stitches. Same hand. So what's different about her?`],
     ...(partyNow().includes('john') ? [['narr', '', `John is looking at the needlework. He looks at it for longer than he looks at most things.`], ['john', 'calm', `The knot is unusual.`], ['hero', 'stern', `You know about knots?`], ['john', 'calm', `I was taught one like it.`], ['narr', '', `He doesn't say by whom.`]] : [])] },
+  // the night before, he writes it all down (night: 1). Then Blanche rings: a friend who's been dead for five years was seen in the library. The empty reading
+  // room; Blanche, behind you; and somebody in the chair. Afterwards nobody goes to the office: she's carrying her friend to be buried
   2: { call: () => [
-    ['narr', '', `Blanche again. She doesn't say good morning.`, () => ring()],
-    ['blaphone', 'calm', `Our girl woke up at four. She's sitting on the edge of the bed, looking at a wall. She hasn't moved since.`],
-    ['hero', 'stern', `What's behind the wall?`],
-    ['blaphone', 'calm', `About three million people, darling.`],
-    ['narr', '', `Your phone buzzes against your ear. Purrsec: "library on quill street. everyone in there stopped talking an hour ago. not a normal amount of quiet."`]],
+    ['narr', '', `Your phone rings before you've found your other sock.`, () => ring()],
+    ['blaphone', 'calm', `Good morning, sweetheart. Are you up? Have you eaten? Sit down for me, would you?`],
+    ['hero', 'stern', `(She never asks me to sit down.)`],
+    ['hero', 'stern', `Blanche? What's wrong?`],
+    ['blaphone', 'calm', `When I was at medical school, there was somebody who got me through it. Irene. She was years ahead of me, she hadn't slept since the spring, and she still found the time. Notes. Soup. Half of what I know about looking after people, I got from her.`],
+    ['blaphone', 'calm', `Somebody saw her last night. In the library. Just wandering about, all on her own.`],
+    ['hero', 'smile', `That's nice, isn't it? You should go and say hello.`],
+    ['narr', '', `For a while, all you can hear is a spoon going round and round in a cup.`],
+    ['blaphone', 'calm', `She died five years ago, darling.`, () => dread(0.3, 2500)],
+    ['hero', 'shock', `...Oh.`],
+    ['blaphone', 'calm', `I wrote her obituary. It was in the Courier. They cut the bit about the soup.`],
+    ['hero', 'stern', `And whoever saw her was sure?`],
+    ['blaphone', 'calm', `The night porter. He'd known her for years. He said "Good evening, Doctor", and he was halfway home before he remembered.`],
+    ['hero', 'stern', `(An ordinary man. And he could see her. Just like the Showman.)`],
+    ['blaphone', 'stern', `One dead man doing tricks in the street, and the very next day, this. I don't believe in coincidences, sweetheart, not this week. I think it's got something to do with our stitched-up people.`],
+    ['hero', 'stern', `Then we'll go and look.`],
+    ['blaphone', 'stern', `I'M going. You're coming with me. I'll meet you there.`],
+    ['blaphone', 'calm', `And bring somebody, would you? Just in case I'm not much use.`]],
+  party: { kicker: 'Blanche will meet you at the library', title: 'Who else is coming with you?', must: ['blanche'] },
   look: () => [
-    ['narr', '', `Forty people, all sitting, all silent, all alive.`],
-    ['narr', '', `At the far end of the reading room, between two pillars, one black and one white, sits a woman in blue with a scroll in her lap.`],
-    ['hero', 'stern', `...`],
-    ['narr', '', `You said hello. You're sure you did. Your mouth moved, and nothing came out.`],
-    ['narr', '', `She rolls up the scroll before you can read it, as if you'd been rude.`]],
+    ['narr', '', `The library doors are standing wide open. Inside, every lamp is lit, and there's nobody reading by any of them.`],
+    ['hero', 'stern', `Hello?`],
+    ['narr', '', `Your voice goes all the way up to the ceiling. It doesn't come back.`, () => dread(0.2, 3000)],
+    ...w('kaz', 'calm', `Mm. It's nice and quiet. ...It's a bit too nice and quiet.`), ...w('winnie', 'calm', `(Why am I whispering? There's nobody to whisper AT!)`),
+    ...w('isabella', 'stern', `The doors open, the lamps lit, and not one person at the desk. I do not like it.`), ...w('john', 'stern', `There should be people.`),
+    ...w('grenkov', 'stern', `A library with nobody in it. I have dreamed of this. It was not like this.`),
+    ['narr', '', `Long tables. Open books. At the far end, between two pillars, one black and one white, there's an empty chair.`],
+    ['hero', 'stern', `(You know that feeling, when somebody's reading over your shoulder?)`, () => dread(0.4, 3000)],
+    ['blanche', 'stern', `Sweetheart.`, () => { sfx('thump'); setArt('stacks_blanche', 700); }],
+    ['hero', 'shock', `Blanche! Don't DO that!`],
+    ['blanche', 'calm', `Did you see anything? Is anything off? Anything fishy, anything at all?`],
+    ['hero', 'stern', `No. Nothing. I've got a bad feeling about how empty it is, that's all. It's a library, it's broad daylight, and there's nobody in it.`],
+    ['hero', 'stern', `But I haven't seen a thing.`],
+    ['narr', '', `She isn't looking at you any more. She's looking past your shoulder.`, () => { view.hush = true; dread(0.6, 1800); }],
+    ['blanche', 'gasp', `Then... who is that person behind you?`],
+    ['narr', '', `You turn round.`],
+    ['narr', '', `There's a woman in the chair. It was empty. A few seconds ago, it was EMPTY.`, () => { sfx('boom'); setArt('stacks_lady', 600); dread(0.75, 900); }],
+    ['narr', '', `Long black hair, hanging all the way down over her face. A pale blue dress. White hands on the arms of the chair. She doesn't move.`, () => { view.hush = false; }],
+    ...w('kaz', 'stern', `Mm. No. I was looking right at that chair.`), ...w('winnie', 'calm', `Nope. Nope, nope, nope.`), ...w('isabella', 'stern', `Nobody passed me. Nobody.`),
+    ...w('john', 'stern', `She did not come in.`), ...w('grenkov', 'stern', `I did not hear her. Apprentice, I hear everything.`),
+    ['narr', '', `You walk towards her, the ${partyNow().length > 1 ? 'three' : 'two'} of you, between the tables. The floor creaks under every step. She doesn't look up.`, () => focusArt(0.577, 0.4, 2, 5200)],
+    ['blanche', 'calm', `I don't really need to go any closer.`],
+    ['hero', 'stern', `Blanche...`],
+    ['blanche', 'calm', `I already know what's going to happen, darling. So do you.`],
+    ['narr', '', `She goes closer anyway. And the woman lifts her head.`],
+    ['narr', '', `Her hair slides to one side. White skin. Small, dark, very neat stitches. Pale blue eyes, and the very beginning of a smile.`, () => { sfx('mirror'); setArt('irene', 900); view.focus = null; }],
+    ['blanche', 'gasp', `Oh... Irene...`],
+    ['narr', '', `Her voice comes apart in the middle of the name. Her hand goes up to her mouth. She's about to cry.`],
+    ['hero', 'hurt', `Blanche. You don't have to...`],
+    ['narr', '', `She breathes in through her nose. When the hand comes down again, there's a doctor behind it.`],
+    ['blanche', 'stern', `Yes, I do. Get ready, sweetheart. She's getting up.`]],
+  intro: '<em>She gets up out of the chair. Her feet don\'t make a sound.</em>',
+  fight: () => { let shut = 0; const say = async (lines) => { view.live = true; await talk(lines); view.live = false; }; return { // (on the stage: no portraits)
+    tips: { 1: [
+      ['hero', 'stern', `(Same light. Same stitches. And the same nothing underneath, where a principle ought to be.)`],
+      ['blanche', 'stern', `I'll patch you up, you hit her. Don't look at me like that, sweetheart. I'm FINE.`]] },
+    onKnit: () => say([
+      ['blanche', 'gasp', `Her stitches! Look! They're closing, all by themselves!`],
+      ['hero', 'shock', `Her lips are moving. What's she saying?`],
+      ['blanche', 'stern', `Numbers. She's counting them shut. If she gets to the end, we start all over again, darling.`],
+      ['blanche', 'stern', `So give her EVERYTHING, now! Or make her lose count! Daze her, shut her up, I don't care how!`],
+      ...w('winnie', 'smug', `Shut her up? I've got a ROOM for that!`), ...w('kaz', 'calm', `Mm. Everything. I can do that. Once.`), ...w('isabella', 'stern', `One stroke, then. A good one.`), ...w('john', 'stern', `I will interrupt her.`), ...w('grenkov', 'stern', `It is rude to interrupt. Interrupt her, apprentice.`)]),
+    onRenew: async () => { if (shut++) return;
+      await say([
+        ['hero', 'shock', `She's good as new! We did all of that for NOTHING?`],
+        ['blanche', 'stern', `Not for nothing. It's going through the same holes, sweetheart. It won't hold as well the second time.`],
+        ['blanche', 'stern', `She'll do it every time, though. Get her down there again, and this time, keep something back for the end.`]]); } }; },
+  won: () => [
+    ['narr', '', `She sinks to her knees, and her hair comes down round her like a curtain.`],
+    ['narr', '', `Then the light goes out, and it's only a library.`]],
+  // nothing at all for a while; and then outside
+  dark: async () => {
+    menu('', []); vnHide(); view.hush = true;
+    const d = await blackIn(1700); clearStage('avenue', { art: null, focus: null }); log('', true); await sleep(1600);
+    setArt('burial', 1); await sleep(700); blackOut(d, 3200, false); await sleep(2400); view.hush = false;
+  },
   after: () => [
-    ['hero', 'shock', `Hello? HELLO! ...Oh, thank God.`],
-    ['narr', '', `Forty people tell you to shush.`],
-    ...w('isabella', 'calm', `She was guarding something. There is nothing here to guard.`), ...w('john', 'calm', `I did not mind the quiet.`),
-    ['blaphone', 'calm', `Two in two days, sweetheart. I'm going to need more beds. Bring her in. Let me see her.`]],
-  late: () => [
-    ['narr', '', `Blanche lifts the sheet. She puts it down again. Then she fetches a chair.`],
-    ['hero', 'stern', `Blanche?`],
-    ['blanche', 'calm', `That's a friend of mine, sweetheart. That's her face, anyway. She kept the records at the hospital when I was training. Thirty years of everybody's secrets, and she never let one slip. Not one.`],
-    ['blanche', 'calm', `I told her all of mine. She used to nod, and make me a coffee.`],
-    ['blanche', 'stern', `I signed her certificate myself. In March.`],
-    ['narr', '', `She tucks the sheet in at the sides, the way you would for somebody sleeping.`]] },
-  3: { call: () => [
-    ['narr', '', `You're waiting for it this time. The phone barely gets to ring.`, () => ring()],
-    ['blaphone', 'calm', `The park. And bring something for hay fever.`]],
+    ['narr', '', `Blanche won't let anybody else carry her.`],
+    ['hero', 'hurt', `Blanche.`],
+    ['blanche', 'calm', `It'd be nice to examine her. Properly, like the other one. Under a good light, with a notebook. She might tell us something.`],
+    ['hero', 'stern', `But you're not going to.`],
+    ['blanche', 'calm', `No, sweetheart. I'm going to give her a proper burial. Today. I've done it once, and I'll do it again, and this time she's going to stay there.`],
+    ['blanche', 'calm', `If there's any of her still in there... if somebody's got hold of her soul, and they're hurting it, in any way at all, and I'd left her on a table for a week because she was INTERESTING...`],
+    ['blanche', 'calm', `I wouldn't be able to live with myself.`],
+    ['narr', '', `She moves her arm a little, so that Irene's head is resting on her shoulder.`],
+    ...w('john', 'calm', `I will say the words.`), ...(partyNow().includes('john') ? [['blanche', 'calm', `Thank you, John. Keep them short. She couldn't stand a long sermon.`], ['john', 'calm', `I know no other kind.`]] : []),
+    ...w('winnie', 'calm', `I'll get flowers. Big ones. The silly kind.`), ...w('kaz', 'calm', `I'll walk with you, if that's all right. I don't have to say anything.`),
+    ...w('isabella', 'calm', `Then I will walk in front. Nobody will stop you.`), ...w('grenkov', 'calm', `There is a good corner, under the lime tree. I will speak to the man with the keys.`),
+    ['hero', 'stern', `Do you want me to come?`],
+    ['blanche', 'calm', `No, darling. You go and be useful. I'd like to have a word with her on the way.`]],
+  gone: 'blanche' },
+  // he tries to work it out for himself, walking; Kaz rings: Mr. Grenkov wants everybody at his place. Isabella and John aren't there
+  3: { out: ['isabella', 'john'], call: () => [
+    ['narr', '', `Nobody rings. You lie there and wait for it, and nobody rings.`],
+    ['hero', 'stern', `(Fine. Then today I'll do some looking of my own.)`],
+    ['narr', '', `You take the notebook, a pen that nearly works, and the long way into town.`]],
+  road: async () => {
+    await arcPlace('avenue', 'The commercial district.');
+    await talk([
+      ['narr', '', `Shop windows, umbrellas, people in a hurry. You walk with the notebook open, and apologise to two lamp posts.`],
+      ['hero', 'stern', `(Okay. What have they got in common? A girl in a school. A man who did tricks for coins. A doctor.)`],
+      ['hero', 'stern', `(Nothing. Different ages, different jobs, different ends of town. I don't think any of them ever met.)`],
+      ['hero', 'stern', `(So forget who they WERE. What about how we found them?)`],
+      ['narr', '', `You turn back a page. The man behind his table, with everything laid out just so, one arm up and one arm down. Irene in her chair, exactly halfway between the black pillar and the white one.`],
+      ['hero', 'stern', `(Nobody stands like that. Nobody sits like that. It's as if somebody had ARRANGED them. Like there's a picture somewhere, and they're being made to match it.)`],
+      ['hero', 'stern', `(...I've seen it before. I'm sure I have. Something small. Something you'd hold in your hand.)`],
+      ['narr', '', `It's right there. It's on the tip of your--`],
+      ['narr', '', `Your phone rings, and it's gone.`, () => ring()],
+      ['kazphone', 'calm', () => `Hi, ${S.name}. Sorry. Were you in the middle of something?`],
+      ['hero', 'stern', `...Not any more. What's up?`],
+      ['kazphone', 'calm', `Mm. Mr. Grenkov's calling everybody to his place. All the exorcists. Well, I'm calling. He's standing next to me, telling me how.`],
+      ['kazphone', 'stern', `He says it's got something to do with the stitched-up people.`],
+      ['hero', 'stern', `I'm on my way.`],
+      ['narr', '', `You hang up, and you run. You don't wait for the bus. You overtake the bus.`]]); vnHide();
+    await arcPlace('council', 'Mr. Grenkov\'s place.');
+    await talk([
+      ['narr', '', `Every candle in the room is lit. Mr. Grenkov and Blanche have the armchairs. Kaz has his arms folded. Winnie is leaning on the table, and she isn't even smiling.`],
+      ['grenkov', 'stern', `Apprentice. You are out of breath. Good. It means that you understood the message.`],
+      ['hero', 'stern', `Is this... everyone? Where are Isabella and John?`],
+      ['grenkov', 'stern', `Isabella went out to investigate what is happening with these people. She has been away ever since.`],
+      ['hero', 'shock', `By herself? Is she all right?`],
+      ['grenkov', 'calm', `She has two swords and no patience. It is the city I would worry about.`],
+      ['blanche', 'calm', `He's been looking at the door all morning, sweetheart.`],
+      ['grenkov', 'squint', `It is a good door.`],
+      ['grenkov', 'stern', `John was, unfortunately, out of reach.`],
+      ['kaz', 'calm', `Mm. I left him a message. It's quite long. I kept apologising.`],
+      ['narr', '', `Two empty places at the table. And then you think of a third.`],
+      ['hero', 'stern', `What about Sayu? Why is she never around for any of this?`],
+      ['narr', '', `Kaz looks at the candle for a moment. He doesn't seem worried. He seems used to it.`],
+      ['kaz', 'smile', `Mm. She beats to her own drum. She always has.`],
+      ['winnie', 'smile', `And it's a LOUD drum! Don't you worry about her. She'll show up when you least expect it, and when you need it the most!`],
+      ['narr', '', `Rain. The walk home from work. Something behind you, and nobody else in the whole street. And then, out of nowhere, a hand.`, () => setArt('reach', 900)],
+      ['hero', 'smile', `(...Yeah. That's exactly what she did.)`],
+      ['grenkov', 'stern', `Apprentice. You are here also, I hope.`, must(() => setArt('council', 900))],
+      ['hero', 'stern', `Yes. Sorry. I'm here.`],
+      // to come: the rest of what he has to say (the user is still writing it). For now, only where the next one is
+      ['grenkov', 'stern', `Then we begin. I have been out searching, and I have found the next one. It is in the park.`]]); vnHide();
+  },
+  party: { kicker: 'To the park', title: 'Who\'s coming with you?' },
   look: () => [
     ['narr', '', `Where there was grass last night, there's wheat. Waist high, gold, and moving, though there isn't any wind.`],
     ['hero', 'stern', `It's the wrong time of year for that. It's the wrong place for that.`],
@@ -487,8 +602,8 @@ const ARC_STORY = {
     ['narr', '', `She smiles at you the way Blanche does. That's the worst part.`]],
   after: () => [
     ['blanche', 'calm', `Three, now. All different, and all the same.`],
-    ['narr', '', `The door opens. It's Mr. Grenkov, with wet shoes. He must have walked.`],
-    ['grenkov', 'stern', `The boy who brings the milk said there was wheat in the park. Show me.`],
+    ...(partyNow().includes('grenkov') ? [['narr', '', `Mr. Grenkov hasn't said a word since the park.`], ['grenkov', 'stern', `I would like to see her in the light. Show me.`]] : [
+      ['narr', '', `The door opens. It's Mr. Grenkov, with wet shoes. He must have walked.`], ['grenkov', 'stern', `This morning I saw the wheat. I did not see who was in it. Show me.`]]),
     ['narr', '', `Blanche shows him. He looks for a moment, and then he takes his hat off. You've never seen him do that for anybody.`],
     ['grenkov', 'calm', `She fed the whole street. If you were thin, she was at your door. If you were not thin, she was at your door.`],
     ['hero', 'stern', `You knew her.`],
@@ -498,9 +613,10 @@ const ARC_STORY = {
     ['blanche', 'calm', `I keep thinking about who sews like this. It isn't cruel work. It's careful. Whoever it is, they're proud of them.`]] },
   4: { call: () => [
     ['narr', '', `No phone call today. Somebody bangs on the door with a stick.`, () => sfx('knock')],
-    ['hero', 'shock', `Mr. Grenkov? You're outside. Again.`],
-    ['grenkov', 'stern', `Twice in two days. It must not become a habit.`],
+    ['hero', 'shock', `Mr. Grenkov? You came all the way here?`],
+    ['grenkov', 'stern', `Kaz was asleep. He has the telephone.`],
     ['grenkov', 'stern', `There is a man sitting in the middle of the Vellgate. He has told the trains to stop. They have stopped.`]],
+  party: { kicker: 'To the Vellgate', title: 'Who\'s coming with you?' },
   look: () => [
     ['narr', '', `Every passenger in the great hall is standing in neat rows, facing the same way, holding their tickets.`],
     ['narr', '', `On a throne made of luggage sits an old man in armour, with a ram's head on each arm of the chair.`],
@@ -517,7 +633,9 @@ const ARC_STORY = {
 };
 async function arcStory(n) {
   const A0 = ARC[n], T = ARC_STORY[n];
+  if (T.out) { applyParty(partyNow().filter((id) => !T.out.includes(id))); if (S.day.mate && T.out.includes(S.day.mate.who)) S.day.mate = null; save(); } // nowhere to be found all day (NEXT.away)
   await talk(T.call()); vnHide();
+  if (T.road) await T.road();
   if (T.party) { menu('', []); await new Promise((ok) => partyPick(ok, T.party)); }
   await arcPlace(A0.art, `${A0.where}.`);
   await talk(T.look()); vnHide(); await arcLight(n); await arcFight(n); if (view.pale) view.pale.out = view.pale.out || clock();
@@ -525,22 +643,60 @@ async function arcStory(n) {
   if (T.won) { menu('', []); await sleep(700); await talk(T.won()); vnHide(); }
   if (T.coda) { await sleep(500); await talk(T.coda()); vnHide(); }
   if (n === 4) return arcMeeting();
-  if (n !== 2) await arcPlace('clinic', 'Blanche\'s office, later.');
+  if (T.dark) await T.dark(); else await arcPlace('clinic', 'Blanche\'s office, later.');
   await talk(T.after()); vnHide();
-  if (T.late) { await arcPlace('clinic', 'Blanche\'s office, later.'); await talk(T.late()); vnHide(); }
   menu('', []);
-  S.fin.seen[n] = 1; S.day.home = 0; save();
-  spend(1);
+  S.fin.seen[n] = 1; S.day.home = 0;
+  if (T.gone) { applyParty(partyNow().filter((id) => id !== T.gone)); if (S.day.mate && S.day.mate.who === T.gone) S.day.mate = null; } // she's busy for the rest of the day (NEXT.away)
+  save();
+  spend(1, T.gone ? 'Blanche has gone to bury her friend. Her office is shut for the day.' : undefined);
 }
+// the end of a day like that, at home, before you sleep (city.js endDay()): what's done and said that night, by the day it was
+const ARC_NIGHT = {
+  // he writes it all down, and tells everybody
+  1: async () => {
+    await talk([
+      ['narr', '', `Home. You take one shoe off. Then you find a notebook with a few pages left in it, before the day starts to go blurry.`],
+      ['hero', 'stern', `(Okay. Everything I saw. Even the stupid bits.)`]]); vnHide();
+    await popup({ kicker: 'In your notes', title: 'The Showman', stamp: '✎', html: `<span class="jot"><i>Dead for months. EVERYBODY could see him, not just us.</i><i>White skin. Neat stitches. Pale eyes. The same white light as the girl from the school.</i><i>No principle. Same as her. But we could hurt him. Nothing hurt her. Why?</i>
+      <i>At least four people, Blanche says. The face was Purrsec's cup guy. The rest: ???</i><i>A cup, a knife, a coin, a stick. Always the same order. One arm up, one arm down.</i><i>Who SEWS like that?</i></span>` });
+    await talk([
+      ['narr', '', `Then you tell everyone what happened today. All the exorcists, one after another, until your thumbs hurt. Mr. Grenkov hasn't got a phone, so Kaz promises to take it to him with his tea.`],
+      ['hero', 'stern', `(There. Now everybody knows as much as I do. Poor things.)`],
+      ['narr', '', `You mean to take the other shoe off. You're asleep before you get to it.`]]);
+  },
+  // Blanche, after the burial
+  2: async () => {
+    await talk([
+      ['narr', '', `You're halfway under the blanket when the phone rings.`, () => ring()],
+      ['blaphone', 'calm', `It's only me, sweetheart. Did I wake you?`],
+      ['hero', 'stern', `No. How did it go?`],
+      ['blaphone', 'calm', `It was small. It was nice. The sun came out for about a minute, right at the end. She'd have said that was showing off.`],
+      ['hero', 'stern', `And how are you?`],
+      ['narr', '', `She thinks about it. You can hear the spoon going round in the cup again.`],
+      ['blaphone', 'calm', `I've been better, darling. I keep wanting to ring her up and tell her about it. Isn't that silly?`],
+      ['hero', 'hurt', `It isn't silly.`],
+      ['blaphone', 'calm', `Anyway. That isn't why I rang. I've been to see Grigori. He's stepping in: from tomorrow, he's going to help with the searches himself.`],
+      ['hero', 'shock', `Mr. Grenkov? Out in the street? On purpose?`],
+      ['blaphone', 'calm', `He's already found his good hat. If he finds anything, he'll let you know. You, and all the other exorcists.`],
+      ['hero', 'stern', `He hasn't got a phone.`],
+      ['blaphone', 'smile', `I did mention that. He said, "I will let them know," in that voice. So I expect he will.`],
+      ['blaphone', 'calm', `Get some sleep, sweetheart. Both shoes off. ...And thank you. For today.`],
+      ['hero', 'stern', `Goodnight, Blanche.`],
+      ['narr', '', `She doesn't hang up straight away. Neither do you.`]]);
+  },
+};
 // the night of the fourth: everyone at Blanche's, and from here on it's up to you
 async function arcMeeting() {
   await arcPlace('clinic', 'Blanche\'s office, that night. Everyone is here.');
   await talk([
-    ['narr', '', `Four of them, under sheets. The girl is awake in the corner, watching the lamp.`],
+    ['narr', '', `Three of them, under sheets. The fourth is under a lime tree, where nobody will bother her. The girl is awake in the corner, watching the lamp.`],
+    ['narr', '', `Isabella is back, with mud up to her knees and nothing to show for it. John is standing by the door, as if he'd been there all along.`],
     ['blanche', 'calm', `One a day. Four days, four of them.`],
     ['isabella', 'calm', `Five, with the girl.`],
     ['blanche', 'calm', `Five with the girl. And not one of them like another.`],
-    ['winnie', 'smile', `A showman, a librarian, a lady with a garden and a grumpy king. It's like the start of a joke!`],
+    ['winnie', 'smile', `A showman, a lady in a library, a lady in a field and a grumpy king. It's like the start of a j... Sorry, Blanche.`],
+    ['blanche', 'smile', `Don't be, darling. She'd have wanted to hear the end of it.`],
     ['hero', 'stern', `One of us knew every one of them. Purrsec, Blanche, Mr. Grenkov. Me.`],
     ['grenkov', 'calm', `It is an old city, apprentice. If you stay in it long enough, you know its dead.`],
     ['john', 'stern', `The faces are chance. The rest is not.`],
@@ -689,6 +845,8 @@ function arcBack() {
 
 // ---- plugging it in
 NEXT.morning = arcMorning;
+NEXT.night = () => { const n = S.ch === 4 && S.fin && !S.fin.open && S.fin.day === S.day.n && S.fin.seen[S.fin.n] ? S.fin.n : 0; return ARC_NIGHT[n] || null; };
+NEXT.away = () => { const T = S.fin && S.fin.day === S.day.n && !S.fin.open && ARC_STORY[S.fin.n]; return T ? (T.out || []).concat(T.gone && S.fin.seen[S.fin.n] ? [T.gone] : []) : []; }; // who has better things to do today
 NEXT.jobDone = arcJobDone;
 NEXT.pins = () => (arcOn() && !S.fin.seen[S.fin.n] ? [{ key: 'arc', at: spotPin(arcNow().spot), label: 'Another', color: '#f4f0ff', crop: [arcNow().art, 0.5, 0.5, 1.5], badge: '!' }] : []);
 NEXT.map = (el) => {
@@ -706,11 +864,11 @@ NEXT.goal = () => {
   const F = S.fin;
   if (F.solved) return ['The last night', 'You know what they are, and what comes next. (The story continues soon.) Until then, the days are yours.'];
   if (F.open) return ['What are they?', `A new one every day: ${F.n} so far, and the girl. Go and see them, look for clues on missions, and say what you think they are (the button on the map). You get one guess for each part of the day.`];
-  return ['Stitches', 'More of them are turning up, one a day, made by the same hand as the girl from the school. Keep your phone on.'];
+  return ['Stitches', `More of them are turning up, one a day, made by the same hand as the girl from the school. ${F.seen[2] ? 'Mr. Grenkov is helping with the searches.' : 'Keep your phone on.'}`];
 };
 // from the title screen: straight into it, on a save of its own (it never touches the three real slots)
 NEXT.title = () => { if (SLOT === 'wip') SLOT = 1; return { label: 'Preview: end of act 1', help: 'The part still being written, on a save of its own.', on: () => {
-  const go = (n) => async () => {
+  const go = (n, late) => async () => {
     await loading(); SLOT = 'wip'; S = newState('Marshall', true, 'docks');
     Object.assign(S, { ch: 4, chStep: 'free', lvl: 12, cash: 900, oath: 'kratos', outfit: 'kratos', metG: 1, metKaz: 1, purr: 1, metPurr: 1, blanche: 1, r2: 14, oldDay: 3 });
     Object.assign(S.seen, { rank: 22, map: 1, wren: 1, billy: 1, oldman3: 1, library: 1, principles: 1, stock: 1, winnie: 1, witches: 1, revenant: 1, john: 1, cassian: 1, drama: 1, girl: 1, johnIn: 1, gren3: 1, tapFoe: 1, order: 1 });
@@ -718,11 +876,13 @@ NEXT.title = () => { if (SLOT === 'wip') SLOT = 1; return { label: 'Preview: end
     const b = S.base, up = S.lvl - 1; b.maxHp += 8 * up; b.maxSp += 2 * up; b.str += up + 4; b.def += up; b.agi += up + 2; b.vit += 3; b.wil += 2;
     Object.assign(S.eq.hero, { weapon: 'grim_sabre', head: 'warded_hood', torso: 'warded_coat', legs: 'warded_trousers', hands: 'warded_gloves', feet: 'warded_boots' }); Object.assign(S.items, { bandage: 4, salve: 2, energy: 3 });
     applyParty(['isabella', 'john']); S.day = newDay(24 + n); S.day.home = 1;
-    if (n > 1) S.fin = { n: n - 1, day: 23 + n, seen: Object.fromEntries(Array.from({ length: n - 1 }, (_, i) => [i + 1, 1])), told: n - 1, clues: [], dry: 0, open: 1, guess: '', wrong: [], solved: 0 };
-    fullHeal(); save(); intro();
+    if (n > 1) S.fin = { n: n - 1, day: 23 + n, seen: Object.fromEntries(Array.from({ length: n - 1 }, (_, i) => [i + 1, 1])), told: n - 1, clues: [], dry: 0, open: n > ARC_FREE - 1 ? 1 : 0, guess: '', wrong: [], solved: 0 };
+    if (late) { Object.assign(S.day, { t: 3, home: 0 }); S.fin.day = S.day.n; }
+    fullHeal(); save(); if (late) { gameLayout(); clearStage('room', { art: null }); setArt('home', 1); endDay(); } else intro();
   };
   menu('End of act 1', [
     { label: 'From the start', sub: 'day 1', help: 'The first morning: Purrsec calls.', on: go(1) },
+    { label: 'The library', sub: 'day 1, at night', help: 'After the Showman: notes, and then Blanche\'s call.', on: go(2, true) },
     { label: 'The free investigation', sub: 'day 5', help: 'The morning after the meeting at Blanche\'s.', on: go(5) },
     { label: 'Nearly too late', sub: 'day 19', help: 'Two days before the end.', on: go(19) },
     { label: 'Back', back: true, on: title }]);

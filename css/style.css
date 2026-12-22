@@ -225,6 +225,7 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .tag .it.big{color:#ff7a6a;font-weight:bold}
 .tag .it.hex{color:#c9a8ff}
 .tag .it.off{color:#999}
+.tag .it.knit{color:#f4f7ff}.tag .it.knit b{color:#fff;font-size:1.15em}
 .order{--o:34px;position:absolute;right:calc(max(8px,env(safe-area-inset-right)) + 56px);top:max(10px,env(safe-area-inset-top));display:flex;gap:6px;align-items:center;pointer-events:none}
 .order span{position:relative;flex:none;width:var(--o);height:var(--o);border-radius:50%;background:radial-gradient(circle at 50% 35%,#3c3050,#120e1c 80%);box-shadow:0 0 0 2px #ff7a6a,0 2px 8px #000a;pointer-events:auto}
 .order span.us{box-shadow:0 0 0 2px #6fb8ff,0 2px 8px #000a}
@@ -875,6 +876,9 @@ button.row2.own[disabled]{opacity:1}button.row2.own .tx small{color:var(--gold)}
 .popup .pm .nt{font-size:14px;line-height:1.1;min-height:1.1em}
 .popup .pm .nt em{color:#ff9a86;font-style:normal}
 .popup .pm .nt b{color:#8fe08a;font-weight:600}
+.popup .pm.must{cursor:default}.popup .pm .nt b.sure{color:var(--gold)}
+.popup .jot{display:block;text-align:left;font:italic 21px/1.3 'Crimson Pro',Georgia,serif;color:#e9dfc8}.popup .jot i{display:block;margin:0 0 7px;padding-left:16px;text-indent:-16px}.popup .jot i::before{content:'– ';color:var(--gold)} /* what he writes down at night */
+@media (max-height:520px){.popup .jot{font-size:17px;line-height:1.18}.popup .jot i{margin-bottom:4px}}
 .popup .pverd,.popup .prec{display:block;font-size:18px;line-height:1.2;margin-top:4px}
 .popup .prec{color:#cfc6e6;font-size:16px}
 @media (max-height:500px){

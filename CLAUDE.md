@@ -27,7 +27,7 @@ Read README.md first (how to run, lint and test; where everything is). This file
 - Dialogue lives in `P` (dialogue.js). A line is `[speaker, mood, text, cue]`: text may be a function,
   cue runs just before the line shows. Speakers: `hero`, `sayu`, `grenkov`, `isabella`, `blanche`, `kaz`,
   `purrsec` (`purrphone` on the phone), `winnie`, `oldman`, `daemon`, `angel`, `narr`, `tip`, `caller` (a voice on the phone), `'e:<enemy id>:<Name>'`, or `'n:<townsfolk id>[:<Name>]'` (js/game/townsfolk.js; moods `happy`, `sad`).
-- What's really going on, for keeping new lines consistent: LORE.md (spoilers: the game mustn't give any of it away yet). The end of act 1, in progress: ACT1-FINALE.md (its art, asked for five at a time: ART-REQUESTS.md), and `js/game/story-act1.js`, plugged into the free days through `NEXT` (core.js). One with no picture yet has a "To come" card where its fight goes; when its pictures arrive, it gets a line in `ARC_FIGHTS` and goes in like any other enemy, `stitched: true`.
+- What's really going on, for keeping new lines consistent: LORE.md (spoilers: the game mustn't give any of it away yet). The end of act 1, in progress: ACT1-FINALE.md (its art, asked for five at a time: ART-REQUESTS.md), and `js/game/story-act1.js`, plugged into the free days through `NEXT` (core.js): `NEXT.night()` is what happens at home before he sleeps, `NEXT.away()` who's busy for the day. A day's `party: { must: [id] }` is who comes along whatever the player picks. One with no picture yet has a "To come" card where its fight goes; when its pictures arrive, it gets a line in `ARC_FIGHTS` and goes in like any other enemy, `stitched: true`.
 - Voices: VOICES.md. The angels speak King James English. Keep the city's crime "high but ordinary".
 - A hub scene starts with `clearStage(place, extra)`; a story picture with `setArt(key)` (images are
   `assets/scenes/<key>.jpg`, listed in js/art.js: a missing one is reported as an error).
@@ -64,6 +64,7 @@ Read README.md first (how to run, lint and test; where everything is). This file
 - Menu items take `big`, `face` and `brief` (documented above `menu()` in ui.js). On a phone a list has no help
   line, so give a row a `brief` if its `help` is long.
 - An enemy can fight with things that run out: `stock` (how many) and `props` (what each does) in its data; `propsTurn()` in combat.js, and the `table` test. The Showman is the only one so far.
+- An enemy can heal completely: `renew` (from which share of its HP) in its data. It counts one down for every move the party makes, and being finished, dazed or silenced stops it: `knitStart()` and what follows in combat.js, `onKnit`/`onRenew`, and the `knit` test. The Lady is the only one so far.
 - Fights outside the story pass `scale: true`, so enemies grow with the player's level (`D.GROW`, each enemy's `lv`).
 - Ranks: `RANKS`, `starsOf(id)`, `foeStars(id)` (story-ch4.js). Stars show only after Mr. Grenkov explains them (`S.seen.rank`), a creature's only once it's beaten. A new exorcist needs a line in `RANKS`.
 - A mission's place and its pin on the map are in `JOB_PLACES` (city.js). Pins must not cover each other on a phone.

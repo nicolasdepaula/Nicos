@@ -27,7 +27,7 @@ ERES = 2.3  # js/art.js: the old sheet's pixels per art pixel
 # boss enforcer, the prologue's big possessed thug: as tall as they are, and twice as wide)
 HEIGHT = {"street_thug": 151, "gang_member": 154, "boss_enforcer": 155,
           "witch_velvet": 156, "witch_lace": 142, "witch_leather": 150, "witch_goth": 146, "witch_fang": 152,
-          "infant_revenant": 104, "stitched_girl": 134, "showman": 151}
+          "infant_revenant": 104, "stitched_girl": 134, "showman": 151, "lady": 146}
 # sheets whose floor shadow is darker than the rest's, or lies under the figure: any flat grey patch near the ground goes
 SHADOW = {"showman"}
 CARDS = [(596, 963), (984, 1350), (1371, 1739)]  # standing, hit, defeated: the white cards' insides
@@ -49,6 +49,10 @@ LAYOUT = {
     # a sheet with real transparency (alpha: True, cut by alpha() below), and two more poses (more: crouching, staggering)
     "stitched_girl": {"alpha": True, "portrait": (0, 0, 484, 681), "cards": [(505, 40, 775, 680), (1140, 80, 1400, 680), (1730, 440, 2172, 680)],
                       "more": {"_crouch": (780, 250, 1132, 684), "_stagger": (1424, 120, 1770, 682)}},
+    # the people of the end of act 1: each sheet has several poses on a card, and the box takes one of them
+    "showman": {"portrait": (40, 212, 390, 680), "cards": [(428, 262, 586, 690), (1330, 262, 1600, 690), (1625, 380, 1926, 690)]},
+    # transparent, but with a pale glow round the figures (floor: a higher threshold keeps it off them); her portrait is framed
+    "lady": {"alpha": True, "floor": 170, "framed": True, "portrait": (44, 212, 418, 680), "cards": [(458, 280, 645, 660), (1366, 280, 1606, 660), (1634, 400, 1846, 660)]},
 }
 BACKDROP = (58, 42, 44)  # behind a cut-out portrait: the framed portraits' dark sepia
 
@@ -122,12 +126,18 @@ def ghost(c, shadow=True, tol=34):
     return clean(np.ascontiguousarray(rgba[:, ::-1]))
 
 
-def alpha(c, mirror=True):
+def alpha(c, mirror=True, floor=40):
     """The biggest piece of a sheet that is already transparent (the hit burst and stray specks are apart from it)."""
-    lab, n = nd.label(c[..., 3] > 40)
-    big = int(np.argmax(nd.sum(c[..., 3] > 40, lab, range(1, n + 1)))) + 1
+    lab, n = nd.label(c[..., 3] > floor)
+    big = int(np.argmax(nd.sum(c[..., 3] > floor, lab, range(1, n + 1)))) + 1
     m = nd.binary_dilation(lab == big) & ((lab == big) | (lab == 0))  # and its soft edge
     ys, xs = np.where(m)
+    if floor > 40:  # the shadow on the floor is a little see-through; the figure isn't
+        low = ys.max() - (ys.max() - ys.min()) // 8
+        m[low:] &= c[low:, :, 3] > 243
+        lab, n = nd.label(m)
+        m = lab == int(np.argmax(nd.sum(m, lab, range(1, n + 1)))) + 1
+        ys, xs = np.where(m)
     sl = (slice(ys.min(), ys.max() + 1), slice(xs.min(), xs.max() + 1))
     rgba = np.dstack([c[sl][..., :3], np.where(m[sl], c[sl][..., 3], 0)]).astype(np.uint8)
     return clean(np.ascontiguousarray(rgba[:, ::-1] if mirror else rgba))
@@ -135,11 +145,11 @@ def alpha(c, mirror=True):
 
 def unshadow(f):
     c = f[..., :3].astype(int)
-    grey = (f[..., 3] > 0) & (c.max(2) - c.min(2) < 18) & (c.mean(2) > 75)
+    grey = (f[..., 3] > 0) & (c.max(2) - c.min(2) < 18) & (c.mean(2) > 75) & (c.mean(2) < 172)  # (white hands stay)
     lab, n = nd.label(grey)
     for i, sl in enumerate(nd.find_objects(lab), 1):
         m = lab[sl] == i
-        if sl[0].start > f.shape[0] * (0.72 if f.shape[0] < 300 else 0.93) and m.sum() > 12:
+        if sl[0].start > f.shape[0] * (0.66 if f.shape[0] < 300 else 0.93) and m.sum() > 12:
             f[sl][m] = 0
 
 
@@ -155,7 +165,7 @@ def main():
         a = np.array(im)
         boxes = lay["cards"] if lay else [(x0, CARD_Y[0], x1, CARD_Y[1]) for x0, x1 in CARDS]
         if lay and lay.get("alpha"):
-            figs = [alpha(a[y0:y1, x0:x1]) for x0, y0, x1, y1 in boxes]
+            figs = [alpha(a[y0:y1, x0:x1], floor=lay.get("floor", 40)) for x0, y0, x1, y1 in boxes]
             for st, (x0, y0, x1, y1) in lay.get("more", {}).items():
                 Image.fromarray(alpha(a[y0:y1, x0:x1])).save(os.path.join(out, eid + st + ".png"), optimize=True)
         elif lay and lay.get("ghost"):
@@ -171,13 +181,13 @@ def main():
         if lay and lay.get("scene"):
             name, box = lay["scene"]
             por = Image.open(os.path.join(ROOT, "art", "scenes", name)).convert("RGB").crop(box)
-        elif lay and (lay.get("cut") or lay.get("alpha")):
+        elif lay and (lay.get("cut") or lay.get("alpha")) and not lay.get("framed"):
             x0, y0, x1, y1 = lay["portrait"]
             f = Image.fromarray((alpha if lay.get("alpha") else figure)(a[y0:y1, x0:x1], mirror=False))
             por = Image.new("RGB", (x1 - x0, y1 - y0), BACKDROP)
             por.paste(f, (0, (y1 - y0) - f.height), f)  # the bust sits on the bottom edge
         else:
-            por = im.crop(lay["portrait"] if lay else PORTRAIT)
+            por = im.crop(lay["portrait"] if lay else PORTRAIT).convert("RGB")
         por.thumbnail((420, 420), Image.LANCZOS)
         por.save(os.path.join(out, eid + "_portrait.jpg"), quality=88, optimize=True)
         print(eid, "standing", figs[0].shape[1], "x", figs[0].shape[0], "res", res)

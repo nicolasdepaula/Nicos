@@ -25,6 +25,8 @@ Ten years ago, a huge number of infernal creatures appeared all over the world a
 
 ## The ritual
 - It has been going on for **centuries**, passed from one pair of hands to the next.
+- **Everyone who is stitched up is made of several corpses and one adequate soul.** John's mentor too.
+- When whoever runs it falls, **a random corpse used in the sacrifice inherits it**. That's how John's mentor came to it, and this time it falls to the girl.
 - The line we know: somebody unknown stitched **Winnie's sister** (or at least part of her) → she stitched **John's mentor** → he stitched **the girl** and the others → the girl inherits it.
 - Winnie doesn't know about her sister's part in any of this.
 

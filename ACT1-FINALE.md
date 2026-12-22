@@ -264,7 +264,7 @@ The two bracketed lines change with the day. Solved on day 5, it's a stroke of g
 
 **What he wants [N]:** he believes the ritual will make him powerful enough to destroy every infernal creature in the world. He isn't cruel. He watched every exorcist in Raincourt die, and he wants it never to happen again, whatever it costs.
 
-**Who stitched him [N]:** Winnie's sister, and somebody else stitched (at least part of) her. The ritual is centuries old. None of that is told in act 1: only one "her", and a needle that somebody always picks up **[?]**. Winnie isn't in the room, so she never hears it.
+**No hooks yet [N].** Nothing in act 1 hints at who stitched him, or that the ritual is older than he is (LORE.md).
 
 **Where:** I'd suggest **the mausoleum in the old cemetery [?]**. It's where the graves were opened, and the picture and the fight place already exist.
 
@@ -275,18 +275,16 @@ The two bracketed lines change with the day. Solved on day 5, it's a stroke of g
 > **Blanche:** We buried you.
 > **V.:** You buried a coat. It was a good coat. I was sorry to lose it.
 > *He turns round. The seams start at his collar and go all the way up. They're the same stitches. They're just older.*
-> **Marshall:** (They go all the way round the back. Nobody can sew the back of their own neck.) **[?]**
+> **Marshall:** (Him too.)
 > **Grenkov:** Ten years.
-> **V.:** Is it? It took her a long time to find all of me.
-> **Blanche:** *Her?*
-> *He goes on sewing.* **[?]**
+> **V.:** Is it? I stopped counting years. I had other things to count.
 > **Blanche:** John *watched you die*.
 > *For the first time, the needle stops.*
 > **V.:** ...How is he?
 > **Grenkov:** He walks.
 > **V.:** Yes. He would.
 > **Blanche:** Those were *people*.
-> **V.:** They were dead, or nearly. I asked nobody who wasn't.
+> **V.:** They were dead. I never took anybody who wasn't.
 > **Blanche:** That's not a no, is it? That's what you tell yourself.
 > **V.:** How many are there now, Grigori? Down there, in the streets. Every night. You lay one to rest, and two get up.
 > **Grenkov:** I do not count them.
@@ -317,10 +315,9 @@ That last line echoes Mr. Grenkov's whisper from the rank scene. It isn't explai
 **He falls**
 
 > *The thread goes, all at once, from the collar down.*
-> **V.:** Not finished. ...No. It never is. Somebody always picks up the needle.
-> **Grenkov:** What does that mean?
-> **V.:** Where does it start, Grigori?
-> *He looks almost kind.*
+> **V.:** Not finished.
+> **Grenkov:** No.
+> *He looks almost relieved.*
 > **V.:** Tell John I'm... no. Don't tell him anything.
 
 **Blanche's office, the same moment.** Nobody is there except the girl.
@@ -330,7 +327,7 @@ That last line echoes Mr. Grenkov's whisper from the rank scene. It isn't explai
 > *Then it goes out. She opens her eyes.*
 > *She sits up, and looks at her own hands as if somebody had just given them to her.*
 
-The Fool **inherits the ritual [N]**. Nobody in the story knows yet; only the player does. She's kept for act 2 **[N]**.
+The Fool **inherits the ritual [N]**. Nobody in the story knows yet; only the player does. She's kept for act 2 **[N]**. *(Does showing this count as a hook? If so it goes, and the act ends on John.)* **[?]**
 
 **Last scene [?].** Morning, outside 9 Lantern Row. John is standing by the green door, where Marshall first met him.
 
@@ -357,22 +354,11 @@ The Fool **inherits the ritual [N]**. Nobody in the story knows yet; only the pl
 
 ## 8. Art to ask for
 
-**Needed for the story**
-1. The villain: sheet, faces, splash
-2. I to IV: a fight sprite each, and a scene picture each (the Magician at his table matters most)
-3. The girl, awake
-4. Grenkov and Blanche at full power: one splash each
-4b. The girl, lit up white: the last picture of the act
-5. The World: one picture
-
-**Nice to have**
-6. V to XX: a fight sprite each. Sixteen is a lot, so they could come in batches; a day without art can use text and the place's picture until then
-7. New places: market, library reading room, wheat field. Everything else can borrow a place the game already has
-8. The twenty-two cards themselves, for the Codex once it's solved
+Five at a time, in story order: ART-REQUESTS.md.
 
 ## 9. Still open
-1. **V.'s name.**
-2. **Winnie's sister's name**, and whether V. should let that "her" slip at all in act 1, or say nothing.
+1. **Names**, for V. and for Winnie's sister. Not yet **[N]**.
+2. Whether the girl's last scene (section 7) stays in act 1.
 
 ## 10. What's built
 Everything up to the right answer can be played (`wip/act1.js`, how to open it is in README.md): the four scripted days, the meeting at Blanche's, V to XX on the map with their hints and the morning-after news, the guess box, the clues, and the World with its way back. It's kept out of the players' game.

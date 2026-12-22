@@ -116,7 +116,7 @@ const P = {
     ['Can we talk about this?', 'hurt', [['e:possessed', '', 'We are talking. This is me, talking.']]],
   ],
   wake: () => [
-    ['narr', '', 'Black. Then cold. Then light: soft and blue, like a gas flame. The pain drains out of you like water down a gutter.'],
+    ['narr', '', 'Black. Then cold. Then light: soft and golden, like the last hour of a summer afternoon. The pain drains out of you like water down a gutter.'],
     ['sayu', 'smile', `Hey. Hey! There you are. Easy. Don't sit up too fast, you'll redecorate the pavement.`],
     ['hero', 'hurt', `Nngh... am I dead?`],
     ['sayu', 'grin', `Nope. Although you were giving it a really good try.`],
@@ -161,10 +161,10 @@ const P = {
     [`Shouldn't we run?`, 'shock', [['sayu', 'stern', `From that? It'll just follow you home. Better here, where I can see it.`]]],
     [`I can't beat him. I already tried.`, 'hurt', [['sayu', 'smile', `You tried alone. This is a different fight now. Trust me.`]]],
   ],
-  // her blessing, before the fight: the same blue light, sinking into him
+  // her blessing, before the fight: the same golden light, sinking into him
   bless: () => [
-    ['sayu', 'smile', `Hold still. This tickles a little.`, () => glow(2600)],
-    ['narr', '', 'Blue light pours off her hands and sinks into your skin. The bruises stop aching. Your fists feel heavy and solid, like they belong to someone else. Someone dangerous.'],
+    ['sayu', 'smile', `Hold still. This tickles a little.`, () => glow(2600, 'gold')],
+    ['narr', '', 'Golden light pours off her hands and sinks into your skin. The bruises stop aching. Your fists feel heavy and solid, like they belong to someone else. Someone dangerous.'],
     ['hero', 'shock', `...Whoa.`],
     ['sayu', 'grin', `Right? I'd say "use it wisely", but you're going to use it on his face, so... use it hard.`],
     ['sayu', 'stern', `You hit him. I'll keep you standing. And don't you dare die on me, I literally just fixed you.`],
@@ -210,7 +210,7 @@ const P = {
     ['narr', '', `You don't remember the walk home. Couch. Cold noodles. A can of something with a lightning bolt on it. The rain won't stop drumming on the window.`],
     ['hero', 'stern', `Sayu Hirano. Mr. Grenkov. 9 Lantern Row.`],
     ['narr', '', `You search both names. Nothing. Not a profile, not a photo, not a single post. As if neither of them exists.`],
-    ['hero', 'stern', `...Red smoke. Blue light. A girl who heals people with her hands. Great. I've finally lost it.`],
+    ['hero', 'stern', `...Red smoke. Golden light. A girl who heals people with her hands. Great. I've finally lost it.`],
   ],
   // the morning after: on the couch, it all comes back in pieces
   morning: () => [
@@ -308,7 +308,7 @@ const P = {
     ['door', '', `And what would Miss Hirano want with a boy like you?`],
     ['hero', 'stern', `(Last night. Three guys jumped me on Fifth Street. One of them was... wrong. Red smoke all around him, moving. Like it was alive.)`],
     ['door', '', `(You saw the smoke.)`],
-    ['hero', 'stern', `(I saw it. It looked at me. Then she showed up, did something with blue light, and it came out of him. Screaming. And then I was... fixed.)`],
+    ['hero', 'stern', `(I saw it. It looked at me. Then she showed up, did something with golden light, and it came out of him. Screaming. And then I was... fixed.)`],
     ['narr', '', `He says nothing for a long moment. Rain ticks on the brass number plate.`],
     ['door', '', `(Was she hurt?)`],
     ['hero', 'grin', `(Not a scratch. She said to tell you she's sorry she didn't practise this week.)`],
@@ -556,7 +556,7 @@ const P = {
     ['isabella', 'stern', `Isabella. How long have you been his apprentice?`],
     ['hero', 'stern', `Since... about an hour ago? It's a long story.`],
     ['isabella', 'calm', `Make it short.`],
-    ['narr', '', `So you do. The alley. The big guy with the red aura. The girl with the blue light. The green door, the cold tea, the terrible drawings.`],
+    ['narr', '', `So you do. The alley. The big guy with the red aura. The girl with the golden light. The green door, the cold tea, the terrible drawings.`],
   ],
   meetAsk: () => [
     ['(Mention Sayu.)', '', [['hero', 'stern', `Sayu found me. She's the one who sent me to him.`], ['isabella', 'squint', `Sayu. That explains a lot.`], ['hero', 'stern', `Meaning?`], ['isabella', 'calm', `Meaning she likes strays.`]]],
@@ -671,7 +671,7 @@ const P = {
     ['isabella', 'calm', `So technically, you should call her Dr. Abelard.`],
     ['hero', 'stern', `Technically?`],
     ['isabella', 'stern', `She hates it. Call her Blanche, or she'll spend ten minutes telling you why you shouldn't.`],
-    ['hero', 'stern', `A healing exorcist... Sayu healed me, a few days ago. In the alley. There was this blue light, and then nothing hurt any more.`],
+    ['hero', 'stern', `A healing exorcist... Sayu healed me, a few days ago. In the alley. There was this golden light, and then nothing hurt any more.`],
     ['isabella', 'calm', `Then Sayu is, in a way, a healing exorcist as well.`],
     ['hero', 'stern', `"In a way"?`],
     ['isabella', 'stern', `We're here.`],
@@ -1699,7 +1699,7 @@ const P = {
     ['winnie', 'wink', `Oh, and! Grigori's got a book on witches on his shelves. "The Hammer and the Hedge". The red pen in the margins is mine. Read it, it's very good. Especially the margins.`],
     ['hero', 'shock', `You wrote in his book?`],
     ['winnie', 'smug', `I improved his book.`],
-    ['tip', '', `A new book in Mr. Grenkov's library: <b>The Hammer and the Hedge</b> (witch hunting). Read it with an ability point, from ☰ → Party → ${esc(S.name)} → Abilities.`],
+    ['tip', '', `A new book in Mr. Grenkov's library: The Hammer and the Hedge (witch hunting). Read it with an ability point, from ☰ → Party → ${esc(S.name)} → Abilities.`],
   ],
   // the old cemetery: so quiet
   cemArrive: () => [

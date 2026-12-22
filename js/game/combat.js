@@ -65,13 +65,13 @@ const newFoe = (id, x, { hpMul = 1, scale = false, eidPr = null } = {}) => { con
 function battle(ids, opt) {
   const xs = slots()[ids.length];
   const snap = { ids, ...fightSnap() }; // for Fight again
-  B = { opt, snap, round: 0, guard: {}, ps: {}, foes: ids.map((id, k) => newFoe(id, xs[k], opt)) };
+  B = { opt, snap, round: 0, guard: {}, wing: {}, ps: {}, foes: ids.map((id, k) => newFoe(id, xs[k], opt)) };
   nameFoes(); B.foes.forEach((f) => metFoe(f.id)); if (opt.pose) B.foes[0].pose = opt.pose;
-  B.as = {}; B.as2 = {}; // the companions' status effects
+  B.as = {}; B.as2 = {}; view.wings = null; // the companions' status effects
   if (opt.foePr) B.foes.forEach((f) => { if (f.boss) { f.pr = opt.foePr; f.hidePr = false; } });
   if (opt.allySpent) B.as.spent = 999; // Kaz, with nothing left (or choked by her miasma)
   if (opt.colada) { const k = opt.colada === 'atk' ? 'blade2' : 'ward'; B.as[k] = D.ALLY_SKILLS[k].rounds + (k === 'blade2' ? 1 : 0); } // Isabella's second sword, already out
-  if (opt.blessed) B.ps.blessed = 1; // Sayu's blue light: hits harder, takes less, for the whole fight
+  if (opt.blessed) B.ps.blessed = 1; // Sayu's golden light: hits harder, takes less, for the whole fight
   // solo: the companion fights alone while the hero watches (opt.solo)
   Object.assign(view, { art: null, rest: null, faint: null, live: false, looms: [], scene: opt.scene || 'alley', hero: 'back', ally: allyUp() ? 'back' : null, ally2: allyUp('ally2') && !opt.solo ? 'back' : null, solo: !!opt.solo, front: opt.solo ? 'ally' : 'hero', enemies: B.foes, base: 166, fx: {}, pose: {}, pk: {}, swings: [], throws: [] });
   stage.ov.innerHTML = '';
@@ -128,7 +128,7 @@ function stageTap(e) {
   if (hitF) tapFoe(hitF);
 }
 // status effects as the player reads them (keys not listed are shown as they are); hide: keys kept out of sight
-const ST_NAME = { aegis: 'Angelus', mirage: 'safe passage', stone: 'stone skin', mirror: 'mirror', blade2: 'second blade', ward: 'guardian blade', regen: 'under the yew', omen: 'omen', stunned: 'dazed', shield: 'shielded', silent: 'silenced', burn: 'burning', fists: 'scorching fists' };
+const ST_NAME = { aegis: 'Angelus', mirage: 'safe passage', stone: 'stone skin', mirror: 'mirror', blade2: 'second blade', ward: 'guardian blade', regen: 'under the yew', omen: 'omen', stunned: 'dazed', shield: 'shielded', silent: 'silenced', burn: 'burning', fists: 'scorching fists', grace: 'Angel\'s Grace', wing: 'winged' };
 const stNames = (st, hide = []) => Object.keys(st).filter((k) => st[k] > 0 && !hide.includes(k)).map((k) => (k === 'poison' && st[k] > 1 ? `poison ×${st[k]}` : ST_NAME[k] || k));
 // what you've learned about an enemy's weak spots: shown on their tag once found
 const known = (f) => S.known[f.id] || {};
@@ -312,7 +312,7 @@ function turnMenu(who) {
   if (sk.length || !ally) items.push({ label: comboUp ? 'Oath Skills ★' : 'Oath Skills', sub: spent ? 'spent' : kind ? 'not on people' : locked ? 'locked' : `${spOf(who)} SP`, disabled: locked, help: spent ? 'Spent.' : kind ? 'Not on people. It would go straight through them.' : locked ? 'Locked. No oath, no oath skills.' : comboUp ? 'Moves that cost SP. ★ A combo is ready.' : 'Moves that cost SP.', on: () => { if (!locked) skillMenu(who); } });
   items.push({ label: 'Items', help: 'Use something from the backpack.', on: () => bag(back, (k) => battleItem(k, who)) });
   const moved = B.moved && B.moved[who], hers = boundOf(who, 'weapon'), canSwap = !hers && !bareHands(who) && (Object.keys(S.inv).some((k) => S.inv[k] > 0 && D.WEAPONS[k]) || !!weaponOf(who));
-  items.push({ label: 'Weapon', sub: kind ? 'put away' : hers ? D.WEAPONS[hers].name : bareHands(who) ? 'his fists' : moved ? 'moved' : spent ? 'spent' : canSwap ? undefined : 'none', disabled: !!moved || spent || !canSwap || kind,
+  items.push({ label: 'Weapon', sub: kind ? 'put away' : hers ? D.WEAPONS[hers].name : bareHands(who) ? AL(who).bare : moved ? 'moved' : spent ? 'spent' : canSwap ? undefined : 'none', disabled: !!moved || spent || !canSwap || kind,
     help: kind ? 'These are people. Fists and feet only.' : hers ? `${D.WEAPONS[hers].name} never leaves ${her(who)} hand.` : bareHands(who) ? `${AL(who).name} doesn't carry a weapon.` : moved ? 'Too late: changing weapons takes the whole turn.' : 'Change weapons. It takes the whole turn: no attack, no block, nothing else.', on: () => weaponMenu(who) });
   // no running from bosses, or from a story fight that doesn't say where running leads (opt.onFlee)
   const noFlee = !!B.opt.boss || (!!B.opt.story && !B.opt.onFlee);
@@ -373,9 +373,14 @@ async function combo(w, f) {
 function skillMenu(who) {
   menu(`Oath Skills · ${spOf(who)} SP`, (who === 'hero' ? comboItems() : []).concat(mySkills(who).map((m) => ({
     label: m.name, sub: m.allSp ? `all SP · min ${m.min}` : m.sp ? `${m.sp} SP` : 'free', disabled: (m.allSp ? spOf(who) < m.min : m.sp > spOf(who)) || (B.round <= (B.opt.mustHit || 0) && !m.pow), help: m.txt,
-    on: () => (m.self || m.all || m.kind === 'heal' ? act(m, null, who) : chooseTarget((f) => act(m, f, who), () => skillMenu(who), m)),
+    on: () => (m.one ? chooseMate((u) => act({ ...m, to: u }, null, who), () => skillMenu(who), who, m) : m.self || m.all || m.kind === 'heal' ? act(m, null, who) : chooseTarget((f) => act(m, f, who), () => skillMenu(who), m)),
   }))).concat([{ label: 'Back', back: true, on: () => turnMenu(who) }]));
   $('.menu').classList.add('list'); // full names, one per row
+}
+// which of you it's for (a skill with one: Sayu's)
+function chooseMate(then, back, who, m) {
+  const us = (B.opt.solo ? [] : ['hero']).concat(matesUp()); if (us.length === 1) return then(us[0]);
+  menu(m.name, us.map((u) => ({ label: u === who ? 'Herself' : u === 'hero' ? 'You' : AL(u).name, sub: `${mate(u).hp}/${statOf(u, 'maxHp')} HP`, on: () => then(u) })).concat([{ label: 'Back', back: true, on: back }]), 'fight');
 }
 // the targets, in the same row as the commands: HP, and how well this kind of hit works on them once you've found out
 function chooseTarget(then, back, m) {
@@ -528,6 +533,7 @@ async function strike(m, t, F, prefix) {
   if (hero && !m.armed && !sup && (m.pose === 'punch' || m.pose === 'kick') && perk('billy')) dmg *= 1.2; // Billy's bond perk (city.js): unarmed strikes
   dmg -= t.def * (raw ? 0.2 : type === 'pierce' ? 0.3 : 0.6);
   if (F.ps.weaken > 0) dmg *= 0.75;
+  if (F.ps.grace > 0) dmg *= 1.25; // Angel's Grace
   if (hero && B.ps.blessed) dmg *= 1.5;
   if (m.oath || m.sp > 0 || m.allSp) dmg *= willMul(F.who); // oath skills: Will
   if (hero && m.oath) dmg *= 1 + ab('angel'); // Letters to the Choir Invisible
@@ -616,17 +622,12 @@ async function act(m, f, who = 'hero') {
   }
   drawHud();
   const done = doneOf(who), fid = fxId(m); // its look (skillfx.js)
-  if (fid && ['taunt', 'wall', 'mirror', 'patch', 'intimidate'].includes(m.kind)) castFx(fid, who, m.kind === 'intimidate' && f ? [f] : alive(), m.kind === 'patch' ? { low: at(neediest()) } : {}); // (the ones without a cut-in: it plays while they talk)
+  if (fid && ['wall', 'mirror', 'intimidate'].includes(m.kind)) castFx(fid, who, m.kind === 'intimidate' && f ? [f] : alive()); // (the ones without a cut-in: it plays while they talk)
   if (m.kind === 'block') {
     B.guard[who] = who; setPose(who, 'back', 300);
     if (!ally && abTop('door')) B.ps.braced = 2; // Counterweight: the next attack hits harder
     log(ally ? `${nm} raises ${her(who)} guard.` : `You raise your guard and breathe.${abTop('door') ? ' <b>Your next attack will hit harder.</b>' : ''}`);
     await sleep(300); return done();
-  }
-  if (m.kind === 'taunt') {
-    B.taunt = who; setPose(who, m.pose, 900);
-    log(`${nm} whistles at them: "Hey! Over here, handsome." They turn on <b>${she(who) === 'he' ? 'him' : 'her'}</b> this round.`);
-    await sleep(450); return done();
   }
   if (m.kind === 'wall') { // Grenkov's Bulwark: the street folds up into a wall in front of everyone
     ['hero'].concat(matesUp()).forEach((u) => (B.guard[u] = who)); setPose(who, 'back', 900); sfx('wall');
@@ -637,13 +638,6 @@ async function act(m, f, who = 'hero') {
     B.taunt = who; bst(who).mirror = 2; setPose(who, m.pose, 900); glow(700); sfx('mirror');
     log(`${nm} draws a pane of light in the air in front of ${her(who) === 'his' ? 'himself' : 'herself'}. <b>Whatever hits ${she(who) === 'he' ? 'him' : 'her'} for two rounds goes halfway back.</b>`);
     await sleep(450); return done();
-  }
-  if (m.kind === 'patch') { // Sayu heals whoever is worst off, all the way
-    setPose(who, m.pose, 900);
-    const low = neediest(), me = mate(low), amt = statOf(low, 'maxHp') - me.hp;
-    me.hp += amt; bst(low).bleed = 0; floatAt(posX(low), 120, '+' + amt, 'heal');
-    log(`${nm} patches ${low === who ? 'herself' : low === 'hero' ? 'you' : AL(low).name} up. <b>+${amt} HP.</b>`);
-    drawHud(); await sleep(450); return done();
   }
   if (m.kind === 'heal') {
     setPose(who, m.pose, 900);
@@ -661,8 +655,10 @@ async function act(m, f, who = 'hero') {
     await sleep(500); return done();
   }
   const art = ally && AL(who).oathArt, first = art && !S.seen['oath_' + idOf(who)] && AL(who).skills.some((k) => D.ALLY_SKILLS[k].name === m.name); // a companion's first oath skill gets their full splash
-  if (first) { S.seen['oath_' + idOf(who)] = 1; await oathCut(who, m); } else if (m.pose === 'special') await cutIn(ally ? 'ally' : 'hero', { who, name: m.name, sub: ally ? AL(who).name : S.name });
-  if (fid && m.kind && !['twin', 'wall', 'mirror', 'patch', 'taunt', 'intimidate'].includes(m.kind)) { setPose(who, 'special', 900); castFx(fid, who, m.kind === 'omen' ? [f || alive()[0]] : alive()); } // (what follows sets the scene; the blows below wait for theirs)
+  if (first) { S.seen['oath_' + idOf(who)] = 1; await oathCut(who, m); } else if (m.pose === 'special') await cutIn(ally ? (AL(who).wings ? 'ally gold' : 'ally') : 'hero', { who, name: m.name, sub: ally ? AL(who).name : S.name });
+  const oathId = AL(who) && ally && AL(who).skills.some((k) => D.ALLY_SKILLS[k].name === m.name); if (oathId && AL(who).wings && !(view.wings || {})[who]) spread(who); // from her first oath skill on, Sayu's wings stay out
+  const to = m.one ? m.to || neediest() : null; // who it's for (chooseMate())
+  if (fid && m.kind && !['twin', 'wall', 'mirror', 'intimidate'].includes(m.kind)) { setPose(who, 'special', 900); castFx(fid, who, m.kind === 'omen' ? [f || alive()[0]] : alive(), to ? { low: at(to) } : {}); } // (what follows sets the scene; the blows below wait for theirs)
   if (m.fists) { bst(who).fists = m.fists; log(`${nm} closes his hands, and they catch fire. <b>For three rounds, his bare hands strike with ${prIcon(AL(who).pr)} ${prName(AL(who).pr)}.</b>`); }
   // Winnie's rooms: every enemy blinded (Dark Room) or silenced (Soundproof Room) for a few rounds
   if (m.kind === 'room') {
@@ -670,6 +666,19 @@ async function act(m, f, who = 'hero') {
     const hit = alive(); hit.forEach((t) => (t.st[m.st] = Math.max(t.st[m.st] || 0, m.rounds)));
     log(`${prefix}${esc(m.say)} <b>${esc(hit.map((t) => t.label).join(', '))} ${hit.length > 1 ? 'are' : 'is'} ${m.st === 'silent' ? 'silenced' : 'blinded'} for ${m.rounds} rounds.</b>`);
     await sleep(500); return done();
+  }
+  // Sayu's wing in front of somebody: the first blow that lands on them does nothing (foeAttack()), until she acts again
+  if (m.kind === 'wing') {
+    B.wing[to] = who; bst(to).wing = 2; setPose(who, 'special', 900); sfx('mirror');
+    log(`${nm} folds a golden wing in front of ${to === who ? 'herself' : to === 'hero' ? 'you' : AL(to).name}. <b>The first blow that lands does nothing.</b>`);
+    await sleep(600); return done();
+  }
+  // and her light
+  if (m.kind === 'angel') {
+    setPose(who, 'special', 900); glow(1000);
+    const me = mate(to), mx = statOf(to, 'maxHp'), amt = Math.min(mx - me.hp, healed(to, mx * m.heal * willMul(who)));
+    me.hp += amt; ['bleed', 'stun', 'blind', 'weaken', 'fear'].forEach((k) => (bst(to)[k] = 0)); floatAt(posX(to), 120, '+' + amt, 'heal');
+    log(`Golden light comes down on ${to === who ? nm : to === 'hero' ? 'you' : AL(to).name}, warm as a kitchen. <b>+${amt} HP.</b>`); drawHud(); await sleep(600); return done();
   }
   // Isabella's Colada: a second sword of the set, out of the air, to strike after her (atk) or to guard her (def)
   if (m.kind === 'colada') {
@@ -716,7 +725,7 @@ async function act(m, f, who = 'hero') {
       if (m.regen) { st.regen = m.regen; st.regenPct = 0.1 * willMul(who) * (ally ? 1 : 1 + ab('angel')); } // Yew Bough: a little more every round
       if (m.heal) { const mx = statOf(u, 'maxHp'), amt = healed(u, mx * m.heal * willMul(who) * (ally ? 1 : 1 + ab('angel'))); me.hp = Math.min(mx, me.hp + amt); floatAt(posX(u), 120, '+' + amt, 'heal'); }
     });
-    glow(1100); log(`${esc(m.say || m.name)}${m.heal ? ' <b>Healed.</b>' : ''}`); drawHud(); await sleep(500); return done();
+    glow(1100, ally && AL(who).wings ? 'gold' : ''); log(`${esc(m.say || m.name)}${m.heal ? ' <b>Healed.</b>' : ''}`); drawHud(); await sleep(500); return done();
   }
   // Twin Strike: one hit of every damage type the weapon has (twice with one type)
   let seq = [m];
@@ -727,8 +736,9 @@ async function act(m, f, who = 'hero') {
   }
   const pose = { name: m.pose || 'punch', until: clock() + (m.hits || m.all || seq.length > 1 ? 950 : 650) };
   fxOf(who).lunge = clock() + 320; view.pose[who] = pose;
+  if (m.fly && f && airLevel()) { fxOf(who).fly = { t0: clock(), x: f.x, top: footY(f) - A.enemy(f.id).height * scaleOf(A.enemy(f.id), foeSc(f)) }; fxOf(who).lunge = 0; pose.until = 0; } // up, and down on their head (stage.js)
   if (fid) {
-    const ld = airLevel() && SKILL_FX[fid].lead; if (ld) { pose.until += ld / OPT.speed; fxOf(who).lunge = clock() + ld / OPT.speed + 320; } // the step forward comes with the blow, not before it
+    const ld = airLevel() && SKILL_FX[fid].lead; if (ld && !m.fly) { pose.until += ld / OPT.speed; fxOf(who).lunge = clock() + ld / OPT.speed + 320; } // the step forward comes with the blow, not before it
     await castFx(fid, who, m.all ? alive() : [f]);
   }
   // thrown: the blade flies out to the target and comes back
@@ -877,6 +887,7 @@ async function nextTurn() {
     if (!(u === 'hero' ? S.hp > 0 : allyUp(u))) continue;
     B.cur = u; drawOrder();
     Object.keys(B.guard).forEach((k) => { if (B.guard[k] === u) delete B.guard[k]; }); // a guard holds until whoever raised it acts again
+    Object.keys(B.wing).forEach((k) => { if (B.wing[k] === u) { delete B.wing[k]; bst(k).wing = 0; } }); // and so does a wing
     if (B.taunt === u) B.taunt = false;
     await teach();
     if (u !== 'hero') return allyTurn(u);
@@ -894,10 +905,10 @@ async function autoSayu() {
   await sleep(400);
   // she's a superb healer: when you're hurt, she puts you right back to full
   if (S.hp < stat('maxHp') * 0.5) {
-    setPose('ally', 'special', 1100); glow(1300);
+    setPose('ally', 'special', 1100); glow(1300, 'gold'); castFx('angel', 'ally', alive(), { low: at('hero') });
     const amt = stat('maxHp') - S.hp;
     S.hp = stat('maxHp'); B.ps.bleed = 0; floatAt(posX('hero'), 120, '+' + amt, 'heal');
-    log(pick([`Sayu presses a hand to your back. Cold blue light. <b>Fully healed.</b>`, `"Hold still!" Blue light floods through you. <b>Fully healed.</b>`, `Sayu's light knits you back together. <b>Back to full.</b>`])); drawHud();
+    log(pick([`Sayu: <b>Angel Down.</b> A hand on your back, and warm golden light. <b>Fully healed.</b>`, `"Hold still!" <b>Angel Down.</b> Golden light floods through you. <b>Fully healed.</b>`, `<b>Angel Down.</b> Sayu's light knits you back together, gold as a street lamp. <b>Back to full.</b>`])); drawHud();
     await sleep(800); return nextTurn();
   }
   act(Math.random() < 0.5 ? D.BASIC.punch : D.BASIC.kick, alive()[0], 'ally');
@@ -1094,7 +1105,7 @@ async function endRound() {
     const mx = statOf(w, 'maxHp'), amt = Math.min(mx - me.hp, healed(w, mx * st.regenPct)); st.regen--;
     if (amt > 0) { me.hp += amt; floatAt(posX(w), 120, '+' + amt, 'heal'); log(`<em>Under the yew, ${w === 'hero' ? 'you heal' : AL(w).name + ' heals'} ${amt}.</em>`); }
   }
-  ['aegis', 'mirage', 'stone', 'mirror', 'blade2', 'ward', 'fists'].forEach((k) => [B.ps, B.as, B.as2].forEach((st) => { if (st[k] > 0) st[k]--; }));
+  ['aegis', 'mirage', 'stone', 'mirror', 'blade2', 'ward', 'fists', 'grace'].forEach((k) => [B.ps, B.as, B.as2].forEach((st) => { if (st[k] > 0) st[k]--; }));
   drawHud();
   if (S.hp <= 0 && !B.opt.solo) { await sleep(500); return endBattle('lose'); }
   if (await allDown()) return;
@@ -1181,10 +1192,15 @@ async function foeAttack(f, given) { // given: this move, whatever was planned
       if (!onAlly && abTop('reed') && f.hp > 0 && S.hp > 0) { const a = attacks('hero')[0]; await sleep(200); await strike({ ...a, pow: a.pow * 0.5, all: false, name: `Riposte (${a.name})` }, f, fighter('hero'), ''); drawHud(); if (f.hp <= 0) break; } // Riposte
       continue;
     }
+    if (B.wing[who]) { // Sayu's wing: nothing gets through, once
+      const by = B.wing[who]; delete B.wing[who]; tps.wing = 0; castFx('wingbreak', by, [f], { low: at(who) }); floatAt(posX(who), 110, 'BLOCKED', 'heal'); sfx('wall');
+      log(`${esc(f.label)}: <i>${esc(name)}</i>. <b>It hits a golden wing, and stops dead. ${onAlly ? A_.name + ' takes' : 'You take'} nothing.</b>`); await sleep(300); continue;
+    }
     let dmg = ((f.atk + (f.st.rage || 0)) * FOE_HIT * diff().hit * pow * (0.85 + Math.random() * 0.3) - statOf(who, 'def') * 0.6) * (1 - resOf(who, type));
     if (B.guard[who]) dmg *= 1 - Math.min(0.7, 0.5 + statOf(who, 'def') / 100); // Guard: stronger blocks
     if (!onAlly && B.ps.blessed) dmg *= 0.75;
     if (tps.aegis > 0) dmg *= 0.4; // Angelus
+    if (tps.grace > 0) dmg *= 0.75; // Angel's Grace
     if (tps.stone > 0) dmg *= 0.35; // Stone Skin
     if (tps.mirror > 0) dmg *= 0.5; // Mirror: half of it, and as much again goes back
     const warded = onAlly && tps.ward > 0; if (warded) dmg *= 1 - D.ALLY_SKILLS.ward.cut; // Guardian Blade: the other Colada takes a share

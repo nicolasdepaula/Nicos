@@ -255,10 +255,12 @@ DX.data = (() => {
   // Blanche (Genesis) has the deepest SP and heals best
   // sheet: their sprite folder. faces: the HUD face out of a fight, in one, and when hurt
   const ALLIES = {
-    sayu: { name: 'Sayu', sheet: 'aoife', skills: ['taunt', 'patch', 'streak'], faces: ['smile', 'stern', 'hurt'], role: 'Streetwise friend',
+    // Sayu: Harmonia. A bit of everything (a shield, a cure, a kick from a great height, a blessing), so that she fits whoever she's with. No weapon:
+    // her feet (bare). In the prologue she's level 1 and acts on her own. wings: once she has used an oath skill in a fight, they stay (skillfx.js)
+    sayu: { name: 'Sayu', sheet: 'aoife', skills: ['wing', 'angel', 'heaven', 'grace'], faces: ['smile', 'stern', 'hurt'], splash: 'sayusplash', oathArt: 'oath_sayu', role: 'Exorcist · healer', pr: 'harmonia', bare: 'her feet', wings: true,
       tree: ['snap', 'lucky', 'feet', 'glow'],
-      base: { maxHp: 24, maxSp: 6, str: 5, def: 2, agi: 9, vit: 3, ins: 4, wil: 4 },
-      grow: { maxHp: 6, maxSp: 2, str: 0.9, def: 0.8, agi: 1.2, ins: 0.4 } }, // per level of the hero (rounded down)
+      base: { maxHp: 26, maxSp: 10, str: 5, def: 2, agi: 9, vit: 3, ins: 4, wil: 4 },
+      grow: { maxHp: 7, maxSp: 2.2, str: 1.9, def: 1, agi: 1, ins: 0.5, vit: 0.2, wil: 0.2 } }, // per level of the hero (rounded down)
     // Isabella: Kratos. Colada is a set of swords; she calls a second one to fight beside her or to guard her
     isabella: { name: 'Isabella', sheet: 'isabella', skills: ['blade2', 'ward'], faces: ['calm', 'stern', 'angry'], splash: 'isabella', oathArt: 'oath_isabella', role: 'Exorcist', pr: 'kratos', bound: { weapon: 'colada' },
       tree: ['flash', 'edge', 'judgement', 'steel'],
@@ -284,8 +286,8 @@ DX.data = (() => {
       tree: ['scalpel', 'bedside', 'triage'],
       base: { maxHp: 30, maxSp: 14, str: 5, def: 3, agi: 6, vit: 5, ins: 5, wil: 5 },
       grow: { maxHp: 5, maxSp: 3, str: 0.7, def: 0.8, agi: 0.8, vit: 0.8, wil: 0.4 } },
-    // John: Metanoia. A priest who fights with his bare hands (bare: he never carries a weapon). His fists, once lit, are the weapon
-    john: { name: 'John', sheet: 'john', skills: ['scorch'], faces: ['calm', 'stern', 'shout'], splash: 'johnsplash', oathArt: 'oath_john', his: 'his', role: 'Exorcist · priest', pr: 'metanoia', bare: true,
+    // John: Metanoia. A priest who fights with his bare hands (bare: he never carries a weapon; what the menu says instead). His fists, once lit, are the weapon
+    john: { name: 'John', sheet: 'john', skills: ['scorch'], faces: ['calm', 'stern', 'shout'], splash: 'johnsplash', oathArt: 'oath_john', his: 'his', role: 'Exorcist · priest', pr: 'metanoia', bare: 'his fists',
       tree: ['quiet', 'cassock', 'penance'],
       base: { maxHp: 40, maxSp: 12, str: 16, def: 4, agi: 6, vit: 4, ins: 5, wil: 5 },
       grow: { maxHp: 7, maxSp: 2, str: 1.8, def: 1, agi: 0.8, ins: 0.4 } },
@@ -326,8 +328,11 @@ DX.data = (() => {
     // weapon's). Guard: it takes a share (cut) of every blow aimed at her
     blade2: { name: 'Second Blade', sp: 4, kind: 'colada', mode: 'atk', rounds: 3, pow: 0.55, self: true, pose: 'special', txt: 'A second sword of the Colada set hangs in the air beside her for three rounds. After each of her attacks, it strikes too (a little over half as hard). Never misses.' },
     ward: { name: 'Guardian Blade', sp: 3, kind: 'colada', mode: 'def', rounds: 3, cut: 0.45, self: true, pose: 'special', txt: 'A second sword of the Colada set hangs in front of her for three rounds and turns aside nearly half of every blow aimed at her.' },
-    taunt: { name: 'Taunt', sp: 1, kind: 'taunt', self: true, pose: 'item', txt: 'Enemies go after her instead of you this round.' },
-    patch: { name: 'Patch Up', sp: 3, kind: 'patch', self: true, heal: 1, pose: 'item', txt: 'Heals whichever of you is worse off back to full, and stops bleeding.' },
+    // Sayu's: a wing in front of somebody, her light, a long way up and straight back down, and a blessing. one: it's for one of you (chooseMate(), combat.js)
+    wing: { name: 'Wing Shield', sp: 4, kind: 'wing', one: true, self: true, pose: 'special', txt: 'She puts a wing in front of one of you, or herself. The first blow that lands on them before her next turn does nothing at all.' },
+    angel: { name: 'Angel Down', sp: 5, kind: 'angel', one: true, self: true, heal: 0.42, pose: 'special', txt: 'Her golden light, on one of you or herself: heals about half of their HP, and stops bleeding, fear and the rest.' },
+    heaven: { name: 'Heaven\'s Punishment', sp: 7, pow: 1.9, sure: true, oath: true, kick: true, fly: true, stun: 20, type: 'blunt', pose: 'special', txt: 'She goes straight up, and comes straight down, on one enemy, feet first. Never misses, and can daze.' },
+    grace: { name: 'Angel\'s Grace', sp: 6, kind: 'oathbuff', both: true, self: true, buff: { grace: 3 }, pose: 'special', say: 'Golden feathers come down on all of you, and everything feels lighter. For three rounds you hit 25% harder, and take 25% less.', txt: 'A blessing on the whole party: +25% Attack and +25% Guard for three rounds.' },
     // learned along the way: one point per level of the hero (a companion's own tree)
     flash: { branch: 'Sabre', name: 'Flash Cut', lvl: 1, sp: 5, pow: 0.7, acc: 92, hits: 2, type: 'slash', armed: true, pose: 'punch', txt: 'Two cuts too quick to follow.' },
     edge: { branch: 'Sabre', name: 'Consecrated Edge', lvl: 3, req: 'flash', passive: { slash: 0.2, crit: 5 }, txt: 'Slash damage +20%, +5% crit.' },
@@ -337,7 +342,6 @@ DX.data = (() => {
     lucky: { branch: 'Street', name: 'Lucky Break', lvl: 4, req: 'snap', passive: { crit: 8 }, txt: '+8% crit.' },
     feet: { branch: 'Grit', name: 'Light Feet', lvl: 1, passive: { agi: 2, acc: 5 }, txt: '+2 Agility, +5% accuracy.' },
     glow: { branch: 'Grit', name: 'Warm Light', lvl: 3, req: 'feet', passive: { maxHp: 10, def: 1 }, txt: '+10 max HP, +1 Guard.' },
-    streak: { name: 'Blue Streak', sp: 6, pow: 0.75, acc: 88, all: true, type: 'blunt', pose: 'special', txt: 'Her signature. Hits every enemy.' },
   };
 
   const ITEMS = {
@@ -442,6 +446,9 @@ DX.data = (() => {
     // renew: at a quarter of her HP she counts her stitches, and then she's as good as new, every time: finish her first, or daze or silence her
     lady: E('The Lady', 700, 34, 5, 11, 280, [0, 0], [['Cold fingers', 1, 90], ['Her hair', 0.7, 90, 'double'], ['Holds on', 1.45, 84], ['Shh', 0, 92, 'weaken', 0.5], ['The long look', 0, 92, 'fear', 0.4]],
       { boss: true, stitched: true, kind: 'unknown', hidePr: true, lv: 10, renew: 0.25, res: { pierce: 1.25, slash: 0.9 }, madLog: 'Her hair lifts off her shoulders, slowly, as if the whole room were under water.' }),
+    // no trick at all: he hits. (For a party of two: you and Sayu)
+    patriarch: E('The Patriarch', 1000, 50, 8, 9, 300, [0, 0], [['The axe', 1.15, 88], ['The haft', 0.9, 92, 'stun'], ['The iron fist', 1.05, 90], ['Straight down', 1.6, 80]],
+      { boss: true, stitched: true, kind: 'unknown', hidePr: true, lv: 10, big: ['The axe comes down', 2.3, 94], res: { blunt: 1.25, slash: 0.9 }, madLog: 'He takes the axe in both hands. He hadn\'t been, before.' }),
     masked_boss: E('The Kingpin', 230, 15, 6, 9, 400, [300, 400], [['Crushing blow', 1.6, 80, 'stun'], ['Chain lash', 0.8, 95, 'blind'], ['Rally', 0, 100, 'summon:assassin', 0.4], ['Slow stare', 0, 100, 'fear', 0.4]], { boss: true }),
   };
   // what some of them carry (combat.js itemMove): the same bandages, pills, spray and firecrackers you buy. Used once each;
@@ -452,7 +459,7 @@ DX.data = (() => {
   // coming, hitting weak spots) and not just the attack button. The prologue's two are left as they are: they teach the game
   const TOUGH = { hp: 1.15, boss: 1.22, witch: 1.8, atk: 1.08 };
   Object.entries(ENEMIES).forEach(([id, e]) => {
-    if (['possessed', 'possessed2', 'showman', 'lady'].includes(id)) return; // (and the last two were weighed as they are)
+    if (['possessed', 'possessed2', 'showman', 'lady', 'patriarch'].includes(id)) return; // (and the last three were weighed as they are)
     e.hp = Math.round(e.hp * (e.kind === 'witch' ? TOUGH.witch : e.boss ? TOUGH.boss : TOUGH.hp));
     if (e.atk >= 9) e.atk = Math.round(e.atk * TOUGH.atk + (e.kind === 'witch' ? 3 : 0));
   });
@@ -461,7 +468,7 @@ DX.data = (() => {
   // cemetery) they grow with you from there: GROW, per level past it (hp and xp: a share of what they have; the rest: points)
   const LV = { rioter: 2, madman: 3, gang_leader: 4, club_brawler: 4, debt_collector: 5, informant: 4, hacker: 4, yakuza_enforcer: 7, private_security: 6, fanatic_cultist: 6, hitman: 7, chemist: 8, corrupt_cop: 8, assassin: 8, sniper: 8,
     serial_killer: 10, executive: 10, masked_boss: 13, restless_worker: 2, child_spirit: 4, wailing_woman: 4, hanged_man: 4, possessed_worker: 3, bloated_mass: 5, mv_daemon: 7, mv_true: 7,
-    witch_velvet: 8, witch_lace: 8, witch_leather: 8, witch_goth: 8, witch_fang: 8, infant_revenant: 9, showman: 10, lady: 10 };
+    witch_velvet: 8, witch_lace: 8, witch_leather: 8, witch_goth: 8, witch_fang: 8, infant_revenant: 9, showman: 10, lady: 10, patriarch: 10 };
   Object.entries(ENEMIES).forEach(([id, e]) => (e.lv = LV[id] || 1));
   const GROW = { hp: 0.36, xp: 0.12, atk: 2.3, def: 0.6, agi: 1.3 };
 
@@ -521,7 +528,7 @@ DX.data = (() => {
   // how hard an attack of principle a lands on something of principle d
   // infernal: an eidolon, teran or daemon, or someone carrying one (the possessed). Their every move
   // is supernatural, and so are oath skills. Supernatural damage is super effective against people with
-  // no principle (thugs, Sayu, you before your oath); against a principle, it follows the ring
+  // no principle (thugs, you before your oath); against a principle, it follows the ring
   const infernal = (e) => !!(e && (e.spirit || e.aura || e.hidePr));
   const P_HUMAN = 1.5;
   const principleMul = (a, d) => (!a || !d ? 1 : BEATS[a].includes(d) ? P_STRONG : BEATS[d].includes(a) ? P_WEAK : 1);

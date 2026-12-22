@@ -284,11 +284,11 @@ async function ask(title, opts) {
   await talk([...(label.startsWith('(') ? [] : [['hero', mood, label]]), ...reply]);
   return i;
 }
-// Sayu's healing light: a soft blue glow washing over the picture
-function glow(ms = 1600) {
+// a light washing over the picture. tone: 'gold' (Sayu's healing), 'green' (Blanche's), 'white' (a very big blow), or a cold blue
+function glow(ms = 1600, tone = '') {
   if (!stage) return;
-  const el = document.createElement('div'); el.className = 'healglow'; el.style.setProperty('--d', ms / OPT.speed + 'ms');
-  stage.wrap.append(el); sfx('up'); setTimeout(() => el.remove(), ms / OPT.speed);
+  const el = document.createElement('div'); el.className = ('healglow ' + tone).trim(); el.style.setProperty('--d', ms / OPT.speed + 'ms');
+  stage.wrap.append(el); if (tone !== 'white') sfx(tone === 'green' ? 'heal' : 'up'); setTimeout(() => el.remove(), ms / OPT.speed);
 }
 
 // ------------------------------------------------------------------ cut-ins (specials, bosses)

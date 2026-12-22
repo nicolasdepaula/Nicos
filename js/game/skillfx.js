@@ -20,6 +20,43 @@ function fistOf(sh, pose, im) { // the front hand, in the picture's own pixels
 const at = (who) => (view.at && view.at[who]) || { x: 90, top: 60, h: 150, w: 80, y: 130, foot: 210, fist: [130, 100] }; // set as they're drawn (stage.js)
 function foeAt(e) { const im = A.enemy(e.id), sc = scaleOf(im, foeSc(e)), h = im.height * sc, foot = footY(e); return { x: e.x, foot, h, w: im.width * sc, top: foot - h, y: foot - h * 0.55 }; }
 
+// ---- wings: Sayu's angel's (assets/fx/wing.png: the left one, cut out of her splash art)
+const GOLD = '255,206,90';
+function wing(x, px, py, size, side, rot, a) { // px, py: where it grows from. side: 1 the left one, -1 the right. rot: up (+) and down
+  const im = A.img.fx_wing; if (a <= 0 || !im || !im.width) return;
+  x.save(); x.translate(px, py); x.scale(side, 1); x.rotate(rot); x.globalAlpha = Math.min(1, a); x.drawImage(im, -size, -size * 0.56, size, size); x.restore();
+}
+function feather(x, px, py, rot, r, a) {
+  if (a <= 0) return; x.save(); x.translate(px, py); x.rotate(rot); x.globalAlpha = Math.min(1, a); x.fillStyle = '#ffd766'; x.beginPath(); x.moveTo(-r, 0); x.quadraticCurveTo(-r * 0.1, -r * 0.55, r, 0); x.quadraticCurveTo(-r * 0.1, r * 0.5, -r, 0); x.fill(); x.strokeStyle = '#fff8dc'; x.lineWidth = 0.9; x.beginPath(); x.moveTo(-r * 1.2, 0); x.lineTo(r * 0.8, 0); x.stroke(); x.restore();
+}
+// n of them, thrown outwards from a spot and then drifting down
+function feathers(x, px, py, r, m, ms, n, seed) {
+  for (let i = 0; i < n; i++) { const u = clamp(m / ms - hsh(i + seed) * 0.12, 0, 1), an = hsh(i + seed + 1) * TAU, d = r * (0.35 + 0.65 * hsh(i + seed + 2)) * ezo(u * 1.5); feather(x, px + Math.cos(an) * d + Math.sin(u * 6 + i) * 4, py + Math.sin(an) * d * 0.8 + u * u * 40, an + u * 3, 4.5 + 4 * hsh(i + seed + 3), Math.min(1, u * 8) * (1 - u)); }
+}
+// once she's used an oath skill, they stay for the rest of the fight, behind everybody (from frame(), stage.js). view.wings: { who: since when }
+function spread(who) { (view.wings = view.wings || {})[who] = clock(); sfx('holy'); castFx('spread', who, alive()); }
+function wingsOn(x, t) {
+  if (!view.wings) return;
+  Object.entries(view.wings).forEach(([who, t0]) => {
+    if (!view.at || !view.at[who] || !view.pk[who] || !teamOnStage().includes(who)) return;
+    const p = at(who), k = ezo((t - t0) * OPT.speed / 620), up = hpOf(who) > 0 ? 1 : 0, beat = CALM.matches ? 0 : Math.sin(t / 760), fly = fxOf(who).fly ? 0.35 * Math.sin(t / 55) : 0; if (!up) return;
+    x.save(); soft(x); add(x); dab(x, 'puff', GOLD, p.x, p.top + p.h * 0.36, p.h * 0.62, (0.34 + 0.05 * beat) * k); add(x, false);
+    [1, -1].forEach((s) => wing(x, p.x + s * 3, p.top + p.h * 0.36, p.h * 0.72 * (0.4 + 0.6 * k), s, lerp(-1, 0.06, k) + 0.045 * beat + fly, 0.93 * k));
+    if (airLevel()) for (let i = 0; i < 3; i++) { const u = (t / 3400 + hsh(i + 11)) % 1; feather(x, p.x + (hsh(i + Math.floor(t / 3400 + hsh(i + 11))) - 0.5) * p.h * 1.1 + Math.sin(u * 8 + i) * 6, p.top + 20 + u * p.h * 0.8, Math.sin(u * 8 + i) * 0.7, 4.4, Math.sin(u * Math.PI) * 0.8); }
+    x.restore(); x.globalAlpha = 1;
+  });
+}
+// Heaven's Punishment, where she is: up: how far off the ground; over: how far across to them (1: standing on their head); null once she's back
+const FLY = { up: 520, down: 820, land: 1000, off: 1190, end: 1560 };
+function flight(fx, t) {
+  const f = fx.fly, m = (t - f.t0) * OPT.speed; if (m >= FLY.end || !B) { fx.fly = null; return null; }
+  const out = { x: f.x, top: f.top, over: 0, up: 0, pose: 'special' };
+  if (m < FLY.down) out.up = 330 * Math.pow(seg(m, 110, FLY.up), 2);
+  else if (m < FLY.off) { out.over = 1; out.pose = 'kick'; out.up = 330 * (1 - Math.pow(seg(m, FLY.down, FLY.land), 2)); }
+  else { const k = seg(m, FLY.off, FLY.end); out.over = 1 - ez(k); out.up = 34 * Math.sin(k * Math.PI); out.pose = 'back'; }
+  return out;
+}
+
 // ---- the shapes they're made of
 const oval = (x, col, px, py, rx, ry, w, a) => { if (a <= 0 || rx <= 0 || ry <= 0) return; x.globalAlpha = Math.min(1, a); x.strokeStyle = `rgb(${col})`; x.lineWidth = w; x.beginPath(); x.ellipse(px, py, rx, ry, 0, 0, TAU); x.stroke(); };
 const poly = (x, pts, fill, a = 1) => { if (a <= 0) return; x.globalAlpha = Math.min(1, a); x.fillStyle = fill; x.beginPath(); pts.forEach(([u, v], i) => (i ? x.lineTo(u, v) : x.moveTo(u, v))); x.closePath(); x.fill(); };
@@ -278,10 +315,28 @@ const SKILL_FX = {
     const f = c.f[0], k = seg(m, 170, 330), y = lerp(-150, f.foot - 118, k * k), a = pulse(m, 0, 140, 480, 900), w = 9; add(x); poly(x, [[f.x - 26, -10], [f.x + 26, -10], [f.x + 14, f.foot], [f.x - 14, f.foot]], 'rgba(255,170,90,0.35)', a); add(x, false); poly(x, [[f.x - w, y], [f.x + w, y], [f.x + w * 0.8, y + 98], [f.x, y + 120], [f.x - w * 0.8, y + 98]], '#ffe9c8', a); poly(x, [[f.x - w, y], [f.x, y], [f.x, y + 120], [f.x - w * 0.8, y + 98]], '#f0a070', a); poly(x, [[f.x - 24, y - 5], [f.x + 24, y - 5], [f.x + 20, y + 2], [f.x - 20, y + 2]], '#d8962c', a); poly(x, [[f.x - 3, y - 30], [f.x + 3, y - 30], [f.x + 3, y - 4], [f.x - 3, y - 4]], '#8a2a24', a);
   }, hit: [560, (x, m, f) => { add(x); burst(x, f.x, f.foot - 10, 90, 15, m / 480, '255,150,80', 1, 6); oval(x, '255,200,130', f.x, f.foot, 90 * ezo(m / 480), 20 * ezo(m / 480), 4 * (1 - m / 480) + 0.4, 1 - m / 480); add(x, false); }] },
   snap: { hit: [340, (x, m, f) => { add(x); crescent(x, f.x - 20, f.y + 10, 44, 1.2, -0.9, m / 130, 11, '120,220,255', 1 - seg(m, 130, 340)); add(x, false); }] },
-  streak: { ms: 700, lead: 200, sfx: 'swish', front(x, m, c) { const g = crowd(c), a = c.a, x1 = g.x + g.w / 2 + 40; add(x); for (let i = 0; i < 5; i++) { const k = ez(seg(m, i * 25, 330 + i * 25)), y = lerp(a.y, 122, 0.8) + (i - 2) * 13, px = lerp(a.x + 20, x1, k); streak(x, Math.max(a.x, px - 130), y + 8 * (1 - k), px, y, 4 - Math.abs(i - 2), '60,190,255', 1 - seg(m, 360, 700)); if (k > 0 && k < 1) dot(x, '190,240,255', px, y, 9, 1); } add(x, false); } }, // Sayu's signature
-  taunt: { ms: 950, front(x, m, c) { const a = c.a; x.textAlign = 'center'; for (let i = 0; i < 3; i++) { const k = seg(m, i * 140, 620 + i * 140); x.globalAlpha = Math.sin(k * Math.PI); x.fillStyle = '#ffe08a'; x.font = '700 18px serif'; x.fillText(i % 2 ? '♫' : '♪', a.x + a.w * 0.5 + 60 * k, a.top + 22 - 26 * Math.sin(k * 2.4) + i * 5); } // a whistle, and they take it personally
-    c.f.forEach((f, j) => { const s = 7 * ezo(seg(m, 420 + j * 60, 540 + j * 60)), px = f.x + 17, py = f.top + 8; x.globalAlpha = 1 - seg(m, 750, 950); x.strokeStyle = '#ff4a3a'; x.lineWidth = 2.4; x.lineCap = 'round'; if (s > 1) for (let i = 0; i < 4; i++) { const u = (i / 4) * TAU; x.beginPath(); x.moveTo(px + Math.cos(u) * s * 0.35 + Math.sin(u) * s, py + Math.sin(u) * s * 0.35 - Math.cos(u) * s); x.quadraticCurveTo(px + Math.cos(u) * s * 0.35, py + Math.sin(u) * s * 0.35, px + Math.cos(u) * s, py + Math.sin(u) * s); x.stroke(); } }); } },
-  patch: { ms: 1000, sfx: 'heal', front(x, m, c) { const p = c.low || c.a; add(x); dab(x, 'puff', '255,170,190', p.x, p.y, 56, 0.45 * Math.sin((m / 1000) * Math.PI)); add(x, false); for (let i = 0; i < 6; i++) { const k = seg(m, i * 70, 560 + i * 70), an = i % 2 ? 0.7 : -0.7; x.save(); x.translate(p.x + (hsh(i) - 0.5) * 56, p.y + 30 - 60 * k); x.rotate(an); x.globalAlpha = Math.sin(k * Math.PI); x.fillStyle = '#f0c9a0'; x.fillRect(-8, -2.7, 16, 5.4); x.fillStyle = '#fff1e0'; x.fillRect(-2.6, -2.7, 5.2, 5.4); x.restore(); } } }, // sticking plasters
+  // ---- Sayu: her angel's wings, and everything gold
+  wing: { ms: 1100, front(x, m, c) { const p = c.low || c.a, k = ezo(seg(m, 0, 420)), a = pulse(m, 0, 160, 800, 1100); add(x); dab(x, 'puff', GOLD, p.x + 14, p.y, 62, 0.5 * a); add(x, false); // one wing comes round in front of them, and closes
+    wing(x, p.x + 40 - 26 * k, p.top + p.h * 0.34, p.h * (0.7 + 0.25 * k), 1, lerp(1.5, -0.95, k), 0.95 * a); feathers(x, p.x + 10, p.y, 46, m, 1100, 8 * c.q, 3); } },
+  wingbreak: { ms: 720, shake: 6, front(x, m, c) { const p = c.low || c.a, px = p.x + p.w * 0.4; wing(x, px, p.top + p.h * 0.34, p.h * 0.95, 1, -0.95 - 0.3 * ezo(m / 300), 1 - seg(m, 160, 500)); add(x); burst(x, px + 14, p.y, 62, 13, m / 520, GOLD, 1, 4); oval(x, '255,240,190', px + 14, p.y, 12 + 40 * ezo(m / 420), 22 + 66 * ezo(m / 420), 4 * (1 - m / 420) + 0.3, 1 - m / 420); add(x, false); feathers(x, px + 10, p.y, 62, m, 720, 14 * c.q, 9); } },
+  angel: { ms: 1600, sfx: 'heal', back(x, m) { dark(x, 0.3 * pulse(m, 0, 250, 1000, 1500), '26,14,4'); }, front(x, m, c) { // two wings come down out of the dark, close over whoever it's for, and turn into light
+    const p = c.low || c.a, a = pulse(m, 0, 260, 1050, 1600), d = ezo(seg(m, 0, 620)), y = lerp(-70, p.top + p.h * 0.36, d), fade = pulse(m, 0, 200, 760, 1150), shaft = brush('puff', '255,214,110');
+    add(x); x.globalAlpha = a * 0.8; x.drawImage(shaft, p.x - 44, -90, 88, p.foot + 120); x.globalAlpha = a * 0.6; x.drawImage(shaft, p.x - 16, -90, 32, p.foot + 120); add(x, false);
+    [1, -1].forEach((s) => wing(x, p.x + s * 5, y, p.h * 0.66, s, lerp(0.15, -0.55, ez(seg(m, 420, 900))), fade * 0.9)); add(x); dab(x, 'puff', GOLD, p.x, p.y, 70, 0.55 * pulse(m, 620, 860, 1000, 1600));
+    for (let i = 0; i < 16 * c.q; i++) { const k = seg(m, 600 + hsh(i) * 380, 1200 + hsh(i) * 400); if (k > 0 && k < 1) dot(x, '255,236,170', p.x + (hsh(i + 2) - 0.5) * p.w, p.foot - 14 - k * p.h * 0.95, 2.2, Math.sin(k * Math.PI)); } const r = seg(m, 640, 1250); oval(x, GOLD, p.x, Math.min(210, p.foot - 4), 50 * ezo(r), 10 * ezo(r), 3 * (1 - r) + 0.3, 1 - r); add(x, false); feathers(x, p.x, p.top + 30, 60, m, 1600, 12 * c.q, 21); } },
+  heaven: { ms: 1750, lead: 1000, sfx: 'swish', shake: 17, back(x, m, c) { const f = c.f[0], a = pulse(m, 60, 420, 1050, 1600); dark(x, 0.62 * a, '14,8,4'); add(x); const w = 46 * ez(seg(m, 480, 900)); poly(x, [[f.x - w * 1.5, -10], [f.x + w * 1.5, -10], [f.x + w, f.foot], [f.x - w, f.foot]], 'rgba(255,206,100,0.42)', a); poly(x, [[f.x - w * 0.6, -10], [f.x + w * 0.6, -10], [f.x + w * 0.4, f.foot], [f.x - w * 0.4, f.foot]], 'rgba(255,244,200,0.4)', a); add(x, false); },
+    front(x, m, c) { const p = c.a, f = c.f[0]; add(x); // up in a streak of gold; a circle of light on the ground where she's going to land; and down
+      const u = seg(m, 120, 460), ua = 1 - seg(m, 420, 760); if (u > 0) { streak(x, p.x, p.foot, p.x + 6, lerp(p.y, -40, ezo(u)), 10, GOLD, ua); oval(x, GOLD, p.x, Math.min(210, p.foot - 4), 56 * ezo(u), 11 * ezo(u), 4 * (1 - u) + 0.4, ua); }
+      const r = seg(m, 420, 980); [1, 0.72].forEach((q, i) => oval(x, i ? '255,250,220' : GOLD, f.x, f.foot - 2, 74 * q * (1.7 - 0.7 * r), 15 * q * (1.7 - 0.7 * r), 2, r * (1 - seg(m, 980, 1080))));
+      const d = seg(m, 820, 1000); if (d > 0) { const y = lerp(-80, f.top, d * d); [-13, 0, 13].forEach((o, i) => streak(x, f.x + o, y - 150 + Math.abs(o) * 3, f.x + o * 0.5, y, i === 1 ? 12 : 5, GOLD, 1 - seg(m, 1000, 1160))); } add(x, false); feathers(x, p.x, p.y - 20, 60, m, 900, 10 * c.q, 33); },
+    hit: [760, (x, m, f, c) => { add(x); if (m < 90) dark(x, CALM.matches ? 0.15 : 0.5, '255,214,120'); burst(x, f.x, f.top + 18, 104, 18, m / 620, GOLD, 1, 5); [0, 90, 190].forEach((d) => { const k = seg(m, d, 520 + d); oval(x, d ? GOLD : '255,252,230', f.x, f.foot, 120 * ezo(k), 26 * ezo(k), 6 * (1 - k) + 0.4, 1 - k); }); add(x, false);
+      x.strokeStyle = '#ffe9a8'; x.lineWidth = 1.6; for (let i = 0; i < 9; i++) { const an = (i / 9) * TAU + 0.3, r1 = (34 + 40 * hsh(i)) * ezo(m / 160), sx = f.x + Math.cos(an) * 12, sy = f.foot + Math.sin(an) * 4; x.globalAlpha = 1 - seg(m, 260, 760); x.beginPath(); x.moveTo(sx, sy); x.lineTo(f.x + Math.cos(an + 0.16) * r1 * 0.6, f.foot + Math.sin(an + 0.16) * r1 * 0.17); x.lineTo(f.x + Math.cos(an) * r1, f.foot + Math.sin(an) * r1 * 0.26); x.stroke(); } feathers(x, f.x, f.top + 24, 96, m, 760, 20 * c.q, 50); }] },
+  grace: { ms: 1900, sfx: 'holy', back(x, m) { dark(x, 0.3 * pulse(m, 0, 300, 1300, 1800), '26,14,4'); }, front(x, m, c) { // the great wings open over all of them, and it snows feathers
+    const xs = c.us.map((p) => p.x), cx = (Math.min(...xs) + Math.max(...xs)) / 2, k = ezo(seg(m, 80, 700)), a = pulse(m, 60, 420, 1050, 1700); add(x); dab(x, 'puff', GOLD, cx, 34, 96, 0.5 * a); add(x, false);
+    [1, -1].forEach((s) => wing(x, cx + s * 6, 46 - 10 * k, 128 * (0.45 + 0.55 * k), s, lerp(-1.1, 0.12, k) + 0.05 * Math.sin(m / 160), 0.85 * a)); add(x);
+    c.us.forEach((p, j) => { [0, 260, 520].forEach((d) => { const r = seg(m, 500 + d + j * 70, 1050 + d + j * 70); if (r > 0 && r < 1) oval(x, d ? GOLD : '255,250,220', p.x, lerp(Math.min(210, p.foot - 4), p.top + 20, r), 36 - 8 * r, 8 - 2 * r, 2.4 * (1 - r) + 0.4, Math.sin(r * Math.PI)); }); dab(x, 'puff', GOLD, p.x, p.y, 54, 0.4 * pulse(m, 500, 900, 1300, 1900)); });
+    add(x, false); for (let i = 0; i < 26 * c.q; i++) { const u = seg(m, 260 + hsh(i) * 700, 1200 + hsh(i) * 700); if (u > 0 && u < 1) feather(x, cx + (hsh(i + 2) - 0.5) * (Math.max(...xs) - Math.min(...xs) + 130) + Math.sin(u * 7 + i) * 9, 20 + u * 178, Math.sin(u * 7 + i) * 0.8, 6 + 4 * hsh(i + 5), Math.sin(u * Math.PI)); } } },
+  spread: { ms: 1000, front(x, m, c) { const p = c.a; add(x); burst(x, p.x, p.top + p.h * 0.34, 84, 14, m / 620, GOLD, 0.9, 2); add(x, false); feathers(x, p.x, p.top + 40, 96, m, 1000, 18 * c.q, 70); } }, // her wings, the moment they open
   combo: { shake: 13, hit: [560, (x, m, f, c) => { add(x); burst(x, f.x, f.y, 92, 18, m / 560, c.col, 1, 8); [0, 80].forEach((d) => oval(x, d ? '255,255,255' : c.col, f.x, f.y, 86 * ezo(seg(m, d, 400 + d)), 66 * ezo(seg(m, d, 400 + d)), 4, 1 - seg(m, d, 400 + d))); add(x, false); }] }, // the two of them together
 };
 // a skill's look, from its name (moves get copied and changed on their way into a fight; the name stays)
@@ -337,6 +392,8 @@ function statusOver(x, who, p, im, px, py, sc, t) {
     if (!st.stoneT) st.stoneT = t; const k = ez((t - st.stoneT) * OPT.speed / 560), g = stoneOf(im); x.save(); x.beginPath(); x.rect(px - 4, py + im.height * sc * (1 - k), im.width * sc + 8, im.height * sc * k + 4); x.clip(); x.globalAlpha = 0.94; x.imageSmoothingEnabled = false; blit(x, g, px, py, sc); x.restore();
   } else if (st.stoneT) st.stoneT = 0;
   x.save(); soft(x);
+  if (st.wing > 0) { add(x); dab(x, 'puff', GOLD, p.x + 12, p.y + 22, p.h * 0.36, 0.3); add(x, false); wing(x, p.x + p.w * 0.36, p.top + p.h * 0.42, p.h * 0.62, 1, -0.95 + 0.04 * Math.sin(t / 420), 0.6 + 0.1 * Math.sin(t / 300)); } // Sayu's wing, closed in front of them (below the face)
+  if (st.grace > 0) { oval(x, '255,196,60', p.x, p.top - 5 + Math.sin(t / 500), 13, 3.4, 2.4, 0.9); oval(x, '255,240,180', p.x, p.top - 5.4 + Math.sin(t / 500), 13, 3.4, 0.9, 0.95); add(x); oval(x, GOLD, p.x, Math.min(210, p.foot - 4), 30, 6, 1.6, 0.45 + 0.2 * Math.sin(t / 340)); for (let i = 0; i < 4; i++) { const k = (t / 1700 + hsh(i + 6)) % 1; dot(x, '255,232,150', p.x + (hsh(i + 9) - 0.5) * p.w, p.foot - 10 - k * p.h * 0.7, 1.7, Math.sin(k * Math.PI)); } add(x, false); } // Angel's Grace: a ring of light over their heads
   if (st.regen > 0) for (let i = 0; i < 5; i++) { const k = (t / 1900 + hsh(i)) % 1; x.save(); x.translate(p.x + (hsh(i + 3) - 0.5) * p.w + Math.sin(k * 6 + i) * 5, p.foot - 20 - k * p.h * 0.7); x.rotate(k * 5 + i); x.globalAlpha = Math.sin(k * Math.PI) * 0.8; x.fillStyle = '#6cc256'; x.beginPath(); x.ellipse(0, 0, 3.8, 1.4, 0, 0, TAU); x.fill(); x.restore(); }
   if (st.mirror > 0) { const mx = p.x + p.w * 0.62, my = p.y + 20, s = ((t / 1900) % 1) * 130 - 50; x.beginPath(); [[-15, -46], [17, -38], [17, 34], [-15, 28]].forEach(([u, v], i) => (i ? x.lineTo(mx + u, my + v) : x.moveTo(mx + u, my + v))); x.closePath(); add(x); // (below the face of whoever stands next to her)
     x.globalAlpha = 0.9; x.strokeStyle = 'rgba(190,235,255,0.8)'; x.lineWidth = 1.2; x.stroke(); x.fillStyle = 'rgba(120,190,255,0.2)'; x.fill(); x.clip(); poly(x, [[mx - 20, my + s], [mx + 20, my + s - 22], [mx + 20, my + s - 10], [mx - 20, my + s + 12]], 'rgba(255,255,255,0.5)', 0.8); }

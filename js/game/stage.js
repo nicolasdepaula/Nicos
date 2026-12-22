@@ -7,7 +7,7 @@
 // a fresh stage for a new place: nobody on it, nothing left over from the scene before.
 // extra: anything else to set (art: null drops the story picture, hero: 'front' puts him on stage...)
 function clearStage(scene, extra = {}) {
-  Object.assign(view, { scene, hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false, hush: false, over: false, memory: false, dream: null, pale: null, looms: [], live: false, rest: null, faint: null }, extra);
+  Object.assign(view, { scene, hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false, hush: false, still: false, over: false, memory: false, dream: null, pale: null, looms: [], live: false, rest: null, faint: null, wings: null }, extra);
   if (view.dread) dread(0, 900);
 }
 let stage = null; // {cv, ctx, ov, view}
@@ -383,15 +383,17 @@ function frame(t) {
     team.forEach((w) => { const p = view.pk[w], q = L0[w]; view.pk[w] = p ? { x: p.x + (q.x - p.x) * dt, sc: p.sc + (q.sc - p.sc) * dt, y: p.y + (q.y - p.y) * dt } : { ...q }; });
     const drawOne = (who) => {
       const po = (view.pose || {})[who], fx = fxOf(who), L = view.pk[who], bob = { hero: [420, 0], ally: [390, 1], ally2: [405, 2] }[who];
-      const pose = po && po.until > t ? po.name : 'back';
+      const fl = fx.fly ? flight(fx, t) : null; // Heaven's Punishment: where she is on her way up, and down (skillfx.js)
+      const pose = fl ? fl.pose : po && po.until > t ? po.name : 'back';
       const im = A.hero('c_' + pose, sheetOf(who)), sc = scaleOf(im, L.sc * fightTall(sheetOf(who)));
       let px = L.x, py = H - im.height * sc + L.y + Math.round(Math.sin(t / bob[0] + bob[1]) * 1.5);
       if (fx.lunge > t) { const q = Math.sin(((fx.lunge - t) / 320) * Math.PI); px += q * 26; py -= q * 18; }
       if (fx.shake > t) px += Math.sin(t / 18) * 5;
+      if (fl) { const lx = fl.x - 58 * sc, ly = Math.max(fl.top + 30 - im.height * sc, -im.height * sc * 0.12); px = lerp(px, lx, fl.over); py = lerp(py, ly, fl.over) - fl.up; }
       if (who === 'hero' && B && B.ps.blessed) {
         const cx = px + (im.width * sc) / 2, cy = py + (im.height * sc) * 0.5, r = im.height * sc * (0.62 + Math.sin(t / 300) * 0.04);
         const g = x.createRadialGradient(cx, cy, r * 0.15, cx, cy, r);
-        g.addColorStop(0, 'rgba(127,208,255,0.32)'); g.addColorStop(1, 'rgba(127,208,255,0)');
+        g.addColorStop(0, 'rgba(255,206,100,0.32)'); g.addColorStop(1, 'rgba(255,206,100,0)');
         x.fillStyle = g; x.fillRect(cx - r, cy - r, r * 2, r * 2);
       }
       // the weapon in the right hand (not while using an item): drawn under the sprite, so the fist closes over
@@ -422,6 +424,7 @@ function frame(t) {
       if (fist) drawWeapon();
       drawColada(x, who, px + im.width * sc * 1.05, py + im.height * sc * 0.1, L.sc, t);
     };
+    wingsOn(x, t); // Sayu's, behind everybody (skillfx.js)
     team.slice().sort((a, b) => view.pk[a].sc - view.pk[b].sc).forEach(drawOne); // the ones behind first
   } else if (view.hero === 'front' && (!art || view.over)) { // view.over: him standing in front of a painted place
     const im = A.hero('standard'), sc = scaleOf(im, 1.42 * standTall(sheetOf('hero')));
@@ -511,8 +514,8 @@ function frame(t) {
   if (view.dream && !art) nightmareLight(x, W, H, t); // over the red, or it would drown
   if (view.dread) dreadFront(x, W, H, t);
   const drizzle = DRIZZLE.has(artKey), sl = slowRate();
-  const outdoors = artKey !== 'home' && !SPLASH.has(artKey) && !INDOOR.has(artKey) && !INDOOR.has(view.scene) && !dry(artKey) && !dry(view.scene) && (view.scene !== 'room' || drizzle);
-  view.wet = !artKey ? 0 : drizzle ? 1 : outdoors ? 2 : 0; // for the rain you hear (boot.js)
+  const outdoors = artKey !== 'home' && !SPLASH.has(artKey) && !PAINTED.has(artKey) && !INDOOR.has(artKey) && !INDOOR.has(view.scene) && !dry(artKey) && !dry(view.scene) && (view.scene !== 'room' || drizzle);
+  view.wet = !artKey ? 0 : drizzle ? 1 : outdoors || PAINTED.has(artKey) ? 2 : 0; // for the rain you hear (boot.js)
   if (airKey) airRain(x, W, H, t, airKey, drizzle ? 1 : outdoors ? 2 : 0);
   if (drizzle) { // daytime: a thin, light drizzle, no storm (view.pour: proper daytime rain)
     x.strokeStyle = view.pour ? '#e6eeff5c' : '#e6eeff40'; x.lineWidth = 0.6; x.beginPath();
@@ -565,14 +568,15 @@ function drawScene(x, W, H) {
 }
 // places with a painting: one to talk (or just linger) in front of, and one to fight in
 const DRIZZLE = new Set(['cityday', 'lantern', 'door', 'farewell', 'busstop', 'avenue', 'aff_kaz', 'burial']); // daytime pictures: drizzle, not storm
-const INDOOR = new Set(['dream', 'dark', 'aff_winnie', 'mausoleum', 'revenant', 'parlour', 'lesson', 'ranks', 'hug', 'blanche', 'clinic', 'house', 'hinside', 'photo', 'cellar', 'cellar_dark', 'shed', 'cereal', 'missions', 'kaz', 'kazbus', 'purrsec', 'purrshop', 'bar', 'barmad', 'barbg', 'jukebox', 'truedaemon', 'aff_grenkov', 'aff_blanche', 'aff_purrsec', 'billy_cafe', 'aff_billy', 'vellhall', 'winniesign', 'library', 'library_gren', 'laundry', 'recovery', 'aftermath', 'morning', 'cassian_hall', 'gryphon', 'drama1', 'drama2', 'toilet_girl', 'stitches', 'toilet', 'oath_john', 'stacks', 'stacks_blanche', 'stacks_lady', 'irene', 'council', 'grenkov_tells']);
-const WHOLE = new Set(['photo', 'trapdoor', 'drama1', 'drama2']); // pictures shown whole, on black, however wide the screen
+const INDOOR = new Set(['dream', 'dark', 'aff_winnie', 'mausoleum', 'revenant', 'parlour', 'lesson', 'ranks', 'hug', 'blanche', 'clinic', 'house', 'hinside', 'photo', 'cellar', 'cellar_dark', 'shed', 'cereal', 'missions', 'kaz', 'kazbus', 'purrsec', 'purrshop', 'bar', 'barmad', 'barbg', 'jukebox', 'truedaemon', 'aff_grenkov', 'aff_blanche', 'aff_purrsec', 'billy_cafe', 'aff_billy', 'vellhall', 'winniesign', 'library', 'library_gren', 'laundry', 'recovery', 'aftermath', 'morning', 'cassian_hall', 'gryphon', 'drama1', 'drama2', 'toilet_girl', 'stitches', 'toilet', 'oath_john', 'stacks', 'stacks_blanche', 'stacks_lady', 'irene', 'council', 'grenkov_tells', 'oath_sayu', 'sayusplash']);
+const PAINTED = new Set(['townhall_walk1', 'townhall_walk2', 'townhall_walk3']); // the rain's in the picture already, and half of it is black: only heard
+const WHOLE = new Set(['photo', 'trapdoor', 'drama1', 'drama2', ...PAINTED]); // pictures shown whole, on black, however wide the screen
 // dry(k): no rain on k. The old cemetery: dry the first night (the moon is out), pouring the second
 const dry = (k) => DRY.has(k) && !(k === 'cemetery' && S && S.chStep === 'cem2');
 const DRY = new Set(['market', 'market_crowd', 'purr_wave', 'market_show', 'showman', 'aff_wren', 'aff_john', 'site', 'scaffold', 'meet', 'aff_isabella', 'map_day', 'map_night', 'cemetery', 'tombs', 'cemparty', 'john_door', 'john_look', 'lantern_wet', 'cassian', 'park_crowd', 'park_lady']); // the rain has stopped (puddles, sun; the moon over the old cemetery)
-const SPLASH = new Set(['splash', 'splash_kratos', 'splash_metanoia', 'splash_harmonia', 'splash_genesis', 'splash_gnosis', 'splash_apeiron', 'isabella', 'kazsplash', 'grenkovsplash', 'blanchesplash', 'winniesplash', 'johnsplash']); // splash art behind the gear and skill menus
-const ART_Y = { park_crowd: 0.4, park_lady: 0, grenkov_tells: 0.05, stacks_blanche: 0, stacks_lady: 0.3, irene: 0.12, burial: 0.05, showman: 0, market_crowd: 0.62, purr_wave: 0.1, market_show: 0.6, hug: 0.05, busstop: 0.1, truedaemon: 0, missions: 0, aff_blanche: 0.05, aff_purrsec: 0.05, aff_billy: 0.1, aff_kaz: 0.15, aff_winnie: 0.1, aff_grenkov: 0.1, aff_john: 0, winniesign: 0.05, billy_cafe: 0.1, laundry: 0.05, recovery: 0.2, kazmeals: 0.15, oath_kaz: 0.05, oath_isabella: 0.1, oath_winnie: 0.2, john_look: 0, john_door: 0.7, stitches: 0.04, oath_john: 0.1 }; // where a cropped picture keeps its view (0 = top, default the middle)
-const PLACE_ART = { market: 'market', stacks: 'stacks', library: 'library', lantern: 'lantern', hollin: 'leave', alley: 'street', parlour: 'parlour', site: 'site', avenue: 'avenue', clinic: 'clinic', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg', vellhall: 'vellhall', cemetery: 'cemetery', mausoleum: 'mausoleum', lantern_wet: 'lantern_wet', cassian: 'cassian', cassian_hall: 'cassian_hall', gryphon: 'gryphon' }, FIGHT_ART = { market: 'market', stacks: 'stacks', alley: 'fight', site: 'site', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg', cemetery: 'cemetery', mausoleum: 'mausoleum', toilet: 'toilet' };
+const SPLASH = new Set(['splash', 'splash_kratos', 'splash_metanoia', 'splash_harmonia', 'splash_genesis', 'splash_gnosis', 'splash_apeiron', 'isabella', 'kazsplash', 'grenkovsplash', 'blanchesplash', 'winniesplash', 'johnsplash', 'sayusplash']); // splash art behind the gear and skill menus
+const ART_Y = { townhall_turn: 0.1, sayu_kick: 0.15, sayu_wink: 0.12, oath_sayu: 0.1, townhall: 0.6, park_crowd: 0.4, park_lady: 0, grenkov_tells: 0.05, stacks_blanche: 0, stacks_lady: 0.3, irene: 0.12, burial: 0.05, showman: 0, market_crowd: 0.62, purr_wave: 0.1, market_show: 0.6, hug: 0.05, busstop: 0.1, truedaemon: 0, missions: 0, aff_blanche: 0.05, aff_purrsec: 0.05, aff_billy: 0.1, aff_kaz: 0.15, aff_winnie: 0.1, aff_grenkov: 0.1, aff_john: 0, winniesign: 0.05, billy_cafe: 0.1, laundry: 0.05, recovery: 0.2, kazmeals: 0.15, oath_kaz: 0.05, oath_isabella: 0.1, oath_winnie: 0.2, john_look: 0, john_door: 0.7, stitches: 0.04, oath_john: 0.1 }; // where a cropped picture keeps its view (0 = top, default the middle)
+const PLACE_ART = { townhall: 'townhall', market: 'market', stacks: 'stacks', library: 'library', lantern: 'lantern', hollin: 'leave', alley: 'street', parlour: 'parlour', site: 'site', avenue: 'avenue', clinic: 'clinic', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg', vellhall: 'vellhall', cemetery: 'cemetery', mausoleum: 'mausoleum', lantern_wet: 'lantern_wet', cassian: 'cassian', cassian_hall: 'cassian_hall', gryphon: 'gryphon' }, FIGHT_ART = { townhall: 'townhall', market: 'market', stacks: 'stacks', alley: 'fight', site: 'site', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg', cemetery: 'cemetery', mausoleum: 'mausoleum', toilet: 'toilet' };
 
 // how tall everyone is. Each sheet was drawn to fill its own frame, so the pictures say nothing about it: this does (1: Kaz).
 // John, Grenkov, Blanche, Kaz, the hero, Winnie, Sayu, Isabella, from tallest to shortest

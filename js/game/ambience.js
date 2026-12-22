@@ -141,7 +141,7 @@ const AIR = {
   walk: { glow: [0.6, 'lamp', 2], fog: { a: 0.3, y0: 0.55, y1: 1, col: '120,140,185', v: 0.8 }, water: [[0.44, 0.72, 0.95, 0.97, 18, '255,190,110']], ground: 0.66, vig: 0.35 },
   fight: { glow: [0.6, 'lamp', 2], spots: [[0.92, 0.13, 46, '255,180,90', 0.24, 'bad']], fog: { a: 0.3, y0: 0.42, y1: 1, col: '120,140,190', v: 0.9 }, water: [[0.1, 0.62, 0.95, 0.97, 22, '255,190,110']], ground: 0.5 },
   wren_tail: { glow: [0.55, 'lamp', 2], fog: { a: 0.26, y0: 0.5, y1: 1, col: '120,140,185' }, water: [[0.05, 0.62, 0.6, 0.95, 14, '255,190,110']], vig: 0.25 },
-  reach: { glow: [0.4, 'lamp', 2], spots: [[0.78, 0.13, 50, '255,170,80', 0.22, 'candle'], [0.26, 0.26, 30, MOON, 0.2, 'moon']], embers: [16, '120,205,255'], vig: 0.35 },
+  reach: { glow: [0.4, 'lamp', 2], spots: [[0.78, 0.13, 50, '255,170,80', 0.22, 'candle'], [0.26, 0.26, 30, MOON, 0.2, 'moon']], embers: [16, '255,214,120'], vig: 0.35 },
   sit: { glow: [0.4, 'lamp', 2], spots: [[0.84, 0.12, 48, '255,170,80', 0.22, 'candle'], [0.575, 0.07, 26, MOON, 0.22, 'moon']], water: [[0.5, 0.62, 0.62, 0.95, 8, '255,180,100'], [0.9, 0.85, 0.97, 0.98, 4, '255,180,100']], fog: { a: 0.16, y0: 0.55, y1: 1, col: '120,140,185' } },
   avenue: { glow: [0.35, 'lamp', 3], leaves: [5, AUTUMN], water: [[0.3, 0.66, 0.85, 0.97, 24, '255,215,160']], ground: 0.66 },
   busstop: { glow: [0.3, 'lamp', 3], leaves: [4, AUTUMN], water: [[0.55, 0.7, 0.98, 0.97, 16, '255,215,160']] },
@@ -238,10 +238,16 @@ const AIR = {
   aff_isabella: { leaves: [11, AUTUMN], beams: [[0, 0, 0.45, 0, 0.4, 0.95, SUN, 0.13]], dust: [16, SUN], snd: ['birds'] },
   aff_john: { leaves: [6, AUTUMN], dust: [18, SUN], snd: ['birds'] },
   aff_kaz: { glow: [0.4, 'lamp', 2] },
+  // the Town Hall, in the rain
+  townhall: { glow: [0.45, 'lamp', 2], spots: [[0.14, 0.43, 34, '255,185,95', 0.2, 'lamp'], [0.955, 0.43, 34, '255,185,95', 0.2, 'bad'], [0.57, 0.175, 22, '255,215,150', 0.16, 'lamp']], water: [[0.1, 0.7, 0.92, 0.97, 30, '255,195,110']], fog: { a: 0.2, y0: 0.58, y1: 1, col: '120,135,180', v: 0.8 }, ground: 0.66, vig: 0.25, snd: ['wind'] },
+  townhall_turn: { glow: [0.4, 'lamp', 2], water: [[0.55, 0.76, 0.98, 0.97, 12, '255,195,110']], vig: 0.3, snd: ['wind'] },
+  townhall_walk1: { vig: 0.2, snd: ['wind'] }, townhall_walk2: { vig: 0.2, snd: ['wind'] }, townhall_walk3: { vig: 0.2, snd: ['wind'] },
+  sayu_kick: { embers: [20, '255,214,120'], glow: [0.3, 'lamp', 2] },
+  sayu_wink: { glow: [0.35, 'lamp', 2], embers: [10, '255,214,120'], vig: 0.2 },
   aff_winnie: { glow: [0.35, 'candle', 2], spots: [[0.03, 0.35, 60, '255,170,80', 0.3, 'candle']], pane: [[0.7, 0.06, 0.86, 0.36]], dust: [10, WARM] },
 };
 // the splash arts: sparks in the colour of the principle
-Object.entries({ splash: '150,225,205', splash_kratos: '255,80,80', splash_metanoia: '255,160,70', splash_harmonia: '255,215,110', splash_genesis: '150,235,110', splash_gnosis: '190,100,255', splash_apeiron: '90,170,255', isabella: '255,80,90', kazsplash: '90,190,255', grenkovsplash: '220,235,255', blanchesplash: '150,235,120', johnsplash: '255,160,70', winniesplash: '200,100,255' })
+Object.entries({ splash: '150,225,205', splash_kratos: '255,80,80', splash_metanoia: '255,160,70', splash_harmonia: '255,215,110', splash_genesis: '150,235,110', splash_gnosis: '190,100,255', splash_apeiron: '90,170,255', isabella: '255,80,90', kazsplash: '90,190,255', grenkovsplash: '220,235,255', blanchesplash: '150,235,120', johnsplash: '255,160,70', sayusplash: '255,214,110', winniesplash: '200,100,255' })
   .forEach(([k, c]) => (AIR[k] = { embers: [26, c], glow: [0.22, 'eyes', 2] }));
 
 // ---- drawing it
@@ -340,6 +346,7 @@ function airRain(x, W, H, t, key, wet) {
 // ---- in a fight. What each place does to the people in it: tint, the colour its light gives them (they'd look pasted on without it);
 // pool [colour, strength], a patch of light behind them; front, a thin bank of fog round everyone's feet
 const FIGHT_AIR = {
+  townhall: { tint: 'rgb(204,210,242)', pool: ['255,190,110', 0.2], front: { a: 0.3, y0: 0.74, y1: 1, col: '125,142,190', v: 1.1 } },
   stacks: { tint: 'rgb(255,226,200)', pool: ['255,190,120', 0.18], front: { a: 0.1, y0: 0.8, y1: 1, col: '190,165,140', v: 0.6 } },
   market: { tint: 'rgb(255,242,226)', pool: ['255,220,165', 0.14], front: { a: 0.12, y0: 0.78, y1: 1, col: '225,215,205', v: 0.9 } },
   alley: { tint: 'rgb(196,206,244)', pool: ['120,150,215', 0.3], front: { a: 0.34, y0: 0.72, y1: 1, col: '130,150,200', v: 1.2 } },

@@ -8,7 +8,7 @@ DX.art = (() => {
   const RES = 2.6; // sheet pixels per pixel of the drawing's own grid
   const img = {};
   const names = [];
-  names.push(['fx_aura', 'assets/fx/aura.png'], ['fx_ghost', 'assets/fx/ghost.png'], ['nightmare', 'assets/enemies/nightmare.png'], ...['morning', 'afternoon', 'night'].map((t) => ['ic_' + t, `assets/fx/time_${t}.png`]), ...['map_day', 'map_night', 'home', 'walk', 'reach', 'ghosts', 'sit', 'city', 'street', 'splash', 'splash_kratos', 'splash_metanoia', 'splash_harmonia', 'splash_genesis', 'splash_gnosis', 'splash_apeiron', 'morning', 'fight', 'cityday', 'lantern', 'door', 'parlour', 'lesson', 'site', 'scaffold', 'meet', 'isabella', 'farewell', 'busstop', 'avenue', 'hug', 'blanche', 'clinic', 'nightcity', 'hhouse', 'hinside', 'photo', 'yard', 'trapdoor', 'cellar', 'cellar_dark', 'shed', 'leave', 'missions', 'cereal', 'kaz', 'kazbus', 'purrsec', 'purrshop', 'kazsplash', 'oath_isabella', 'oath_kaz', 'oath_winnie', 'grenkovsplash', 'blanchesplash', 'winniesplash', 'aff_grenkov', 'aff_isabella', 'aff_blanche', 'aff_kaz', 'aff_purrsec', 'aff_wren', 'wren_tail', 'aff_billy', 'aff_winnie', 'aff_john', 'ranks', 'billy_cafe', 'bar', 'barmad', 'barbg', 'jukebox', 'truedaemon', 'aftermath', 'recovery', 'laundry', 'library_gren', 'library', 'vellgate', 'kazmeals', 'vellhall', 'winniesign', 'cemetery', 'tombs', 'cemparty', 'mausoleum', 'revenant', 'cemhurt', 'john_door', 'john_look', 'lantern_wet', 'cassian', 'cassian_hall', 'gryphon', 'drama1', 'drama2', 'toilet_girl', 'stitches', 'toilet', 'johnsplash', 'oath_john', 'ilm_table', 'market', 'market_crowd', 'purr_wave', 'market_show', 'showman', 'stacks', 'stacks_blanche', 'stacks_lady', 'irene', 'burial', 'council', 'park_crowd', 'park_lady', 'grenkov_tells'].map((k) => ['art_' + k, 'assets/scenes/' + k + '.jpg']));
+  names.push(['fx_aura', 'assets/fx/aura.png'], ['fx_ghost', 'assets/fx/ghost.png'], ['fx_wing', 'assets/fx/wing.png'], ['nightmare', 'assets/enemies/nightmare.png'], ...['morning', 'afternoon', 'night'].map((t) => ['ic_' + t, `assets/fx/time_${t}.png`]), ...['map_day', 'map_night', 'home', 'walk', 'reach', 'ghosts', 'sit', 'city', 'street', 'splash', 'splash_kratos', 'splash_metanoia', 'splash_harmonia', 'splash_genesis', 'splash_gnosis', 'splash_apeiron', 'morning', 'fight', 'cityday', 'lantern', 'door', 'parlour', 'lesson', 'site', 'scaffold', 'meet', 'isabella', 'farewell', 'busstop', 'avenue', 'hug', 'blanche', 'clinic', 'nightcity', 'hhouse', 'hinside', 'photo', 'yard', 'trapdoor', 'cellar', 'cellar_dark', 'shed', 'leave', 'missions', 'cereal', 'kaz', 'kazbus', 'purrsec', 'purrshop', 'kazsplash', 'oath_isabella', 'oath_kaz', 'oath_winnie', 'grenkovsplash', 'blanchesplash', 'winniesplash', 'aff_grenkov', 'aff_isabella', 'aff_blanche', 'aff_kaz', 'aff_purrsec', 'aff_wren', 'wren_tail', 'aff_billy', 'aff_winnie', 'aff_john', 'ranks', 'billy_cafe', 'bar', 'barmad', 'barbg', 'jukebox', 'truedaemon', 'aftermath', 'recovery', 'laundry', 'library_gren', 'library', 'vellgate', 'kazmeals', 'vellhall', 'winniesign', 'cemetery', 'tombs', 'cemparty', 'mausoleum', 'revenant', 'cemhurt', 'john_door', 'john_look', 'lantern_wet', 'cassian', 'cassian_hall', 'gryphon', 'drama1', 'drama2', 'toilet_girl', 'stitches', 'toilet', 'johnsplash', 'oath_john', 'ilm_table', 'market', 'market_crowd', 'purr_wave', 'market_show', 'showman', 'stacks', 'stacks_blanche', 'stacks_lady', 'irene', 'burial', 'council', 'park_crowd', 'park_lady', 'grenkov_tells', 'townhall', 'townhall_turn', 'townhall_walk1', 'townhall_walk2', 'townhall_walk3', 'sayu_kick', 'sayu_wink', 'sayusplash', 'oath_sayu'].map((k) => ['art_' + k, 'assets/scenes/' + k + '.jpg']));
   // enemies from the finer sheets (assets/enemies/hd.js, tools/build_enemies_hd.py) also have a painted portrait, and may be
   // a sprite no enemy id has (the prologue's possessed thug: boss_enforcer)
   const HD = window.DX_ENEMY_HD;
@@ -114,8 +114,8 @@ DX.art = (() => {
     }
     return sprites[k];
   }
-  // a sprite's silhouette in one flat colour: white for hit flashes, blue for Sayu's blessing
-  const flats = { '#fff': new WeakMap(), '#7fd0ff': new WeakMap() };
+  // a sprite's silhouette in one flat colour: white for hit flashes, gold for Sayu's blessing
+  const flats = { '#fff': new WeakMap(), '#ffd36a': new WeakMap() };
   function flat(src, col) {
     const m = flats[col];
     if (!m.has(src)) { const [c, x] = canvas(src.width, src.height); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); c.res = src.res; m.set(src, c); }
@@ -130,7 +130,7 @@ DX.art = (() => {
     return sprites[k];
   }
   const white = (src) => flat(src, '#fff');
-  const tint = (src) => flat(src, '#7fd0ff');
+  const tint = (src) => flat(src, '#ffd36a');
 
   // the stage's own grid: 384x216 logical units (wider screens add width, stage.js)
   const W = 384, H = 216;

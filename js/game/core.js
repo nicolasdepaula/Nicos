@@ -361,7 +361,8 @@ function readSave(key) {
     if (!DIFFS[s.diff]) s.diff = 'normal'; // older saves: the game as it was
     if (s.cem === undefined) s.cem = null; // chapter 3, the old cemetery: what's left to find (story-ch3.js)
     s.sch = s.sch || null; // St. Cassian's College (story-ch3.js)
-    s.fin = s.fin || null; // the end of act 1, not in the game yet
+    s.fin = s.fin || null; // the end of act 1
+    if (s.fin && s.seen && (s.fin.n > 4 || (s.fin.seen || {})[4])) s.seen.sayuIn = 1; // (saves from before Sayu joined in on the fourth day)
     s.r2 = s.r2 || (s.chStep === 'roam2' ? 14 : 0); // the first free day after the revenant: day 14, unless noted
     s.abil = s.abil || {}; delete s.skills; delete s.pts; delete s.askills; // skill points gave way to abilities (moves now come with levels)
     return s;

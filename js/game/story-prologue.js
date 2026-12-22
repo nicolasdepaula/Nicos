@@ -96,7 +96,7 @@ async function wakeUp() {
   log('You come to on the wet pavement.', true);
   setArt('reach', 1);
   blackOut(dark, 4200, false);
-  glow(4200); S.hp = stat('maxHp'); S.sp = stat('maxSp'); drawHud();
+  glow(4200, 'gold'); S.hp = stat('maxHp'); S.sp = stat('maxSp'); drawHud();
   await talk(P.wake());
   await ask('...', P.wakeAsk());
   await talk(P.wake2());
@@ -125,7 +125,7 @@ function fightBack() {
     story: true, boss: true, allyAuto: true, blessed: true, tips: P.tips2, focusHero: true, opener: true,
     onWin: exorcised,
     onLose: async () => {
-      glow(1600);
+      glow(1600, 'gold');
       await talk([['sayu', 'stern', `Up. UP. I did not fix you twice for you to quit on me now. Again!`]]);
       gameLayout(); joinAlly(); fightBack();
     },

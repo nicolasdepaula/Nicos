@@ -23,11 +23,11 @@ const MATES3 = ['kaz', 'isabella', 'grenkov', 'blanche', 'purrsec', 'wren', 'bil
 // the ones you know: Wren only once she's caught up with you (her first night, endDay)
 const MET_LATER = { wren: 'wren', billy: 'billy', winnie: 'winnie', john: 'johnIn' }; // friends you meet during the free days: they join your phone once S.seen has this (John: once chapter 3 is over)
 const matesKnown = () => MATES3.filter((w) => !MET_LATER[w] || S.seen[MET_LATER[w]]);
-const MATE_NAME = { kaz: 'Kaz', isabella: 'Isabella', grenkov: 'Mr. Grenkov', blanche: 'Blanche', purrsec: 'Purrsec', wren: 'Wren', billy: 'Billy', winnie: 'Winnie', john: 'John' };
+const MATE_NAME = { kaz: 'Kaz', isabella: 'Isabella', grenkov: 'Mr. Grenkov', blanche: 'Blanche', purrsec: 'Purrsec', wren: 'Wren', billy: 'Billy', winnie: 'Winnie', john: 'John', sayu: 'Sayu' };
 const mateFace = (w) => ({ purrsec: 'calm', grenkov: 'calm', john: 'calm', billy: 'grin' })[w] || 'smile'; // on their pin and in your phone
 // their event is next, and when: John doesn't plan anything, he's just out walking
 const eventHint = (w) => (w === 'john' ? 'John walks through Old Town on his own' : `${MATE_NAME[w]} has something in mind for the two of you`);
-const MATE_HIM = { kaz: 'him', isabella: 'her', grenkov: 'him', blanche: 'her', purrsec: 'her', wren: 'her', billy: 'him', winnie: 'her', john: 'him' };
+const MATE_HIM = { kaz: 'him', isabella: 'her', grenkov: 'him', blanche: 'her', purrsec: 'her', wren: 'her', billy: 'him', winnie: 'her', john: 'him', sayu: 'her' };
 // the four places that never move (x, y: share of the map's width and height)
 const MAP_FIXED = { home: [0.343, 0.744], blanche: [0.197, 0.426], purrsec: [0.859, 0.347], grenkov: [0.618, 0.496], rat: [0.72, 0.70] }; // rat: the Drowned Rat (Ilmondo, at night)
 // where colleagues and missions turn up: [x, y, name, picture by day, picture by night]
@@ -348,6 +348,7 @@ async function visitShop3(who) {
     clearStage('clinic', { art: null }); setArt('blanche', 1);
     log(pick([`Blanche looks up from a stack of files. "${esc(S.name)}! Come in, come in. Sit. Are you hurt? Show me."`, `The office smells of coffee and antiseptic. "There's my favourite neophyte," Blanche says.`, `"Sweetheart! You look tired. Are you eating?"`]), true);
     blackOut(d, 1200, false);
+    if (blancheHurt()) { await sleep(900); if (view.art !== 'blanche') return; blancheHeal(); } // she doesn't wait to be asked
     blancheShop(() => spend(1));
   } else {
     clearStage('parlour', { art: null }); setArt('purrshop', 1);
@@ -665,7 +666,7 @@ async function mapGo(k) {
 // ------------------------------------------------------------------ the party: you and up to two exorcists
 const PARTY_IDS = ['isabella', 'kaz', 'grenkov', 'blanche'];
 const awayNow = () => (NEXT.away && S.fin && S.day ? NEXT.away() : []); // who the story has kept busy for the day
-const partyIds = () => PARTY_IDS.concat(S.seen && S.seen.witches ? ['winnie'] : [], S.seen && S.seen.johnIn ? ['john'] : []).filter((id) => !awayNow().includes(id)); // Winnie, once you've hunted witches with her; John, once chapter 3 is over
+const partyIds = () => PARTY_IDS.concat(S.seen && S.seen.witches ? ['winnie'] : [], S.seen && S.seen.johnIn ? ['john'] : [], S.seen && S.seen.sayuIn ? ['sayu'] : []).filter((id) => !awayNow().includes(id)); // Winnie, once you've hunted witches with her; John, once chapter 3 is over; Sayu, after the Town Hall
 const ALLY_GEAR = { isabella: { weapon: 'colada' }, kaz: { weapon: 'thorn_bat' }, grenkov: { weapon: 'grenkov_cane' }, blanche: { weapon: 'blanche_scalpel' }, winnie: { weapon: 'witchbreaker' } };
 // a good pair for each oath: between the three of you, most principles are beaten, and what beats you, they beat
 const STARTER = { harmonia: ['kaz', 'blanche'], kratos: ['kaz', 'blanche'], genesis: ['kaz', 'grenkov'], gnosis: ['isabella', 'grenkov'], apeiron: ['grenkov', 'blanche'], metanoia: ['isabella', 'blanche'] };
@@ -707,7 +708,7 @@ function partyPick(back, head) {
     const skills = a.skills.map((k) => D.ALLY_SKILLS[k].name).join(' · ');
     return `<span role="button" class="pm${sel.includes(id) ? ' on' : ''}${rec.includes(id) ? ' rec' : ''}${must.includes(id) ? ' must' : ''}" data-id="${id}"><canvas></canvas><span class="nm">${a.name}${rec.includes(id) ? ' <i>★</i>' : ''}</span><span class="pr">${prIcon(a.pr)} ${prName(a.pr)}</span><span class="skl">${skills}</span><span class="nt">${note}</span></span>`;
   };
-  const html = `<span class="ppick${partyIds().length > 5 ? ' six' : ''}">${partyIds().map(card).join('')}</span><span class="pverd"></span>${me ? `<span class="prec">★ Suggested for a ${prIcon(me)} ${prName(me)} oath: <b>${rec.map((id) => D.ALLIES[id].name).join(' and ')}</b>. Only a suggestion: take whoever you like.</span>` : ''}`;
+  const html = `<span class="ppick${partyIds().length > 6 ? ' seven' : partyIds().length > 5 ? ' six' : ''}">${partyIds().map(card).join('')}</span><span class="pverd"></span>${me ? `<span class="prec">★ Suggested for a ${prIcon(me)} ${prName(me)} oath: <b>${rec.map((id) => D.ALLIES[id].name).join(' and ')}</b>. Only a suggestion: take whoever you like.</span>` : ''}`;
   const p = popup({ kicker: 'You and up to two more', title: 'Your party', ...head, must: undefined, html, buttons: [{ label: 'Done', primary: true, value: 'done' }].concat(rec.length ? [{ label: '★ Suggested', value: 'rec' }] : []).concat(head ? [] : [{ label: 'Cancel', value: null }]) });
   const el = [...document.querySelectorAll('.popup')].pop(); el.classList.add('wide');
   const verdict = () => { el.querySelector('.pverd').innerHTML = sel.length ? `<b>${['You'].concat(sel.map((id) => D.ALLIES[id].name)).join(', ')}.</b> ${partyVerdict(sel)}${must.length && sel.length < 2 ? ' There\'s room for one more.' : ''}` : 'Just you. Pick up to two.'; };

@@ -195,8 +195,8 @@ const TESTS = {
     const leaks = await p.evaluate(async () => { SLOT = 'wip'; S = newState('Marshall', true, 'docks'); S.day = newDay(1); S.fin = { n: 5, seen: {}, clues: [], wrong: [] }; S.allyId = 'winnie'; const all = [];
       const txt = (ls) => ls.forEach((l) => all.push(typeof l[2] === 'function' ? l[2]() : l[2]));
       for (const pair of [['kaz', 'winnie'], ['isabella', 'john']]) { S.oath = 'kratos'; applyParty(pair); Object.values(ARC).forEach((a) => { if (a.look) txt(a.look()); if (a.miss) txt(a.miss()); }); Object.values(ARC_STORY).forEach((a) => { ['call', 'look', 'won', 'coda', 'after'].forEach((k) => a[k] && txt(a[k]())); if (a.fight) Object.values(a.fight().tips).forEach(txt); if (a.intro) all.push(a.intro); if (a.party) all.push(a.party.kicker, a.party.title); });
-        const t0 = talk, p0 = popup; talk = async (ls) => txt(ls); popup = async (o) => { all.push(o.title, o.html || ''); return true; }; for (const f of Object.values(ARC_NIGHT)) await f(); const F2 = ARC_STORY[2].fight(); await F2.onKnit(); await F2.onRenew(); const a0 = arcPlace; arcPlace = async () => {}; await ARC_STORY[3].road(); arcPlace = a0; talk = t0; popup = p0; }
-      Object.values(ARC).forEach((a) => all.push(a.name, a.where, a.note, a.lead)); Object.values(ARC_CLUES).forEach((c) => all.push(c.t)); all.push(...Object.values(ARC_BOSS)); if (Object.keys(D.JOBS).some((k) => !ARC_BOSS[k])) all.push('* a job with no boss: *x'); ARC_NEAR.forEach((x) => txt(x[2])); ARC_NO.forEach(txt); S = null;
+        const t0 = talk, p0 = popup; talk = async (ls) => txt(ls); popup = async (o) => { all.push(o.title, o.html || ''); return true; }; for (const f of Object.values(ARC_NIGHT)) await f(); const F2 = ARC_STORY[2].fight(); await F2.onKnit(); await F2.onRenew(); const a0 = arcPlace; arcPlace = async () => {}; await ARC_STORY[3].road(); const b1 = battle, sp = OPT.speed; OPT.speed = 40; battle = (i, o) => o.onWin(); if (!S.fin.mates) await ARC_STORY[4].road(); delete S.fin.mates; battle = b1; OPT.speed = sp; txt(ARC_STORY[4].fell()); view.pale = null; arcPlace = a0; talk = t0; popup = p0; }
+      Object.values(ARC).forEach((a) => all.push(a.name, a.where, a.note, a.lead)); Object.values(ARC_CLUES).forEach((c) => all.push(c.t)); ARC_NEAR.forEach((x) => txt(x[2])); ARC_NO.forEach(txt); S = null;
       return { bad: all.filter((t) => /tarot|arcan|magician|priestess|empress|emperor|hierophant|hermit|temperance|the (fool|devil|lovers|chariot)/i.test(t)), stars: all.filter((t) => /\*\w/.test(t)), n: all.length }; });
     need(!leaks.bad.length && !leaks.stars.length && leaks.n > 200, 'it gives itself away: ' + JSON.stringify(leaks).slice(0, 400));
     const first = async (h3, bs) => { const i = bs.findIndex((b) => !b.d); if (i < 0) return false; await bot.clickNth(i); return true; };
@@ -204,14 +204,16 @@ const TESTS = {
     const toMap = () => playUntil(bot, async (h3) => h3 === 'Map' && !(await p.$('.popup')), { ms: 60000, policy: first });
     // from the first morning: four days that happen by themselves, then the investigation
     await p.evaluate(() => title()); await bot.click(/^Preview/); await bot.click(/^From the start/);
+    const with0 = {};
     for (let n = 1; n <= 5; n++) {
       need(await playUntil(bot, async (h3) => h3 === 'Map' && (await p.evaluate((k) => S.fin.n === k, n)), { ms: 90000, policy: first }), `day ${n} never got to the map: ` + JSON.stringify(await p.evaluate(() => [S.fin, S.day.n, S.day.t])));
       if (n === 2) need(await p.evaluate(() => { const ok = !partyNow().includes('blanche') && !partyIds().includes('blanche') && !!document.querySelector('.pin.off[data-k="blanche"]') && !!NEXT.night(); S.day.n++; const back = partyIds().includes('blanche') && !NEXT.night(); S.day.n--; return ok && back; }), 'day 2: Blanche should be away for the day, and only for the day');
       if (n === 3) need(await p.evaluate(() => !partyIds().includes('isabella') && !partyIds().includes('john') && !partyIds().includes('blanche') && partyIds().includes('kaz')), 'day 3: Isabella and John should be out of reach, and Blanche busy');
       if (n < 4) { need(await p.evaluate((k) => S.fin.seen[k] === 1 && S.day.t === 1 && !S.fin.open && !document.querySelector('.arcbtn'), n), `day ${n}: not as it should be`); await p.evaluate(() => { S.day.t = 3; endDay(); }); await wait(500); }
-      if (n === 3) n++; // (the fourth ends in a night at Blanche's, and wakes up on the fifth)
+      if (n === 3) { with0.p = await p.evaluate(() => partyNow().join()); n++; } // (the fourth takes all day, and wakes up on the fifth)
     }
     need((await p.$('.arcbtn')) && (await p.$('.pin[data-k="arc"]')), 'day 5: no button, or no pin');
+    need(await p.evaluate((w0) => S.seen.sayuIn === 1 && partyIds().includes('sayu') && !S.fin.mates && partyNow().join() === w0 && !!S.dex.patriarch.won, with0.p), 'after the Town Hall: Sayu should be one of us, and whoever was with you back');
     await bot.shot('map');
     // a wrong guess: once this morning, and no time gone
     const guess = async (t) => { await p.click('.arcbtn'); await p.waitForSelector('.arcask input'); await p.fill('.arcask input', t); await p.keyboard.press('Enter'); await wait(500); };
@@ -438,8 +440,25 @@ const TESTS = {
     });
     if (r.length) throw new Error(r.join('; '));
   },
+  // Sayu: a wing that stops one blow, a cure for anybody, a jump, a blessing, and the wings that stay; and she's only there once she's joined
+  async sayu(bot) {
+    const r = await bot.p.evaluate(async () => {
+      setSlot(1); S = newState('Marshall', true, 'docks'); Object.assign(S, { ch: 4, chStep: 'free', tut: 0, lvl: 12, oath: 'kratos', outfit: 'kratos' }); Object.assign(S.seen, { tapFoe: 1, order: 1, principles: 1 }); gameLayout(); jit = () => {};
+      const bad = [], need = (ok, m) => { if (!ok) bad.push(m); }, K = D.ALLY_SKILLS;
+      need(!partyIds().includes('sayu'), 'in the party before she has joined'); S.seen.sayuIn = 1; need(partyIds().includes('sayu'), 'not there once she has');
+      S.base.maxHp += 200; applyParty(['sayu']); fullHeal(); let mine = [];
+      battle(['patriarch'], { scene: 'townhall', practice: true, order: () => ['hero'], onWin() {}, onLose() {} }); await sleep(3000); vnHide(); menu('', []); const f = B.foes[0];
+      const cast = async (m) => { S.ally.sp = 99; void act(m, f, 'ally'); await sleep(3600); vnHide(); menu('', []); }, hit = async (who) => { f.plan = f.a[0]; f.st.stun = 0; f.acted = 0; const p0 = pick; pick = (a) => (a.includes && a.includes(who) ? who : p0(a)); const h = hpOf(who); const hc = Math.random; Math.random = () => 0.3; await foeAttack(f); Math.random = hc; pick = p0; return h - hpOf(who); };
+      need(!view.wings, 'wings before she has done anything'); await cast({ ...K.wing, to: 'hero' }); need(!!(view.wings || {}).ally, 'no wings after an oath skill');
+      B.wing = { hero: 'ally' }; bst('hero').wing = 2; fullHeal(); B.wing.ally = 'ally'; bst('ally').wing = 2; const w0 = S.hp + S.ally.hp; await foeAttack(Object.assign(f, { plan: f.a[0] })); need(S.hp + S.ally.hp === w0 , 'a blow got past the wing'); need(Object.keys(B.wing).length <= 2, 'wing');
+      B.wing = {}; bst('hero').wing = bst('ally').wing = 0; S.hp = 40; S.ally.hp = 20; await cast({ ...K.angel, to: 'ally' }); need(S.ally.hp > 20 && S.hp <= 40, `Angel Down on herself: ${S.ally.hp}, him ${S.hp}`); await cast({ ...K.angel, to: 'hero' }); need(S.hp > 40, 'Angel Down did nothing for him');
+      const h0 = f.hp; await cast(K.heaven); need(f.hp < h0 && !fxOf('ally').fly, 'Heaven\'s Punishment missed, or she never came down'); await cast(K.grace); need(bst('hero').grace > 0 && bst('ally').grace > 0, 'no grace');
+      need(!!view.wings.ally, 'the wings went away'); stopFight(() => {}); await sleep(500); document.querySelectorAll('.popup').forEach((e) => e.remove()); return bad;
+    });
+    if (r.length) throw new Error(r.join('; '));
+  },
 };
-const QUICK = ['boot', 'steps', 'storage', 'free', 'boss', 'table', 'knit', 'skills', 'john', 'arc'];
+const QUICK = ['boot', 'steps', 'storage', 'free', 'boss', 'table', 'knit', 'sayu', 'skills', 'john', 'arc'];
 
 // ------------------------------------------------------------------ run them
 (async () => {

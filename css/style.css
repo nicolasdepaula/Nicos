@@ -137,6 +137,7 @@ img,canvas{image-rendering:pixelated}
 .cutin b{font-size:clamp(26px,6vw,56px);color:#fff;text-transform:uppercase;font-style:italic;text-shadow:3px 3px 0 #000,-1px -1px 0 #000}
 .cutin.hero{--c1:#8f1d1d;--c2:#f2c14e}
 .cutin.ally{--c1:#1d4a8f;--c2:#7fd4ff}
+.cutin.ally.gold{--c1:#7a4a0c;--c2:#ffd36b}
 .cutin.boss{--c1:#16121e;--c2:#e2463c}
 .cutin.boss .pic{background-size:contain;background-position:50% 20%;height:170%;-webkit-mask-image:none;image-rendering:auto}
 /* a combo (ui.js comboCut): two splash arts slash in from either side, the name across the middle */
@@ -246,8 +247,14 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .talk.e{border-color:#c8423c}
 .talk.e h4{color:#ff7a6a}
 .talk.e canvas{background:#2a1416}
-/* Sayu's healing light */
-.healglow{position:absolute;inset:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse at 40% 70%,#8fe3ffcc 0,#4fb8ff66 30%,transparent 70%);mix-blend-mode:screen;opacity:0;animation:healglow var(--d,1.6s) ease-out forwards}
+/* a light washing over the picture: Sayu's healing is gold, Blanche's a soft green, a blow's white */
+.healglow{position:absolute;inset:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse at 40% 70%,var(--g1,#8fe3ffcc) 0,var(--g2,#4fb8ff66) 30%,transparent 70%);mix-blend-mode:screen;opacity:0;animation:healglow var(--d,1.6s) ease-out forwards}
+
+.healglow.gold{--g1:#ffe49acc;--g2:#ffb83c66}
+.healglow.green{--g1:#b4f7b066;--g2:#5fd08a3d}
+.healglow.white{background:#fffaf0;mix-blend-mode:normal;animation-name:whiteout}
+@keyframes whiteout{0%{opacity:.95}30%{opacity:.8}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.healglow.white{opacity:0;animation-name:healglow;background:#fffaf066}}
 @keyframes healglow{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
 /* chapter banner */
 .cutin.chapter{--c1:#0e0c14;--c2:#c8423c}
@@ -863,7 +870,7 @@ button.row2.own[disabled]{opacity:1}button.row2.own .tx small{color:var(--gold)}
 .popup.book .card{width:min(700px,94vw)}.popup.book h2{font-size:34px}
 @media(orientation:landscape) and (max-height:540px){.popup.book h2{font-size:26px}.popup.book p{font-size:16px}}
 .popup .ppick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 8px}
-.popup .ppick.six{grid-template-columns:repeat(3,1fr)}
+.popup .ppick.six{grid-template-columns:repeat(3,1fr)}.popup .ppick.seven{grid-template-columns:repeat(4,1fr)}
 .popup .pm{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;border-radius:14px;border:2px solid #3a3150;background:#1a1524;cursor:pointer;text-align:center;opacity:.75;transition:opacity .15s,border-color .15s,transform .15s}
 .popup .pm:hover{opacity:1}
 .popup .pm.on{opacity:1;border-color:var(--gold);background:linear-gradient(180deg,#3a2f20,#1d1726);transform:translateY(-2px)}
@@ -885,7 +892,7 @@ button.row2.own[disabled]{opacity:1}button.row2.own .tx small{color:var(--gold)}
   .popup.wide .card{padding:10px 14px 10px}
   .popup.wide h2{font-size:30px;margin:0 0 4px}
   .popup .pm{padding:4px}
-  .popup .ppick.six{grid-template-columns:repeat(6,1fr);gap:5px}.popup .six .pm .pr{font-size:14px}.popup .six .pm .nt{font-size:12.5px}
+  .popup .ppick.six{grid-template-columns:repeat(6,1fr);gap:5px}.popup .ppick.seven{grid-template-columns:repeat(7,1fr);gap:4px}.popup .seven .pm{padding:4px 2px}.popup .seven .pm .nm{font-size:14px}.popup .six .pm .pr{font-size:14px}.popup .six .pm .nt{font-size:12.5px}
   .popup .pm canvas{width:36px!important;height:36px!important}
   .popup .pm .nm{font-size:16px}.popup .pm .skl{display:none}
   .popup .pverd{font-size:15px}.popup .prec{font-size:13px;margin-top:2px}

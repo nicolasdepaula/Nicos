@@ -27,9 +27,9 @@ ERES = 2.3  # js/art.js: the old sheet's pixels per art pixel
 # boss enforcer, the prologue's big possessed thug: as tall as they are, and twice as wide)
 HEIGHT = {"street_thug": 151, "gang_member": 154, "boss_enforcer": 155,
           "witch_velvet": 156, "witch_lace": 142, "witch_leather": 150, "witch_goth": 146, "witch_fang": 152,
-          "infant_revenant": 104, "stitched_girl": 134, "showman": 151, "lady": 146}
+          "infant_revenant": 104, "stitched_girl": 134, "showman": 151, "lady": 146, "patriarch": 178}
 # sheets whose floor shadow is darker than the rest's, or lies under the figure: any flat grey patch near the ground goes
-SHADOW = {"showman"}
+SHADOW = {"showman", "patriarch"}
 CARDS = [(596, 963), (984, 1350), (1371, 1739)]  # standing, hit, defeated: the white cards' insides
 CARD_Y = (293, 825)
 PORTRAIT = (44, 242, 553, 818)  # inside the portrait's frame
@@ -53,11 +53,13 @@ LAYOUT = {
     "showman": {"portrait": (40, 212, 390, 680), "cards": [(428, 262, 586, 690), (1330, 262, 1600, 690), (1625, 380, 1926, 690)]},
     # transparent, but with a pale glow round the figures (floor: a higher threshold keeps it off them); her portrait is framed
     "lady": {"alpha": True, "floor": 170, "framed": True, "portrait": (44, 212, 418, 680), "cards": [(458, 280, 645, 660), (1366, 280, 1606, 660), (1634, 400, 1846, 660)]},
+    # both: beaten, his axe lies apart from him, and stays
+    "patriarch": {"both": True, "portrait": (32, 214, 392, 686), "cards": [(421, 262, 578, 655), (1358, 262, 1616, 655), (1838, 440, 2150, 680)]},
 }
 BACKDROP = (58, 42, 44)  # behind a cut-out portrait: the framed portraits' dark sepia
 
 
-def figure(c, mirror=True):
+def figure(c, mirror=True, pieces=1):
     """The one figure on a white card, as RGBA, mirrored to face left."""
     c = c.astype(int)
     lum, sat = c.mean(2), c.max(2) - c.min(2)
@@ -81,9 +83,11 @@ def figure(c, mirror=True):
     fg[low:] &= ~((sat[low:] < 14) & (lum[low:] > 105))
     lab, n = nd.label(fg)
     sizes = nd.sum(fg, lab, range(1, n + 1))
-    big = int(np.argmax(sizes)) + 1  # the figure; the burst marks are small and apart
-    sl = nd.find_objects(lab)[big - 1]
-    m = lab[sl] == big
+    big = [int(i) + 1 for i in np.argsort(sizes)[::-1][:pieces]]  # the figure; the burst marks are small and apart
+    m = np.isin(lab, big)
+    ys, xs = np.where(m)
+    sl = (slice(ys.min(), ys.max() + 1), slice(xs.min(), xs.max() + 1))
+    m = m[sl]
     rgba = np.dstack([c[sl], np.where(m, 255, 0)]).astype(np.uint8)
     return clean(np.ascontiguousarray(rgba[:, ::-1] if mirror else rgba))
 
@@ -171,7 +175,7 @@ def main():
         elif lay and lay.get("ghost"):
             figs = [ghost(a[y0:y1, x0:x1], shadow=k < 2) for k, (x0, y0, x1, y1) in enumerate(boxes)]
         else:
-            figs = [figure(a[y0:y1, x0:x1]) for x0, y0, x1, y1 in boxes]
+            figs = [figure(a[y0:y1, x0:x1], pieces=2 if k == 2 and lay and lay.get("both") else 1) for k, (x0, y0, x1, y1) in enumerate(boxes)]
         for f, st in zip(figs, STATES):
             if eid in SHADOW:
                 unshadow(f)

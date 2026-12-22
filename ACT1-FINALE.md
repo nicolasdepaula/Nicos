@@ -55,40 +55,20 @@ The free party is allowed all the way through **[N]**. The last fight is you, Bl
 Lines marked *(party)* are said by whoever is with you; if you're alone, they're skipped.
 
 ### Day 1. The Magician
-**Home, morning. The phone.**
+**Built, from the user's own script [N].** The lines are in `ARC_STORY[1]` (story-act1.js).
 
-> **Blanche:** Sweetheart, are you dressed? Get dressed. There's another one.
-> **Marshall:** Another what?
-> **Blanche:** Stitches, darling. The same hand. I'd know that needlework anywhere by now.
-> **Marshall:** ...Where?
-> **Blanche:** The market. He's put up a table.
-> **Marshall:** He's *selling* something?
-> **Blanche:** I didn't stay to ask. Take whoever you like, but take somebody.
+1. **Home, morning.** Purrsec calls about something odd: a man who owes her forty dollars, and died a few months ago, is doing magic tricks at the street fair downtown. Marshall is shocked that she can see infernal creatures at all. She scoffs. But that isn't the strange part: *everyone* can see this one.
+2. **Who's coming with you?** The party gets picked.
+3. **The fair, full of people** (`market_crowd`). Everybody is drifting the same way.
+4. **Purrsec in the crowd** (`purr_wave`). She has an awful feeling about what comes next, and pulls you through.
+5. **The show** (`market_show`). She tells you about him: magic tricks and gambling outside her shop, forty dollars till Friday, and then people said the mafia had killed him. She'd think he lied, but... look at him properly.
+6. **Up close** (`showman`). White skin, neat stitches, the girl's eyes.
+7. **The distraction.** Purrsec sends every phone in the street a message: everything free at Billy's bakery, first fifty people. The street empties.
+8. **The fight** (`market`). The girl's white light, the same nothing where his principle should be. But he can be hurt, and they say so.
+9. **After.** Purrsec comes out from behind the phone cases and asks what that was all about. "It's a 'dunno' from the finest minds in the business." She takes exactly forty dollars out of his hat.
+10. **Blanche's office,** short: four people at least, no principle, and why could *he* be hurt? John knows a knot like this one.
 
-**The market. A crowd, clapping. A man in a red coat behind a folding table.**
-
-> *On the table: a cup, a knife, a stick and a coin. He keeps putting them in a row, and the row keeps changing.*
-> *One arm points at the sky. The other points at the ground. There are stitches at both wrists, and the hands don't match.*
-> **Marshall:** (They think it's a show.)
-> **Winnie** *(party)*: Ooh, he's good! ...Oh. Oh, no. He's not doing a trick, is he?
-> **Kaz** *(party)*: Mm. Sorry, everyone. Show's over. Mind the step.
-> **Isabella** *(party)*: Clear the street. Now, please.
-> **John** *(party)*: That is not a man.
-> *He looks up. He picks up the knife, and it's a coin. He picks up the coin, and it's burning.*
-
-**Fight.** He uses a different object each round: cup (heals), knife (cuts), stick (hits hard), coin (shields). What he'll use next shows on the table.
-
-**After, at Blanche's.**
-
-> **Blanche:** Four people. At least. The hands are from two different ones.
-> **Marshall:** And the principle?
-> **Blanche:** Same as our girl. As if somebody had wiped it off with a cloth.
-> **Blanche:** But *she* couldn't be scratched, and you put him on the floor. Same stitches. Same hand. So what's different about her?
-> *(If John is with you, he's looking at the needlework. He looks at it for longer than he looks at most things.)* **[?]**
-> **John** *(party)*: The knot is unusual.
-> **Marshall:** You know about knots?
-> **John** *(party)*: I was taught one like it.
-> *He doesn't say by whom.*
+**Fight [N]: he has lots of things and uses them all the time, and you win by exhausting them.** Every turn he uses two: a cup (heals) and a knife (bleeds), then a burning coin (halves damage) and a stick (hits hard, stuns). What he'll use next and how many are left show under his name. A weak-spot hit or a critical knocks one off the table, once a round for each of you. While he has a cup, he won't stay down. When it's all gone he loses a turn looking for more, and from then on every blow does three times as much.
 
 ### Day 2. The High Priestess
 **Blanche's back room, morning. The girl is awake, sitting on the edge of the bed. She has never spoken.**
@@ -167,14 +147,14 @@ Lines marked *(party)* are said by whoever is with you; if you're alone, they're
 
 **On screen:** the objective becomes *What are they?*, with a picture of each one found so far. The guess button appears.
 
-**Built, with the user's pictures:** I (the Showman). His fight: a cup, a knife, a stick, a coin, always in that order; at half health he hides which is next. The rest still show a card where the fight goes.
+**Built, with the user's pictures:** I (the Showman). At half health he hides which things are next, but never how many are left. The rest still show a card where the fight goes.
 
 ### Who they look like
 **[N]** Most of the first four look like somebody one of you knows. The scenes are in `js/game/story-act1.js`; the details are suggestions **[?]**.
 
 | Card | Known to | Who it looks like | Why the card fits |
 |---|---|---|---|
-| Magician | Purrsec | The man who ran a cup-and-ball game outside her shop. He died in spring, and still owes her forty dollars. There are forty dollars in his hat when he falls | Tricks at a folding table |
+| Magician | Purrsec | **[N]** The man who did magic tricks and gambled outside her shop, and borrowed forty dollars. A few months ago people said the mafia had killed him. She takes the forty out of his hat | Tricks at a folding table |
 | High Priestess | Blanche | The hospital's records keeper, a friend from her training days. Blanche signed the certificate herself | Thirty years of secrets, and never told one |
 | Empress | Mr. Grenkov | The woman who fed the whole street, and gave him the teapot (the "old friend" from his bond scene) | She looked after everybody |
 | Emperor | Marshall | His old boss, from whichever job the player picked at the start. Same face, a different memory for each job | Rules, order, and no thanks |

@@ -377,7 +377,7 @@ DX.data = (() => {
   // res: how much of each damage type they take (1 = normal, below 1 = resists, above = weak). People
   // (thugs, possessed bodies, exorcists) take every type the same: only infernal creatures (eidolons,
   // terans, daemons) have a res, bar the possessed man's aura in the prologue
-  // also: cycle (its moves come in the order they're listed), healBy (the share of its HP a 'heal' gives back), sleight (once angry it hides its
+  // also: stock and props (it fights with things that run out: combat.js propsTurn()), healBy (the share of its HP a 'heal' gives back), sleight (once angry it hides its
   // next move), madLog (a line in the log when it gets angry)
   const E = (name, hp, atk, def, agi, xp, cash, a, extra = {}) => ({ name, hp, atk, def, agi, xp, cash, a, res: {}, ...extra });
   const ENEMIES = {
@@ -433,8 +433,11 @@ DX.data = (() => {
     // status takes hold (combat.js). She never attacks: the story plays her turns (story-ch3.js)
     stitched_girl: E('???', 100, 0, 0, 1, 0, [0, 0], [['Nothing', 0, 100, 'still']], { hidePr: true, untouch: true, stitched: true, kind: 'unknown' }),
     // the end of act 1 (story-act1.js). stitched: the white light (ambience.js, paleFight())
-    showman: E('The Showman', 1200, 26, 6, 12, 260, [0, 0], [['The cup', 0, 100, 'heal'], ['The knife', 1.15, 90, 'bleed'], ['The stick', 1.8, 88, 'stun'], ['The burning coin', 0, 100, 'shield']],
-      { boss: true, stitched: true, kind: 'unknown', hidePr: true, lv: 10, cycle: true, sleight: true, healBy: 0.07, res: { slash: 1.25, blunt: 0.9 },
+    // stock: how many he has of each of his props (for a party of three), and what they do. When they're gone he has nothing: combat.js, propsTurn()
+    showman: E('The Showman', 430, 31, 6, 12, 260, [0, 0], [['Empty hands', 0.6, 85]],
+      { boss: true, stitched: true, kind: 'unknown', hidePr: true, lv: 10, sleight: true, healBy: 0.25, res: { slash: 1.25, blunt: 0.9 },
+        stock: { cup: 6, knife: 5, coin: 5, stick: 5 },
+        props: { cup: ['The cup', 0, 100, 'heal'], knife: ['The knife', 1, 90, 'bleed'], coin: ['The burning coin', 0, 100, 'shield'], stick: ['The stick', 1.65, 88, 'stun'] },
         madLog: 'He throws the cloth over the table. <b>You can\'t see what\'s next any more.</b> But he\'s never once changed the order.' }),
     masked_boss: E('The Kingpin', 230, 15, 6, 9, 400, [300, 400], [['Crushing blow', 1.6, 80, 'stun'], ['Chain lash', 0.8, 95, 'blind'], ['Rally', 0, 100, 'summon:assassin', 0.4], ['Slow stare', 0, 100, 'fear', 0.4]], { boss: true }),
   };

@@ -208,6 +208,8 @@ const AIR = {
   drama1: { dust: [14, SUN] }, drama2: { dust: [14, SUN] },
   // the end of act 1 (story-act1.js)
   market: { glow: [0.3, 'lamp', 3], leaves: [7, AUTUMN], beams: [[0, 0, 0.35, 0, 0.45, 0.95, SUN, 0.07]], water: [[0.22, 0.56, 0.8, 0.95, 26, '255,235,205']], snd: ['birds', 'wind'] },
+  market_crowd: { glow: [0.3, 'lamp', 3], leaves: [8, AUTUMN], beams: [[0, 0, 0.35, 0, 0.45, 0.95, SUN, 0.07]], snd: ['birds', 'wind'] },
+  purr_wave: { glow: [0.3, 'lamp', 3], leaves: [6, AUTUMN], snd: ['birds', 'wind'] },
   market_show: { glow: [0.3, 'lamp', 3], leaves: [6, AUTUMN], water: [[0.44, 0.7, 0.6, 0.95, 8, '255,235,205']] },
   showman: { glow: [0.2, 'eyes', 3], leaves: [4, AUTUMN], vig: 0.3 },
   // the girls' toilet, and who is in it (the white light round her is view.pale, below)

@@ -162,6 +162,7 @@ const FIGHT_SFX = {
   buzzer: (t) => { sTone(t, 0.7, 0.05, 'square', 118, 117); sTone(t, 0.7, 0.04, 'sawtooth', 236, 234); sNoise(t + 0.72, 0.04, 0.25, 'bandpass', 1900, 1400, 3); },
   glass: (t) => { [0, 0.07, 0.19, 0.24, 0.4].forEach((d) => { sNoise(t + d, 0.09, 0.16, 'highpass', 5200, 7800); sTone(t + d, 0.14, 0.025, 'sine', 2600 + Math.random() * 2600, 2400); }); },
   clap: (t) => [0, 0.75, 1.5, 2.25].forEach((d) => { sNoise(t + d, 0.07, 0.4, 'bandpass', 1500, 900, 1.4); sNoise(t + d + 0.02, 0.2, 0.06, 'bandpass', 1100, 600, 1); }),
+  chink: (t) => [0, 0.13, 0.22].forEach((d, i) => { sTone(t + d, 0.22 - i * 0.05, 0.05 - i * 0.012, 'triangle', 3100 - i * 260, 2900 - i * 260); sNoise(t + d, 0.03, 0.12, 'highpass', 4200, 6000); }), // something small and metal on the cobbles
   pop: (t) => [0, 0.32, 0.55, 1.05].forEach((d) => { sNoise(t + d, 0.06, 0.4, 'highpass', 2600, 900); sTone(t + d, 0.16, 0.05, 'sawtooth', 120, 60); }),
   beep: (t) => [0, 1.05, 2.1].forEach((d) => sTone(t + d, 0.16, 0.05, 'sine', 988, 988)),
   kettle: (t) => { sTone(t, 1.6, 0.035, 'sine', 1500, 2350); sTone(t + 0.1, 1.5, 0.02, 'sine', 1520, 2390); sNoise(t, 1.6, 0.05, 'highpass', 3000, 5200); },

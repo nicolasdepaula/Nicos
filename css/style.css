@@ -1103,6 +1103,10 @@ button.row2.own[disabled]{opacity:1}button.row2.own .tx small{color:var(--gold)}
 .tag .nm{display:flex;align-items:center}
 .tag .bar{width:100%;min-width:84px;margin:0}
 .tag .it{font-size:13px;opacity:1}
+.tag .stk{display:flex;justify-content:center;gap:8px;font-weight:bold} /* what an enemy with a table full of things has left */
+.tag .stk i{font-style:normal;white-space:nowrap}.tag .stk i b{font-weight:normal;margin-right:2px}
+.tag .stk .cup{color:#8fe39a}.tag .stk .knife{color:#ff9a8a}.tag .stk .coin{color:#ffd76a}.tag .stk .stick{color:#ffb070}
+.tag .stk .no{color:#8b8494;opacity:.6}
 .tag .st{font-size:12px}
 .tag.warn{box-shadow:0 0 0 1px rgba(255,110,90,.8),0 0 16px rgba(255,80,60,.4)}
 .tag.pick{color:#fff;background:rgba(74,54,16,.88);box-shadow:0 0 0 2px var(--gold),0 0 18px rgba(242,193,78,.5)}
@@ -1134,6 +1138,7 @@ button.row2.own[disabled]{opacity:1}button.row2.own .tx small{color:var(--gold)}
   .tag{padding:2px 7px 3px;gap:1px;border-radius:9px}
   .tag .bar{min-width:62px}
   .tag .it{font-size:11px}.tag .st{font-size:10.5px}
+  .tag .stk{gap:6px;font-size:12px}
   #hud .chip em{left:36px;font-size:10.5px}
   body.fight #hud .bars{width:clamp(56px,9vw,84px)}
   body.fight #hud .chip{padding-right:9px}

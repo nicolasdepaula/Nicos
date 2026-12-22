@@ -16,11 +16,11 @@ Five at a time, in story order. When a batch is in, its scenes get built, and th
 
 ## What all the stitched ones share
 - The girl's stitches: small, neat, dark thread, running along the seams.
-- **Several corpses:** skin tones and sizes that don't match from one seam to the next. Not bloody.
+- **White skin, all over, like the girl's.** (The user redrew the Showman this way.) Several corpses show in the seams: hands or sizes that don't quite match. Not bloody.
 - **One soul:** the girl's eyes, pale blue with a white ring, the same in every one of them. (A suggestion. It ties them together before anybody says so.)
 
 ## Batch 1: day 1, the Magician (in, and built)
-- [x] The market, empty; with the crowd and the man at his table; the man up close; his sheet ("The Showman", his name in the game until it's solved)
+- [x] The street fair, empty; full of people; Purrsec reaching out of the crowd; the show; the man up close; his sheet ("The Showman", his name in the game until it's solved). He was redrawn: **white skin all over, stitched like the girl**
 - No picture of the four objects: the user didn't want one. He takes them out of the boxes on his table, in words
 
 ## Batch 2: day 2, the High Priestess, and the first of day 3 (asked for)

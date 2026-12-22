@@ -21,9 +21,9 @@ const w = (who, mood, text) => (partyNow().includes(who) ? [[who, mood, text]] :
 // and where it goes on the map (an index in MAP_SPOTS). note: what you write down. lead: how the morning tells you. look: the visit.
 // miss: the morning after, if you didn't go. fight: the idea for its fight, for the ones that have no picture yet
 const ARC = {
-  1: { real: 'the Magician', name: 'The Showman', art: 'market', where: 'The market',
-    note: 'A man in a red coat and hat at a folding table, doing tricks with a cup, a knife, a stick and a coin. One arm up, one arm down.',
-    fight: 'A different object every round: the cup heals, the knife cuts, the stick hits hard, the coin shields. The next one is already on the table.' },
+  1: { real: 'the Magician', name: 'The Showman', art: 'market_crowd', where: 'The street fair, downtown',
+    note: 'A man in a red coat and hat at a folding table, doing tricks with a cup, a knife, a stick and a coin. One arm up, one arm down. He owed Purrsec forty dollars.',
+    fight: 'He uses something every turn: cups heal, knives cut, coins shield, sticks hit hard. It\'s the table you have to beat: when it\'s empty, so is he.' },
   2: { real: 'the High Priestess', name: 'The quiet woman', art: 'avenue', where: 'The reading room on Quill Street',
     note: 'A woman in blue between two pillars, one black and one white, with a scroll she won\'t let anybody read.',
     fight: 'Everyone is silenced until one of the pillars is broken. She writes down what you do, and does it back.' },
@@ -274,12 +274,13 @@ async function arcPlace(art, title) {
 }
 // ---- the fights: the ones whose pictures are in. foe: in js/data.js; face: the picture of them close up, and where their face is in it
 // (shares of the picture). The rest get a note in its place (arcToCome), and nobody gets a stand-in
-const ARC_FIGHTS = { 1: { foe: 'showman', scene: 'market', sub: 'The market', face: ['showman', 0.5, 0.2] } };
-// the fight itself: done once it's won. Losing it: another go, from how you were
+const ARC_FIGHTS = { 1: { foe: 'showman', scene: 'market', sub: 'The street fair', face: ['showman', 0.48, 0.24] } };
+// the fight itself: done once it's won. Losing it: another go, from how you were, with other people if you like. (T.fight: the story's
+// part of it. What's said the first time isn't said again)
 const arcFight = (n) => (ARC_FIGHTS[n] ? new Promise((won) => {
-  const F = ARC_FIGHTS[n], T = ARC_STORY[n], snap = fightSnap();
-  const go = () => battle([F.foe], { scene: F.scene, story: true, scale: true, hold: true, bossSub: F.sub, intro: T.intro, tips: T.tips && { 1: T.tips() }, onWin: won, onLose: fell });
-  const fell = () => retryMenu([['narr', '', `You're on your back, looking at the sky. Somebody has you under the arms, and is pulling.`], ['hero', 'hurt', `...Again. Let me go again.`]], snap, go);
+  const F = ARC_FIGHTS[n], T = ARC_STORY[n], snap = fightSnap(); let said = T.fight ? T.fight() : {};
+  const go = () => battle([F.foe], { scene: F.scene, story: true, scale: true, hold: true, bossSub: F.sub, intro: T.intro, live: true, ...said, onWin: won, onLose: fell });
+  const fell = () => { said = { ...said, tips: null }; return retryMenu([['narr', '', `You're on your back, looking at the sky. Somebody has you under the arms, and is pulling.`], ['hero', 'hurt', `...Again. Let me go again.`]], snap, go, true); };
   go();
 }) : arcToCome(n));
 // the white light they all have (ambience.js): round their face and into the fight, or, with no picture of them yet, only the light
@@ -301,55 +302,154 @@ const ARC_BOSS = {
   care: `He had a rule for everything at Oakfield, even how long you could sit with somebody who was crying. Four minutes.`,
 };
 const ARC_STORY = {
+  // Purrsec rings about a dead man who owes her forty dollars. The fair, the crowd, Purrsec in it; his show; and then only him
   1: { call: () => [
-    ['narr', '', `The phone. Blanche.`, () => ring()],
-    ['blaphone', 'stern', `Sweetheart, are you dressed? Get dressed. There's another one.`],
-    ['hero', 'stern', `Another what?`],
-    ['blaphone', 'calm', `Stitches, darling. The same hand. I'd know that needlework anywhere by now.`],
-    ['hero', 'shock', `...Where?`],
-    ['blaphone', 'calm', `The market. He's put up a table.`],
-    ['hero', 'stern', `He's selling something?`],
-    ['blaphone', 'calm', `I didn't stay to ask. Be careful.`]],
+    ['narr', '', `Your phone goes off before the kettle does. No number, no name. Just a small grey cat.`, () => ring()],
+    ['hero', 'stern', `Purrs...`],
+    ['purrphone', 'glare', `What did I say about my name and the phone?`],
+    ['hero', 'stern', `Good morning, person I don't know.`],
+    ['purrphone', 'think', `Professional question. How dead do people stay?`],
+    ['hero', 'stern', `...Usually? Very.`],
+    ['purrphone', 'bored', `That's what I thought.`],
+    ['purrphone', 'bored', `So there's a street fair on, downtown. Lilies. Overpriced honey. And there's a guy here with a folding table, doing magic tricks.`],
+    ['hero', 'stern', `That isn't a crime. Sadly.`],
+    ['purrphone', 'bored', `He owes me forty dollars.`],
+    ['hero', 'stern', `Then ask him for it.`],
+    ['purrphone', 'calm', `He died. Like, a few months ago.`],
+    ['hero', 'shock', `...Oh.`],
+    ['hero', 'stern', `Okay. Don't go near him. It's probably an eidolon, and you won't even be able to s...`],
+    ['hero', 'stern', `Wait. How do you know he's there?`],
+    ['purrphone', 'bored', `I'm looking at him.`],
+    ['hero', 'shock', `You can SEE him?`],
+    ['purrphone', 'bored', `I can see all of them.`],
+    ['hero', 'shock', `ALL of them? You've got the sight? YOU?`],
+    ['purrphone', 'glare', `Why are you being weird about it?`],
+    ['hero', 'shock', `Because it's one in a great many! I got a whole speech! There was tea!`],
+    ['purrphone', 'laugh', `Pfft. I sell holy swords out of a basement. Who did you think checks that they work?`],
+    ['hero', 'stern', `Does Kaz know?`],
+    ['purrphone', 'bored', `Nobody's ever asked. They ask if it comes in black.`],
+    ['hero', 'stern', `So this whole time, you could have been an exor...`],
+    ['purrphone', 'glare', `Nope. We've done this one. I love my life.`],
+    ['purrphone', 'think', `Anyway. That's not the weird part.`],
+    ['hero', 'stern', `That's not the weird part?`],
+    ['purrphone', 'sweat', `Everybody else can see him too.`, () => dread(0.3, 2500)],
+    ['narr', '', `You look out of the window, at the ordinary people in the ordinary street.`],
+    ['hero', 'shock', `Everybody everybody?`],
+    ['purrphone', 'sweat', `There's a lady with a pram. She's clapping.`],
+    ['hero', 'stern', `Stay where you are. We're coming.`],
+    ['purrphone', 'bored', `I'm by the phone cases. Bring somebody who hits things.`],
+    ['narr', '', `She hangs up first. She always does.`]],
+  party: { kicker: 'Downtown, to the street fair', title: 'Who\'s coming with you?' },
   look: () => [
-    ['narr', '', `Every stall is open. Peaches, lilies, phone cases. There's nobody behind any of them.`],
-    ['hero', 'stern', `(Where is everybody?)`],
-    ['narr', '', `Then you hear the clapping. All of it at the same time, like one pair of hands.`, () => { sfx('clap'); dread(0.35, 3000); }],
-    ['narr', '', `They're all here. In the middle, behind a folding table, stands a man in a red coat and a red hat.`, () => setArt('market_show', 900)],
+    ['narr', '', `It looks as if half of Raincourt is here. Peaches, lilies, phone cases, a man selling honey that nobody can afford.`],
+    ['hero', 'stern', `(It's a really nice day. That's never a good sign.)`],
+    ...w('kaz', 'calm', `Mm. Somebody's making waffles. ...I didn't say anything.`), ...w('winnie', 'happy', `Apprentice! There's a stall that's ONLY hats! ...After. I know. After.`),
+    ...w('isabella', 'stern', `So many people. If this goes wrong, it goes wrong for all of them.`), ...w('john', 'stern', `Too many people.`),
+    ...w('grenkov', 'stern', `Twelve dollars, for honey. The dead are not the only criminals here.`), ...w('blanche', 'smile', `Ooh, lilies! ...Yes, yes, darling. Afterwards.`),
+    ['narr', '', `They're all drifting the same way, though. Slowly, without looking at each other, as if each of them had thought of it alone.`, () => dread(0.2, 3000)],
+    ['hero', 'stern', `(By the phone cases, she said. Where are the...)`],
+    ['purrsec', 'yell', `HEY! New guy! HERE!`, () => { dread(0, 1500); setArt('purr_wave', 800); }],
+    ['narr', '', `First a hand comes out of the crowd, and then the rest of her, squeezed between two backpacks. You've never seen Purrsec outdoors before. She doesn't look as if she recommends it.`],
+    ...(partyNow().includes('kaz') ? [['kaz', 'smile', `Morning, Purr. You're outside.`], ['purrsec', 'glare', `Don't call me Purr. And don't tell anyone.`]] : []),
+    ['purrsec', 'glare', `Could you walk any slower? Come on. Come ON.`],
+    ['hero', 'stern', `What's happened?`],
+    ['purrsec', 'sweat', `Nothing. Yet. I've got a really, really bad feeling about whatever's next. And I don't get feelings. I get data.`],
+    ['narr', '', `She has you by the sleeve, and she's pulling. Elbows. Somebody's ice cream. The lady with the pram.`],
+    ['narr', '', `And then you hear the clapping. All of it at the same time, like one pair of hands.`, () => { sfx('clap'); dread(0.35, 3000); }],
+    ['narr', '', `The crowd opens up. In the middle, behind a folding table, stands a man in a red coat and a red hat.`, () => setArt('market_show', 1000)],
     ['narr', '', `He takes a cup out of a box. He takes a knife out of the cup. Then a stick, which is longer than the box was. Then a coin, from behind nobody's ear.`],
-    ['narr', '', `He bows. He lifts one arm to the sky, and points the other at the ground, and holds it there. The crowd loves it.`],
-    ['hero', 'stern', `(They think it's a show.)`],
-    ...w('winnie', 'smile', `Ooh, he's good! ...Oh. Oh, no. He's not doing a trick, is he?`), ...w('kaz', 'calm', `Mm. Sorry, everyone. Show's over. Mind the step.`),
-    ...w('isabella', 'stern', `Clear the street. Now, please.`), ...w('john', 'stern', `That is not a man.`),
-    ['narr', '', `The clapping stops. He's looking at you.`, () => { view.hush = true; setArt('showman', 700); sfx('boom'); dread(0.75, 900); }],
-    ['narr', '', `There are stitches round both his wrists. One hand is pale and young. The other is brown, and old, and a size too big.`],
-    ['hero', 'shock', `(Those aren't his hands.)`],
-    ['hero', 'hurt', `(One of them just waved at me. He didn't notice.)`, () => sfx('whisper')],
-    ['narr', '', `His eyes are the girl's eyes. The same blue. The same white ring.`],
-    ['narr', '', `He's still smiling. He picks up the coin, and it's burning. People start to run.`, () => { view.hush = false; }]],
-  intro: '<em>He puts four things on the table, in a row: a cup, a knife, a stick, a coin.</em>',
-  tips: () => [['hero', 'stern', `(A cup, a knife, a stick, a coin. Left to right. The stick's the one to worry about.)`]],
+    ['narr', '', `One arm goes up to the sky. The other points at the ground. He holds it there, and everybody claps. Once.`, () => sfx('clap')],
+    ['purrsec', 'calm', `That's him. That's the cup guy.`],
+    ['purrsec', 'bored', `He used to sit right outside my shop. Magic tricks, and then three cups, one ball. People's money went in. It didn't come out.`],
+    ['hero', 'stern', `And you lent him forty dollars.`],
+    ['purrsec', 'glare', `He came down my stairs and asked. "Just till Friday." It was ONE time. He did a thing with a coin.`],
+    ['purrsec', 'calm', `...It was a good thing.`],
+    ['purrsec', 'think', `Friday comes, no cup guy. So I ask around. And people say the mafia killed him. Wrong table, wrong people, wrong amount of money.`],
+    ['hero', 'stern', `I'm sorry.`],
+    ['purrsec', 'bored', `Now, normally? I'd see him standing there and go: okay. He lied. People lie about being dead all the time. It's cheaper than paying.`],
+    ['purrsec', 'sweat', `But...`],
+    ...w('winnie', 'calm', `But he's not doing a trick, is he.`), ...w('john', 'stern', `That is not a man.`),
+    ['purrsec', 'sweat', `Just look at him. Take a really good look.`],
+    ['narr', '', `You take a really good look.`, () => { view.hush = true; focusArt(0.52, 0.4, 2.3, 2600); dread(0.6, 2600); }],
+    ['narr', '', `His skin is white. Not pale: white. And there are stitches in it. Round his wrists, up his neck, along his jaw. Small, and dark, and very, very neat.`, () => { view.focus = null; setArt('showman', 800); sfx('boom'); dread(0.8, 900); }],
+    ['hero', 'shock', `(The girl. From the school. He looks just like the girl.)`],
+    ['narr', '', `The same skin. The same needlework. The same blue eyes, with the same white ring.`],
+    ['hero', 'hurt', `(But she was terrified of us. He's having a lovely time.)`, () => sfx('whisper')],
+    ...w('isabella', 'shock', `Those are her stitches. The same hand did this.`), ...w('blanche', 'stern', `I'd know that needlework anywhere by now. It's the same hand, sweetheart.`),
+    ...w('grenkov', 'stern', `So. There are two.`), ...w('kaz', 'calm', `Mm. Is that what she looks like? Your girl?`),
+    ['purrsec', 'sweat', `So he's one of yours.`, () => { view.hush = false; dread(0.4, 2500); setArt('market_show', 900); }],
+    ['hero', 'stern', `I don't know whose he is. How many people are there here?`],
+    ['purrsec', 'think', `Two hundred and something. And they won't leave. I told a guy there was a gas leak. He shushed me.`],
+    ['hero', 'stern', `I need them gone. All of them, right now, and nobody hurt. Can you make some kind of distraction?`],
+    ['purrsec', 'grin', `Can I make a distraction.`],
+    ['narr', '', `She already has her phone out. Her thumbs are quicker than his hands.`, () => sfx('keys')],
+    ['purrsec', 'calm', `See, nobody runs from danger any more. They film it. If you want a crowd to move, you give them something for free.`],
+    ['hero', 'stern', `Purrsec. What are you doing?`],
+    ['purrsec', 'grin', `Marketing.`],
+    ['narr', '', `Every phone in the street buzzes at the same moment.`, () => { setArt('market_crowd', 700); sfx('buzzer'); dread(0, 900); }],
+    ['narr', '', `"BREADY OR NOT. EVERYTHING FREE. FIRST FIFTY PEOPLE. GO GO GO."`],
+    ['narr', '', `For a second, nobody breathes. And then two hundred people remember that they have legs.`, () => { sfx('thump'); quake(900, 5); }],
+    ...(S.seen.billy ? [['hero', 'shock', `That's Billy's bakery! Does Billy know about this?`], ['purrsec', 'laugh', `He's about to.`]] : [['hero', 'shock', `Is any of that true?`], ['purrsec', 'laugh', `It is now.`]]),
+    ['purrsec', 'sweat', `Okay. Your turn. I'm going to go and stand somewhere that isn't here.`],
+    ['narr', '', `And then there's nobody. Stalls, and lilies, and wet stones. Nobody but you, and him.`, () => { setArt('market', 1500); dread(0.35, 3000); }],
+    ['narr', '', `Somewhere, very quietly, somebody is still clapping. You can't see who.`, () => sfx('clap')],
+    ['narr', '', `He finishes his bow. Then he looks up. At you.`, () => { view.hush = true; setArt('showman', 700); sfx('boom'); dread(0.75, 900); }],
+    ['narr', '', `He's still smiling. He picks a coin up off the table, and it's burning.`, () => { view.hush = false; }]],
+  intro: '<em>He lays four rows of things out on the table: cups, knives, coins and sticks.</em>',
+  // it's the light the girl had, and no principle either. Then somebody lands a blow, and it isn't like the girl at all
+  fight: () => { let felt = 0; return {
+    tips: {
+      1: [
+        ['hero', 'shock', `(That light again. Like milk in water. It came off her, too.)`],
+        ...(partyNow().includes('john') ? [['john', 'stern', `There is an energy. I still cannot name it.`]] : [['hero', 'stern', `(And his principle? ...Nothing. It's like looking for a word that isn't there. Same as her.)`]]),
+        ['hero', 'hurt', `(We hit her with everything we had, and it did nothing at all. If he's the same...)`],
+        ['hero', 'stern', `(One way to find out.)`]],
+      3: [
+        ['hero', 'stern', `(He never stops. A cup, a knife, a coin, a stick, and then another cup.)`],
+        ['hero', 'stern', `(Okay. But it's a table, not a warehouse. We don't have to beat him. We have to beat the TABLE.)`]] },
+    after: async () => {
+      const f = B && B.foes[0]; if (felt || !f || f.hp <= 0 || f.hp >= f.maxHp) return;
+      felt = 1; await sleep(380); view.live = true; // (on the stage: no portraits)
+      await talk([['hero', 'shock', `Wait. He felt that. He FELT that!`], ...w('isabella', 'stern', `Then he is not like her. Good.`), ...w('john', 'stern', `Good.`), ...w('winnie', 'smug', `Oh, THAT I can work with!`), ...w('grenkov', 'grin', `Then we may proceed, apprentice.`)]);
+      view.live = false;
+    },
+    onBare: async () => { view.live = true; await talk([['hero', 'grin', `Nothing up your sleeve? NOW! Everybody, now!`]]); view.live = false; } }; },
   won: () => [
-    ['narr', '', `He goes down on his hands and knees, and stays there. His hat rolls off and lands the right way up for coins.`],
-    ['narr', '', `There's money in it already. Forty dollars, folded very small.`, () => { S.cash += 40; drawHud(); }],
-    ['hero', 'stern', `...`],
-    ['narr', '', `Nobody claps.`]],
+    ['narr', '', `He goes down on his hands and knees, and stays there. His hat rolls off, and lands the right way up for coins.`],
+    ['narr', '', `This time, nobody claps.`]],
+  // Purrsec, once it's quiet; and then Blanche's
+  coda: () => [
+    ['narr', '', `Something rustles behind the phone cases. Purrsec comes out from under the counter very slowly, with a phone case held out in front of her like a shield.`],
+    ['purrsec', 'sweat', `Is he, like. Done?`],
+    ['hero', 'stern', `He's done.`],
+    ['purrsec', 'bored', `Cool. So what was the deal with THAT?`],
+    ['hero', 'stern', `You know when somebody brings you a laptop, and you open it up, and it's got parts in it from six other laptops?`],
+    ['purrsec', 'think', `...And it turns on?`],
+    ['hero', 'stern', `And it turns on.`],
+    ['purrsec', 'sweat', `Okay, I hate that. Who built it?`],
+    ['hero', 'stern', `We don't know.`],
+    ['purrsec', 'think', `What's it running?`],
+    ['hero', 'stern', `We don't know that either. There was one before him: a girl. The best doctor in the city sat up all night with her, and do you know what she found out? That it's very good sewing.`],
+    ...w('blanche', 'smile', `It IS very good sewing.`),
+    ['hero', 'stern', `Then there's a priest I know. He went through everything she isn't, one by one, until he ran out of words. It didn't take long. He hasn't got many.`],
+    ...w('john', 'calm', `That is accurate.`),
+    ['purrsec', 'bored', `So it's a "dunno".`],
+    ['hero', 'grin', `It's a "dunno" from the finest minds in the business.`],
+    ['purrsec', 'bored', `I could've got a "dunno" for free.`],
+    ['narr', '', `She crouches down by the hat. People have been throwing money into it all morning. She counts it out on the stones: ten, twenty, thirty, forty. Exactly forty. She leaves the rest where it is.`],
+    ['purrsec', 'calm', `There. We're even.`],
+    ['narr', '', `She isn't talking to you.`],
+    ['purrsec', 'think', `...It really was a good thing, with the coin.`],
+    ['hero', 'stern', `Are you all right?`],
+    ['purrsec', 'glare', `I'm in direct sunlight. No.`],
+    ['purrsec', 'bored', `Find whoever's doing this, okay? I've got a lot of dead customers. I'd like them to stay that way.`],
+    ['narr', '', S.seen.billy ? `Two streets away, somebody is shouting "BRO!", over and over. You can't tell if he's happy.` : `Two streets away, the longest queue in the history of Raincourt is forming outside a very small bakery.`]],
   after: () => [
     ['blanche', 'calm', `Four people. At least. The hands are from two different ones.`],
+    ['hero', 'stern', `Purrsec knew him. The face, anyway. She says the mafia got him, a few months back.`],
+    ['blanche', 'calm', `Then that's where the face came from, sweetheart. I couldn't tell you about the rest.`],
     ['hero', 'stern', `And the principle?`],
     ['blanche', 'stern', `Same as our girl. As if somebody had wiped it off with a cloth.`],
-    ['narr', '', `You send a photo to Purrsec. She knows everybody who sells anything. For once, she rings.`, () => ring()],
-    ['purrsec', 'bored', `Why do you have a picture of the cup guy.`],
-    ['hero', 'stern', `You know him?`],
-    ['purrsec', 'calm', `I know the face. He had a folding table outside my shop for two years. Three cups, one ball. He took forty dollars off me, and I had him on camera the whole time.`],
-    ['purrsec', 'think', `He died in spring. It was a small funeral. Not that I went.`],
-    ['hero', 'stern', `...I'm sorry.`],
-    ['purrsec', 'bored', `Why? He still owes me forty dollars.`],
-    ['hero', 'shock', `...How much?`],
-    ['purrsec', 'glare', `Forty. I just said.`],
-    ['hero', 'stern', `It was in his hat. I'll bring it round.`, () => { S.cash = Math.max(0, S.cash - 40); drawHud(); }],
-    ['purrsec', 'calm', `...`],
-    ['purrsec', 'bored', `Whatever. Wipe your feet.`],
-    ['narr', '', `She doesn't hang up for quite a while.`],
     ['blanche', 'calm', `But she couldn't be scratched, and you put him on the floor. Same stitches. Same hand. So what's different about her?`],
     ...(partyNow().includes('john') ? [['narr', '', `John is looking at the needlework. He looks at it for longer than he looks at most things.`], ['john', 'calm', `The knot is unusual.`], ['hero', 'stern', `You know about knots?`], ['john', 'calm', `I was taught one like it.`], ['narr', '', `He doesn't say by whom.`]] : [])] },
   2: { call: () => [
@@ -418,9 +518,12 @@ const ARC_STORY = {
 async function arcStory(n) {
   const A0 = ARC[n], T = ARC_STORY[n];
   await talk(T.call()); vnHide();
+  if (T.party) { menu('', []); await new Promise((ok) => partyPick(ok, T.party)); }
   await arcPlace(A0.art, `${A0.where}.`);
   await talk(T.look()); vnHide(); await arcLight(n); await arcFight(n); if (view.pale) view.pale.out = view.pale.out || clock();
+  view.live = true; // (what's said over him is said on the stage, so you can see him: battle() and the next place turn it off again)
   if (T.won) { menu('', []); await sleep(700); await talk(T.won()); vnHide(); }
+  if (T.coda) { await sleep(500); await talk(T.coda()); vnHide(); }
   if (n === 4) return arcMeeting();
   if (n !== 2) await arcPlace('clinic', 'Blanche\'s office, later.');
   await talk(T.after()); vnHide();
@@ -603,7 +706,7 @@ NEXT.goal = () => {
   const F = S.fin;
   if (F.solved) return ['The last night', 'You know what they are, and what comes next. (The story continues soon.) Until then, the days are yours.'];
   if (F.open) return ['What are they?', `A new one every day: ${F.n} so far, and the girl. Go and see them, look for clues on missions, and say what you think they are (the button on the map). You get one guess for each part of the day.`];
-  return ['Stitches', 'More of them are turning up, one a day, made by the same hand as the girl from the school. Blanche will call.'];
+  return ['Stitches', 'More of them are turning up, one a day, made by the same hand as the girl from the school. Keep your phone on.'];
 };
 // from the title screen: straight into it, on a save of its own (it never touches the three real slots)
 NEXT.title = () => { if (SLOT === 'wip') SLOT = 1; return { label: 'Preview: end of act 1', help: 'The part still being written, on a save of its own.', on: () => {
@@ -619,7 +722,7 @@ NEXT.title = () => { if (SLOT === 'wip') SLOT = 1; return { label: 'Preview: end
     fullHeal(); save(); intro();
   };
   menu('End of act 1', [
-    { label: 'From the start', sub: 'day 1', help: 'The first morning: Blanche calls.', on: go(1) },
+    { label: 'From the start', sub: 'day 1', help: 'The first morning: Purrsec calls.', on: go(1) },
     { label: 'The free investigation', sub: 'day 5', help: 'The morning after the meeting at Blanche\'s.', on: go(5) },
     { label: 'Nearly too late', sub: 'day 19', help: 'Two days before the end.', on: go(19) },
     { label: 'Back', back: true, on: title }]);

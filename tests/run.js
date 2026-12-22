@@ -1,6 +1,6 @@
 // Smoke tests: the game played by a bot in a headless browser, looking for errors and dead ends.
 //   npm test              every test (the long ones take a few minutes each)
-//   npm test quick        just the fast ones (boot, steps, storage, free, boss, skills, john, arc)
+//   npm test quick        just the fast ones (boot, steps, storage, free, boss, table, skills, john, arc)
 //   npm test bar steps    only the tests named (folk: every townsfolk encounter on the city map)
 //   SHOTS=1 npm test ...  also save screenshots to tests/out/
 //   JOBS=1 npm test ...   one at a time (four run side by side otherwise, each in its own browser profile)
@@ -194,12 +194,12 @@ const TESTS = {
     // nothing on screen says it before it's solved
     const leaks = await p.evaluate(() => { SLOT = 'wip'; S = newState('Marshall', true, 'docks'); S.day = newDay(1); S.fin = { n: 5, seen: {}, clues: [], wrong: [] }; S.allyId = 'winnie'; const all = [];
       const txt = (ls) => ls.forEach((l) => all.push(typeof l[2] === 'function' ? l[2]() : l[2]));
-      for (const pair of [['kaz', 'winnie'], ['isabella', 'john']]) { S.oath = 'kratos'; applyParty(pair); Object.values(ARC).forEach((a) => { if (a.look) txt(a.look()); if (a.miss) txt(a.miss()); }); Object.values(ARC_STORY).forEach((a) => ['call', 'look', 'tips', 'won', 'after', 'late'].forEach((k) => a[k] && txt(a[k]()))); }
+      for (const pair of [['kaz', 'winnie'], ['isabella', 'john']]) { S.oath = 'kratos'; applyParty(pair); Object.values(ARC).forEach((a) => { if (a.look) txt(a.look()); if (a.miss) txt(a.miss()); }); Object.values(ARC_STORY).forEach((a) => { ['call', 'look', 'won', 'coda', 'after', 'late'].forEach((k) => a[k] && txt(a[k]())); if (a.fight) Object.values(a.fight().tips).forEach(txt); if (a.intro) all.push(a.intro); }); }
       Object.values(ARC).forEach((a) => all.push(a.name, a.where, a.note, a.lead)); Object.values(ARC_CLUES).forEach((c) => all.push(c.t)); all.push(...Object.values(ARC_BOSS)); if (Object.keys(D.JOBS).some((k) => !ARC_BOSS[k])) all.push('* a job with no boss: *x'); ARC_NEAR.forEach((x) => txt(x[2])); ARC_NO.forEach(txt); S = null;
       return { bad: all.filter((t) => /tarot|arcan|magician|priestess|empress|emperor|hierophant|hermit|temperance|the (fool|devil|lovers|chariot)/i.test(t)), stars: all.filter((t) => /\*\w/.test(t)), n: all.length }; });
     need(!leaks.bad.length && !leaks.stars.length && leaks.n > 200, 'it gives itself away: ' + JSON.stringify(leaks).slice(0, 400));
     const first = async (h3, bs) => { const i = bs.findIndex((b) => !b.d); if (i < 0) return false; await bot.clickNth(i); return true; };
-    await p.evaluate(() => { const b0 = battle; battle = (ids, opt) => { b0(ids, opt); if (B) B.foes.forEach((f) => (f.hp = 1)); }; }); // (this is about the days: the fights themselves are short)
+    await p.evaluate(() => { const b0 = battle; battle = (ids, opt) => { b0(ids, opt); if (B) B.foes.forEach((f) => { f.hp = 1; if (f.stock) f.stock.cup = 0; }); }; }); // (this is about the days: the fights themselves are short)
     const toMap = () => playUntil(bot, async (h3) => h3 === 'Map' && !(await p.$('.popup')), { ms: 60000, policy: first });
     // from the first morning: four days that happen by themselves, then the investigation
     await p.evaluate(() => title()); await bot.click(/^Preview/); await bot.click(/^From the start/);
@@ -386,7 +386,7 @@ const TESTS = {
       const r = await bot.p.evaluate(async (k) => {
         fullHeal(); let won = false, falls = 0; const land = bossLand; bossLand = (f) => { falls++; land(f); };
         battle([k], { scene: 'alley', practice: true, onWin() { won = true; }, onLose() {} }); await sleep(3000); vnHide(); menu('', []);
-        const f = B.foes[0], c0 = clock(); f.hp = 1; damage(f, 50, false); if (!(f.fallAt > c0)) return 'no slow fall';
+        const f = B.foes[0], c0 = clock(); if (f.stock) f.stock.cup = 0; f.hp = 1; damage(f, 50, false); if (!(f.fallAt > c0)) return 'no slow fall';
         const n = performance.now(), slowed = (gameTime(n + 300) - gameTime(n)) / 300; await allDown();
         await sleep(1500); bossLand = land; const c1 = clock(), r1 = performance.now(); await sleep(500); const back = (clock() - c1) / (performance.now() - r1);
         const bad = Object.entries({ won, falls: falls === 1, slowed: slowed < 0.4, back: Math.abs(back - 1) < 0.05, dark: !view.last, hidden: !document.querySelector('.lastblow') }).filter(([, v]) => !v).map(([n]) => n);
@@ -395,8 +395,26 @@ const TESTS = {
       if (r) throw new Error(`${id}: ${r}`);
     }
   },
+  // the Showman's table: two things a turn, in order, until there's nothing left; a cup gets him up again; a good hit costs him one; empty, he's wide open
+  async table(bot) {
+    const r = await bot.p.evaluate(async () => {
+      setSlot(1); S = newState('Marshall', true, 'docks'); Object.assign(S, { ch: 4, chStep: 'free', tut: 0, lvl: 12, oath: 'kratos', outfit: 'kratos' }); Object.assign(S.seen, { tapFoe: 1, order: 1, principles: 1 }); gameLayout(); jit = () => {};
+      const bad = [], need = (ok, m) => { if (!ok) bad.push(m); }, all = () => Object.values(B.foes[0].stock).reduce((a, n) => a + n, 0), full = Object.values(D.ENEMIES.showman.stock).reduce((a, n) => a + n, 0);
+      const start = async () => { let won = 0, bare = 0; battle(['showman'], { scene: 'market', practice: true, order: () => ['hero'], onBare: async () => { bare++; }, onWin() { won++; }, onLose() {} }); await sleep(3000); vnHide(); menu('', []); return { won: () => won, bare: () => bare }; };
+      await start(); need(all() < full && all() > full / 2, `alone, he has ${all()} of ${full}`); stopFight(() => {}); await sleep(600);
+      applyParty(['isabella', 'john']); fullHeal(); const w = await start(), f = B.foes[0]; need(all() === full, `against three, ${all()} of ${full}`);
+      f.hp = 20; damage(f, 500, false); need(f.hp === 1 && f.saved, 'he fell with a cup on the table'); need(!(await allDown()) && f.hp > f.maxHp * 0.2 && f.stock.cup === D.ENEMIES.showman.stock.cup - 1 && !w.won(), 'the cup did not get him up');
+      const a0 = all(); dropProp(f, 'hero'); dropProp(f, 'hero'); need(all() === a0 - 1, 'two gone for one blow'); dropProp(f, 'ally'); need(all() === a0 - 2, 'nothing gone for somebody else\'s blow');
+      f.step = 0; planProps(f); need(f.next.join() === 'cup,knife', 'first: ' + f.next); f.step = 1; planProps(f); need(f.next.join() === 'coin,stick', 'then: ' + f.next); updateTags(); need(/knife|stick/.test(document.querySelector('.tag').textContent) && document.querySelectorAll('.tag .stk i').length === 4, 'the tag does not show it');
+      let turns = 0; f.hp = f.maxHp; while (!f.bare && turns < 30) { const b = all(); fullHeal(); planProps(f); await foeAttack(f); turns++; if (all() < Math.max(0, b - 2) || all() >= b) { bad.push(`one turn: ${b} to ${all()}`); break; } }
+      need(f.bare && all() === 0 && Object.values(f.stock).every((n) => n === 0), 'the table never emptied'); fullHeal(); const h = S.hp + S.ally.hp + S.ally2.hp; await foeAttack(f); need(w.bare() === 1 && f.looked && S.hp + S.ally.hp + S.ally2.hp === h, 'he should lose a turn looking for something');
+      planProps(f); need(f.plan === f.a[0], 'empty hands: ' + f.plan); f.hp = 1; damage(f, 50, false); need(f.hp <= 0 && !f.saved, 'empty, and he still will not go down'); await allDown(); await sleep(1500); need(w.won() === 1, 'no win');
+      document.querySelectorAll('.popup').forEach((e) => e.remove()); return bad;
+    });
+    if (r.length) throw new Error(r.join('; '));
+  },
 };
-const QUICK = ['boot', 'steps', 'storage', 'free', 'boss', 'skills', 'john', 'arc'];
+const QUICK = ['boot', 'steps', 'storage', 'free', 'boss', 'table', 'skills', 'john', 'arc'];
 
 // ------------------------------------------------------------------ run them
 (async () => {

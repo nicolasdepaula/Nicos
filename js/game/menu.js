@@ -421,7 +421,7 @@ function foeCard(det, id) {
     ${won ? `<h4>Stats</h4><div class="stats">${[['HP', e.hp], ['Might', e.atk], ['Guard', e.def], ['Agility', e.agi], ['XP', e.xp], ['Cash', e.cash[1] ? `$${e.cash[0]}–${e.cash[1]}` : '—']].map(([l, v]) => `<div><small>${l}</small><b>${v}</b></div>`).join('')}</div>` : ''}
     <h4>Takes</h4><div class="stats takes">${takes}</div><p class="note">${e.untouch ? 'Fists, steel, fire, an oath skill: every hit landed, and every hit did nothing.' : hum ? `Only human: every damage type lands the same, and supernatural attacks (oath skills) are super effective.` : `Supernatural: its every move is too. Against you, it follows the principles if you're sworn to one; if you aren't, it's super effective.`}</p>
     ${e.spirit ? `<p class="note">A spirit: fists and ordinary weapons do ${Math.round(e.spirit * 100)}% damage. Consecrated steel and holy water do full.</p>` : ''}
-    ${won ? `<h4>Moves</h4><div class="moves">${e.a.map(([n]) => `<div class="mv"><b>${esc(n)}</b></div>`).concat(e.big ? [`<div class="mv"><b>${esc(e.big[0])}</b><small>after a wind-up</small></div>`] : []).join('')}</div>` : ''}`;
+    ${won ? `<h4>Moves</h4><div class="moves">${Object.values(e.props || {}).map(([n]) => `<div class="mv"><b>${esc(n)}</b><small>while they last</small></div>`).concat(e.a.map(([n]) => `<div class="mv"><b>${esc(n)}</b></div>`)).concat(e.big ? [`<div class="mv"><b>${esc(e.big[0])}</b><small>after a wind-up</small></div>`] : []).join('')}</div>` : ''}`;
   pixelCanvas(det.querySelector('.fig canvas'), A.enemy(id), 230);
 }
 const PSHEET = { hero: 'hero', sayu: 'aoife', grenkov: 'grenkov', isabella: 'isabella', blanche: 'blanche', kaz: 'kaz', purrsec: 'purrsec', wren: 'wren', billy: 'billy', winnie: 'winnie', john: 'john' };

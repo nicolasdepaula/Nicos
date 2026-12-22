@@ -691,7 +691,8 @@ function partyVerdict(ids) {
   if (twice.length) out.push(`<em>Careful: ${prIcons(twice)} beat${twice.length > 1 ? '' : 's'} two of you.</em>`);
   return out.join(' ');
 }
-function partyPick(back) {
+// back(): once it's closed. head: other words for the top of it (kicker, title), when somebody's waiting for you to choose
+function partyPick(back, head) {
   let sel = partyNow().filter((id) => partyIds().includes(id));
   const me = S.oath, rec = STARTER[me] || [];
   const card = (id) => {
@@ -701,7 +702,7 @@ function partyPick(back) {
     return `<span role="button" class="pm${sel.includes(id) ? ' on' : ''}${rec.includes(id) ? ' rec' : ''}" data-id="${id}"><canvas></canvas><span class="nm">${a.name}${rec.includes(id) ? ' <i>★</i>' : ''}</span><span class="pr">${prIcon(a.pr)} ${prName(a.pr)}</span><span class="skl">${skills}</span><span class="nt">${note}</span></span>`;
   };
   const html = `<span class="ppick${partyIds().length > 5 ? ' six' : ''}">${partyIds().map(card).join('')}</span><span class="pverd"></span>${me ? `<span class="prec">★ Suggested for a ${prIcon(me)} ${prName(me)} oath: <b>${rec.map((id) => D.ALLIES[id].name).join(' and ')}</b>. Only a suggestion: take whoever you like.</span>` : ''}`;
-  const p = popup({ kicker: 'You and up to two more', title: 'Your party', html, buttons: [{ label: 'Done', primary: true, value: 'done' }].concat(rec.length ? [{ label: '★ Suggested', value: 'rec' }] : []).concat([{ label: 'Cancel', value: null }]) });
+  const p = popup({ kicker: 'You and up to two more', title: 'Your party', ...head, html, buttons: [{ label: 'Done', primary: true, value: 'done' }].concat(rec.length ? [{ label: '★ Suggested', value: 'rec' }] : []).concat(head ? [] : [{ label: 'Cancel', value: null }]) });
   const el = [...document.querySelectorAll('.popup')].pop(); el.classList.add('wide');
   const verdict = () => { el.querySelector('.pverd').innerHTML = sel.length ? `<b>${['You'].concat(sel.map((id) => D.ALLIES[id].name)).join(', ')}.</b> ${partyVerdict(sel)}` : 'Just you. Pick up to two.'; };
   el.querySelectorAll('.pm').forEach((b) => {

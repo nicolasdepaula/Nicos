@@ -245,7 +245,7 @@ function talk(lines) {
       else if (who === 'winnie') { pixelCanvas(cv, A.face(mood || 'smile', 'winnie'), PF); h.textContent = S.seen.winnie ? 'Winnie' : '???'; }
       else if (who === 'john') { pixelCanvas(cv, A.face(mood || 'calm', 'john'), PF); h.textContent = S.seen.john ? 'John' : '???'; }
       else if (who === 'kaz') { pixelCanvas(cv, A.face(mood || 'calm', 'kaz'), PF); h.textContent = 'Kaz'; }
-      else if (who === 'purrsec') { pixelCanvas(cv, A.face(mood || 'bored', 'purrsec'), PF); h.textContent = S.metPurr ? 'Purrsec' : '???'; }
+      else if (who === 'purrsec' || who === 'purrphone') { pixelCanvas(cv, A.face(mood || 'bored', 'purrsec'), PF); h.textContent = who === 'purrphone' ? 'Purrsec · phone' : S.metPurr ? 'Purrsec' : '???'; }
       else if (who === 'angel') { if (angelFace) pixelCanvas(cv, angelFace, PF); h.textContent = angelName(view.oathPr || 'kratos'); }
       else if (who === 'daemon') { pixelCanvas(cv, A.face(mood || 'calm', 'daemon'), PF); h.textContent = S.metMvd ? 'Mindless Violence Daemon' : '???'; }
       else if (parts[0] === 'n') { pixelCanvas(cv, A.face(mood || 'happy', 'npc_' + parts[1]), PF); h.textContent = parts[2] || folkName(parts[1]); }

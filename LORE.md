@@ -34,6 +34,9 @@ Ten years ago, a huge number of infernal creatures appeared all over the world a
 ## The girl
 - She's the Fool, number zero. When he is beaten, she **inherits the ritual**. She has a role in act 2.
 
+## Purrsec
+- She has **the sight**, and always has. Nobody knew until day 1 of the finale. She isn't interested in being an exorcist.
+
 ## True ranks
 - Blanche: 4. Mr. Grenkov: 4, applying for his 5th. Until the last fight of act 1 both show as "3 and a +".
 

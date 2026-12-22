@@ -235,6 +235,9 @@ function talk(lines) {
       else if (who === 'blanche' || who === 'bintercom') { pixelCanvas(cv, A.face(mood || 'smile', 'blanche'), PF); h.textContent = who === 'bintercom' ? 'Blanche · intercom' : 'Blanche'; }
       else if (who === 'isaphone' || who === 'isatext') { pixelCanvas(cv, A.face(mood || 'calm', 'isabella'), PF); h.textContent = who === 'isatext' ? 'Isabella · message' : 'Isabella · phone'; }
       else if (who === 'kazphone') { pixelCanvas(cv, A.face(mood || 'calm', 'kaz'), PF); h.textContent = 'Kaz · phone'; }
+      else if (who === 'winphone') { pixelCanvas(cv, A.face(mood || 'smile', 'winnie'), PF); h.textContent = 'Winnie · phone'; }
+      else if (who === 'johnphone') { pixelCanvas(cv, A.face(mood || 'calm', 'john'), PF); h.textContent = 'John · phone'; }
+      else if (who === 'grenphone') { pixelCanvas(cv, A.face(mood || 'stern', 'grenkov'), PF); h.textContent = 'Grenkov · somebody else\'s phone'; }
       else if (who === 'blaphone') { pixelCanvas(cv, A.face(mood || 'smile', 'blanche'), PF); h.textContent = 'Blanche · phone'; }
       else if (who === 'sayu' || who === 'phone' || who === 'memory') { pixelCanvas(cv, A.face(mood || 'smile', 'aoife'), PF); h.textContent = who === 'phone' ? 'Sayu · phone' : who === 'memory' ? 'Sayu · memory' : 'Sayu'; }
       else if (who === 'hero') { pixelCanvas(cv, A.face(mood || 'stern', 'hero'), PF); h.textContent = S.name; }

@@ -1,6 +1,6 @@
 # Act 1 finale: the stitched ones (working script)
 
-A draft to argue with. Nothing here is in the game yet. The secrets behind it are in LORE.md.
+The script the game follows. What's built is in section 10; the secrets behind it are in LORE.md.
 **[N]** = Nicolas's idea, fixed. **[?]** = a suggestion: keep it, change it or bin it.
 
 ## 1. The shape of it
@@ -11,12 +11,12 @@ A draft to argue with. Nothing here is in the game yet. The secrets behind it ar
 | Day 1 | **[N]** I, the Magician. Story event |
 | Day 2 | **[N]** II, the High Priestess. Story event |
 | Day 3 | **[N]** III, the Empress. Story event |
-| Day 4 | **[N]** IV, the Emperor. Story event, then the meeting at Blanche's: **free investigation** opens |
-| Days 5 to 20 | **[N]** V to XX, a new one every morning. One guess per period of the day |
+| Day 4 | **[N]** IV, the Emperor. Story event, at the Town Hall, with Sayu |
+| Day 5, morning | **[N]** The warning. Shops cost no time, and the save can be copied. Going home starts it, the same day |
+| Days 5 to 20 | **[N]** V to XX, one a day: notes, an answer, a call, a fight, a clue, Blanche's, home |
 | Day 21 | **[N]** XXI, the World: game over |
 
-That gives the player 16 days, so up to 48 guesses. The first guess can be made on the morning of V.
-The free party is allowed all the way through **[N]**. The last fight is you, Blanche and Mr. Grenkov, at full power **[N]**.
+That gives the player 16 answers, one each morning. The party is free all the way through, picked after leaving home each day **[N]**. The last fight is you, Blanche and Mr. Grenkov, at full power **[N]**.
 
 ### What the game has already planted (all of it is in there today)
 - Chapter 3 is called **The Fool's Errand**, and the girl is the Fool.
@@ -31,24 +31,22 @@ The free party is allowed all the way through **[N]**. The last fight is you, Bl
 
 **The secret stays secret.** Until it's solved, no menu, name, objective or achievement says "tarot", "arcana" or a card's name. In fights they're all "???"; the Codex uses plain names (section 5). Once it's solved, the names change to the real ones.
 
-**No numbers on them [N].** Nothing on the creatures says they're numbered. The clues are what they look like, the order they come in, and what missions turn up. Marshall only realises the girl is *zero*, the reason nothing could hurt her, when the player gets it right.
+**No numbers on them [N].** Nothing on the creatures says they're numbered. The clues are what they look like, the order they come in, and what he notices after each fight. Marshall only realises the girl is *zero*, the reason nothing could hurt her, when the player gets it right.
 
-**Going to see one.**
-- From V on, each new one is a pin on the map for that day. It takes one period.
-- You look, you get its hint, and you fight it.
-- If you don't go, the next morning's news gives a vaguer hint, so nobody gets stuck by missing a day.
-- From the Magician on they can be hurt, but nobody can read their principle.
-- Beaten, they stop like a clock, and go to Blanche's. They're tough, but don't grow stronger each day **[N]**.
+**A day of it [N].** `arcDay()` in story-act1.js.
+1. Home. "Open the notebook" (the ☰ menu works here, and it's a safe place to stop).
+2. His notes: everything he knows so far, the list of places, and the last three things he noticed.
+3. The line to type on. Right if it contains `tarot`, `major arcana(s)` or `arcana(s)`, in any capitals, anywhere in a sentence, with one letter wrong at most. A close answer (cards, a deck, pictures, copying, poses, a set, the objects...) gets a thought and one more clue (section 5). One answer a day.
+4. Not it: somebody rings about today's. Any of the seven, never the same one twice running, and everybody gets a turn. Mr. Grenkov has no phone, so he uses Kaz's, Winnie's or Blanche's, and scares the life out of Marshall.
+5. Out of the door, and the party gets picked. The place is always somewhere we've been, with nobody in the picture, and it suits the card.
+6. The fight. Then he notices something: what they hold, how they stand, that it was all set out to be looked at. Those get clearer as the days go by.
+7. Blanche's, with the body (everyone is healed), and home.
 
-**Guessing [N].** A button on the map: **"I think I know what this is."** It opens a text box, once per period, and takes no time.
-- Right if it contains `tarot`, `major arcana`, `major arcanas`, `arcana` or `arcanas`, in any capitals, anywhere in a sentence. One wrong letter ("tarrot", "arcanna") should count too **[?]**.
-- Close answers get a nudge, not a win (section 6).
+No map, shops or missions until it's solved.
 
-**Missions [N].** A finished mission *may* turn up a clue. Suggested: 40%, and 100% if the last two gave nothing **[?]**.
+**The villain [N].** Weakest on day 5, stronger with every day: +8% health and attack each (`arcPower()`), so 220% on day 20 **[?]**, to be tuned once his fight exists.
 
-**The villain [N].** Weakest on day 5, stronger with every new one. Suggested: +6% health and attack per card, and a new move at X, XV and XX **[?]**. On day 20 he'd be about twice as strong as on day 5.
-
-**The World [N].** Game over. The game keeps a copy of the save from the night of the Emperor, so "Try again" goes back there and never to a dead save **[?]**.
+**The World [N].** Game over. "Go back" returns to the morning of day 5, before the shopping **[?]**.
 
 ## 3. The four scripted days
 
@@ -85,49 +83,12 @@ Lines marked *(party)* are said by whoever is with you; if you're alone, they're
 - **After:** Blanche stays to examine it; the others spread out. **No fight.** The rest of the day is free.
 - **That night:** notes. They were most likely *placed* there.
 
-### Day 4. The Emperor
-**Grenkov's door. For once, he comes out.**
-
-> **Marshall:** You're outside.
-> **Grenkov:** I am aware of it. I do not care for it.
-> **Grenkov:** There is a man sitting in the middle of the Vellgate. He has told the trains to stop. They have stopped.
-
-**The great hall. Every passenger stands in neat rows. On a throne made of luggage: an old man in armour, a ram's head on each arm of the chair.**
-
-> **Marshall:** What does he want?
-> **Grenkov:** Order. Look at them. It is very tidy.
-> **Winnie** *(party)*: I hate it! Somebody untidy something!
-> *He lifts one finger. Forty people take one step towards you, all with the same foot.*
-
-**Fight.** He doesn't leave the throne. Each round he gives an order ("Stand", "Kneel", "Strike") that you can see coming: Block, or break it by staggering him.
-
-**That night. Blanche's office. Four of them under sheets, and the girl, awake, in the corner. Everyone is there.**
-
-> **Blanche:** One a day. Four days, four of them.
-> **Isabella:** Five, with the girl.
-> **Blanche:** Five with the girl. And not one of them like another.
-> **Winnie:** A showman, a librarian, a lady with a garden, and a grumpy king. It's like the start of a joke!
-> **Marshall:** One of us knew every one of them. Purrsec, Blanche, Mr. Grenkov. Me.
-> **Grenkov:** It is an old city, apprentice. If you stay in it long enough, you know its dead.
-> **John:** The faces are chance. The rest is not.
-> **Kaz:** Mm. No. Somebody's making them in order.
-> **Isabella:** Then there is an end to it.
-> *Nobody likes the sound of that.*
-> **Grenkov:** The seams. Show me the seams.
-> *He bends over the old man's hand for a long time. Blanche looks too. Then they look at each other, and something goes across the room between them that you're not meant to see.*
-> **Grenkov:** This is a witch's work. But the hand was taught by one of us.
-> **Marshall:** An exorcist did this?
-> **Grenkov:** Somebody who used to be one.
-> **Winnie:** Who?
-> **Blanche:** Nobody, darling. Nobody living.
-> *She says it to Winnie, but she's looking at John. John is looking at the hand.* **[?]**
-> **Blanche:** Every one he finishes, I can feel it, like a door opening a bit more. He's getting stronger, Grigori.
-> **Grenkov:** Yes. Then we do not wait for the last one.
-> **Grenkov:** Apprentice. You have seen all of them, and you have the freshest eyes. Work. Look. When you believe you know what this is, say so. If you are wrong, we lose a little pride. If you are silent, we lose the city.
-
-**On screen:** the objective becomes *What are they?*, with a picture of each one found so far. The guess button appears.
-
-**Built, with the user's pictures:** I (the Showman). At half health he hides which things are next, but never how many are left. The rest still show a card where the fight goes.
+### Day 4. The Emperor (built, to the user's script [N])
+- **The day:** alone, all over the city, looking for clues. Nothing.
+- **Night, heavy rain:** the Town Hall, shut. He turns to go. The picture of him walking off comes in thirds, slowly, and the last third is what's behind him. "Wha-"
+- **Sayu's kick.** She teases him: he's full of principles now. This time she isn't holding back.
+- **The fight:** Marshall and Sayu, whom the player controls, against "The Patriarch". He hits very hard, and that's all he does. She explains each of her four skills.
+- **After:** she's vague about where she's been, and joins. From here on she can come along, and she's in free battle. Four of them now, and this was the strongest by far. To Blanche's, and home.
 
 ### Who they look like
 **[N]** Most of the first four look like somebody one of you knows. The scenes are in `js/game/story-act1.js`; the details are suggestions **[?]**.
@@ -137,51 +98,45 @@ Lines marked *(party)* are said by whoever is with you; if you're alone, they're
 | Magician | Purrsec | **[N]** The man who did magic tricks and gambled outside her shop, and borrowed forty dollars. A few months ago people said the mafia had killed him. She takes the forty out of his hat | Tricks at a folding table |
 | High Priestess | Blanche | **[N]** Irene, a dear colleague who helped her through medical school. Died five years ago; Blanche wrote the obituary | She sits between the two pillars, and says nothing |
 | Empress | Nobody | **[N]** A tall blonde woman in a dress covered in roses. Mr. Grenkov found her in the park | People do what she wants |
-| Emperor | Marshall | His old boss, from whichever job the player picked at the start. Same face, a different memory for each job | Rules, order, and no thanks |
+| Emperor | Nobody | A huge old man in armour and a red coat, with an axe | He waits by the pillars |
 
-From day 3 on Mr. Grenkov is out searching **[N]**: he has met the third one before anybody else, and he fetches Marshall himself on day 4.
-At the meeting Marshall notices that they keep knowing them (Purrsec, Blanche, him). Mr. Grenkov says it's an old city. He's right: **it was chance, the villain didn't choose them [N]**.
+It was chance, the villain didn't choose them **[N]**.
 
 ## 4. V to XX, and the World
 
-One each morning. The place always fits the card, so once it's solved you can work out **where the next one will be**, and that's how you catch him **[?]**.
+The place suits the card, out of the ones we already have.
 
-| Day | Card | Codex name until solved | Where | What you see (the hint) | The fight |
+| Day | Card | Called, until solved | Where | What you see | Its one trick |
 |---|---|---|---|---|---|
-| 5 | V Hierophant | The Man with the Keys | A church in Old Town | A robed man, two crossed keys, two fingers raised. Two men kneel to him and won't get up. | His two listeners take the first hits for him. |
-| 6 | VI Lovers | The Pair | The canal bridge | Two people holding hands, stitched together at the palm. A paper angel hangs over them. They're sorry about this. | Two at once: beat them in the same round, or the first gets up again. |
-| 7 | VII Chariot | The Driver | The ring road | A man standing in a car with no roof, pulled by one black dog and one white. No reins. | Always goes first. Every third round he charges: Block it. |
-| 8 | VIII Strength | The Gentle One | The closed zoo | A woman holding a lion's jaws shut with her bare hands. Neither of them is trying hard. | Hits very hard, but only if she was hit the round before. |
-| 9 | IX Hermit | The Old Man with the Lamp | The rail tunnels | A grey cloak, a stick, a lamp with a star in it. He walks away from everybody. | Hard to hit while his lamp is lit. |
-| 10 | X Wheel of Fortune | The Wheel | The old funfair | A big wheel turning by itself, with creatures riding it. Whoever's on top is laughing. | Each round it lands on good luck or bad, for everybody. |
-| 11 | XI Justice | The Judge | The courthouse steps | A crowned woman, a sword in one hand, scales in the other. She isn't blindfolded. | Gives back half of what she takes. Small hits, or Block. |
-| 12 | XII Hanged Man | The Calm One | A tree in the park | Hanging upside down by one foot, one leg crossed over. A light round his head. He looks happy. | Does nothing for two rounds, then hits everybody. |
-| 13 | XIII Death | The Rider | The old cemetery | A rider in black armour on a white horse, a white rose on the flag. The clocks have all stopped. | Marks one of you. Two rounds later, a very big blow lands on them. |
-| 14 | XIV Temperance | The Pourer | The waterworks | Someone with wings, one foot in the water, pouring from one cup into another. Not a drop falls. | Heals a little every round. |
-| 15 | XV Devil | The Landlord | A nightclub cellar | A horned man on a block, and two people on long chains. The chains are loose. They could leave. | One of yours can lose a turn, staring. |
-| 16 | XVI Tower | The Falling Ones | The unfinished high-rise | Lightning strikes the top, out of a clear sky. Two figures fall from it. Then they climb back up. | Hits everybody, a little harder every round. |
-| 17 | XVII Star | The Girl with the Jugs | The reservoir, at night | She kneels, pouring one jug into the water and one on the ground. One big light above her, and seven small. | Heals everybody a little, you too. Barely fights back. |
-| 18 | XVIII Moon | The Howling | The river path | A dog, a wolf, and something with claws coming up out of the water, all looking up. | Your blows can land on somebody else. |
-| 19 | XIX Sun | The Child on the Horse | The sunflower field by the ring road | A small child on a white horse, waving a red flag. It's four in the morning, and it's noon. | So bright that everybody burns a little each round. |
-| 20 | XX Judgement | The Trumpet | The old cemetery, again | Somebody blows a horn, and every grave that was opened answers. | Calls up one of the dead, once, then fights beside it. |
-| **21** | **XXI World** | | **Everywhere** | **Game over** | |
+| 5 | the Hierophant | The man with the keys | The old chapel, behind the cemetery | A man in heavy robes in front of the altar, two keys crossed at his feet, two fingers raised. Two people kneeling in front of him, listening. | He hits, and he blesses himself: a little health back now and then. |
+| 6 | the Lovers | The pair | Lantern Row, Old Town | Two people hand in hand, stitched together at the palm, with a paper angel hung above them. | Two of them at once. |
+| 7 | the Chariot | The driver | The avenue, downtown | A man standing up in a car with no roof and no engine, pulled by two dogs, one black and one white. No reins. | Fast: he always goes first. |
+| 8 | Strength | The gentle one | The garden on Hollin Road | A woman in white holding a lion's mouth shut with her bare hands. Neither of them was trying very hard. | One heavy blow after another. |
+| 9 | the Hermit | The old man with the lamp | The empty house on Hollin Road | An old man in a grey cloak, alone in an empty house, with a stick and a lamp. There was a star inside the lamp. | His lamp gets in your eyes. |
+| 10 | the Wheel of Fortune | The big wheel | The great hall of the Vellgate | A wheel turning by itself under the station clock, with creatures riding on it. Whoever was at the top was laughing. It changed every time. | You never know how hard the next one will hit. |
+| 11 | Justice | The judge | The Gryphon Quarter, at St. Cassian's | A crowned woman in a chair, at the end of a school corridor. A sword in one hand, held straight up. Scales in the other. | She hits as hard as she's been hit. |
+| 12 | the Hanged Man | The calm one | The Chainer Street site | A man hanging upside down from the scaffolding by one foot, the other leg crossed behind it. A light round his head. He looked happy. | He waits, and then he hits very hard. |
+| 13 | Death | The rider | The old cemetery | A rider in black armour on a white horse, with a white rose on a black flag. Every clock nearby had stopped. | Slow, and every blow is a big one. |
+| 14 | Temperance | The one who pours | The girls' toilets, at St. Cassian's | Somebody with wings, one foot in the water and one on dry tiles, pouring from one cup into another without spilling a drop. | Mends itself a little, every round. |
+| 15 | the Devil | The landlord | The Drowned Rat | Something with horns, squatting on the bar. Two people chained to it, by the neck. The chains were loose. They could have left. | He gets into your head: you may lose your nerve. |
+| 16 | the Tower | The falling ones | The Town Hall | Lightning, hitting the clock tower over and over. Two people falling from it. Then climbing back up, to fall again. | He hits everybody at once. |
+| 17 | the Star | The girl with the jugs | The square outside the Vellgate | A young woman kneeling on wet stones, pouring one jug into a puddle and one on dry ground. One big light above her, and seven little ones. | She heals. She barely fights back. |
+| 18 | the Moon | The howling | The back alleys, by the old arch | A dog and a wolf howling side by side, and something with claws coming up out of a drain. All looking up at the same thing. | Hard to hit: is it there, or is it there? |
+| 19 | the Sun | The child on the horse | The market, downtown | A small child on a white horse, waving a red flag over a wall of sunflowers. It was four in the morning, and it was noon. | Not a fight: he has to be talked down from the horse, while it gets hotter. |
+| 20 | Judgement | The trumpet | The opened graves, in the old cemetery | Somebody with wings, blowing a horn over the old cemetery, and every opened grave getting up to answer. | The last one, and the strongest. |
+| **21** | **the World** | | **Everywhere** | | **Game over** |
 
 **From V on they're much simpler [N].** One figure each and one trick each. Nobody knows them, and they need no picture of a place: a sheet is enough. Anything bigger round them (the lion, the dogs, the wheel, the tower) is told in the words, not drawn.
 
 **Two notes**
-- There's already an enemy called **Hanged Man** (the eidolon on Hollin Road). It could be a cheeky red herring. I'd keep it, since the new one is "The Calm One" until it's solved.
-- The Sun is a child, so I'd have that one *not* be a fight: you talk it down from the horse **[?]**. The same could work for the Star.
+- There's already an enemy called **Hanged Man** (the eidolon on Hollin Road). A cheeky red herring: the new one is "The Calm One" until it's solved.
+- The Sun is a child, so that one is *not* a fight: you talk him down from the horse **[?]**.
 
-### If you didn't go: the morning after
-- **Radio:** "...and police have no explanation for the car found on the ring road, with no engine, no driver, and two very tired dogs."
-- **Wren (text):** "A MAN HUNG UPSIDE DOWN IN THE PARK ALL DAY AND WHEN THEY GOT HIM DOWN HE SAID THANK YOU. I'm on it!!"
-- **Blanche:** "That's another bed gone, darling. I'm putting them in the corridor."
+The morning after each of them, the radio, Wren or Blanche has something to say about it (`next` in `ARC`).
 
-(One per card, to be written once the list is settled.)
+## 5. Clues from close answers
 
-## 5. Clues from missions
-
-Found in any order. The first ones are about *numbers and a set*, the later ones about *cards*. None of them says the word.
+Each kind of near miss reminds him of one of these (`ARC_NEAR`, `ARC_CLUES`); a second try of the same kind gives another. None of them says the word.
 
 1. **A receipt**, in a dead man's coat: black thread, twenty-two reels.
 2. **A gravedigger:** "Took his time, whoever it was. Left the flowers how he found them."
@@ -194,34 +149,10 @@ Found in any order. The first ones are about *numbers and a set*, the later ones
 9. **A child's drawing:** all the strange people in town, each one drawn in its own tall rectangle, like a window.
 10. **Purrsec:** "someone bought a very old deck at auction. paid too much. 78 pieces, and he only wanted 22 of them. who does that."
 
-Clue 10 is close to giving it away, so it only turns up from day 12 **[?]**.
 
 ## 6. Guessing
 
-**The button:** *"I think I know what this is."* → *What are they?* → the player types → Blanche, on speaker, with Mr. Grenkov in the background.
-
-**Wrong**
-> **Blanche:** Hm. No, I don't think so, sweetheart. Keep looking.
-> **Grenkov:** No.
-> **Blanche:** He means "good try".
-> **Grenkov:** I mean no.
-
-> **Grenkov:** Write that one down, apprentice. So that you do not say it again.
-
-> **Blanche:** I'd love that to be it. It would be so much *simpler*.
-
-**Close**
-
-| They typed | They get |
-|---|---|
-| cards, deck, card game | **Blanche:** Cards? ...What sort of cards, darling? |
-| fortune, future, fortune teller | **Grenkov:** Told with what, apprentice? |
-| numbers, a set, 21, 22 | **Blanche:** Yes, but a set of *what*? |
-| zodiac, horoscope, astrology | **Grenkov:** You are in the right shop. It is the wrong shelf. |
-| witch, exorcist | **Blanche:** That's who, sweetheart. We need *what*. |
-| daemon, eidolon, teran | **Grenkov:** If it were so easy I would be at home. |
-| fool, magician, or any card's name | **Blanche:** Say that again. Slowly. And then say the *rest* of them. |
-| nothing at all | **Blanche:** Hello? Darling? You're breathing at me. |
+He types it himself, at home; the wrong and the close answers are his own thoughts (`ARC_NO`, `ARC_NEAR`). When it's right, he rings Blanche.
 
 **Right**
 > **Marshall:** It's tarot. The major arcana. The girl's the Fool. She's zero.
@@ -329,7 +260,7 @@ The Fool **inherits the ritual [N]**. Nobody in the story knows yet; only the pl
 > *Outside, everyone in Raincourt stands in a ring, holding hands, all the way round the river. There's one gap.*
 > *It's exactly your size.*
 
-**GAME OVER · THE WORLD** · *Go back to the night of the Emperor* / *Main menu*
+**GAME OVER · THE WORLD** · *Go back to the morning before it started* / *Main menu*
 
 ## 8. Art to ask for
 
@@ -340,6 +271,6 @@ Five at a time, in story order: ART-REQUESTS.md.
 2. Whether the girl's last scene (section 7) stays in act 1.
 
 ## 10. What's built
-Everything up to the right answer can be played (`js/game/story-act1.js`; the title screen's "Preview: end of act 1" jumps into it): the four scripted days, the meeting at Blanche's, V to XX on the map with their hints and the morning-after news, the guess box, the clues, and the World with its way back. It's in the game like everything else: the whole of act 1 goes out together when it's done.
+Everything up to the right answer can be played (`js/game/story-act1.js`; the title screen's "Preview: end of act 1" jumps into it): the four scripted days, the morning to get ready, and days 5 to 20 one after the other, with the World and its way back.
 
-Days 1 to 3 are complete, with their pictures and fights (day 3 has none). Day 4 is still my draft. Not built yet: the other fights (each shows a card with its idea, and you win), the last night, the ending, and the real names in the Codex. They wait for the art.
+Days 1 to 4 are complete, with their pictures and fights (day 3 has none). Not built yet: the sixteen fights (each shows a card with its idea, and you win), the last night, the ending, the game over picture, and the real names in the Codex. They wait for the art.

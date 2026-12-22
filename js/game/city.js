@@ -336,25 +336,24 @@ async function jobDone3() {
   S.task = null; S.cash += j.reward + tip; S.jobs3 = (S.jobs3 || 0) + 1; sfx('up'); save();
   await popup({ kicker: 'Mission complete', title: j.name, body: `${j.inv ? (j.right ? 'You worked it out, and Grenkov is impressed (he doesn\'t say so): a bonus on top. ' : 'You got there in the end, the hard way. Grenkov docks you a little for the mess. ') : ''}The place is quiet again. Mr. Grenkov pays you $${j.reward}${tip ? `, Wren sends $${tip} for "the tip-off"` : ''}, and the work itself is worth ${j.xp} XP.`, foot: `$${S.cash} in your pocket.` });
   gainXp(j.xp); drawHud(); save();
-  if (NEXT.jobDone) await NEXT.jobDone(j);
   spend(2, `Job done. <b>+$${j.reward + tip}</b>, <b>+${j.xp} XP</b>.`);
 }
 
 // ------------------------------------------------------------------ Blanche's, Purrsec's, home, and time off
 async function visitShop3(who) {
-  menu('', []);
+  menu('', []); const cost = NEXT.only && NEXT.only() ? 0 : 1; // (getting ready takes no time)
   const d = await blackIn(1000); mapOff();
   if (who === 'blanche') {
     clearStage('clinic', { art: null }); setArt('blanche', 1);
     log(pick([`Blanche looks up from a stack of files. "${esc(S.name)}! Come in, come in. Sit. Are you hurt? Show me."`, `The office smells of coffee and antiseptic. "There's my favourite neophyte," Blanche says.`, `"Sweetheart! You look tired. Are you eating?"`]), true);
     blackOut(d, 1200, false);
     if (blancheHurt()) { await sleep(900); if (view.art !== 'blanche') return; blancheHeal(); } // she doesn't wait to be asked
-    blancheShop(() => spend(1));
+    blancheShop(() => spend(cost));
   } else {
     clearStage('parlour', { art: null }); setArt('purrshop', 1);
     log(pick([`Purrsec doesn't look up. "You again. Browse."`, `The keyboard clatter stops for exactly one second. "Hi. Don't drip on anything."`, `"Look who swore an oath. Prices are the same. Browse."`]), true);
     blackOut(d, 1200, false);
-    purrShop(() => spend(1));
+    purrShop(() => spend(cost));
   }
 }
 // affection: each time together is a heart. The one that brings you to 5 is their first
@@ -489,7 +488,7 @@ async function wakeUp3(dark) {
   clearStage('room', { art: null });
   const art = pick(['morning', 'cereal']); setArt(art, 1);
   log(`<b>Day ${S.day.n} · ${PERIODS[S.day.t][1]}.</b>`, true);
-  if (dark) { blackOut(dark, 1800, false); await sleep(1500); await talk(P.wake3(art, S.day.t)); vnHide(); }
+  if (dark) { blackOut(dark, 1800, false); await sleep(1500); await talk((NEXT.wake && NEXT.wake()) || P.wake3(art, S.day.t)); vnHide(); }
   if (S.seen.lapsed) { const nm = S.seen.lapsed; delete S.seen.lapsed; save(); await popup({ kicker: 'A note under the door', title: 'Too late', body: `"${nm}" couldn't wait, so it went to somebody else. Mr. Grenkov's handwriting, very neat, very disappointed.` }); }
   if (S.chStep === 'out' && trainReady()) { // the eighth morning: no time for anything else
     await popup({ kicker: `Day ${S.day.n}`, title: 'Seven days are up', body: 'Mr. Grenkov said the eighth day. You head straight for 9 Lantern Row.', stamp: '!' });
@@ -517,8 +516,9 @@ function cityMap(msg) {
   if (!S.day) S.day = newDay(1);
   if (S.day.t >= 3) return endDay(); // the day was over already (a save from the way home)
   if (S.task && S.task.at) return jobHub3(); // mid-mission (from a save)
+  if (NEXT.shut && NEXT.shut()) return wakeUp3(); // the story has the days to itself
   if (S.chStep === 'out' && trainReady()) return laundryDay(); // the eighth day, after a job that ran into it
-  if (ilmGiftNow()) return ilmGift(); // Gus, outside the Drowned Rat, with a deck of cards
+  if (!(NEXT.only && NEXT.only()) && ilmGiftNow()) return ilmGift(); // Gus, outside the Drowned Rat, with a deck of cards
   const night = S.day.t === 2;
   clearStage('room', { art: null }); setArt(night ? 'map_night' : 'map_day', 600);
   save();
@@ -611,6 +611,7 @@ function drawMap() {
   if (oldManToday()) pins.push(mapPin('oldman', MAP_SPOTS[OLDMAN_SPOT], 'The old man', '#e8d7b0', ' hot'));
   if (m && !m.done && !(night && m.who === 'grenkov')) pins.push(mapPin('mate', spotPin(m.spot), MATE_NAME[m.who], '#ff8fc8', ' hot'));
   const more = NEXT.pins ? NEXT.pins() : []; more.forEach((p) => pins.push(mapPin(p.key, p.at, p.label, p.color, ' hot')));
+  const only = NEXT.only && NEXT.only(); if (only) pins.splice(0, pins.length, ...pins.filter((h) => only.some((k) => h.includes(`data-k="${k}"`)))); // the story leaves only these open
   const el = document.createElement('div');
   el.className = 'cmap ' + PERIODS[t][0];
   el.innerHTML = `<div class="board"><img src="${(A.img[night ? 'art_map_night' : 'art_map_day'] || {}).src || ''}" alt="The map of Raincourt"><canvas class="wx"></canvas>${pins.join('')}</div>

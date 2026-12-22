@@ -44,8 +44,9 @@ function slowMo(ms, rate) {
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-// what a part of the story that's still being written plugs into (it isn't in the players' game: see boot.js). morning(): after waking up, true if it takes
-// the day over; pins(): more places on the map; map(el): anything else on it; go(key): true if that pin is its own; jobDone(job); goal(): the journal's; title(): a title menu item
+// what a part of the story that's still being written plugs into (it isn't in the players' game: see boot.js). wake(): what's said on waking up; morning(): after that, true if
+// it takes the day over; night(), away(): what happens at home before he sleeps, who's busy; shut(): no city map; only(): the only pins open; pins(): more of them; map(el): anything else on it;
+// go(key): true if that pin is its own; goal(): the journal's; title(): a title menu item
 const NEXT = {};
 const SLOTS = 3, slotKey = STORE.save;
 let SLOT = (() => { try { return Math.min(SLOTS, Math.max(1, +localStorage.getItem(STORE.slot) || 1)); } catch (e) { return 1; } })();

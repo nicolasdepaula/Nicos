@@ -170,7 +170,7 @@ Lines marked *(party)* are said by whoever is with you; if you're alone, they're
 **Built, with the user's pictures:** I (the Showman). His fight: a cup, a knife, a stick, a coin, always in that order; at half health he hides which is next. The rest still show a card where the fight goes.
 
 ### Who they look like
-**[N]** Most of the first four look like somebody one of you knows. The scenes are in `wip/act1.js`; the details are suggestions **[?]**.
+**[N]** Most of the first four look like somebody one of you knows. The scenes are in `js/game/story-act1.js`; the details are suggestions **[?]**.
 
 | Card | Known to | Who it looks like | Why the card fits |
 |---|---|---|---|
@@ -380,6 +380,6 @@ Five at a time, in story order: ART-REQUESTS.md.
 2. Whether the girl's last scene (section 7) stays in act 1.
 
 ## 10. What's built
-Everything up to the right answer can be played (`wip/act1.js`, how to open it is in README.md): the four scripted days, the meeting at Blanche's, V to XX on the map with their hints and the morning-after news, the guess box, the clues, and the World with its way back. It's kept out of the players' game.
+Everything up to the right answer can be played (`js/game/story-act1.js`; the title screen's "Preview: end of act 1" jumps into it): the four scripted days, the meeting at Blanche's, V to XX on the map with their hints and the morning-after news, the guess box, the clues, and the World with its way back. It's in the game like everything else: the whole of act 1 goes out together when it's done.
 
 Day 1 is complete, with its pictures and its fight. Not built yet: the other fights (each shows a card with its idea, and you win), the last night, the ending, and the real names in the Codex. They wait for the art.

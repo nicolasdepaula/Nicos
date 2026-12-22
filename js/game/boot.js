@@ -64,5 +64,4 @@ scr.innerHTML = loaderHTML(); spinLoader(scr.querySelector('.loader'));
 const t0 = performance.now();
 A.load((d, n) => { const p = $('#prog'); if (p) p.textContent = Math.round((d / n) * 100) + '%'; })
   .then(() => sleep(Math.max(0, 2200 - (performance.now() - t0))))
-  .then(() => (/[?&]wip\b/.test(location.search) ? new Promise((ok) => { const s = document.createElement('script'); s.src = 'wip/act1.js'; s.onload = s.onerror = ok; document.head.append(s); }) : 0)) // what's still being written: only if asked for, and only where the file is
   .then(title);

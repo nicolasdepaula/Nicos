@@ -206,6 +206,10 @@ const AIR = {
   cassian_hall: { beams: [[0.08, 0.06, 0.2, 0.52, 0.36, 0.46, SUN, 0.22], [0.31, 0.12, 0.345, 0.46, 0.22, 0.42, SUN, 0.18]], dust: [34, SUN], snd: ['birds'] },
   gryphon: { beams: [[0.07, 0.06, 0.18, 0.56, 0.38, 0.42, SUN, 0.22], [0.34, 0.16, 0.4, 0.5, 0.24, 0.4, SUN, 0.18]], dust: [34, SUN], glow: [0.2, 'candle', 3], chill: true },
   drama1: { dust: [14, SUN] }, drama2: { dust: [14, SUN] },
+  // the end of act 1 (story-act1.js)
+  market: { glow: [0.3, 'lamp', 3], leaves: [7, AUTUMN], beams: [[0, 0, 0.35, 0, 0.45, 0.95, SUN, 0.07]], water: [[0.22, 0.56, 0.8, 0.95, 26, '255,235,205']], snd: ['birds', 'wind'] },
+  market_show: { glow: [0.3, 'lamp', 3], leaves: [6, AUTUMN], water: [[0.44, 0.7, 0.6, 0.95, 8, '255,235,205']] },
+  showman: { glow: [0.2, 'eyes', 3], leaves: [4, AUTUMN], vig: 0.3 },
   // the girls' toilet, and who is in it (the white light round her is view.pale, below)
   toilet_girl: { glow: [0.3, 'lamp', 2], beams: [[0.13, 0.02, 0.22, 0.42, 0.42, 0.5, '255,190,110', 0.2]], dust: [20, '255,205,140'], vig: 0.3, snd: ['drip'] },
   stitches: { glow: [0.25, 'eyes', 3], dust: [10, '200,215,235'], vig: 0.3, snd: ['drip', 'drone'] },
@@ -325,6 +329,7 @@ function airRain(x, W, H, t, key, wet) {
 // ---- in a fight. What each place does to the people in it: tint, the colour its light gives them (they'd look pasted on without it);
 // pool [colour, strength], a patch of light behind them; front, a thin bank of fog round everyone's feet
 const FIGHT_AIR = {
+  market: { tint: 'rgb(255,242,226)', pool: ['255,220,165', 0.14], front: { a: 0.12, y0: 0.78, y1: 1, col: '225,215,205', v: 0.9 } },
   alley: { tint: 'rgb(196,206,244)', pool: ['120,150,215', 0.3], front: { a: 0.34, y0: 0.72, y1: 1, col: '130,150,200', v: 1.2 } },
   site: { tint: 'rgb(255,238,216)', pool: ['255,215,150', 0.16], front: { a: 0.16, y0: 0.74, y1: 1, col: '225,205,175', v: 1.4 } },
   house: { tint: 'rgb(240,212,178)', pool: ['255,190,115', 0.24], front: { a: 0.28, y0: 0.72, y1: 1, col: '140,130,130', v: 0.8 } },
@@ -404,7 +409,7 @@ const airBeds = {}; let airNext = {};
 function airSound() {
   if (!actx || actx.state !== 'running') return;
   const key = view.art || (S && view.scene === 'room' ? 'home' : PLACE_ART[view.scene]), fight = inFight() && S && S.hp > 0 && S.hp < stat('maxHp') * 0.3;
-  const want = !S || view.hush || !OPT.sound || document.querySelector('.cmap') ? [] : view.dream ? ['drone'] : (AIR[key] || {}).snd || [], vol = 0.4 + OPT.music * 0.6, now = actx.currentTime;
+  const want = !S || view.hush || !OPT.sound || document.querySelector('.cmap') ? [] : view.dream ? ['drone'] : ((AIR[key] || {}).snd || []).concat(dreadNow() > 0.3 ? ['drone'] : []), vol = 0.4 + OPT.music * 0.6, now = actx.currentTime;
   ['wind', 'drone'].forEach((b) => {
     const on = want.includes(b) ? (b === 'wind' ? 0.16 : 0.045) * vol : 0;
     if (!airBeds[b]) {
@@ -428,15 +433,27 @@ function airSound() {
   if (fight && OPT.sound) every('heart', 0.8, 0.85, (t) => { sTone(t, 0.14, 0.3 * vol, 'sine', 62, 38); sTone(t + 0.27, 0.12, 0.2 * vol, 'sine', 56, 36); });
 }
 
-// ---- the light round the girl in the toilet: white, and not quite see-through, like milk in water. It covers instead of shining
+// ---- the light round the girl in the toilet, and round everybody else who is stitched up (js/data.js: stitched): white, and not quite see-through, like milk in water. It covers instead of shining
 // ('source-over', nothing else in the game does), it comes in slow uneven blades, and everything loose in the air drifts towards her.
 // view.pale: { t0 (it grows from there), out (it dies away from there), at [x, y] (the spot in the picture; in a fight, round her) }.
 // paleWhite(from, to, ms) fades a sheet of plain white over everything
+// In a fight it comes by itself for anyone stitched up (battle() calls paleFight()) and dies away when they fall. Before one, paleIn(at)
+// is the way in: it grows round their face, the camera closes in on it, and everything goes white; the fight comes out of the white
+async function paleIn(at = [0.5, 0.3], z = 2.6) {
+  vnHide(); menu('', []); view.pale = { t0: clock(), at }; sfx('mirror'); await sleep(2300);
+  focusArt(at[0], at[1], z, 2400); sfx('holy'); await sleep(1500);
+  paleWhite(0, 1, 1300); await sleep(1500);
+}
+function paleFight() {
+  if (!B.foes.some((f) => f.stitched)) return;
+  const white = view.pale && view.pale.white && view.pale.white.to === 1;
+  view.pale = { t0: clock() - (white ? 9000 : 0) }; if (white) { view.focus = null; paleWhite(1, 0, 1600); }
+}
 const paleK = (t) => { const p = view.pale, a = clamp((t - p.t0) / 2200, 0, 1), b = p.out ? clamp(1 - (t - p.out) / 1800, 0, 1) : 1; return a * a * (3 - 2 * a) * b; };
 const paleWhite = (from, to, ms) => { if (view.pale) view.pale.white = { from, to, ms: ms / OPT.speed, t0: clock() }; };
 let paleCv = null;
 function paleAt(W, H) {
-  const f = view.enemies[0]; if (f) { const im = A.enemy(f.id); return [f.x + OX, footY(f) - im.height * scaleOf(im, foeSc(f)) * (f.pose === '_crouch' ? 0.38 : 0.55)]; }
+  const f = view.enemies.find((e) => e.stitched) || view.enemies[0]; if (f) { const im = A.enemy(f.id); return [f.x + OX, footY(f) - im.height * scaleOf(im, foeSc(f)) * (f.pose === '_crouch' ? 0.38 : 0.55)]; }
   return airMap && view.pale.at ? airAt(...view.pale.at) : [W / 2, H / 2];
 }
 function paleVeil(x, W, H, t, a) {
@@ -457,7 +474,10 @@ function paleVeil(x, W, H, t, a) {
   if (airLevel() === 2) { y.globalAlpha = 0.4; const im = smoke('255,255,255'), o = (t * 0.003) % 90; for (let py2 = -o; py2 < h; py2 += 90) for (let px2 = -((t * 0.0017) % 120); px2 < w; px2 += 120) y.drawImage(im, px2, py2, 120, 90); }
   x.save(); soft(x); x.globalAlpha = a; x.drawImage(paleCv, 0, 0, W, H); x.restore();
 }
-function paleBack(x, W, H, t) { if (view.enemies.length) paleVeil(x, W, H, t, paleK(t) * 0.95); } // in a fight: behind everyone
+function paleBack(x, W, H, t) { // in a fight: behind everyone; and the light goes with them
+  if (B && !view.pale.out && view.enemies.length && !B.foes.some((f) => f.stitched && f.hp > 0)) view.pale.out = t;
+  if (view.enemies.length) paleVeil(x, W, H, t, paleK(t) * 0.95);
+}
 function paleFront(x, W, H, t) {
   const k = paleK(t), fight = view.enemies.length > 0, [cx, cy] = paleAt(W, H);
   if (!fight) paleVeil(x, W, H, t, k * (view.focus && view.focus.z > 1 ? 0.62 : 0.9)); // (thinner over her face, close up)

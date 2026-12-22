@@ -431,7 +431,11 @@ DX.data = (() => {
       { boss: true, pr: 'metanoia', shift: ['kratos', 2, 2], spirit: 0.25, res: { slash: 1.25, pierce: 0.75 }, big: ['The scream', 2.4, 96] }),
     // chapter 3, the girls' toilet at St. Cassian's. Nobody knows what she is. untouch: every hit lands and does nothing, and no
     // status takes hold (combat.js). She never attacks: the story plays her turns (story-ch3.js)
-    stitched_girl: E('???', 100, 0, 0, 1, 0, [0, 0], [['Nothing', 0, 100, 'still']], { hidePr: true, untouch: true, kind: 'unknown' }),
+    stitched_girl: E('???', 100, 0, 0, 1, 0, [0, 0], [['Nothing', 0, 100, 'still']], { hidePr: true, untouch: true, stitched: true, kind: 'unknown' }),
+    // the end of act 1 (story-act1.js). stitched: the white light (ambience.js, paleFight())
+    showman: E('The Showman', 1200, 26, 6, 12, 260, [0, 0], [['The cup', 0, 100, 'heal'], ['The knife', 1.15, 90, 'bleed'], ['The stick', 1.8, 88, 'stun'], ['The burning coin', 0, 100, 'shield']],
+      { boss: true, stitched: true, kind: 'unknown', hidePr: true, lv: 10, cycle: true, sleight: true, healBy: 0.07, res: { slash: 1.25, blunt: 0.9 },
+        madLog: 'He throws the cloth over the table. <b>You can\'t see what\'s next any more.</b> But he\'s never once changed the order.' }),
     masked_boss: E('The Kingpin', 230, 15, 6, 9, 400, [300, 400], [['Crushing blow', 1.6, 80, 'stun'], ['Chain lash', 0.8, 95, 'blind'], ['Rally', 0, 100, 'summon:assassin', 0.4], ['Slow stare', 0, 100, 'fear', 0.4]], { boss: true }),
   };
   // what some of them carry (combat.js itemMove): the same bandages, pills, spray and firecrackers you buy. Used once each;
@@ -442,7 +446,7 @@ DX.data = (() => {
   // coming, hitting weak spots) and not just the attack button. The prologue's two are left as they are: they teach the game
   const TOUGH = { hp: 1.15, boss: 1.22, witch: 1.8, atk: 1.08 };
   Object.entries(ENEMIES).forEach(([id, e]) => {
-    if (id === 'possessed' || id === 'possessed2') return;
+    if (['possessed', 'possessed2', 'showman'].includes(id)) return; // (and the Showman was weighed as he is)
     e.hp = Math.round(e.hp * (e.kind === 'witch' ? TOUGH.witch : e.boss ? TOUGH.boss : TOUGH.hp));
     if (e.atk >= 9) e.atk = Math.round(e.atk * TOUGH.atk + (e.kind === 'witch' ? 3 : 0));
   });
@@ -451,12 +455,13 @@ DX.data = (() => {
   // cemetery) they grow with you from there: GROW, per level past it (hp and xp: a share of what they have; the rest: points)
   const LV = { rioter: 2, madman: 3, gang_leader: 4, club_brawler: 4, debt_collector: 5, informant: 4, hacker: 4, yakuza_enforcer: 7, private_security: 6, fanatic_cultist: 6, hitman: 7, chemist: 8, corrupt_cop: 8, assassin: 8, sniper: 8,
     serial_killer: 10, executive: 10, masked_boss: 13, restless_worker: 2, child_spirit: 4, wailing_woman: 4, hanged_man: 4, possessed_worker: 3, bloated_mass: 5, mv_daemon: 7, mv_true: 7,
-    witch_velvet: 8, witch_lace: 8, witch_leather: 8, witch_goth: 8, witch_fang: 8, infant_revenant: 9 };
+    witch_velvet: 8, witch_lace: 8, witch_leather: 8, witch_goth: 8, witch_fang: 8, infant_revenant: 9, showman: 10 };
   Object.entries(ENEMIES).forEach(([id, e]) => (e.lv = LV[id] || 1));
   const GROW = { hp: 0.36, xp: 0.12, atk: 2.3, def: 0.6, agi: 1.3 };
 
   // the damage type of each enemy attack the player takes (everything else is blunt)
   const ATK_TYPE = {
+    'The knife': 'slash',
     'Knife slash': 'slash', 'Tanto slash': 'slash', 'Iai strike': 'slash', 'Ritual dagger': 'pierce', 'Meat cleaver': 'slash',
     'Knife flick': 'slash', 'Box cutter': 'slash', 'Aimed shot': 'pierce', 'Quick shot': 'pierce', 'Cleaver': 'slash',
     'Hack and hack': 'slash', 'Clawing grief': 'slash', 'Bile': 'pierce', 'Broken bottle': 'slash', 'Spiked fist': 'pierce', 'Acid flask': 'slash', 'Taser': 'pierce', 'Grab and bite': 'pierce',

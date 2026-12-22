@@ -30,9 +30,6 @@ HEIGHT = {"street_thug": 151, "gang_member": 154, "boss_enforcer": 155,
           "infant_revenant": 104, "stitched_girl": 134, "showman": 151}
 # sheets whose floor shadow is darker than the rest's, or lies under the figure: any flat grey patch near the ground goes
 SHADOW = {"showman"}
-# from the part of the story still being written: these go to wip/art, and their .res is only printed (wip/act1.js has it), so
-# the players' game knows nothing about them. Once their chapter is in the game, take them off this list
-WIP = {"showman"}
 CARDS = [(596, 963), (984, 1350), (1371, 1739)]  # standing, hit, defeated: the white cards' insides
 CARD_Y = (293, 825)
 PORTRAIT = (44, 242, 553, 818)  # inside the portrait's frame
@@ -153,7 +150,7 @@ def main():
         eid = os.path.splitext(os.path.basename(path))[0].split("_", 1)[1]
         if only and eid not in only.split(","):
             continue
-        lay, out = LAYOUT.get(eid), os.path.join(ROOT, "wip", "art") if eid in WIP else OUT
+        lay, out = LAYOUT.get(eid), OUT
         im = Image.open(path).convert("RGBA" if lay and lay.get("alpha") else "RGB")
         a = np.array(im)
         boxes = lay["cards"] if lay else [(x0, CARD_Y[0], x1, CARD_Y[1]) for x0, x1 in CARDS]
@@ -170,8 +167,7 @@ def main():
                 unshadow(f)
             Image.fromarray(f).save(os.path.join(out, eid + st + ".png"), optimize=True)
         res = round(figs[0].shape[0] / (HEIGHT[eid] / ERES), 3)
-        if eid not in WIP:
-            hd[eid] = res
+        hd[eid] = res
         if lay and lay.get("scene"):
             name, box = lay["scene"]
             por = Image.open(os.path.join(ROOT, "art", "scenes", name)).convert("RGB").crop(box)

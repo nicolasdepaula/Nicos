@@ -264,7 +264,7 @@ async function look3(i) {
   if (kind === 't' || j.cold >= COLD_MAX) { // something wakes up
     j.cold = 0; save(); log(msg); await sleep(600);
     const n = pick(matesIn().length > 1 ? [2, 3] : [1, 2]), ids = Array.from({ length: n }, () => pick(P0.foes));
-    log(kind === 't' ? `It was waiting for you.` : pick(P0.cold)); await sleep(600);
+    log(kind === 't' ? `It was waiting for you.` : pick(P0.cold)); await coldIn(P0, ids);
     return battle(ids, { ...jobFight(j),
       onWin: () => jobHub3(`${P0.witch ? 'They run for it.' : `${n > 1 ? 'They fade' : 'It fades'} into cold smoke.`} The air warms up a little. Now, where were you?`),
       onLose: () => { j.at = 0; S.hp = Math.ceil(stat('maxHp') / 2); S.sp = stat('maxSp'); save(); spend(2, `<em>You come to on a bench, soaked through, hours later. Your notes are still in your pocket.</em>`); },
@@ -292,15 +292,22 @@ async function solve3() {
     menu('', []);
     j.right = o.ok; save();
     log(o.ok ? `<b>${esc(C.right)}</b>` : `<em>${esc(C.wrong)}</em>`); sfx(o.ok ? 'up' : 'hurt');
-    await sleep(1100);
     const foes = P0.foes, big = P0.big && S.lvl >= 8 ? P0.big : null;
     const ids = o.ok ? (big ? [big, pick(foes)] : [pick(foes), pick(foes)]) : (big ? [big, pick(foes), pick(foes)] : [pick(foes), pick(foes), pick(foes)]);
+    await coldIn(P0, ids, !!big); await sleep(500);
     battle(ids, { ...jobFight(j), hpMul: o.ok ? 1 : 1.15, boss: !!big,
       onWin: () => { if (o.ok) j.reward = Math.round(j.reward * (realClues(j) >= CLUES_NEED ? 1.4 : 1.25)); else j.reward = Math.round(j.reward * 0.75); save(); jobDone3(); },
       onLose: () => { j.at = 0; j.right = null; S.hp = Math.ceil(stat('maxHp') / 2); S.sp = stat('maxSp'); save(); spend(2, `<em>You come to on a bench, soaked through, hours later. You still know what you know: the job is waiting.</em>`); },
       onFlee: () => jobHub3(`You back off and catch your breath. You know the answer now; it'll keep.`),
     });
   } })), 'choice');
+}
+// something's coming: a shape at the back of the picture, a sound, the dark closing in (dread.js). Witches don't bother
+async function coldIn(P0, ids, big) {
+  if (P0.witch) return sleep(700);
+  dread(big ? 0.8 : 0.5, 900); sfx(big ? 'breath' : pick(['whisper', 'creak', ids.includes('child_spirit') ? 'giggle' : 'breath']));
+  loom(ids[0], { at: [0.6 + Math.random() * 0.12, 0.84], h: big ? 0.58 : 0.42, ms: 900, dark: 0.96 });
+  await sleep(big ? 2000 : 1200);
 }
 async function explore3() {
   menu('', []);
@@ -313,7 +320,7 @@ async function explore3() {
   const n = last ? 1 : Math.min(j.goal - j.n, pick(matesIn().length > 1 ? [2, 2, 3] : [1, 2, 2]));
   const ids = last ? [P0.big].concat(Array.from({ length: matesIn().length }, () => pick(P0.foes))) : Array.from({ length: n }, () => pick(P0.foes));
   log(last ? `The cold gets worse. Much worse. Whatever's been keeping the others here is close.` : pick(P0.cold));
-  await sleep(700);
+  await coldIn(P0, ids, last);
   battle(ids, { ...jobFight(j), boss: last,
     onWin: () => {
       j.n = Math.min(j.goal, j.n + n); save();

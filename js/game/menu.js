@@ -249,8 +249,8 @@ function codexCheck() {
   fresh.forEach((k) => (S.cdxAnn[k] = 1));
   const names = fresh.map((k) => (k.startsWith('t:') ? CX.TERMS.find((t) => 't:' + t[0] === k)[2] : personName(CX.PEOPLE.find((p) => 'p:' + p.id === k))));
   const people = fresh.some((k) => k.startsWith('p:'));
-  setTimeout(() => toast(`<b>📖 Codex updated</b><span>${esc(names.slice(0, 4).join(', '))}${names.length > 4 ? ` and ${names.length - 4} more` : ''}</span>`, 4600,
-    () => openMenu('codex', null, people && fresh.every((k) => k.startsWith('p:')) ? 'people' : 'terms')), 400);
+  setTimeout(() => note(`<b>📖 Codex updated</b><span>${esc(names.slice(0, 4).join(', '))}${names.length > 4 ? ` and ${names.length - 4} more` : ''}</span>`, 4600,
+    () => S && openMenu('codex', null, people && fresh.every((k) => k.startsWith('p:')) ? 'people' : 'terms')), 400);
 }
 const personName = (p) => (p.id === 'hero' ? S.name : p.name || (p.id === 'sayu' ? 'Sayu' : MATE_NAME[p.id] || p.id));
 const val = (v) => (typeof v === 'function' ? v(S) : v);
@@ -497,6 +497,16 @@ function toast(html, ms = 4200, go2 = null) {
   const go = () => { t.classList.remove('on'); setTimeout(() => t.remove(), 350); };
   t.onclick = () => { go(); if (go2) go2(); else if (S) openMenu('party', null); };
   setTimeout(go, ms);
+}
+// a toast that can wait (an achievement, a new page in the codex): not in a fight, over somebody's face, or in the middle of a talk
+// or a scare. It shows at the first quiet moment (outside a fight, after 45 seconds of waiting whatever happens)
+const noteQ = []; let noteT = 0;
+function note(html, ms, go2, snd) { noteQ.push([html, ms, go2, snd, performance.now()]); if (!noteT) noteStep(); }
+function noteStep() {
+  noteT = 0; if (!noteQ.length) return;
+  const busy = !!B || ((talking || dreadNow() > 0.25 || $('.titlecard:not(.gone)')) && performance.now() - noteQ[0][4] < 45000);
+  if (!busy) { const [html, ms, go2, snd] = noteQ.shift(); if (snd) sfx(snd); toast(html, ms, go2); }
+  if (noteQ.length) noteT = setTimeout(noteStep, busy ? 500 : 900);
 }
 const skillToast = () => {
   if (pending('hero')) toast(`<b>★ Ability point to spend</b><span>One of Mr. Grenkov's books is waiting. Tap here, or ☰ → Party → ${esc(S.name)} → Abilities.</span>`, 5600, () => openMenu('party', 'hero', 'abil'));

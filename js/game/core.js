@@ -172,6 +172,13 @@ const FIGHT_SFX = {
   boom: (t) => { sTone(t, 0.8, 0.75, 'sine', 88, 24); sNoise(t, 0.6, 0.55, 'lowpass', 900, 70); sNoise(t + 0.1, 0.35, 0.12, 'bandpass', 1500, 500, 1.5); }, // ...his biggest, or him hitting the ground
   slowmo: (t) => { sTone(t, 2, 0.32, 'sine', 130, 30); sTone(t, 2, 0.05, 'sawtooth', 98, 40); sNoise(t, 1.9, 0.16, 'lowpass', 1600, 120); },
   aura: (t) => { sTone(t, 1.2, 0.5, 'sine', 36, 74); sTone(t + 0.15, 1.1, 0.12, 'sawtooth', 58, 43); sNoise(t, 1.3, 0.3, 'lowpass', 140, 620); },
+  sting: (t) => { [1244, 1318, 1397, 1864].forEach((f, i) => sTone(t + i * 0.012, 1.3, 0.035, 'sawtooth', f, f * (i % 2 ? 1.03 : 0.96))); sTone(t, 0.7, 0.55, 'sine', 70, 28); sNoise(t, 0.25, 0.2, 'bandpass', 3200, 900, 2); }, // something you didn't want to see
+  whisper: (t) => { for (let i = 0; i < 9; i++) sNoise(t + i * 0.16 + Math.random() * 0.06, 0.1 + Math.random() * 0.1, 0.05 + 0.04 * Math.random(), 'bandpass', 1500 + Math.random() * 2600, 1200 + Math.random() * 2200, 7); },
+  breath: (t) => { sNoise(t, 1.5, 0.13, 'bandpass', 260, 620, 2.2); sNoise(t + 1.7, 1.9, 0.15, 'bandpass', 560, 180, 2.2); sTone(t + 1.7, 1.7, 0.05, 'sawtooth', 52, 38); }, // something big, breathing
+  giggle: (t) => [0, 0.13, 0.25, 0.36, 0.5, 0.62].forEach((d, i) => { const f = 880 + 130 * ((i * 2) % 3); sTone(t + d, 0.1, 0.045, 'triangle', f, f * 1.22); sTone(t + d + 0.34, 0.12, 0.014, 'triangle', f, f * 1.2); }),
+  sob: (t) => [0, 0.42, 0.78, 1.5].forEach((d, i) => { sTone(t + d, i === 3 ? 0.9 : 0.3, 0.05, 'triangle', 520 - i * 25, 380 - i * 20); sNoise(t + d, 0.25, 0.03, 'bandpass', 900, 600, 4); }),
+  cry: (t) => [0, 0.95, 1.9].forEach((d) => { sTone(t + d, 0.7, 0.04, 'sawtooth', 430, 560); sTone(t + d + 0.02, 0.7, 0.03, 'triangle', 860, 1090); }), // a baby, a long way off
+  rope: (t) => [0, 1.25, 2.5].forEach((d) => { for (let i = 0; i < 9; i++) sNoise(t + d + i * 0.06, 0.05, 0.1, 'bandpass', 300 + i * 16, 280 + i * 14, 16); }),
   scream: (t) => { [[620, 1480], [660, 1390], [930, 1980]].forEach(([a, b], i) => { sTone(t + i * 0.02, 0.5, 0.05, 'sawtooth', a, b); sTone(t + 0.45, 1.1, 0.09, 'sawtooth', b, a * 0.7); }); sNoise(t, 1.5, 0.22, 'bandpass', 1300, 2600, 2.5); },
 };
 // the picture jolts for a moment: a blow, a slammed door, something big arriving. amp: how far, in pixels on a 1280-wide stage

@@ -30,7 +30,7 @@ function logWake(el) {
   clearTimeout(logT); el.classList.remove('idle');
   el.classList.toggle('over', el.scrollHeight > el.clientHeight + 4); // more above than fits: the top line fades out
   const words = [...el.children].slice(-3).map((p) => p.textContent).join(' ').length;
-  logT = setTimeout(function rest() { if (!el.isConnected) return; if (talking || document.hidden) { logT = setTimeout(rest, 1500); return; } if (!el.classList.contains('open')) el.classList.add('idle'); }, clamp(2600 + words * 38, 4200, 11000));
+  logT = setTimeout(function rest() { if (!el.isConnected) return; if (document.hidden) { logT = setTimeout(rest, 1500); return; } if (!el.classList.contains('open')) el.classList.add('idle'); }, clamp(2600 + words * 38, 4200, 11000) + (talking ? 1500 : 0));
 }
 // items: [{label, sub, on, disabled, help, back, head, icon, tab, sel, big, face, brief}]
 // (big: the title's main button, its sub on a line below; face: room for a portrait, a canvas.face)
@@ -182,6 +182,7 @@ function vnSay(who, mood) {
     stage.wrap.append(vnEl);
   }
   const cards = { l: vnEl.querySelector('.l'), r: vnEl.querySelector('.r') };
+  if (!B) view.rest = null;
   if (!isChar(who)) { cards.l.classList.remove('speak'); cards.r.classList.remove('speak'); return; } // narration: both listen
   const side = who === 'hero' ? 'l' : 'r', card = cards[side], other = cards[side === 'l' ? 'r' : 'l'];
   const key = who + '|' + mood, h = Math.round(stage.wrap.clientHeight * 0.5);
@@ -198,6 +199,7 @@ function vnSay(who, mood) {
   if (fx) card.classList.add(fx);
 }
 let talking = null;
+let talkEnd = -1e9; // when the last talk closed: one that follows on at once doesn't fade in again
 function talk(lines) {
   if (!lines || !lines.length || !stage) return Promise.resolve();
   menu('', []); // nothing to press but the picture (or the words, or Enter): no button lingers once the talk is over
@@ -208,16 +210,18 @@ function talk(lines) {
     stage.wrap.append(box);
     document.body.classList.add('talking');
     // stand-ins for this talk: outside fights, or in one when two people have words
+    // (view.live: they're all on the stage already, so nobody needs one)
     const chars = new Set(lines.map((l) => l[0]).filter(isChar)), vnOk = !B || chars.size >= 2;
+    const cont = performance.now() - talkEnd < 300 ? ' cont' : '';
     const cv = box.querySelector('canvas'), h = box.querySelector('h4'), p = box.querySelector('p');
     let i = 0, full = '', n = 0, timer = null;
     function show() {
-      if (i >= lines.length) { box.remove(); talking = null; document.body.classList.remove('talking'); done(); return; }
+      if (i >= lines.length) { box.remove(); talking = null; talkEnd = performance.now(); document.body.classList.remove('talking'); done(); return; }
       const [who, mood, text, cue] = lines[i], parts = who.split(':');
       if (cue) cue();
-      const vn = vnOk && !view.art && (isChar(who) || vnEl);
+      const vn = vnOk && !view.art && !view.live && (isChar(who) || vnEl);
       if (vn) vnSay(who, mood); else vnHide();
-      box.className = 'talk ' + parts[0] + (vn && isChar(who) ? ' staged' : '');
+      box.className = 'talk ' + parts[0] + (vn && isChar(who) ? ' staged' : '') + cont + (who === 'hero' && dreadNow() > 0.5 ? ' fear' : '');
       // whoever speaks shows up in the profile window beside their words
       const PF = 112;
       if (who === 'door') { pixelCanvas(cv, doorFace(), PF); h.textContent = '???'; }
@@ -250,7 +254,7 @@ function talk(lines) {
       if (timer) { clearInterval(timer); timer = null; p.textContent = full; return; }
       i++; sfx('blip'); show();
     }
-    box.querySelector('.skipall').addEventListener('click', (e) => { e.stopPropagation(); if (timer) clearInterval(timer); timer = null; i = lines.length; if (view.memory && !view.dream) memory(false); sfx('blip'); show(); }); // (a memory skipped halfway through doesn't leave the picture red)
+    box.querySelector('.skipall').addEventListener('click', (e) => { e.stopPropagation(); if (timer) clearInterval(timer); timer = null; i = lines.length; if (view.memory && !view.dream) memory(false); view.hush = false; if (view.dread && !B) dread(0); sfx('blip'); show(); }); // (a memory skipped halfway through doesn't leave the picture red)
     // tap anywhere on the stage (not just the box) to move on
     const tapStage = (e) => { if (talking === next && !box.contains(e.target)) next(); };
     stage.wrap.addEventListener('click', tapStage);
@@ -338,7 +342,7 @@ const setArt = (k, ms = 900) => {
   if (k && k !== 'oath' && !(A.img['art_' + k] || {}).width) report(`no story picture called "${k}" (assets/scenes/${k}.jpg, listed in js/art.js)`);
   if (k && S && !FREE) artSeen(k);
   if (k) vnHide();
-  Object.assign(view, { art: k, artT0: clock(), artMs: ms / OPT.speed });
+  Object.assign(view, { art: k, artT0: clock(), artMs: ms / OPT.speed, rest: null, faint: null });
 };
 // fades to and from black, slow enough to land: blackIn resolves once the screen is black
 async function blackIn(ms) {

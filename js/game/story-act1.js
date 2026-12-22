@@ -1,8 +1,8 @@
-// Downtown Exorcist · wip/act1.js
-// The end of act 1, still being written: SPOILERS. Players never get this file: it isn't in index.html, and tools/build_web.sh leaves
-// it out unless it's asked for a preview. boot.js loads it when the address ends in ?wip, and it plugs itself into the
-// game through NEXT (core.js). The script it follows is ACT1-FINALE.md; what's really going on is in LORE.md.
+// Downtown Exorcist · js/game/story-act1.js
+// The end of act 1 (chapter 4, once the ranks have been explained): the stitched-up people who turn up one a day. It plugs itself
+// into the free days through NEXT (core.js). The script it follows is ACT1-FINALE.md; what's really going on is in LORE.md.
 // Its rule: until it's solved, nothing on screen may say what they are, or call one by its real name.
+// Still being written: the ones without a picture yet have a note where their fight goes (arcToCome), and it stops at the right answer.
 'use strict';
 
 // S.fin: null until it starts. n: how many have turned up (1 to 21), day: the day the last one did, seen: {n: 1} the ones you've been to,
@@ -19,7 +19,7 @@ const w = (who, mood, text) => (partyNow().includes(who) ? [[who, mood, text]] :
 
 // ---- the twenty-one. real: its true name (only once it's solved). name: what you call it until then. where, art, spot: the place, its picture,
 // and where it goes on the map (an index in MAP_SPOTS). note: what you write down. lead: how the morning tells you. look: the visit.
-// miss: the morning after, if you didn't go. fight: the idea for its fight (there's no picture of any of them yet)
+// miss: the morning after, if you didn't go. fight: the idea for its fight, for the ones that have no picture yet
 const ARC = {
   1: { real: 'the Magician', name: 'The Showman', art: 'market', where: 'The market',
     note: 'A man in a red coat and hat at a folding table, doing tricks with a cup, a knife, a stick and a coin. One arm up, one arm down.',
@@ -272,26 +272,9 @@ async function arcPlace(art, title) {
   clearStage('avenue', { art: null, focus: null }); setArt(art, 1); log(title, true);
   blackOut(d, 1400, false); await sleep(1100);
 }
-// where its fight goes. There's no picture of any of them yet, and nobody gets a stand-in: a note in its place
-// ---- the ones whose pictures are in: their art (wip/art: scenes by name, a creature's by '<id>', '<id>_hit', '<id>_down' and its portrait), and their fight
-const ARC_ART = { scenes: ['market', 'market_show', 'showman'], foes: { showman: 6.799 } }; // foes: .res, printed by tools/build_enemies_hd.py
-const arcArt = Promise.all(ARC_ART.scenes.map((k) => ['art_' + k, k + '.jpg']).concat(...Object.keys(ARC_ART.foes).map((id) => ['', '_hit', '_down'].map((st) => ['enemy_' + id + st, id + st + '.png']).concat([['enemy_' + id + '_portrait', id + '_portrait.jpg']])))
-  .map(([k, f]) => new Promise((ok) => { const im = new Image(); im.onload = ok; im.onerror = () => { report('missing picture: wip/art/' + f); ok(); }; im.src = 'wip/art/' + f; A.img[k] = im; })));
-Object.assign(window.DX_ENEMY_HD, ARC_ART.foes);
-Object.assign(AIR, {
-  market: { glow: [0.3, 'lamp', 3], leaves: [7, AUTUMN], beams: [[0, 0, 0.35, 0, 0.45, 0.95, SUN, 0.07]], water: [[0.22, 0.56, 0.8, 0.95, 26, '255,235,205']], snd: ['birds', 'wind'] },
-  market_show: { glow: [0.3, 'lamp', 3], leaves: [6, AUTUMN], water: [[0.44, 0.7, 0.6, 0.95, 8, '255,235,205']] },
-  showman: { glow: [0.2, 'eyes', 3], leaves: [4, AUTUMN], vig: 0.3 },
-});
-FIGHT_AIR.market = { tint: 'rgb(255,242,226)', pool: ['255,220,165', 0.14], front: { a: 0.12, y0: 0.78, y1: 1, col: '225,215,205', v: 0.9 } };
-FIGHT_ART.market = PLACE_ART.market = 'market'; ART_Y.showman = 0; ART_Y.market_show = 0.6;
-ARC_ART.scenes.forEach((k) => DRY.add(k)); // blue sky
-D.ENEMIES.showman = { name: 'The Showman', hp: 1200, atk: 26, def: 6, agi: 12, xp: 260, cash: [0, 0], lv: 10, res: { slash: 1.25, blunt: 0.9 }, boss: true, kind: 'unknown', hidePr: true, cycle: true, sleight: true, healBy: 0.07,
-  a: [['The cup', 0, 100, 'heal'], ['The knife', 1.15, 90, 'bleed'], ['The stick', 1.8, 88, 'stun'], ['The burning coin', 0, 100, 'shield']],
-  madLog: 'He throws the cloth over the table. <b>You can\'t see what\'s next any more.</b> But he\'s never once changed the order.' };
-D.ATK_TYPE['The knife'] = 'slash';
-CX.ENEMIES.showman = ['Unknown', `A man in a red coat and a red hat, doing tricks at the market with his arms on wrong. Stitched by the same hand as the girl. A cup, a knife, a stick, a coin, always in that order: the cup mends him, the stick is the one to Block, and while the coin burns it takes half of every blow. His seams don't like a blade.`];
-const ARC_FIGHTS = { 1: { foe: 'showman', scene: 'market', sub: 'The market' } };
+// ---- the fights: the ones whose pictures are in. foe: in js/data.js; face: the picture of them close up, and where their face is in it
+// (shares of the picture). The rest get a note in its place (arcToCome), and nobody gets a stand-in
+const ARC_FIGHTS = { 1: { foe: 'showman', scene: 'market', sub: 'The market', face: ['showman', 0.5, 0.2] } };
 // the fight itself: done once it's won. Losing it: another go, from how you were
 const arcFight = (n) => (ARC_FIGHTS[n] ? new Promise((won) => {
   const F = ARC_FIGHTS[n], T = ARC_STORY[n], snap = { hp: S.hp, sp: S.sp, items: { ...S.items }, ally: S.ally && { ...S.ally }, ally2: S.ally2 && { ...S.ally2 } };
@@ -305,6 +288,12 @@ const arcFight = (n) => (ARC_FIGHTS[n] ? new Promise((won) => {
   };
   go();
 }) : arcToCome(n));
+// the white light they all have (ambience.js): round their face and into the fight, or, with no picture of them yet, only the light
+async function arcLight(n) {
+  const f = ARC_FIGHTS[n] && ARC_FIGHTS[n].face; if (!f) { view.pale = { t0: clock(), at: [0.5, 0.45] }; sfx('mirror'); return sleep(2600); }
+  if (view.art !== f[0]) { setArt(f[0], 800); await sleep(900); }
+  return paleIn([f[1], f[2]]);
+}
 const arcToCome = (n) => popup({ kicker: 'To come: a fight', title: cap(S.fin.solved ? ARC[n].real : ARC[n].name), body: ARC[n].fight, foot: 'It needs its picture first. For now, you win.' });
 
 // ---- the first four: they happen by themselves, one a morning. Each has the face of somebody one of you knew: a customer of
@@ -330,16 +319,17 @@ const ARC_STORY = {
   look: () => [
     ['narr', '', `Every stall is open. Peaches, lilies, phone cases. There's nobody behind any of them.`],
     ['hero', 'stern', `(Where is everybody?)`],
-    ['narr', '', `Then you hear the clapping.`],
+    ['narr', '', `Then you hear the clapping. All of it at the same time, like one pair of hands.`, () => { sfx('clap'); dread(0.35, 3000); }],
     ['narr', '', `They're all here. In the middle, behind a folding table, stands a man in a red coat and a red hat.`, () => setArt('market_show', 900)],
     ['narr', '', `He takes a cup out of a box. He takes a knife out of the cup. Then a stick, which is longer than the box was. Then a coin, from behind nobody's ear.`],
     ['narr', '', `He bows. He lifts one arm to the sky, and points the other at the ground, and holds it there. The crowd loves it.`],
     ['hero', 'stern', `(They think it's a show.)`],
     ...w('winnie', 'smile', `Ooh, he's good! ...Oh. Oh, no. He's not doing a trick, is he?`), ...w('kaz', 'calm', `Mm. Sorry, everyone. Show's over. Mind the step.`),
     ...w('isabella', 'stern', `Clear the street. Now, please.`), ...w('john', 'stern', `That is not a man.`),
-    ['narr', '', `The clapping stops. He's looking at you.`, () => { view.hush = true; setArt('showman', 700); sfx('boom'); }],
+    ['narr', '', `The clapping stops. He's looking at you.`, () => { view.hush = true; setArt('showman', 700); sfx('boom'); dread(0.75, 900); }],
     ['narr', '', `There are stitches round both his wrists. One hand is pale and young. The other is brown, and old, and a size too big.`],
     ['hero', 'shock', `(Those aren't his hands.)`],
+    ['hero', 'hurt', `(One of them just waved at me. He didn't notice.)`, () => sfx('whisper')],
     ['narr', '', `His eyes are the girl's eyes. The same blue. The same white ring.`],
     ['narr', '', `He's still smiling. He picks up the coin, and it's burning. People start to run.`, () => { view.hush = false; }]],
   intro: '<em>He puts four things on the table, in a row: a cup, a knife, a stick, a coin.</em>',
@@ -435,7 +425,7 @@ async function arcStory(n) {
   const A0 = ARC[n], T = ARC_STORY[n];
   await talk(T.call()); vnHide();
   await arcPlace(A0.art, `${A0.where}.`);
-  await talk(T.look()); vnHide(); await arcFight(n);
+  await talk(T.look()); vnHide(); await arcLight(n); await arcFight(n); if (view.pale) view.pale.out = view.pale.out || clock();
   if (T.won) { menu('', []); await sleep(700); await talk(T.won()); vnHide(); }
   if (n === 4) return arcMeeting();
   if (n !== 2) await arcPlace('clinic', 'Blanche\'s office, later.');
@@ -484,7 +474,7 @@ async function arcMeeting() {
 async function arcVisit() {
   const F = S.fin, n = F.n, C = arcNow();
   await arcPlace(C.art, `${C.where}.`);
-  await talk(C.look()); vnHide(); await arcFight(n);
+  await talk(C.look()); vnHide(); await arcLight(n); await arcFight(n); if (view.pale) view.pale.out = view.pale.out || clock();
   F.seen[n] = 1; save();
   await popup({ kicker: 'In your notes', title: C.name, body: C.note });
   spend(1, `${esc(C.name)} is at Blanche's now, with the others.`);
@@ -624,7 +614,7 @@ NEXT.goal = () => {
 // from the title screen: straight into it, on a save of its own (it never touches the three real slots)
 NEXT.title = () => { if (SLOT === 'wip') SLOT = 1; return { label: 'Preview: end of act 1', help: 'The part still being written, on a save of its own.', on: () => {
   const go = (n) => async () => {
-    await Promise.all([loading(), arcArt]); SLOT = 'wip'; S = newState('Marshall', true, 'docks');
+    await loading(); SLOT = 'wip'; S = newState('Marshall', true, 'docks');
     Object.assign(S, { ch: 4, chStep: 'free', lvl: 12, cash: 900, oath: 'kratos', outfit: 'kratos', metG: 1, metKaz: 1, purr: 1, metPurr: 1, blanche: 1, r2: 14, oldDay: 3 });
     Object.assign(S.seen, { rank: 22, map: 1, wren: 1, billy: 1, oldman3: 1, library: 1, principles: 1, stock: 1, winnie: 1, witches: 1, revenant: 1, john: 1, cassian: 1, drama: 1, girl: 1, johnIn: 1, gren3: 1, tapFoe: 1, order: 1 });
     // as strong as somebody who has played this far: eleven levels, eleven points, and Purrsec's gear

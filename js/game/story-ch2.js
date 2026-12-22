@@ -304,7 +304,8 @@ async function daemonTrue(spent) {
 // phase two: she's very strong, and Kaz can't really fight anymore
 function daemonTrueFight() {
   const snap = { hp: S.hp, sp: S.sp, ahp: S.ally.hp, asp: S.ally.sp, items: { ...S.items } };
-  const go = () => { view.miasma = null; view.fightMiasma = !S.oath; battle(['mv_true'], { scene: 'bar', story: true, boss: true, bossSub: 'Boss · Her true form', allySpent: true,
+  const numb = S.oath ? {} : P.mvdNumb();
+  const go = () => { view.miasma = null; view.fightMiasma = !S.oath; battle(['mv_true'], { after: shaken(numb), scene: 'bar', story: true, boss: true, bossSub: 'Boss · Her true form', allySpent: true,
     oath: !S.oath, floor: !S.oath, protect: !S.oath, foePr: S.oath ? D.BEATS[S.oath][0] : null,
     onWin: barEnd,
     onLose: () => retryMenu(P.mvdFallen(), snap, go),
@@ -326,9 +327,9 @@ async function chapter2End(under) {
   if (!S.ally) joinAlly();
   S.hp = Math.max(1, Math.min(S.hp, Math.ceil(stat('maxHp') * 0.1))); S.ally.hp = Math.max(1, Math.min(S.ally.hp, Math.ceil(aStat('maxHp') * 0.15))); drawHud();
   clearStage('bar', { miasma: null, fightMiasma: false });
-  setArt('aftermath', under ? 1 : 300); log('The Drowned Rat. It\'s over.', true);
+  setArt('aftermath', under ? 1 : 1600); log('The Drowned Rat. It\'s over.', true);
   if (under) blackOut(under, 1500, false);
-  await sleep(under ? 1500 : 500);
+  await sleep(under ? 1500 : 1700);
   await talk(P.mvdEnd()); vnHide(); menu('', []);
   const lids = await eyesShut(5200, 0.18); // almost shut: he can still just see the bar
   await talk(P.barQuiet()); vnHide(); menu('', []);

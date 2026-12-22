@@ -90,7 +90,7 @@ const ACH = [
 ];
 const achGot = () => { try { return JSON.parse(localStorage.getItem(STORE.achievements)) || {}; } catch (e) { return {}; } };
 function ach(id) {
-  if (SLOT === 'wip') return; // a preview of the unwritten story (boot.js) leaves your real progress alone
+  if (SLOT === 'wip') return; // a preview of the unwritten story leaves your real progress alone
   const got = achGot(); if (got[id]) return;
   got[id] = Date.now(); try { localStorage.setItem(STORE.achievements, JSON.stringify(got)); } catch (e) { /* storage blocked */ }
   const a = ACH.find((x) => x[0] === id); if (!a) return;
@@ -99,11 +99,11 @@ function ach(id) {
 // a few at once (an old save catching up) share one toast; a secret always gets its own
 let achNew = [], achT = 0;
 function achShow() {
-  const list = achNew; achNew = []; sfx('up');
+  const list = achNew; achNew = [];
   const plain = list.filter((a) => !(a[4] && (a[4].hidden || a[4].rewardTxt)));
-  if (plain.length > 1) toast(`<b>🏆 ${plain.length} achievements</b><span>${plain.map((a) => esc(a[1])).join(' · ')}</span>`, 6500, achievements);
+  if (plain.length > 1) note(`<b>🏆 ${plain.length} achievements</b><span>${plain.map((a) => esc(a[1])).join(' · ')}</span>`, 6500, achievements, 'up');
   list.filter((a) => plain.length < 2 || !plain.includes(a)).forEach((a) => { const ex = a[4] || {};
-    toast(`<b>🏆 ${ex.hidden ? 'Secret achievement' : 'Achievement'}</b><span>${esc(a[1])}${ex.rewardTxt ? `. Unlocked: ${esc(ex.rewardTxt)}!` : ''}</span>`, 6500, achievements); });
+    note(`<b>🏆 ${ex.hidden ? 'Secret achievement' : 'Achievement'}</b><span>${esc(a[1])}${ex.rewardTxt ? `. Unlocked: ${esc(ex.rewardTxt)}!` : ''}</span>`, 6500, achievements, 'up'); });
 }
 function achSync(s) { if (s) ACH.forEach(([id, , , ok]) => { if (ok && ok(s)) ach(id); }); }
 const achAll = () => { const got = achGot(); return ACH.map(([id, name, how, , ex = {}]) => ({ id, name, how, ...ex, done: got[id] })); };
@@ -127,7 +127,7 @@ const GALLERY = [
   ['Chapter 1', [['morning', 'The morning after'], ['cityday', 'Raincourt by day'], ['lantern', 'Lantern Row'], ['door', 'The green door at number 9'], ['parlour', 'Mr. Grenkov\'s parlour'], ['lesson', 'The lesson'], ['site', 'The Chainer Street site'], ['meet', 'Isabella'], ['scaffold', 'On the scaffold'], ['farewell', 'Goodbye, for now'], ['busstop', 'Isabella at the bus stop'], ['avenue', 'The commercial district'], ['hug', 'Blanche'], ['blanche', 'Blanche\'s shop'], ['nightcity', 'That night'], ['hhouse', 'The house on Hollin Road'], ['hinside', 'Inside the house'], ['photo', 'The photograph'], ['yard', 'The backyard'], ['trapdoor', 'The trapdoor'], ['cellar', 'Down the steps'], ['cellar_dark', 'Something breathing'], ['shed', 'The cellar floor'], ['leave', 'Out into the rain']]],
   ['Chapter 2', [['cereal', 'Cereal, and cheap clothes'], ['missions', 'Mr. Grenkov\'s missions'], ['kaz', 'Kaz, and the new teapot'], ['kazbus', 'The bus downtown'], ['purrsec', 'Purrsec'], ['purrshop', 'Purrsec\'s store'], ['bar', 'The Drowned Rat'], ['barmad', 'Every head turns'], ['jukebox', 'By the jukebox'], ['truedaemon', 'Her true form'], ['aftermath', 'On the floor of the Drowned Rat'], ['recovery', 'Waking up at Blanche\'s']]],
   ['Chapter 3', [['laundry', 'Laundry day'], ['library_gren', 'The library upstairs'], ['library', 'Required reading'], ['vellgate', 'The Vellgate at night'], ['kazmeals', 'Hot meals'], ['vellhall', 'The great hall'], ['winniesign', 'Apprentice! Here!'], ['cemetery', 'The old cemetery'], ['tombs', 'Opened graves'], ['cemparty', 'Empty-handed'], ['mausoleum', 'The mausoleum'], ['revenant', 'Something small'], ['cemhurt', 'To Blanche\'s, before we die'], ['john_door', 'Somebody at number 9'], ['john_look', 'He looks straight at you'], ['lantern_wet', 'Lantern Row, after the rain'], ['cassian', 'St. Cassian\'s College'], ['cassian_hall', 'Inside St. Cassian\'s'], ['gryphon', 'The Gryphon Quarter'], ['drama2', 'Alas, poor Yorick'], ['toilet_girl', 'Somebody in the corner'], ['stitches', 'Stitches']]],
-  ['Chapter 4', [['ranks', 'A visual aid, part two']]],
+  ['Chapter 4', [['ranks', 'A visual aid, part two'], ['market', 'Nobody behind the stalls'], ['market_show', 'The show'], ['showman', 'The Showman']]],
   ['Time together', [['wren_tail', 'Somebody following you'], ['aff_wren', 'An interview with Wren'], ['billy_cafe', 'Coffee at Bready or Not'], ['aff_billy', 'A pep talk at the dojo'], ['aff_grenkov', 'A teaset for Mr. Grenkov'], ['aff_isabella', 'Laps with Isabella'], ['aff_blanche', 'Lemon tart with Blanche'], ['aff_kaz', 'The comedy club queue'], ['aff_purrsec', 'The lost flash drive'], ['aff_winnie', 'Two tops, one opinion'], ['aff_john', 'A walk with John']]],
   ['Splash art', [['splash', 'The apprentice'], ['splash_kratos', 'Church Grim'], ['splash_metanoia', 'Gargoyle'], ['splash_harmonia', 'Church Bells'], ['splash_genesis', 'Yew Tree'], ['splash_gnosis', 'Stained Glass'], ['splash_apeiron', 'Pilgrim'], ['isabella', 'Isabella de Torquemada'], ['kazsplash', 'Kaz Hirano'], ['grenkovsplash', 'Mr. Grenkov'], ['blanchesplash', 'Blanche'], ['winniesplash', 'Winnie Speyer'], ['johnsplash', 'John Bellarmine'], ['oath_isabella', 'Isabella\'s Colada'], ['oath_kaz', 'Kaz\'s Void'], ['oath_winnie', 'Winnie\'s Gnosis'], ['oath_john', 'John\'s Scorching Fists']]],
   ['Places', [['map_day', 'Raincourt, by day'], ['map_night', 'Raincourt, by night'], ['street', 'The back alleys'], ['fight', 'Where the fights happen'], ['clinic', 'Blanche\'s office'], ['barbg', 'The dive bar'], ['toilet', 'The girls\' toilet']]],

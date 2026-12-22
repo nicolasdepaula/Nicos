@@ -450,11 +450,13 @@ async function mausSearch() {
 // the small sarcophagus, and what's in it. A very hard fight: it changes its principle (Winnie beats its own; for
 // two rounds in every four it takes one that beats hers)
 async function revenant() {
-  setArt('revenant', 900); await sleep(1000);
-  await talk(P.revSeen()); vnHide(); menu('', []);
+  view.focus = null; focusArt(0.4, 0.75, 1.7, 1); setArt('revenant', 1400); await sleep(1500); // the edge of it first: not what's inside
+  await talk(P.revSeen()); vnHide(); menu('', []); view.hush = false;
+  view.memory = false; focusArt(0.55, 0.42, 1.12, 900); await sleep(500);
   S.seen.revenant = 1; save(); codexCheck();
   const snap = { hp: S.hp, sp: S.sp, items: { ...S.items }, ally: { ...S.ally }, ally2: { ...S.ally2 } };
-  const go = () => battle(['infant_revenant'], { scene: 'mausoleum', story: true, bossSub: 'Revenant · The old cemetery', scale: true,
+  const numb = P.revNumb();
+  const go = () => battle(['infant_revenant'], { after: shaken(numb), scene: 'mausoleum', story: true, bossSub: 'Revenant · The old cemetery', scale: true,
     onShift: async (f, changed) => { if (changed && !S.cem.shifted) { S.cem.shifted = 1; await talk(P.revShift()); vnHide(); } },
     onWin: revWon, onLose: () => cemRetry(snap, go) });
   go();
@@ -504,7 +506,7 @@ async function johnDay(under) {
   log('<b>A Man of Few Words.</b> Lantern Row, in the morning.', true);
   await blackOut(card, 2600);
   await talk(P.johnDoor());
-  setArt('john_look', 260); await sleep(900);
+  setArt('john_look', 800); await sleep(1200);
   await talk(P.johnLook());
   const no = (await ask('Are you an exorcist?', P.johnAsk())) === 1;
   setArt(null, 900); await sleep(900);
@@ -603,7 +605,7 @@ async function girlFound(under) {
   await talk(P.girlSeen());
   view.focus = null; focusArt(0.5, 0.4, 1, 1); setArt('stitches', 1200); await sleep(1400);
   await talk(P.girlClose()); vnHide();
-  view.pale = { t0: clock(), at: [0.5, 0.25] }; sfx('mirror'); await sleep(2600);
+  view.pale = { t0: clock(), at: [0.5, 0.25] }; sfx('mirror'); await sleep(2600); // the same light every stitched one has (ambience.js), with her words in the middle of it
   await talk(P.girlLight()); vnHide(); menu('', []);
   focusArt(0.5, 0.225, 3.4, 2600); sfx('holy'); await sleep(1700);
   paleWhite(0, 1, 1500); await sleep(1700);
@@ -627,12 +629,11 @@ function girlFight() {
       }
       f.pose = '_stagger'; sfx('swish'); await sleep(900);
       await talk(P.girlFaint()); vnHide();
-      f.hp = 0; f.pose = null; f.fadeAt = Infinity; f.tag.remove(); sfx('hit'); if (view.pale) view.pale.out = clock(); // and the light goes with her
+      f.hp = 0; f.pose = null; f.fadeAt = Infinity; f.tag.remove(); sfx('hit'); // (and the light goes with her: paleBack())
       log('<b>???</b> faints.'); await sleep(2000);
       stopFight(done);
     },
     onWin: done, onLose: done });
-  view.pale = { t0: clock() - 9000 }; view.focus = null; paleWhite(1, 0, 1600);
 }
 async function girlDown() {
   view.pale = null;

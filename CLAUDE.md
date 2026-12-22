@@ -27,15 +27,21 @@ Read README.md first (how to run, lint and test; where everything is). This file
 - Dialogue lives in `P` (dialogue.js). A line is `[speaker, mood, text, cue]`: text may be a function,
   cue runs just before the line shows. Speakers: `hero`, `sayu`, `grenkov`, `isabella`, `blanche`, `kaz`,
   `purrsec`, `winnie`, `oldman`, `daemon`, `angel`, `narr`, `tip`, `caller` (a voice on the phone), `'e:<enemy id>:<Name>'`, or `'n:<townsfolk id>[:<Name>]'` (js/game/townsfolk.js; moods `happy`, `sad`).
-- What's really going on, for keeping new lines consistent: LORE.md (spoilers: the game mustn't give any of it away yet). The end of act 1, in progress: ACT1-FINALE.md (its art, asked for five at a time: ART-REQUESTS.md), and `wip/act1.js` (loaded only on `?wip`, plugged in through `NEXT` in core.js; never in index.html or a normal build, and not in the published game). Its pictures are in `wip/art/`, listed in `ARC_ART`; a creature's sheet goes through tools/build_enemies_hd.py like the rest, with its id in `WIP` there.
+- What's really going on, for keeping new lines consistent: LORE.md (spoilers: the game mustn't give any of it away yet). The end of act 1, in progress: ACT1-FINALE.md (its art, asked for five at a time: ART-REQUESTS.md), and `js/game/story-act1.js`, plugged into the free days through `NEXT` (core.js). One with no picture yet has a "To come" card where its fight goes; when its pictures arrive, it gets a line in `ARC_FIGHTS` and goes in like any other enemy, `stitched: true`.
 - Voices: VOICES.md. The angels speak King James English. Keep the city's crime "high but ordinary".
 - A hub scene starts with `clearStage(place, extra)`; a story picture with `setArt(key)` (images are
   `assets/scenes/<key>.jpg`, listed in js/art.js: a missing one is reported as an error).
+- Nothing may jump from one picture to the next. The stage crossfades by itself whenever the picture, the place or who's on it changes (`frame()`, stage.js), so give `setArt()`
+  500 ms or more, or change things under black: `blackIn()`, change, `blackOut()` (the black survives `gameLayout()`). `setArt(key, 1)` is only for under black. After a fight everyone stays
+  on the stage (`view.rest`) until a picture or a talk takes over; people who talk before a fight can stand on it (`view.live: true`). The one hard cut is the end of the dream.
+- Horror (js/game/dread.js): `dread(k)` closes the dark in and starts the heartbeat (0 to 1; it eases off by itself after two rounds of a fight), `loom(id)` puts a creature's own sprite in
+  the dark, `shudder()` jolts. When blows do nothing, `after: shaken(lines)` has him say so, more scared each time. A tinge: no gore, and be gentle with the children.
 - A new picture gets a line in `AIR` (js/game/ambience.js): flickering lights, fog, dust, steam, rain on its windows, sounds. Places
   in it are fractions of the picture; a new fight place also gets one in `FIGHT_AIR`. Keep fog and light off faces. Big soft layers are
   drawn small and stretched with `soft()`: painting them at full size is far too slow on a phone.
 - A fight the story plays itself (the girl in the toilet, story-ch3.js `girlFight()`) uses `order`, `cue`, `after` and `foeTurn`, and
-  ends with `stopFight()`; an enemy with `untouch` can't be hurt. `view.pale` is the white light round her (ambience.js).
+  ends with `stopFight()`; an enemy with `untouch` can't be hurt. `view.pale` is the white light round her, and round every `stitched` enemy:
+  `battle()` lights it by itself, and `paleIn(at)` is the way into the fight from their picture (ambience.js).
 - Every story `battle()` gets `onWin` and `onLose` (and `onFlee` if running away should be possible).
   The options are documented above `battle()` in combat.js.
 

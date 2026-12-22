@@ -1173,3 +1173,18 @@ button.row2.own[disabled]{opacity:1}button.row2.own .tx small{color:var(--gold)}
 /* a lot of short choices (where to look): two columns */
 body.play .menu.choice.two{grid-template-columns:1fr 1fr}
 @media (max-height:520px){body.play .menu.choice.two{max-height:62vh}body.play .menu.choice.two button{min-height:36px;padding-top:5px;padding-bottom:5px}}
+
+/* ---- the words: a talk fades in (unless it follows straight on from another), and his shake when he's frightened (dread.js) */
+@keyframes talkIn{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
+@keyframes tagIn{from{opacity:0}}
+@keyframes fearful{0%,100%{translate:0 0}20%{translate:-.7px .5px}40%{translate:.6px -.6px}60%{translate:-.5px -.4px}80%{translate:.7px .6px}}
+.talk{animation:talkIn .22s ease-out}
+.talk.cont{animation:none}
+.tag{animation:tagIn .5s ease-out .15s backwards}
+.talk.fear p{animation:fearful .22s linear infinite}
+.talk.fear .pf canvas{animation:fearful .19s linear infinite}
+@media(prefers-reduced-motion:reduce){.talk,.tag,.talk.fear p,.talk.fear .pf canvas{animation:none}}
+/* room for the little arrow at the end of a full line; and an enemy's plate steps back while two people have words in front of it */
+.talk .tx{padding-right:18px}
+.tag{transition:opacity .25s}
+.stage:has(.vn:not(.out)) .tag{opacity:0;pointer-events:none}

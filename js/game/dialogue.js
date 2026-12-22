@@ -14,11 +14,33 @@ const P = {
     ['narr', '', `Something is standing in it.`, () => { view.dream.foe = clock(); sfx('aura'); quake(500); }],
     ['hero', 'shock', `(Hit it. Whatever it is, hit it!)`],
   ],
+  // after each blow: it goes straight through, and he sees a little more of what's standing there
+  dreamNo: (n, kick) => ({
+    1: [
+      ['hero', 'shock', kick ? `My foot went right through it. There's... there's nothing there to kick.` : `My fist went right through it. There's... there's nothing there to hit.`],
+      ['hero', 'stern', `So what am I looking at?`],
+    ],
+    2: [
+      ['hero', 'stern', kick ? `Nothing! I might as well be kicking fog!` : `Nothing! I might as well be punching fog!`],
+      ['narr', '', `It breathes out. The smoke thins, just for a moment.`, () => { view.dream.clear = clock(); sfx('breath'); dread(0.55, 2200); }],
+      ['hero', 'shock', `Wait. That's a hood. There's somebody in there.`],
+      ['hero', 'hurt', `Those are ribs. Those lights are its eyes. And it hasn't got any...`],
+      ['hero', 'hurt', `...It hasn't got any feet.`, () => dread(0.75, 1500)],
+    ],
+    3: [
+      ['hero', 'hurt', kick ? `Why won't you feel it? WHY WON'T YOU FEEL IT?` : `Fall down. Please. Why won't you just fall DOWN?`, () => dread(0.9, 1200)],
+      ['narr', '', `It isn't looking at the light. It isn't looking at your fists. It's looking at you. It has been the whole time.`, () => { view.dream.flare = clock() + 9000; sfx('whisper'); }],
+      ['hero', 'hurt', `(It can see me. In here, in the dark, it can see ME.)`],
+      ['hero', 'shock', `No. No, no, stay back. Stay BACK!`],
+    ],
+  })[n],
   dreamHits: ['It goes straight through, like hitting smoke.', 'It doesn\'t hit back. It doesn\'t even move. It only looks at you.', 'Nothing. And its eyes are getting brighter.'],
   dreamWake: () => [
+    ['hero', 'shock', `...!`],
     ['hero', 'stern', `...That dream again.`],
     ['hero', 'stern', `The dark, the light, that thing. I have it almost every day.`],
-    ['hero', 'smile', `I'm used to it by now.`],
+    ['hero', 'stern', `I'm used to it by now.`],
+    ['hero', 'smile', `(One of these days, my hands will believe that.)`],
     ['narr', '', `You got up. The day went like any other.`],
   ],
   // the very start: he tells you about Raincourt, and about the night he can't remember. A flash
@@ -67,7 +89,7 @@ const P = {
   ],
   thugs2: () => [
     ['e:gang_member:Hoodlum', '', `Empty your pockets. Then we'll see how many teeth you get to keep.`],
-    ['narr', '', `The big one doesn't say a word. He steps back into the dark and watches. His eyes catch the streetlight wrong, like a cat's.`],
+    ['narr', '', `The big one doesn't say a word. He steps back into the dark and watches. For a second his eyes catch the streetlight wrong, like a cat's.`, () => { if (view.live) { view.enemies = view.enemies.filter((f) => f.id !== 'possessed'); sfx('step'); } }],
     ['hero', 'stern', `(Okay. Two of them. Fists up. Like in the videos.)`],
   ],
   tips: {
@@ -76,11 +98,18 @@ const P = {
   },
   boss: () => [
     ['narr', '', 'Your knuckles are split and your lip is bleeding, but the two of them are down. For one stupid second, you feel like a hero.'],
-    ['narr', '', 'Then the big one steps out of the dark. The air around him bends, like heat over a road. Red. Moving. Breathing.', () => (sfx('aura'), quake(500))],
+    ['narr', '', 'Then the big one steps out of the dark. The air around him bends, like heat over a road. Red. Moving. Breathing.', () => { if (B && !alive().length) bigOne(); dread(0.65, 1600); sfx('aura'); quake(500); }],
     ['e:possessed', '', 'Not bad. Not bad at all, little man.'],
     ['e:possessed', '', 'Now hold still. This won\'t take long. It never does.'],
     ['hero', 'shock', `What... what is that? Around him...`],
+    ['hero', 'hurt', `(It's turning its head. He isn't moving, and it's turning its head.)`, () => sfx('whisper')],
   ],
+  // hitting him: he doesn't feel it, and it gets worse (n: how many times you've tried)
+  bossNumb: (n) => ({
+    1: [['hero', 'shock', `He didn't even blink. That was everything I've got, and he didn't even BLINK.`]],
+    2: [['narr', '', `Your knuckles come away freezing. He looks down at where you hit him, and then at you, with something like pity.`], ['hero', 'hurt', `(That's not a man. I don't know what that is, but that's not a man.)`, () => dread(0.8, 1500)]],
+    3: [['hero', 'hurt', `(Somebody. Anybody.)`]],
+  })[n],
   bossAsk: () => [
     ['Run!', 'shock', [['narr', '', 'Your legs refuse. Something in his stare nails your feet to the pavement.']]],
     ['...Come on, then.', 'stern', [['e:possessed', '', 'Brave. They always taste better brave.']]],
@@ -117,7 +146,8 @@ const P = {
   ],
   saw2: () => [
     ['sayu', 'stern', `Listen. If you can see that, then there's someone you really need to—`],
-    ['narr', '', 'Heavy footsteps. Slow. Wet. Coming back up the street.', () => { setArt(null); sfx('step'); }],
+    ['narr', '', 'Heavy footsteps. Slow. Wet. Coming back up the street.', () => { setArt(null); sfx('step'); dread(0.55, 2200); }],
+    ['hero', 'hurt', `(No. Not him. Not again.)`],
     ['sayu', 'stern', `...Oh, you have GOT to be kidding me.`],
   ],
   back: () => [
@@ -448,15 +478,17 @@ const P = {
   ],
   site2: () => [
     ['narr', '', `You poke around for a while. Nothing. Nobody.`],
-    ['narr', '', `Then, from somewhere above you: metal ringing on metal. A scrape. And a groan, a man's groan, stretched out far too long.`, () => sfx('hit')],
+    ['narr', '', `Then, from somewhere above you: metal ringing on metal. A scrape. And a groan, a man's groan, stretched out far too long.`, () => { sfx('hit'); dread(0.4, 2600); }],
+    ['hero', 'stern', `(That's not somebody who's hurt. I don't know how I know that. It's just not.)`],
     ['narr', '', `It's coming from the scaffolding. You find a ladder and climb.`],
   ],
   scaffold: () => [
     ['narr', '', `Up on the boards, a young woman in a dark blazer stands with a sword in her hand. Facing her, something that used to be a workman lurches out of the archway: pale, torn, trailing smoke.`],
     ['hero', 'shock', `...No. No, no, no. Not again.`],
+    ['hero', 'hurt', `(I can see the bricks. I can see the bricks THROUGH him.)`],
     ['narr', '', `And then you see the other sword. Gold rings on the hilt, same as hers, glowing red. Hanging in the air at her shoulder. Nobody is holding it.`],
     ['hero', 'shock', `Your sword is FLOATING. Why is your sword floating?!`],
-    ['isabella', 'stern', `Civilian. Get behind me and don't touch anything.`],
+    ['isabella', 'stern', `Civilian. Get behind me and don't touch anything.`, () => dread(0, 2500)],
     ['hero', 'shock', `I'm not a... Mr. Grenkov sent me! I'm his new apprentice!`],
     ['isabella', 'squint', `...Of course he did.`],
     ['isabella', 'calm', `Fine. Then stand there and watch. Don't blink, apprentice.`],
@@ -478,7 +510,8 @@ const P = {
     ['narr', '', `The workman comes apart into cold smoke. The second sword turns once in the air, slow, and settles at her shoulder again like a hawk.`],
     ['hero', 'shock', `It's still FLOATING.`],
     ['isabella', 'calm', `It's a set. Swords come in sets, in my family. Close your mouth.`],
-    ['narr', '', `Then the archway breathes out again. Three more shapes shuffle out of the dark, caps pulled low, hands reaching.`, () => sfx('aura')],
+    ['narr', '', `Then the archway breathes out again. Three more shapes shuffle out of the dark, caps pulled low, hands reaching.`, () => { sfx('aura'); dread(0.45, 2000); }],
+    ['hero', 'hurt', `(They're all wearing the same face. They've all forgotten how to use it.)`],
     ['isabella', 'stern', `...Three of them.`],
     ['isabella', 'stern', `Apprentice. Catch.`],
     ['narr', '', `Something spins through the air at you. You catch it more by luck than skill: a plain-handled knife, its blade etched with tiny letters you can't read.`],
@@ -496,9 +529,11 @@ const P = {
     ['narr', '', `The last of them sinks into the boards like water into sand. Quiet again. You realise you're breathing very hard.`],
     ['hero', 'stern', `Is that... is that it?`],
     ['isabella', 'squint', `No. Those were the small ones. Something was keeping them here.`],
-    ['narr', '', `Down in the yard, a pallet of stone blocks shifts. Then a hand comes over the edge of the platform. A work glove. An orange vest. A yellow hard hat, cracked down the middle.`],
-    ['narr', '', `He hauls himself up onto the scaffold. A workman. Or he was, months ago. The thing wearing him now burns red around the edges.`, () => (sfx('aura'), quake(600))],
-    ['isabella', 'stern', `A corpse. One of them found a body to wear.`],
+    ['narr', '', `Down in the yard, a pallet of stone blocks shifts. Somebody grunts, like a man getting up for work.`, () => { dread(0.45, 2600); sfx('creak'); }],
+    ['narr', '', `Then a hand comes over the edge of the platform. A work glove. An orange vest. A yellow hard hat, cracked down the middle.`],
+    ['narr', '', `He hauls himself up onto the scaffold. A workman. Or he was, months ago. The thing wearing him now burns red around the edges.`, () => { loom('possessed_worker', { at: [0.62, 0.9], h: 0.66, ms: 1500 }); sfx('aura'); quake(600); dread(0.75, 2000); }],
+    ['hero', 'hurt', `(His mouth's moving. He's counting. He's counting bricks.)`],
+    ['isabella', 'stern', `A corpse. One of them found a body to wear.`, () => { unloom({ lit: true, ms: 1200 }); sfx('breath'); }],
     ['isabella', 'angry', `That makes it much stronger. Don't let it get its hands on you. And when it winds up, block, or get behind me.`],
   ],
   foremanAsk: () => [
@@ -724,11 +759,12 @@ const P = {
     ['narr', '', `She steps over the tape. After a moment, so do you.`],
   ],
   houseIn: () => [
-    ['narr', '', `The door gives with a long groan. Inside, the air is cold and perfectly still. It smells of damp paper and old wood. Somewhere upstairs, a floorboard creaks, and stops.`, () => sfx('creak')],
+    ['narr', '', `The door gives with a long groan. Inside, the air is cold and perfectly still. It smells of damp paper and old wood. Somewhere upstairs, a floorboard creaks, and stops.`, () => { sfx('creak'); dread(0.35, 3000); }],
+    ['hero', 'stern', `(It stopped when we came in.)`],
     ['isabella', 'calm', `Normally, this is where partners split up. One takes upstairs, one takes downstairs. Divide and conquer.`],
     ['hero', 'stern', `Okay. Which one do I...`],
     ['isabella', 'stern', `Not tonight. I don't want to see you dead. We stay together.`],
-    ['hero', 'grin', `That's almost sweet.`],
+    ['hero', 'grin', `That's almost sweet.`, () => dread(0, 2500)],
     ['isabella', 'stern', `It is practical. I cannot cover two floors at once, and you cannot cover one.`],
     ['tip', '', `Investigate to search the house: you'll turn up clues, supplies, and eidolons. There's no leaving and no resting until the job is done, so keep an eye on your bandages.`],
   ],
@@ -759,11 +795,13 @@ const P = {
     ['narr', '', `The cold has a direction now. It pulls you through the kitchen, past a table still set for four, to the back door. It hangs off one hinge.`],
     ['isabella', 'stern', `Outside. Whatever holds them, it's out there.`],
     ['narr', '', `The backyard. Long grass flattened by the rain, a rusted swing set, a tree with no leaves. One window of the house glows behind you, though there's no one inside to light it.`, () => setArt('yard', 1200)],
-    ['hero', 'stern', `...The swings are moving.`],
+    ['hero', 'stern', `...The swings are moving.`, () => { sfx('creak'); dread(0.45, 3000); }],
     ['isabella', 'calm', `The wind.`],
     ['hero', 'stern', `There's no wind.`],
     ['isabella', 'stern', `I know.`],
-    ['narr', '', `Three small figures stand by the swings with their backs to you. Then, all together, they turn around.`],
+    ['narr', '', `Three small figures are standing by the swings. They weren't there when you looked before. They have their backs to you.`, () => { [[0.63, 0.8, 0.29], [0.74, 0.84, 0.33], [0.86, 0.79, 0.28]].forEach(([x, y, h], i) => loom('child_spirit', { at: [x, y], h, dark: 1, breathe: 0, ms: 1600 + i * 500 })); dread(0.65, 2500); }],
+    ['hero', 'hurt', `(Don't turn round. Please don't turn round.)`, () => sfx('giggle')],
+    ['narr', '', `All together, without moving their feet, they turn round.`, () => { unloom({ lit: true, ms: 500 }); shudder(); dread(0.8, 600); }],
   ],
   trapdoor: () => [
     ['hero', 'stern', `Isabella. Over here.`],
@@ -776,18 +814,20 @@ const P = {
     ['isabella', 'stern', `This is it. This is where they come from.`],
     ['hero', 'stern', `So we just... open it?`],
     ['isabella', 'stern', `We open it. Stay behind me, and keep that knife up.`],
-    ['narr', '', `You pull together. The hinges scream. Under the door, stone steps lead down into the dark.`, () => (sfx('creak'), quake(400))],
+    ['narr', '', `You pull together. The hinges scream. Under the door, stone steps lead down into the dark.`, () => { sfx('creak'); quake(400); dread(0.35, 3000); }],
+    ['narr', '', `There are scratches on the underside of the door. A lot of them. Most of them are low down.`],
+    ['hero', 'hurt', `...Those are on the inside.`],
   ],
   cellar: () => [
     ['narr', '', `The steps lead down to a low room of stone and old timber. Shelves, crates, a barrel. Water drips somewhere you can't see.`, () => { setArt('cellar', 1400); sfx('drip'); }],
-    ['hero', 'hurt', `Oh, god. That smell.`],
+    ['hero', 'hurt', `Oh, god. That smell.`, () => dread(0.45, 3000)],
     ['hero', 'hurt', `What IS that?`],
     ['isabella', 'stern', `Breathe through your mouth. Short breaths.`],
     ['isabella', 'calm', `I can barely see anything past the light. A few stains on the floor. Puddles.`],
-    ['narr', '', `Then, from the far end of the room: a gurgle. Wet and slow. And under it, a low, guttural sound, like something trying to breathe through mud.`],
+    ['narr', '', `Then, from the far end of the room: a gurgle. Wet and slow. And under it, a low, guttural sound, like something trying to breathe through mud.`, () => { sfx('breath'); dread(0.6, 2000); }],
     ['hero', 'shock', `...Tell me you heard that.`],
     ['isabella', 'stern', `I heard it. Move slowly.`],
-    ['narr', '', `You go further in, one step at a time. Beyond the light, the dark is total.`, () => setArt('cellar_dark', 1600)],
+    ['narr', '', `You go further in, one step at a time. Beyond the light, the dark is total.`, () => { setArt('cellar_dark', 1600); dread(0.75, 3000); }],
     ['narr', '', `The stains on the floor aren't water. They're blood: some of it old and black, some of it not old at all.`],
     ['narr', '', `Shapes are slumped against the walls. It takes you a moment to understand that they were people once.`],
     ['hero', 'hurt', `Isabella...`],
@@ -795,15 +835,53 @@ const P = {
     ['narr', '', `A workbench. Jars on a shelf. A shovel and a pitchfork against the wall, crusted dark to the handles.`],
     ['hero', 'stern', `Gardening tools?`],
     ['isabella', 'stern', `I don't think he used them for gardening.`],
-    ['hero', 'shock', `And there. In the corner. That pile... is that more of them?`],
+    ['hero', 'shock', `And there. In the corner. That pile... is that more of them?`, () => loom('bloated_mass', { at: [0.63, 0.86], h: 0.6, dark: 0.93, breathe: 0, ms: 2600 })],
+    ['narr', '', `You hold up your phone. The light doesn't reach. It shows you an arm, and a shoe, and an arm that doesn't belong to either.`],
+    ['hero', 'hurt', `(Don't let it be people. Please don't let it be people.)`],
     ['isabella', 'shock', `...No.`],
-    ['narr', '', `The pile breathes.`],
+    ['narr', '', `The pile breathes.`, () => { view.looms.forEach((l) => (l.breathe = 0.045)); sfx('breath'); dread(0.95, 900); quake(300, 4); }],
+    ['hero', 'hurt', `(...)`],
     ['isabella', 'stern', `That isn't a pile of corpses. That's a teran. A Bloated Mass.`],
     ['hero', 'shock', `A WHAT?`],
     ['isabella', 'stern', `It's born from corpses, several of them, grown together into one. Leave enough of the dead in one place long enough, and something like that crawls out of them.`],
-    ['narr', '', `The mass heaves itself upright. Eyes open all over it, far too many, and a mouth splits wide across its middle.`, () => setArt('shed', 1000)],
+    ['narr', '', `The mass heaves itself upright. Eyes open all over it, far too many, and a mouth splits wide across its middle.`, () => { setArt('shed', 1000); unloom({ lit: true, ms: 1100 }); shudder(1000, 10); dread(0.8, 600); }],
+    ['hero', 'shock', `It's looking at me. Isabella, ALL of it is looking at me!`],
     ['isabella', 'angry', `And it isn't alone. Weapon up!`],
     ['narr', '', `Two small, cold figures step out from behind it.`, () => sfx('aura')],
+  ],
+  // what you say after your first blows at it (story-ch1.js, massFight())
+  massNumb: () => ({
+    1: [['narr', '', `It goes in up to the wrist. It's warm. Something in there takes hold of your fingers.`, () => { sfx('breath'); dread(0.7, 700); }], ['hero', 'shock', `It's got my hand! There's HANDS in there!`], ['isabella', 'angry', `Then pull!`]],
+    2: [['narr', '', `One of the small mouths, low down on its side, is whispering. It takes you a moment to make out the word. The word is "please".`, () => sfx('whisper')], ['hero', 'hurt', `...Isabella. It's talking.`], ['isabella', 'stern', `I know. Don't listen. It's the only kind thing we can do for them.`]],
+  }),
+  // the first time you meet one of the children, the woman and the man (each once)
+  childFirst: () => [
+    ['narr', '', `In the next room, a child giggles. Then again, very softly, in this one.`, () => { sfx('giggle'); dread(0.5, 2200); }],
+    ['hero', 'stern', `Isabella. Tell me that was you.`],
+    ['isabella', 'squint', `I do not giggle.`],
+    ['narr', '', `In the doorway, where there was nobody a second ago, a small girl is standing with her back to you. She has a toy dog in her hand. Her dress is dripping, and the floor under it is dry.`, () => { loom('child_spirit', { at: [0.53, 0.72], h: 0.4, dark: 1, breathe: 0, ms: 1800 }); dread(0.65, 2000); }],
+    ['hero', 'hurt', `Hey... are you lost? Are you...`],
+    ['narr', '', `She turns her head to look at you. Only her head. It goes on turning for longer than a head should.`, () => { unloom({ lit: true, ms: 450 }); shudder(); dread(0.85, 500); }],
+    ['hero', 'shock', `Nope. No. NO.`],
+    ['isabella', 'stern', `That isn't a child any more. Knife up. Be quick, and be kind.`],
+  ],
+  womanFirst: () => [
+    ['narr', '', `Somebody is crying in the kitchen. A woman, very quietly, the way you'd cry if you didn't want the children to hear.`, () => { sfx('sob'); dread(0.5, 2600); }],
+    ['hero', 'stern', `...There's nobody here. You said nobody's lived here for ninety years.`],
+    ['isabella', 'stern', `Nobody has.`],
+    ['narr', '', `The lamp starts to swing by itself. It swings away, and the doorway is empty. It swings back, and it isn't.`, () => { loom('wailing_woman', { at: [0.53, 0.78], h: 0.5, ms: 1500 }); sfx('creak'); dread(0.75, 1600); }],
+    ['narr', '', `Her hair floats round her head as if she were under water. She's stopped crying. She's listening.`],
+    ['hero', 'hurt', `(Don't look up. Don't look up. Please don't look up.)`],
+    ['narr', '', `She looks up.`, () => { unloom({ lit: true, ms: 350 }); shudder(1100, 10); sfx('scream'); dread(0.9, 400); }],
+  ],
+  manFirst: () => [
+    ['narr', '', `Creak. It comes from over your heads, slow and even. Creak. Like a rope taking a weight.`, () => { sfx('rope'); dread(0.5, 2600); }],
+    ['hero', 'stern', `It's an old house. Old houses creak.`],
+    ['isabella', 'calm', `Not in time.`],
+    ['narr', '', `There's a man on the landing. He's swaying a little, from side to side. Then he comes down the stairs, and his feet don't touch any of them.`, () => { loom('hanged_man', { at: [0.3, 0.82], h: 0.52, ms: 2200 }); dread(0.75, 2000); }],
+    ['hero', 'hurt', `(His head's on wrong. Why is his head on wrong?)`],
+    ['narr', '', `He gets to the bottom step. The creaking stops. He was making it with his mouth.`, () => { unloom({ lit: true, ms: 500 }); shudder(); dread(0.9, 500); }],
+    ['hero', 'shock', `Isabella!`], ['isabella', 'angry', `I see him! Keep moving!`],
   ],
   // mid-fight against the Bloated Mass: who noticed first (her blow barely lands, or your knife bites deep)
   principles: (k) => [
@@ -820,6 +898,7 @@ const P = {
   ],
   massDown: () => [
     ['narr', '', `The Bloated Mass shudders, sags, and slumps apart into a heap that doesn't move again. The gurgling stops.`],
+    ['narr', '', `The whispering goes on a little longer than the rest of it. Then that stops, too.`, () => sfx('whisper')],
     ['narr', '', `You're both on the floor. Neither of you remembers sitting down. Your arms are shaking, your ears are ringing, and every breath tastes like that smell.`],
     ['hero', 'hurt', `...Is it dead?`],
     ['isabella', 'stern', `It's dead.`],
@@ -1091,9 +1170,10 @@ const P = {
     ['kaz', 'calm', `Or we're early. Let's get a drink and wait. Soft drinks. We're working.`],
   ],
   barTurn: () => [
-    ['narr', '', `The jukebox cuts out mid-song.`],
+    ['narr', '', `The jukebox cuts out mid-song.`, () => { view.hush = true; dread(0.4, 1200); }],
     ['narr', '', `Every head in the bar turns toward you. All at once, like one animal.`],
-    ['narr', '', `Then the faces change. Teeth bared. Bottles coming up. Chairs scraping back. Somebody snaps a pool cue over his knee.`],
+    ['hero', 'stern', `(Nobody's blinking. Forty people, and nobody's blinking.)`, () => dread(0.65, 2200)],
+    ['narr', '', `Then the faces change. Teeth bared. Bottles coming up. Chairs scraping back. Somebody snaps a pool cue over his knee.`, () => { view.hush = false; shudder(500, 6); }],
     ['hero', 'shock', `What did we DO?`],
     ['kaz', 'shock', `Nothing. And there's still nothing in them. No aura at all. They're just... furious.`],
     ['narr', '', `"Get them!" somebody screams. "Don't let them out!"`],
@@ -1166,8 +1246,10 @@ const P = {
     ['daemon', 'angry', `I didn't want to do this here. It's so ugly.`],
   ],
   mvdTrue: (used) => [
-    ['narr', '', `The neon tubes pop, one by one, and go dark. Something cold and heavy spills across the floor, thick as smoke.`, () => (sfx('pop'), quake(500))],
-    ['narr', '', `When your eyes adjust, she isn't standing by the jukebox any more. Something else is.`],
+    ['narr', '', `The neon tubes pop, one by one, and go dark. Something cold and heavy spills across the floor, thick as smoke.`, () => { sfx('pop'); quake(500); dread(0.7, 1800); }],
+    ['narr', '', `Something in the dark is stretching. You can hear every bone in it.`, () => sfx('rope')],
+    ['narr', '', `When your eyes adjust, she isn't standing by the jukebox any more. Something else is.`, () => { shudder(700, 8); dread(0.85, 500); }],
+    ['hero', 'hurt', `(Horns. There are too many arms. She was drinking a beer five minutes ago.)`],
     ['daemon', 'grin', `Ugh. Look at me. I hate this form. Do you know how hard it is to find a jacket for four arms?`],
     ['daemon', 'grin', `Still. It does make things go so much faster. Let's be quick about it.`],
     ['hero', 'shock', `Kaz. Kaz, what is that?`],
@@ -1176,6 +1258,11 @@ const P = {
     ['kaz', 'stern', `${S.name}, it's on you. I'll keep you standing as long as I can. Be careful. Please.`],
     ['tip', '', `She's very strong. Kaz can only block and use items. When she winds up, Block.`],
   ],
+  // hitting her true form without an oath (story-ch2.js, daemonTrueFight())
+  mvdNumb: () => ({
+    1: [['narr', '', `It lands. She looks down at the spot, and then at you, the way you'd look at a child who had thrown a spoon.`], ['hero', 'hurt', `(I hit her. I know I hit her.)`, () => dread(0.75, 900)]],
+    2: [['daemon', 'grin', `I can hear your heart from here, you know. It's very sweet. It sounds like something trying to get out.`, () => dread(0.8, 900)]],
+  }),
   barFallen: () => [
     ['kaz', 'shock', `${S.name}! Hey. Stay with me. Up you get.`],
   ],
@@ -1657,7 +1744,7 @@ const P = {
     ],
     tombs: [
       ['narr', '', `Further in, the rows fall apart. Tombs stand open, their lids shoved aside and cracked. A grave has been dug up and left open, the earth heaped beside it. Stone crosses lie face down in the grass.`],
-      ['narr', '', `Not one tomb. Dozens. And every coffin you can see into is empty.`],
+      ['narr', '', `Not one tomb. Dozens. And every coffin you can see into is empty.`, () => { dread(0.4, 2600); }],
       ['winnie', 'shout', `...No. No, no, no.`],
       ['winnie', 'shout', `Who DOES this? These are people! Somebody's nan is in there! Somebody's little brother!`],
       ['kaz', 'calm', `Winnie.`],
@@ -1996,10 +2083,11 @@ const P = {
   // the girls' toilet: she's in the corner (toilet_girl), then up close (stitches)
   girlSeen: () => [
     ['narr', '', `Red tiles, a row of tall mirrors, a tap that somebody didn't turn off all the way. Isabella checks behind the first door, and then the second.`],
-    ['narr', '', `At the far end, where the sun doesn't reach, something moves.`],
+    ['narr', '', `At the far end, where the sun doesn't reach, something moves.`, () => { dread(0.6, 1500); sfx('whisper'); }],
+    ['narr', '', `She stops. In the mirrors, all in a row, eight of her stop. In the last one, there's somebody behind her.`],
     ['isabella', 'shock', `...`],
-    ['narr', '', `It's a girl. She has pushed herself as far into the corner as she can go. Two pale eyes are fixed on Isabella, and they are terrified.`],
-    ['isabella', 'calm', `I am not going to hurt you.`],
+    ['narr', '', `It's only a girl. She has pushed herself as far into the corner as she can go. Two pale eyes are fixed on Isabella, and they are terrified.`],
+    ['isabella', 'calm', `I am not going to hurt you.`, () => dread(0.15, 3000)],
     ['narr', '', `The girl presses herself harder against the wall.`],
     ['isabella', 'stern', `John. Come in here. Both of you, now.`],
     ['narr', '', `You're through the door before she has finished.`, () => sfx('slam')],
@@ -2232,9 +2320,10 @@ const P = {
   // what turns up outside, the second night (maus: the way in)
   cem2Find: (k) => ({
     graves: [
-      ['narr', '', `Last night's open graves, half full of rainwater now. Something has been at the edges of one: the mud is scraped, as if from the inside.`],
+      ['narr', '', `Last night's open graves, half full of rainwater now. Something has been at the edges of one: the mud is scraped, as if from the inside.`, () => { dread(0.45, 2200); }],
+    ['hero', 'hurt', `(Those are finger marks. Ten of them, all the way up. They're tiny.)`],
       ['winnie', 'calm', `...`],
-      ['kaz', 'stern', `That's not a shovel.`],
+      ['kaz', 'stern', `That's not a shovel.`, () => dread(0, 3000)],
     ],
     candles: [
       ['narr', '', `A ring of black candles on a flat tomb, drowned, and a chalk circle the rain has nearly washed off. They weren't here last night.`],
@@ -2275,7 +2364,7 @@ const P = {
   // inside the mausoleum
   mausIn: () => [
     ['narr', '', `Inside, the rain is only a sound. Stone tombs in rows down both sides, laurel wreaths carved on every one, and a sculpted figure asleep on the altar at the far end.`],
-    ['narr', '', `Two of the lids have been pushed off. There's something dark on the floor between them.`],
+    ['narr', '', `Two of the lids have been pushed off. There's something dark on the floor between them.`, () => dread(0.35, 3000)],
     ['hero', 'stern', `Is that...`],
     ['winnie', 'calm', `Don't touch anything. Look, don't touch.`],
   ],
@@ -2285,26 +2374,36 @@ const P = {
       ['kaz', 'calm', `...Mm.`],
     ],
     hands: [
-      ['narr', '', `Marks on the stone. Smears, dark and old-looking, and in the middle of them, handprints. Very small handprints.`],
+      ['narr', '', `Marks on the stone. Smears, dark and old-looking, and in the middle of them, handprints. Very small handprints.`, () => dread(0.55, 2200)],
+      ['narr', '', `They go along the floor. Then up the wall. Then across the ceiling, over your heads, towards the back.`],
       ['hero', 'shock', `Those are a baby's.`],
       ['winnie', 'calm', `Yeah. I know.`],
     ],
     cold: [
-      ['narr', '', `It's colder at the back. Your breath fogs. Somewhere in the dark, very faint, something is crying.`],
+      ['narr', '', `It's colder at the back. Your breath fogs. Somewhere in the dark, very faint, something is crying.`, () => { sfx('cry'); dread(0.6, 2200); }],
       ['kaz', 'stern', `You hear that?`],
       ['winnie', 'calm', `Everybody get ready. I mean it.`],
     ],
   }[k]),
-  // the small sarcophagus
+  // the small sarcophagus (its picture is up)
   revSeen: () => [
-    ['narr', '', `The crying stops. In the smallest sarcophagus, under the rags of a christening gown, something sits up.`],
-    ['narr', '', `Grey skin. Blue light where its eyes should be. Its mouth opens wider than a mouth should, and it screams.`, () => (sfx('scream'), quake(900))],
+    ['narr', '', `The crying is coming from the smallest sarcophagus. It isn't sad. It's more like somebody who has heard crying, and is trying it.`, () => { sfx('cry'); dread(0.7, 2600); }],
+    ['hero', 'hurt', `(It's a baby. It sounds just like a baby. So why do I want to run?)`],
+    ['narr', '', `You take one more step. The crying stops.`, () => { view.hush = true; dread(0.9, 1500); }],
+    ['narr', '', `...`],
+    ['narr', '', `Under the rags of a christening gown, something sits up.`, () => { view.hush = false; focusArt(0.58, 0.36, 1.5, 1800); sfx('breath'); }],
+    ['narr', '', `Grey skin. Blue light where its eyes should be. Its mouth opens wider than a mouth should, and it screams.`, () => { shudder(1200, 11); sfx('scream'); dread(1, 400); }],
     ['hero', 'shock', `...!`, () => memory(true)],
     ['hero', 'hurt', `(Red. A door. That sound... I've heard that sound before.)`],
     ['hero', 'shock', `(...And it's gone.) What the hell is THAT?!`, () => memory(false)],
     ['winnie', 'shout', `That's a revenant! A baby one! It's newborn, it's still small. This is the bud, boys. Nip it!`],
     ['kaz', 'stern', `Small?!`],
   ],
+  // after your first blows at it (story-ch3.js, revenant())
+  revNumb: () => ({
+    1: [['narr', '', `It doesn't fall over. It stops screaming, and looks at the mark you've left on it, and then it starts to laugh. A real one. A baby's.`, () => { sfx('giggle'); dread(0.8, 700); }], ['hero', 'hurt', `Make it stop. Somebody make it STOP.`], ['winnie', 'shout', `Don't listen to it, look at ME! Keep swinging!`]],
+    2: [['hero', 'hurt', `(It's holding its arms up. It wants to be picked up.)`, () => { sfx('cry'); }], ['kaz', 'stern', `Don't.`], ['hero', 'hurt', `I wasn't going to.`], ['kaz', 'calm', `You took a step.`]],
+  }),
   // mid-fight: it changes its principle
   revShift: () => [
     ['winnie', 'shout', `It changed! Its principle! It's not Metanoia any more, my hammer's just bouncing off!`],

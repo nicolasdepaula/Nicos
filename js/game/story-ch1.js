@@ -161,6 +161,7 @@ function secondWave() {
 async function foremanIntro() {
   await sleep(500);
   S.chStep = 'foreman'; save();
+  setArt('site', 900); await sleep(700);
   await talk(P.foreman());
   await ask('It lurches toward you.', P.foremanAsk());
   foremanFight();
@@ -477,7 +478,7 @@ async function investigateYard() {
   massFight();
 }
 function massFight() {
-  Object.assign(view, { scene: 'cellar' });
+  Object.assign(view, { scene: 'cellar' }); // (the picture and the thing in it stay up until the fight starts: P.cellar)
   houseFight(['child_spirit', 'bloated_mass', 'child_spirit'], 'mass', { scene: 'cellar', boss: true, bossSub: 'Boss · Under Hollin Road', after: async () => {
     S.chStep = 'after'; save();
     chapter1End();
@@ -505,12 +506,17 @@ const FIGHT_LINE = {
   mass: `The Bloated Mass drags itself out of its corner, and the floor shakes.`,
 };
 async function houseFight(ids, one, extra = {}) {
-  const h = S.hh;
-  log(one ? FIGHT_LINE[one] : pick(FIGHT_LINE.child));
-  await sleep(700);
+  const h = S.hh, first = { child_spirit: ['kid1', P.childFirst], wailing_woman: ['woman1', P.womanFirst], hanged_man: ['man1', P.manFirst] }[ids[0]];
+  if (first && !S.seen[first[0]] && (extra.scene || 'house') === 'house') { // the first time you see one of them, you see it coming
+    S.seen[first[0]] = 1; save();
+    if (view.art !== 'hinside') { setArt('hinside', 700); await sleep(700); }
+    await talk(first[1]());
+  } else { log(one ? FIGHT_LINE[one] : pick(FIGHT_LINE.child)); if (!extra.boss) { dread(0.45, 900); sfx(pick(['whisper', 'giggle', 'creak'])); } await sleep(1100); }
   // a checkpoint: losing puts you back here (a little patched up), to try the same fight again
   const snap = { hp: S.hp, sp: S.sp, ahp: S.ally.hp, asp: S.ally.sp, items: { ...S.items } };
+  const numb = P.massNumb();
   const go = () => battle(ids, { scene: extra.scene || 'house', story: true, boss: !!extra.boss, bossSub: extra.bossSub,
+    after: one === 'mass' ? shaken(numb) : null,
     onWin: async () => {
       h.kills += ids.length; h.kids = (h.kids || 0) + ids.filter((x) => x === 'child_spirit').length;
       if (one) h[one] = 1;

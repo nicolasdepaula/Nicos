@@ -175,16 +175,15 @@ const TESTS = {
     if (!ok) throw new Error('the prologue never finished: ' + JSON.stringify(await bot.state()));
   },
 
-  // the end of act 1, still being written (wip/act1.js): players never see any of it; and with ?wip, the days go round, guesses are
-  // judged, missions turn up clues, and time runs out
+  // the end of act 1 (js/game/story-act1.js): two free days after the ranks and then it starts by itself; the days go round, guesses
+  // are judged, missions turn up clues, and time runs out. Played on the title's preview, which has a save of its own
   async arc(bot) {
     const { p } = bot, need = (ok, msg) => { if (!ok) throw new Error(msg); };
-    // off: the file isn't loaded, nothing plugs in, and a player's days after the ranks are as they were
-    need(!(await bot.buttons()).some((b) => /Preview/.test(b.t)) && (await p.evaluate(() => !Object.keys(NEXT).length && typeof ARC === 'undefined')), 'the unwritten story is in the players\' game');
-    await bot.seed((s) => { Object.assign(s, { ch: 4, chStep: 'free', lvl: 12, oath: 'kratos', outfit: 'kratos' }); Object.assign(s.seen, { rank: 20, map: 1, wren: 1, billy: 1, stock: 1, oldman3: 1 }); s.day = { n: 40, t: 0, home: 1, w: 'sun', old: false, folk: null, mate: null, offers: [] }; });
-    need(await playUntil(bot, async (h3) => h3 === 'Home', { ms: 20000, policy: async () => true }), 'off: never woke up');
-    need(await p.evaluate(() => S.fin === null), 'off: it started anyway');
-    await p.evaluate(() => { S = null; }); await p.goto(p.url() + '?wip'); await p.waitForSelector('.menu button', { timeout: 20000 });
+    // the morning after the ranks: not yet
+    await bot.seed((s) => { Object.assign(s, { ch: 4, chStep: 'free', lvl: 12, oath: 'kratos', outfit: 'kratos' }); Object.assign(s.seen, { rank: 39, map: 1, wren: 1, billy: 1, stock: 1, oldman3: 1 }); s.day = { n: 40, t: 0, home: 1, w: 'sun', old: false, folk: null, mate: null, offers: [] }; });
+    need(await playUntil(bot, async (h3) => h3 === 'Home', { ms: 20000, policy: async () => true }), 'before it starts: never woke up');
+    need(await p.evaluate(() => S.fin === null), 'it started a day early');
+    await p.evaluate(() => { S = null; }); await p.reload(); await p.waitForSelector('.menu button', { timeout: 20000 });
     const real = await p.evaluate((k) => localStorage.getItem(k), KEY), ach0 = await p.evaluate(() => localStorage.getItem(STORE.achievements));
     // what counts as an answer
     const judged = await p.evaluate(() => { S = newState('Marshall', true, 'docks'); S.fin = { wrong: [] }; const k = (t) => arcJudge(t).k; const out = {

@@ -20,9 +20,12 @@ async function prologue() {
   await titleCard('Prologue', 'The Messenger', { hold: 2600, out: 4500 });
   await talk(P.city());
   await talk(P.open());
-  // the three of them, before the fight: two in front, the big one behind (no aura yet)
-  Object.assign(view, { hero: 'back', ally: null, ally2: null, front: 'hero', base: 166, fx: {}, pose: {}, pk: {}, swings: [],
-    enemies: [{ ...fakeFoe('possessed', 345), boss: false }, fakeFoe('street_thug', 180), fakeFoe('gang_member', 262)] });
+  // the three of them, before the fight: two in front, the big one behind (no aura yet). They talk where they stand, and the
+  // big one steps back into the dark (P.thugs2), so the fight starts without the picture changing
+  const [x1, x2] = slots()[2];
+  vnHide(); Object.assign(view, { live: true, hero: 'back', ally: null, ally2: null, front: 'hero', base: 166, fx: {}, pose: {}, pk: {}, swings: [],
+    enemies: [{ ...fakeFoe('possessed', slots()[3][2]), boss: false }, fakeFoe('street_thug', x1), fakeFoe('gang_member', x2)] });
+  await sleep(900);
   await talk(P.thugs());
   await ask('What do you say?', P.thugsAsk());
   await talk(P.thugs2());
@@ -30,15 +33,23 @@ async function prologue() {
     story: true, boss: true, protect: true, hpMul: 0.7, tips: P.tips,
     phase2: async () => {
       await sleep(700);
+      view.live = true; // he comes out of the dark while they talk (P.boss)
       await talk(P.boss());
       await ask('The big one is coming.', P.bossAsk());
-      addFoe('possessed');
-      B.foes[B.foes.length - 1].x = 262;
+      view.live = false;
+      if (!alive().length) bigOne(); // (the talk was skipped)
+      drawHud();
       await cutIn('boss', { id: 'possessed', name: '???', sub: 'Something is wrong with him' });
+    },
+    after: async (id) => { // nothing he does gets through to the big one
+      const big = B.phase2Done && alive()[0]; if (!big || id !== 'hero') return;
+      B.numb = (B.numb || 0) + 1; const l = P.bossNumb(B.numb); if (l) { await sleep(300); await talk(l); }
     },
     onLose: wakeUp, onWin: wakeUp,
   });
 }
+// the big one, stepping back out of the dark
+function bigOne() { addFoe('possessed'); const f = alive()[0]; f.x = 262; view.enemies = B.foes; return f; }
 // The dream. Not a battle(): nothing in it can win, lose or be learned, so it has its own three rounds,
 // with only Punch and Kick, and every blow does 0. The thing itself is drawn by drawNightmare() (stage.js)
 async function dream() {
@@ -63,12 +74,15 @@ async function dream() {
     await sleep(170);
     sfx('swish'); floatAt(NM.x * SW - OX, 96, '0', 'miss zero');
     log(`${m.name}: <b>no damage</b>. ${P.dreamHits[B.round - 1]}`);
-    if (B.round === 3) { view.dream.flare = clock() + 5000; sfx('aura'); quake(500); }
-    await sleep(B.round === 3 ? 1300 : 1500);
+    await sleep(700);
+    // each one goes through it, and each time he makes out a little more of what he's hitting
+    await talk(P.dreamNo(B.round, m === D.BASIC.kick));
   }
-  // and it's gone, all at once
+  // it leans down to him. And it's gone, all at once
+  view.dream.near = clock(); view.dream.flare = clock() + 9000; dread(1, 900); sfx('scream'); quake(1500, 9);
+  await sleep(1500);
   B = null; menu('', []); stage.ov.innerHTML = '';
-  clearStage('dark'); drawHud(); if ($('.log')) $('.log').innerHTML = '';
+  view.dread = null; creep(); clearStage('dark'); drawHud(); if ($('.log')) $('.log').innerHTML = '';
   await sleep(1800);
   await talk(P.dreamWake());
   vnHide();
@@ -96,8 +110,9 @@ async function wakeUp() {
   await ask('...', P.sawAsk());
   await talk(P.saw2());
   // he's back
-  Object.assign(view, { hero: 'back', sayu: false, enemies: [fakeFoe('possessed2', 262, true)] });
-  joinAlly(); view.ally = 'back'; drawHud();
+  joinAlly(); drawHud(); vnHide(); // back on their feet, on the stage, with him in front of them: from here to the end of the fight the picture is the same one
+  Object.assign(view, { live: true, hero: 'back', front: 'hero', ally: 'back', pk: {}, sayu: false, enemies: [fakeFoe('possessed2', 262, true)] });
+  dread(0.6, 1800); sfx('aura'); await sleep(900);
   await talk(P.back());
   await ask('Sayu stands beside you.', P.backAsk());
   await talk(P.bless());

@@ -50,13 +50,14 @@ profile (`JOBS=1` for one at a time). A failed test saves a screenshot to `tests
 | `js/game/core.js` | Shared helpers, options, sound (blips, fight sounds, the rain loop), safeguards, the save and the storage keys, everyone's stats |
 | `js/game/skillfx.js` | What each skill looks like in a fight (the `SKILL_FX` table): Kaz's sphere, Winnie's blackout, John's burning fists |
 | `js/game/ambience.js` | The atmosphere: what light, fog, dust, rain and sound each picture and fight gets (the `AIR` and `FIGHT_AIR` tables), and Options → Effects |
+| `js/game/dread.js` | The horror: the dark closing in and the heartbeat (`dread()`), shapes in the dark (`loom()`), jolts (`shudder()`), and what he says as his blows do nothing (`shaken()`) |
 | `js/game/stage.js` | The canvas and render loop: scenes, story pictures, fighters, effects |
 | `js/game/ui.js` | Layout, the log, menus, dialogue (`talk`, `ask`, `choose`), cut-ins, picture staging |
 | `js/game/screens.js` | Title, achievements, gallery, loading screens, free battle, new game, the hub, popups |
 | `js/game/dialogue.js` | `P`: every line of dialogue, by scene |
-| `js/game/story-*.js` | The prologue and chapters 1 to 3: the scenes, hubs and story fights |
+| `js/game/story-*.js` | The prologue and chapters 1 to 4: the scenes, hubs and story fights |
 | `js/game/city.js` | After "The Fool's Errand" (`S.ch` 3): the city map, the day (morning, afternoon, night), missions (urgent ones too), time with friends and their bond perks, the weather, the old man's visit, the party picker and the map guide |
-| `wip/act1.js` | **Spoilers.** The end of act 1, still being written: not in the players' game. `npm run serve`, then open `http://localhost:8000/?wip` and pick "Preview: end of act 1" (it has a save of its own). It plugs in through `NEXT` (core.js). To host a copy with it in: `sh tools/build_web.sh preview`, then add `?wip` to the address. `npm test arc` plays it |
+| `js/game/story-act1.js` | **Spoilers.** The end of act 1, still being written. It starts by itself two free days after chapter 4's ranks, and plugs in through `NEXT` (core.js). The title's "Preview: end of act 1" jumps into it, on a save of its own. `npm test arc` plays it |
 | `js/game/townsfolk.js` | The townsfolk you run into on the city map (one a day at most, no time spent): who they are, what they give, and the encounters (their lines are `P.folk`; faces from `tools/build_npcs.py`, speaker `'n:<id>'`) |
 | `js/game/ilmondo.js` | Ilmondo, the card game at the Drowned Rat (after chapter 2, at night): the cards, the rules engine and its AI, the table, the deck builder and the regulars you play (their lines are `P.ilm`) |
 | `js/game/combat.js` | Fights: setup (every `battle()` option is listed above it), turns, moves, damage, rewards |

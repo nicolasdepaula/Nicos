@@ -70,8 +70,10 @@ function battle(ids, opt) {
   if (opt.colada) { const k = opt.colada === 'atk' ? 'blade2' : 'ward'; B.as[k] = D.ALLY_SKILLS[k].rounds + (k === 'blade2' ? 1 : 0); } // Isabella's second sword, already out
   if (opt.blessed) B.ps.blessed = 1; // Sayu's blue light: hits harder, takes less, for the whole fight
   // solo: the companion fights alone while the hero watches (opt.solo)
-  Object.assign(view, { art: null, scene: opt.scene || 'alley', hero: 'back', ally: allyUp() ? 'back' : null, ally2: allyUp('ally2') && !opt.solo ? 'back' : null, solo: !!opt.solo, front: opt.solo ? 'ally' : 'hero', enemies: B.foes, base: 166, fx: {}, pose: {}, pk: {}, swings: [], throws: [] });
+  Object.assign(view, { art: null, rest: null, faint: null, live: false, looms: [], scene: opt.scene || 'alley', hero: 'back', ally: allyUp() ? 'back' : null, ally2: allyUp('ally2') && !opt.solo ? 'back' : null, solo: !!opt.solo, front: opt.solo ? 'ally' : 'hero', enemies: B.foes, base: 166, fx: {}, pose: {}, pk: {}, swings: [], throws: [] });
   stage.ov.innerHTML = '';
+  if (view.dread) dread(Math.min(view.dread.to, 0.7), 1500); // whatever he was afraid of comes into the fight with him, for a couple of rounds
+  paleFight(); // the white light round anyone stitched up (ambience.js)
   B.foes.forEach((f) => { f.tag = foeTag(f); stage.ov.append(f.tag); });
   log(opt.intro || `<em>${B.foes.map((f) => esc(f.label)).join(', ')} ${B.foes.length > 1 ? 'block' : 'blocks'} your way.</em>`);
   armsNote(B.foes);
@@ -232,6 +234,7 @@ async function shiftPr() {
 async function playerTurn() {
   vnHide();
   if (await breakCheck()) return;
+  if (view.dread && B.round === 2) dread(0, 5000);
   B.round++; B.aim = null; B.moved = {}; B.extra = {}; view.front = 'hero';
   drawHud();
   await shiftPr();
@@ -1138,6 +1141,7 @@ async function endBattle(res) {
   view.hold = !!opt.hold && res === 'win';
   if (view.hold) fs.forEach((f) => (f.fadeAt = Infinity)); else view.enemies = [];
   view.swings = []; stage.ov.innerHTML = ''; B = null;
+  view.rest = view.scene; if (view.dread) dread(0, 1600); // you're still standing where you fought, until the story moves on
   if (res === 'win' && opt.practice) {
     S.kos += fs.filter((f) => !f.fled).length; S.wins++; fs.filter((f) => !f.fled).forEach((f) => (metFoe(f.id).won += 1)); log(`<b>Victory.</b> Practice: no XP, no cash, no drops.`);
     mood = { name: 'happy', until: clock() + 2500 }; drawHud(); save(); opt.onWin();
@@ -1160,10 +1164,10 @@ async function endBattle(res) {
   } else if (res === 'fled') {
     drawHud(); opt.onFlee ? opt.onFlee() : hub();
   } else if (opt.again || !opt.onLose) {
-    view.hero = 'front'; log(`<em>Everything goes black.</em>`); drawHud();
+    view.faint = clock(); log(`<em>Everything goes black.</em>`); drawHud();
     await sleep(1000); loseMenu(opt, snap);
   } else {
-    view.hero = 'front'; log(`<em>Everything goes black.</em>`); drawHud();
+    view.faint = clock(); log(`<em>Everything goes black.</em>`); drawHud();
     await sleep(1100); opt.onLose();
   }
 }

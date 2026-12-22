@@ -7,7 +7,8 @@
 // a fresh stage for a new place: nobody on it, nothing left over from the scene before.
 // extra: anything else to set (art: null drops the story picture, hero: 'front' puts him on stage...)
 function clearStage(scene, extra = {}) {
-  Object.assign(view, { scene, hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false, hush: false, over: false, memory: false, dream: null, pale: null }, extra);
+  Object.assign(view, { scene, hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false, hush: false, over: false, memory: false, dream: null, pale: null, looms: [], live: false, rest: null, faint: null }, extra);
+  if (view.dread) dread(0, 900);
 }
 let stage = null; // {cv, ctx, ov, view}
 const view = { scene: 'title', hero: null, enemies: [], fx: {}, pose: {} };
@@ -17,7 +18,10 @@ function makeStage(cls = '') {
   wrap.innerHTML = `<canvas width="${A.W}" height="${A.H}"></canvas><div class="ov"></div>`;
   const cv = wrap.querySelector('canvas'), ctx = cv.getContext('2d');
   ctx.imageSmoothingEnabled = false;
-  if (stage) takeSnap(stage.cv); // a new screen: what the old one showed fades out over it
+  if (stage) { // a new screen: what the old one showed fades out over it. If the old one was black (blackIn()), the black comes along, and nothing under it is seen again
+    const dark = [...stage.wrap.querySelectorAll('.titlecard:not(.gone)')];
+    takeSnap(dark.length ? null : stage.cv); wrap.append(...dark);
+  }
   stage = { wrap, cv, ctx, ov: wrap.querySelector('.ov') };
   cv.addEventListener('click', (e) => stageTap(e));
   return wrap;
@@ -128,7 +132,7 @@ function drawNightmare(x, W, H, t) {
   x.imageSmoothingEnabled = true; x.drawImage(c, 0, 0, w, H); x.imageSmoothingEnabled = false;
 }
 function paintNightmare(x, W, H, t) {
-  const d = view.dream, li = nmIn(d.light, 3200, t), k = nmIn(d.foe, 3800, t), im = A.img.nightmare, cx = W * NM.x;
+  const d = view.dream, li = nmIn(d.light, 3200, t), k = nmIn(d.foe, 3800, t), im = A.img.nightmare, cx = W * NM.x, see = nmSee(d, t), nr = nmNear(d, t);
   if (li > 0) { // the light it stands in
     const g = x.createRadialGradient(cx, H * 0.42, 0, cx, H * 0.42, H * 1.05), f = li * (0.9 + 0.1 * Math.sin(t / 640));
     g.addColorStop(0, `rgba(120,185,225,${0.5 * f})`); g.addColorStop(0.45, `rgba(60,105,150,${0.26 * f})`); g.addColorStop(1, 'rgba(20,40,70,0)');
@@ -145,20 +149,24 @@ function paintNightmare(x, W, H, t) {
       y.globalAlpha = 1; y.drawImage(im, i * NM.w, r, NM.w, 2, dx, r, NM.w, 2);
       y.globalAlpha = mix; y.drawImage(im, ((i + 1) % NM.n) * NM.w, r, NM.w, 2, dx, r, NM.w, 2);
     }
-    const sc = NM.sc * (1 + 0.012 * Math.sin(t / 1300)), w = NM.w * sc, h = NM.h * sc, lx = cx - w * 0.547, ly = NM.y + Math.sin(t / 1700) * 3 + (1 - k) * 26;
+    const sc = NM.sc * nr * (1 + 0.012 * Math.sin(t / 1300)), w = NM.w * sc, h = NM.h * sc, lx = cx - w * 0.547, ly = nmTop(nr, t, k);
     x.save(); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
     x.globalAlpha = 0.16 * k; x.drawImage(c, lx - 9 - Math.sin(t / 900) * 5, ly - 5, w * 1.06, h * 1.04); x.drawImage(c, lx + 4 + Math.sin(t / 1100) * 6, ly + 3, w, h); // smears of itself
-    x.globalAlpha = 0.56 * k; x.drawImage(c, lx, ly, w, h);
+    x.globalAlpha = (0.56 + 0.26 * see) * k; x.drawImage(c, lx, ly, w, h);
     x.restore();
-    smokePuffs(x, W, H, t + 4000, 22, cx, W * 0.27, -10, H + 40, '26,36,56', 0.66 * k); // dark smoke over it
+    smokePuffs(x, W, H, t + 4000, 22, cx, W * 0.27, -10, H + 40, '26,36,56', 0.66 * k * (1 - 0.5 * see)); // dark smoke over it, thinner once he starts to see what it is
     smokePuffs(x, W, H, t * 1.2, 13, cx, W * 0.34, -20, H + 10, '120,165,200', 0.2 * k); // and pale wisps
   }
 }
+// the smoke thinning (view.dream.clear), and the thing leaning down over him at the end (view.dream.near): how much, and where its top is then
+const nmSee = (d, t) => (d.clear ? nmIn(d.clear, 2600, t) : 0);
+const nmNear = (d, t) => { const k = d.near ? clamp((t - d.near) / 1500, 0, 1) : 0; return 1 + 0.06 * nmSee(d, t) + 1.5 * k * k * k; };
+const nmTop = (nr, t, k) => NM.y + Math.sin(t / 1700) * 3 + (1 - k) * 26 - (nr - 1) * 43 * NM.sc * 0.8; // (43: its eyes, which stay where they are)
 // what shines in the dream: a haze of pale blue, and its eyes and mouth burning through the smoke
 function nightmareLight(x, W, H, t) {
   const d = view.dream, li = nmIn(d.light, 3200, t), k = nmIn(d.foe, 3800, t), cx = W * NM.x; if (!li) return;
   const glowAt = (px, py, r, a, col = '150,225,255') => { const g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(0.35, `rgba(${col},${a * 0.35})`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2); };
-  const sc = NM.sc * (1 + 0.012 * Math.sin(t / 1300)), ly = NM.y + Math.sin(t / 1700) * 3 + (1 - k) * 26, fl = d.flare > t ? 1.9 : 1, fk = 0.86 + 0.14 * Math.sin(t / 170) * Math.sin(t / 97);
+  const nr = nmNear(d, t), sc = NM.sc * nr * (1 + 0.012 * Math.sin(t / 1300)), ly = nmTop(nr, t, k), fl = d.flare > t ? 1.9 : 1, fk = 0.86 + 0.14 * Math.sin(t / 170) * Math.sin(t / 97);
   x.save(); x.globalCompositeOperation = 'lighter';
   glowAt(cx, H * 0.4, H * 0.95, 0.34 * li * fl, '70,165,225');
   if (k > 0) {
@@ -281,18 +289,23 @@ function takeSnap(src) {
   }
   snap.armed = true; // timed from the next frame drawn
 }
-function stageKey(artKey) { // what counts as a new shot: another picture, another place, people arriving or leaving
+function stageKey(artKey) { // what counts as a new shot: another picture, another place, anybody arriving or leaving
   if (artKey) return 'art:' + artKey;
-  return 'place:' + view.scene + (view.hero || view.enemies.length || view.ally ? ':people' : '');
+  const who = view.hero === 'back' ? teamOnStage() : view.hero ? ['front', view.sayu && 'sayu'] : [];
+  return 'place:' + view.scene + ':' + who.filter(Boolean).join('+') + ':' + view.enemies.map((f) => f.id + Math.round(f.x)).join('+');
 }
+// the picture behind people talking face to face: the place they're in. Not while a picture is up, or while the people
+// are meant to be seen on the stage: a fight, the moment after one (view.rest), or a scene played out there (view.live).
+// Mid-fight it's the fight's own backdrop, so only the people change
+const talkArt = () => (view.art || view.hold || view.live || (!vnEl && (B || view.rest === view.scene)) ? null : (B && FIGHT_ART[view.scene]) || PLACE_ART[view.scene]);
 function frame(t) {
   requestAnimationFrame(frame); t = gameTime(t); // (the stage's own time: core.js)
   if (!stage || !document.body.contains(stage.cv)) return;
-  const vnBg0 = !view.art && (vnEl || !B) && !view.hold && PLACE_ART[view.scene];
+  const vnBg0 = talkArt();
   const key = stageKey(view.art || (view.scene === 'room' ? 'home' : vnBg0 || null));
-  if (key !== snap.key) {
-    if (snap.key !== undefined) { takeSnap(stage.cv); snap.ms = (view.art && view.artT0 > t - 100 ? view.artMs : 650 / OPT.speed) || 650; }
-    if (view.scene === 'dark') snap.cv = null; // out like a light: nothing of the shot before lingers
+  if (key !== snap.key) { // (snap.armed: a new screen has just kept the old one's last frame, and nothing has been drawn on this one yet)
+    if (snap.key !== undefined) { if (!snap.armed) takeSnap(stage.cv); snap.ms = (view.art && view.artT0 > t - 100 ? view.artMs : 650 / OPT.speed) || 650; }
+    if (view.scene === 'dark') snap.cv = null; // out like a light: nothing of the shot before lingers (waking from the dream)
     snap.key = key;
   }
   if (snap.armed) { snap.armed = false; snap.t0 = t; }
@@ -321,6 +334,7 @@ function frame(t) {
   } else drawScene(x, W, H);
   const airKey = art ? artKey : FIGHT_ART[view.scene]; // what's in the air (ambience.js)
   if (airKey) airBack(x, W, H, t, airKey, !art && inFight());
+  if (view.looms && view.looms.length) drawLooms(x, W, H, t);
   if (view.pale) paleBack(x, W, H, t);
   if (!art) airPool(x, W, H, t);
   if (view.fightMiasma && !art) { // her true form, before the oath: the miasma fills the whole bar
@@ -494,6 +508,7 @@ function frame(t) {
     x.restore();
   }
   if (view.dream && !art) nightmareLight(x, W, H, t); // over the red, or it would drown
+  if (view.dread) dreadFront(x, W, H, t);
   const drizzle = DRIZZLE.has(artKey), sl = slowRate();
   const outdoors = artKey !== 'home' && !SPLASH.has(artKey) && !INDOOR.has(artKey) && !INDOOR.has(view.scene) && !dry(artKey) && !dry(view.scene) && (view.scene !== 'room' || drizzle);
   view.wet = !artKey ? 0 : drizzle ? 1 : outdoors ? 2 : 0; // for the rain you hear (boot.js)
@@ -509,7 +524,7 @@ function frame(t) {
     if (t > view.nextBolt) { view.bolt = t; view.nextBolt = t + 9000 + Math.random() * 16000; setTimeout(() => sfx('thunder'), 500 + Math.random() * 900); }
     const bt = t - (view.bolt || -1e9);
     if (bt < 900) {
-      const f = bt < 70 ? 0.42 : bt < 140 ? 0.05 : bt < 240 ? 0.3 : 0.3 * (1 - (bt - 240) / 660);
+      const f = boltAt(bt, 0.36);
       x.fillStyle = `rgba(210,222,255,${Math.max(0, f)})`; x.fillRect(0, 0, W, H);
     }
     x.strokeStyle = '#9fb4d855'; x.lineWidth = 1; x.beginPath();
@@ -523,8 +538,9 @@ function frame(t) {
   }
   // the flash that starts and ends a memory, indoors as well as out (outdoors the storm's own flash shows it)
   const mt = t - (view.mflash || -1e9);
-  if (mt < 900 && !outdoors && !drizzle) { const f = mt < 70 ? 0.5 : mt < 140 ? 0.08 : mt < 240 ? 0.35 : 0.35 * (1 - (mt - 240) / 660); x.fillStyle = `rgba(255,236,236,${Math.max(0, f)})`; x.fillRect(0, 0, W, H); }
-  if (view.flash > t) { x.fillStyle = '#c8423c55'; x.fillRect(0, 0, W, H); }
+  if (mt < 900 && !outdoors && !drizzle) { const f = boltAt(mt, 0.45); x.fillStyle = `rgba(255,236,236,${Math.max(0, f)})`; x.fillRect(0, 0, W, H); }
+  if (view.flash > t) { x.fillStyle = `rgba(200,66,60,${0.33 * Math.min(1, (view.flash - t) / 160)})`; x.fillRect(0, 0, W, H); } // hurt: a red wash that fades
+  if (view.faint) { const k = clamp((t - view.faint) / (1000 / OPT.speed), 0, 1); x.fillStyle = `rgba(6,0,4,${0.86 * k * k * (3 - 2 * k)})`; x.fillRect(0, 0, W, H); } // beaten: the dark comes up over everything
   const sk = clamp((t - snap.t0) / snap.ms, 0, 1);
   if (sk < 1) { // the shot before, fading out (or black, at the start)
     x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1 - sk * sk * (3 - 2 * sk);
@@ -533,6 +549,8 @@ function frame(t) {
   }
   updateTags();
 }
+// a flash of lightning over 900 ms: it comes up fast, dips, and dies away (no hard on and off)
+const boltAt = (t, a) => a * Math.max(clamp(t / 60, 0, 1) * (1 - ease01((t - 60) / 170)), 0.7 * ease01((t - 150) / 90) * (1 - ease01((t - 240) / 660)));
 // a flash of lightning, and the picture turns red (a memory) or back
 function memory(on) { view.bolt = view.mflash = clock(); view.nextBolt = view.bolt + 12000; sfx('thunder'); view.memory = on; }
 // the place itself, drawn to cover the stage however wide it is
@@ -550,10 +568,10 @@ const INDOOR = new Set(['dream', 'dark', 'aff_winnie', 'mausoleum', 'revenant', 
 const WHOLE = new Set(['photo', 'trapdoor', 'drama1', 'drama2']); // pictures shown whole, on black, however wide the screen
 // dry(k): no rain on k. The old cemetery: dry the first night (the moon is out), pouring the second
 const dry = (k) => DRY.has(k) && !(k === 'cemetery' && S && S.chStep === 'cem2');
-const DRY = new Set(['aff_wren', 'aff_john', 'site', 'scaffold', 'meet', 'aff_isabella', 'map_day', 'map_night', 'cemetery', 'tombs', 'cemparty', 'john_door', 'john_look', 'lantern_wet', 'cassian']); // the rain has stopped (puddles, sun; the moon over the old cemetery)
+const DRY = new Set(['market', 'market_show', 'showman', 'aff_wren', 'aff_john', 'site', 'scaffold', 'meet', 'aff_isabella', 'map_day', 'map_night', 'cemetery', 'tombs', 'cemparty', 'john_door', 'john_look', 'lantern_wet', 'cassian']); // the rain has stopped (puddles, sun; the moon over the old cemetery)
 const SPLASH = new Set(['splash', 'splash_kratos', 'splash_metanoia', 'splash_harmonia', 'splash_genesis', 'splash_gnosis', 'splash_apeiron', 'isabella', 'kazsplash', 'grenkovsplash', 'blanchesplash', 'winniesplash', 'johnsplash']); // splash art behind the gear and skill menus
-const ART_Y = { hug: 0.05, busstop: 0.1, truedaemon: 0, missions: 0, aff_blanche: 0.05, aff_purrsec: 0.05, aff_billy: 0.1, aff_kaz: 0.15, aff_winnie: 0.1, aff_grenkov: 0.1, aff_john: 0, winniesign: 0.05, billy_cafe: 0.1, laundry: 0.05, recovery: 0.2, kazmeals: 0.15, oath_kaz: 0.05, oath_isabella: 0.1, oath_winnie: 0.2, john_look: 0, john_door: 0.7, stitches: 0.04, oath_john: 0.1 }; // where a cropped picture keeps its view (0 = top, default the middle)
-const PLACE_ART = { library: 'library', lantern: 'lantern', hollin: 'leave', alley: 'street', parlour: 'parlour', site: 'site', avenue: 'avenue', clinic: 'clinic', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg', vellhall: 'vellhall', cemetery: 'cemetery', mausoleum: 'mausoleum', lantern_wet: 'lantern_wet', cassian: 'cassian', cassian_hall: 'cassian_hall', gryphon: 'gryphon' }, FIGHT_ART = { alley: 'fight', site: 'site', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg', cemetery: 'cemetery', mausoleum: 'mausoleum', toilet: 'toilet' };
+const ART_Y = { showman: 0, market_show: 0.6, hug: 0.05, busstop: 0.1, truedaemon: 0, missions: 0, aff_blanche: 0.05, aff_purrsec: 0.05, aff_billy: 0.1, aff_kaz: 0.15, aff_winnie: 0.1, aff_grenkov: 0.1, aff_john: 0, winniesign: 0.05, billy_cafe: 0.1, laundry: 0.05, recovery: 0.2, kazmeals: 0.15, oath_kaz: 0.05, oath_isabella: 0.1, oath_winnie: 0.2, john_look: 0, john_door: 0.7, stitches: 0.04, oath_john: 0.1 }; // where a cropped picture keeps its view (0 = top, default the middle)
+const PLACE_ART = { market: 'market', library: 'library', lantern: 'lantern', hollin: 'leave', alley: 'street', parlour: 'parlour', site: 'site', avenue: 'avenue', clinic: 'clinic', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg', vellhall: 'vellhall', cemetery: 'cemetery', mausoleum: 'mausoleum', lantern_wet: 'lantern_wet', cassian: 'cassian', cassian_hall: 'cassian_hall', gryphon: 'gryphon' }, FIGHT_ART = { market: 'market', alley: 'fight', site: 'site', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg', cemetery: 'cemetery', mausoleum: 'mausoleum', toilet: 'toilet' };
 
 // how tall everyone is. Each sheet was drawn to fill its own frame, so the pictures say nothing about it: this does (1: Kaz).
 // John, Grenkov, Blanche, Kaz, the hero, Winnie, Sayu, Isabella, from tallest to shortest

@@ -658,8 +658,8 @@ const ARC_NIGHT = {
     await talk([
       ['narr', '', `Home. You take one shoe off. Then you find a notebook with a few pages left in it, before the day starts to go blurry.`],
       ['hero', 'stern', `(Okay. Everything I saw. Even the stupid bits.)`]]); vnHide();
-    await popup({ kicker: 'In your notes', title: 'The Showman', stamp: '✎', html: `<span class="jot"><i>Dead for months. EVERYBODY could see him, not just us.</i><i>White skin. Neat stitches. Pale eyes. The same white light as the girl from the school.</i><i>No principle. Same as her. But we could hurt him. Nothing hurt her. Why?</i>
-      <i>At least four people, Blanche says. The face was Purrsec's cup guy. The rest: ???</i><i>A cup, a knife, a coin, a stick. Always the same order. One arm up, one arm down.</i><i>Who SEWS like that?</i></span>` });
+    await popup({ kicker: 'In your notes', title: 'The Showman', stamp: '✎', html: `<span class="jot"><i>Dead for months. EVERYBODY could see him, not just us.</i><i>White skin, neat stitches, that white light. Like the girl from the school.</i><i>No principle. Same as her. But we could hurt him. Nothing hurt her. Why?</i>
+      <i>At least four people, Blanche says. One was Purrsec's cup guy.</i><i>Cup, knife, coin, stick. Always that order. One arm up, one down.</i><i>Who SEWS like that?</i></span>` });
     await talk([
       ['narr', '', `Then you tell everyone what happened today. All the exorcists, one after another, until your thumbs hurt. Mr. Grenkov hasn't got a phone, so Kaz promises to take it to him with his tea.`],
       ['hero', 'stern', `(There. Now everybody knows as much as I do. Poor things.)`],

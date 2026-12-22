@@ -370,29 +370,30 @@ function newHero() {
       <img class="splash" src="assets/scenes/splash.jpg" alt="">
     </section>
     <section class="opts box"></section></div>`;
-  const opts = $('.opts');
-  function render() {
-    const J = D.JOBS[job], an = (k) => D.ATTRS.find((a) => a[0] === k)[1];
-    opts.innerHTML = `<div class="row"><label for="nm">Name</label><input id="nm" maxlength="14" value="${esc(name)}"></div>` +
-      `<div class="jobq">No family, and no school since the money ran out. What do you do for a living?</div>` +
-      `<div class="motives jobs">${Object.entries(D.JOBS).map(([id, j]) => `<button data-job="${id}" class="${id === job ? 'on' : ''}"><b>${esc(j.name)}</b>+2 ${esc(an(j.attr))}</button>`).join('')}</div>` +
-      `<p class="jobtxt">${esc(J.txt)} <b>+2 ${esc(an(J.attr))}.</b></p>` +
-      `<div class="difs">${Object.entries(DIFFS).map(([id, d]) => `<button data-dif="${id}" class="${id === dif ? 'on' : ''}">${esc(d.name)}</button>`).join('')}</div>` +
-      `<p class="jobtxt diftxt">${esc(DIFFS[dif].txt)} <b>You can change it later in Options.</b></p>` +
-      `<label class="skip"><input type="checkbox" id="skip"> Skip the prologue</label>` +
-      `<div class="actions"><button class="btn" id="back">Back</button><button class="btn go" id="go">Begin</button></div>`;
-    const nm = $('#nm'); nm.addEventListener('input', () => (name = nm.value));
-    opts.querySelectorAll('[data-job]').forEach((b) => (b.onclick = () => { job = b.dataset.job; sfx('blip'); render(); }));
-    opts.querySelectorAll('[data-dif]').forEach((b) => (b.onclick = () => { dif = b.dataset.dif; sfx('blip'); render(); }));
-    $('#go').onclick = () => {
-      name = (name || '').trim() || 'Marshall';
-      const skip = $('#skip').checked;
-      S = newState(name.slice(0, 14), skip, job, dif);
-      save(); intro();
-    };
-    $('#back').onclick = title;
+  const opts = $('.opts'), an = (k) => D.ATTRS.find((a) => a[0] === k)[1];
+  opts.innerHTML = `<div class="row"><label for="nm">Name</label><input id="nm" maxlength="14" value="${esc(name)}" autocomplete="off" spellcheck="false" enterkeyhint="done"></div>` +
+    `<div class="jobq">No family, and no school since the money ran out. What do you do for a living?</div>` +
+    `<div class="motives jobs">${Object.entries(D.JOBS).map(([id, j]) => `<button data-job="${id}"><b>${esc(j.name)}</b>+2 ${esc(an(j.attr))}</button>`).join('')}</div><p class="jobtxt jt"></p>` +
+    `<div class="difs">${Object.entries(DIFFS).map(([id, d]) => `<button data-dif="${id}">${esc(d.name)}</button>`).join('')}</div><p class="jobtxt diftxt"></p>` +
+    `<div class="actions"><label class="skip"><input type="checkbox" id="skip"> Skip the prologue</label><button class="btn" id="back">Back</button><button class="btn go" id="go">Begin</button></div>`;
+  function paint() { // what's picked (the rest of the page stays as it is: the name, the tick, and where the keyboard is)
+    const J = D.JOBS[job], mark = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); };
+    opts.querySelectorAll('[data-job]').forEach((b) => mark(b, b.dataset.job === job)); opts.querySelectorAll('[data-dif]').forEach((b) => mark(b, b.dataset.dif === dif));
+    opts.querySelector('.jt').innerHTML = `${esc(J.txt)} <b>+2 ${esc(an(J.attr))}.</b>`; opts.querySelector('.diftxt').innerHTML = `${esc(DIFFS[dif].txt)} <b>You can change it later in Options.</b>`;
   }
-  render();
+  opts.querySelectorAll('[data-job]').forEach((b) => (b.onclick = () => { job = b.dataset.job; sfx('blip'); paint(); }));
+  opts.querySelectorAll('[data-dif]').forEach((b) => (b.onclick = () => { dif = b.dataset.dif; sfx('blip'); paint(); }));
+  const nm = $('#nm'), go = $('#go'); let gone = false;
+  nm.addEventListener('input', () => (name = nm.value));
+  nm.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go.focus(); } });
+  go.onclick = () => {
+    if (gone) return; gone = true; // (one game a tap, however fast)
+    name = (name || '').trim() || 'Marshall';
+    S = newState(name.slice(0, 14), $('#skip').checked, job, dif);
+    save(); intro();
+  };
+  $('#back').onclick = title;
+  paint(); go.focus({ preventScroll: true });
 }
 
 // ------------------------------------------------------------------ hub (your room)
@@ -410,6 +411,7 @@ async function intro() {
 // prologue) comes through here and lands on the current chapter's hub
 function hub() {
   if (S && !FREE) achSync(S);
+  if (S.hp <= 0) comeTo(); // a save from right after a defeat (the game was closed there)
   vnHide();
   if (S.tut === 1) return intro(); // quit during the prologue: it starts over
   A.dress(S.outfit); // his clothes (an oath outfit, once he has one); loaded already by now, as a rule
@@ -479,7 +481,7 @@ function popup({ kicker = '', title, body = '', html = '', foot = '', buttons = 
     const el = document.createElement('div'); el.className = 'popup';
     el.innerHTML = `<div class="card box"><small>${esc(kicker)}</small><h2>${esc(title)}</h2><p>${html || esc(body)}</p>${foot ? `<p class="foot">${esc(foot)}</p>` : ''}
       <div class="acts">${buttons.map((b, i) => `<button class="btn${b.primary ? ' go' : ''}" data-i="${i}">${esc(b.label)}</button>`).join('')}</div></div>`;
-    document.body.append(el); sfx('blip');
+    document.body.append(el); sfx('blip'); const up = performance.now();
     const close = async (b) => {
       if (el.dataset.closing) return; el.dataset.closing = '1';
       document.removeEventListener('keydown', key, true);
@@ -487,14 +489,14 @@ function popup({ kicker = '', title, body = '', html = '', foot = '', buttons = 
       el.classList.add('out'); await sleep(220); el.remove(); done(b ? b.value : null);
     };
     const key = (e) => {
-      e.stopPropagation();
+      e.stopPropagation(); if ((e.repeat && !e.key.startsWith('Arrow')) || stray(e, up)) { e.preventDefault(); return; }
       if (e.key === 'Escape' || e.key === 'x' || e.key === 'Backspace') { e.preventDefault(); close(null); }
       else if (e.key === 'Enter' || e.key === 'z' || e.key === ' ') { e.preventDefault(); const f = document.activeElement.closest && document.activeElement.closest('.popup button'); close(buttons[f ? +f.dataset.i : 0]); }
       else if (e.key.startsWith('Arrow')) { e.preventDefault(); const bs = [...el.querySelectorAll('button')], i = bs.indexOf(document.activeElement); bs[(i + 1) % bs.length].focus(); }
     };
     document.addEventListener('keydown', key, true);
-    el.querySelectorAll('button').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); close(buttons[+b.dataset.i]); }));
-    el.addEventListener('click', (e) => { if (e.target === el) close(null); });
+    el.querySelectorAll('button').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); if (!stray(e, up)) close(buttons[+b.dataset.i]); }));
+    el.addEventListener('click', (e) => { if (e.target === el && !stray(e, up)) close(null); });
     setTimeout(() => { const b = el.querySelector('button'); b && b.focus({ preventScroll: true }); }, 30);
   });
 }

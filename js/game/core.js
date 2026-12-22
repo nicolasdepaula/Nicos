@@ -309,6 +309,11 @@ function setAlly(id, gear, who = 'ally') {
 function dropAlly2() { if (S.allyId2) { S.gear = S.gear || {}; S.gear[S.allyId2] = S.eq.ally2; } S.ally2 = null; S.allyId2 = null; S.eq.ally2 = noGear(); }
 // everyone back to full
 function fullHeal() { S.hp = stat('maxHp'); S.sp = stat('maxSp'); matesIn().forEach((w) => { S[w].hp = aStat('maxHp', w); S[w].sp = aStat('maxSp', w); }); }
+// after a defeat: everyone back on their feet, with half their HP at least, and their SP
+function comeTo() {
+  S.hp = Math.max(S.hp, Math.ceil(stat('maxHp') / 2)); S.sp = stat('maxSp');
+  matesIn().forEach((w) => { S[w].hp = Math.max(S[w].hp, Math.ceil(aStat('maxHp', w) / 2)); S[w].sp = aStat('maxSp', w); });
+}
 const xpNext = () => Math.round(25 * S.lvl ** 1.6);
 // The save: one per slot. Each save first copies the one before it to <key>-bak, and a save that
 // can't be read falls back to that copy. Saving never throws (storage can be full or blocked)

@@ -61,7 +61,7 @@ const newFoe = (id, x, { hpMul = 1, scale = false, eidPr = null } = {}) => { con
 //   losing      again (losing offers Fight again: the same fight, from the same HP, SP and items; also when there's no onLose)
 function battle(ids, opt) {
   const xs = slots()[ids.length];
-  const snap = { ids, hp: S.hp, sp: S.sp, items: { ...S.items }, ally: S.ally && { ...S.ally }, ally2: S.ally2 && { ...S.ally2 } }; // for Fight again
+  const snap = { ids, ...fightSnap() }; // for Fight again
   B = { opt, snap, round: 0, guard: {}, ps: {}, foes: ids.map((id, k) => newFoe(id, xs[k], opt)) };
   nameFoes(); B.foes.forEach((f) => metFoe(f.id)); if (opt.pose) B.foes[0].pose = opt.pose;
   B.as = {}; B.as2 = {}; // the companions' status effects
@@ -91,7 +91,7 @@ function nameFoes() {
   const count = {};
   B.foes.forEach((f) => { count[f.id] = (count[f.id] || 0) + 1; });
   const seen = {};
-  B.foes.forEach((f) => { seen[f.id] = (seen[f.id] || 0) + 1; f.label = count[f.id] > 1 && !f.boss ? `${f.name} ${'ABC'[seen[f.id] - 1]}` : f.name; });
+  B.foes.forEach((f) => { seen[f.id] = (seen[f.id] || 0) + 1; f.label = count[f.id] > 1 && !f.boss ? `${f.name} ${'ABCDEF'[seen[f.id] - 1]}` : f.name; });
 }
 function addFoe(id) {
   if (B.foes.filter((f) => f.hp > 0).length >= 3) return false;
@@ -146,7 +146,7 @@ function headHalf(im, id) {
 }
 function updateTags() {
   const on = !!B && view.hero === 'back';
-  if (on !== fightOn) { fightOn = on; document.body.classList.toggle('fight', on); }
+  if (on !== fightOn) { fightOn = on; document.body.classList.toggle('fight', on); if (on) tuckNotes(); }
   if (!on) return;
   drawOrder();
   // what the tags keep clear of, along the top: the party's bars, the turn order, the menu button (and the log, if it's up there)
@@ -278,7 +278,7 @@ function drawOrder() {
   if (!el) { el = document.createElement('div'); el.className = 'order'; stage.ov.append(el); }
   const nm = (u) => (typeof u === 'string' ? (u === 'hero' ? 'You' : AL(u).name) : u.label);
   const now = B.cur, rest = (B.queue || []).filter((u) => (typeof u === 'string' ? (u === 'hero' ? S.hp > 0 : allyUp(u)) : u.hp > 0));
-  const list = (now ? [now] : []).concat(rest), tail = (u) => (typeof u === 'string' ? '' : (/ ([ABC])$/.exec(u.label) || [])[1] || ''); // two of a kind: their letter
+  const list = (now ? [now] : []).concat(rest), tail = (u) => (typeof u === 'string' ? '' : (/ ([A-F])$/.exec(u.label) || [])[1] || ''); // two of a kind: their letter
   const html = list.map((u, i) => `<span class="${typeof u === 'string' ? 'us' : 'them'}${i === 0 && now ? ' now' : ''}" title="${esc(nm(u))}"><canvas width="1" height="1"></canvas>${tail(u) ? `<b>${tail(u)}</b>` : ''}</span>`).join('');
   if (el._h !== html) { el.innerHTML = html; el._h = html; el.setAttribute('aria-label', 'Turn order: ' + list.map(nm).join(', ')); el.querySelectorAll('canvas').forEach((cv, i) => pixelCanvas(cv, headOf(list[i]), cv.parentNode.clientHeight || 32)); }
 }
@@ -839,8 +839,9 @@ function stopFight(then) {
 }
 // the next one in this round's order acts; when everyone has, the round ends
 async function nextTurn() {
+  if (!B) return; menu('', []); // (nothing left to press: a second tap on an item or a weapon would start a second turn alongside this one)
   const was = B && B.cur; // whoever has just acted: the story may have something to say about it
-  if (B && B.opt.after && typeof was === 'string') { B.cur = null; await B.opt.after(was === 'hero' ? was : idOf(was), B.round); vnHide(); }
+  if (B && B.opt.after && typeof was === 'string') { B.cur = null; await B.opt.after(was === 'hero' ? was : idOf(was), B.round); vnHide(); if (!B) return; }
   if (await breakCheck()) return;
   if (await allDown()) return;
   await princCheck();
@@ -1136,7 +1137,8 @@ function loot(opt, beaten) {
   drops.forEach((id) => { S.inv[id] = (S.inv[id] || 0) + 1; log(`<b>Found: ${esc(itemOf(id).name)}</b> <u>(${esc(statLine(id))})</u>. Put it on from the ☰ menu.`); });
 }
 async function endBattle(res) {
-  const opt = B.opt, fs = B.foes, snap = B.snap;
+  if (!B) return;
+  const opt = B.opt, fs = B.foes, snap = B.snap, took = B.stolen || 0; // (what a pickpocket lifted: yours again if you win)
   // hold: the fight stays on screen after a win (the beaten lie where they fell)
   view.hold = !!opt.hold && res === 'win';
   if (view.hold) fs.forEach((f) => (f.fadeAt = Infinity)); else view.enemies = [];
@@ -1151,8 +1153,9 @@ async function endBattle(res) {
     let cash = beaten.reduce((s, f) => s + rnd(...f.cash), 0);
     if (perk('isabella')) xp = Math.round(xp * 1.15); // the bond perks (city.js)
     if (perk('kaz')) cash = Math.round(cash * 1.15);
-    S.cash += cash; S.kos += beaten.length; S.wins++; beaten.forEach((f) => (metFoe(f.id).won += 1));
-    log(`<b>Victory.</b> +${xp} XP, +$${cash}.`); mood = { name: 'happy', until: clock() + 2500 };
+    S.cash += cash + took; S.kos += beaten.length; S.wins++; beaten.forEach((f) => (metFoe(f.id).won += 1));
+    log(`<b>Victory.</b> +${xp} XP, +$${cash}.${took ? ` And your $${took} back.` : ''}`);
+    matesIn().filter((w) => S[w].hp <= 0).forEach((w) => { S[w].hp = Math.ceil(aStat('maxHp', w) * 0.1); log(`${esc(AL(w).name)} gets back up, just about.`); }); mood = { name: 'happy', until: clock() + 2500 };
     gainXp(xp);
     // some of whatever they were carrying and didn't use (each one a coin flip, so it doesn't replace the shop)
     const left = {}; if (!opt.practice) beaten.forEach((f) => Object.entries(f.items || {}).forEach(([k, n]) => { for (let i = 0; i < n; i++) if (Math.random() < 0.5) left[k] = (left[k] || 0) + 1; }));
@@ -1171,20 +1174,29 @@ async function endBattle(res) {
     await sleep(1100); opt.onLose();
   }
 }
+// how everyone was before a fight, and going back to that (k: patched up to that share of their HP, at least)
+const fightSnap = () => ({ hp: S.hp, sp: S.sp, cash: S.cash, items: { ...S.items }, ally: S.ally && { ...S.ally }, ally2: S.ally2 && { ...S.ally2 } });
+function toSnap(snap, k = 0) {
+  Object.assign(S, { hp: Math.max(snap.hp, Math.ceil(stat('maxHp') * k)), sp: snap.sp, cash: snap.cash, items: { ...snap.items } });
+  matesIn().forEach((w) => { const m = snap[w]; if (m) S[w] = { ...m, hp: Math.max(m.hp, Math.ceil(aStat('maxHp', w) * k)) }; });
+}
+// a story fight, lost: a few words (lines), then another go from just before it (snap: fightSnap(), go: starts the fight), or the title screen
+async function retryMenu(lines, snap, go) {
+  menu('', []);
+  await talk(lines); vnHide();
+  menu('You fell', [
+    { label: 'Try again', help: 'Back to just before this fight (a little patched up), for another go.', on: () => { toSnap(snap, 0.6); drawHud(); gameLayout(); go(); } },
+    { label: 'Title screen', help: 'Your progress is saved from just before this fight.', on: () => { toSnap(snap, 0.6); save(); title(); } },
+  ]);
+}
 // lost a fight that can be fought again: the same enemies, from where you stood when it started, or give up
 function loseMenu(opt, snap) {
   const giveUp = () => {
     if (opt.onLose) return opt.onLose();
-    // the fallback (every story fight has its own onLose): back on your feet, at the chapter's hub
-    S.hp = Math.ceil(stat('maxHp') / 2); S.sp = stat('maxSp');
-    matesIn().forEach((w) => { S[w].hp = Math.ceil(aStat('maxHp', w) / 2); S[w].sp = aStat('maxSp', w); });
-    hub();
+    comeTo(); hub(); // the fallback (every story fight has its own onLose): back on your feet, at the chapter's hub
   };
   menu('You fell', [
-    { label: 'Fight again', help: 'The same fight, from the start, with the HP, SP and items you had when it began.', on: () => {
-      Object.assign(S, { hp: snap.hp, sp: snap.sp, items: { ...snap.items } });
-      ['ally', 'ally2'].forEach((w) => { if (S[w] && snap[w]) Object.assign(S[w], snap[w]); });
-      drawHud(); gameLayout(); battle(snap.ids, opt); } },
+    { label: 'Fight again', help: 'The same fight, from the start, with the HP, SP and items you had when it began.', on: () => { toSnap(snap); drawHud(); gameLayout(); battle(snap.ids, opt); } },
     { label: 'Give up', help: opt.onLose ? 'Take the loss and come to, later.' : 'Back on your feet, somewhere safe.', on: giveUp },
   ]);
 }

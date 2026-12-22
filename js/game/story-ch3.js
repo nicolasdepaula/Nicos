@@ -149,6 +149,7 @@ async function leaveLibrary() {
   menu('', []);
   setArt('library', 1600); await sleep(1700); // the candles burn down; the stacks, empty
   await talk(P.libBye()); vnHide(); menu('', []);
+  if (!S.day) S.day = newDay(8);
   S.chStep = 'roam'; S.day.t = 3; save(); // the whole day, gone
   endDay();
 }
@@ -291,29 +292,17 @@ async function cemSearch() {
 async function cemFight(k) {
   const n = +k[1], ids = WITCHES.slice().sort(() => Math.random() - 0.5).slice(0, n), two = S.cem.night === 2;
   await talk(two ? P.cem2Fight(k) : P.cemFight(k)); vnHide(); menu('', []);
-  const snap = { hp: S.hp, sp: S.sp, items: { ...S.items }, ally: { ...S.ally }, ally2: { ...S.ally2 } };
+  const snap = fightSnap();
   const go = () => battle(ids, { scene: 'cemetery', story: true, scale: true,
     showcase: k === 'w2' && !two ? { 1: 'darkroom', 2: 'soundproof', 3: 'insanity' } : null,
     onWin: async () => {
-      matesIn().forEach((w) => { if (S[w].hp <= 0) S[w].hp = Math.ceil(aStat('maxHp', w) * 0.25); }); // back on their feet, just
+      matesIn().forEach((w) => { S[w].hp = Math.max(S[w].hp, Math.ceil(aStat('maxHp', w) * 0.25)); }); // back on their feet, just
       cemDone(k); drawHud();
       await talk(two ? P.cem2Won(k) : P.cemWon(k)); vnHide(); menu('', []);
       if (two) cem2Next(); else cemNext();
     },
-    onLose: () => cemRetry(snap, go) });
+    onLose: () => retryMenu(P.cemFallen(), snap, go) });
   go();
-}
-// lost a fight in the cemetery: back to just before it (a little patched up), or the title screen
-async function cemRetry(snap, go) {
-  menu('', []);
-  await talk(P.cemFallen());
-  menu('You fell', [
-    { label: 'Try again', help: 'Back to just before this fight (a little patched up), for another go.', on: () => {
-      Object.assign(S, { hp: Math.max(snap.hp, Math.ceil(stat('maxHp') * 0.6)), sp: snap.sp, items: { ...snap.items } });
-      ['ally', 'ally2'].forEach((w) => { if (S[w]) { S[w].hp = Math.max(snap[w].hp || 0, Math.ceil(aStat('maxHp', w) * 0.6)); S[w].sp = snap[w].sp ?? S[w].sp; } });
-      drawHud(); gameLayout(); go(); } },
-    { label: 'Title screen', help: 'Your progress is saved from just before this fight.', on: () => { save(); title(); } },
-  ]);
 }
 // all found: one more witch, and Winnie doesn't fight her. Then the three of them, and nothing to show for it
 async function cemEnd() {
@@ -454,11 +443,11 @@ async function revenant() {
   await talk(P.revSeen()); vnHide(); menu('', []); view.hush = false;
   view.memory = false; focusArt(0.55, 0.42, 1.12, 900); await sleep(500);
   S.seen.revenant = 1; save(); codexCheck();
-  const snap = { hp: S.hp, sp: S.sp, items: { ...S.items }, ally: { ...S.ally }, ally2: { ...S.ally2 } };
+  const snap = fightSnap();
   const numb = P.revNumb();
   const go = () => battle(['infant_revenant'], { after: shaken(numb), scene: 'mausoleum', story: true, bossSub: 'Revenant · The old cemetery', scale: true,
     onShift: async (f, changed) => { if (changed && !S.cem.shifted) { S.cem.shifted = 1; await talk(P.revShift()); vnHide(); } },
-    onWin: revWon, onLose: () => cemRetry(snap, go) });
+    onWin: revWon, onLose: () => retryMenu(P.cemFallen(), snap, go) });
   go();
 }
 // beaten, and so are they: Blanche's, then the black, then the free days

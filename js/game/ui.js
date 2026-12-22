@@ -12,6 +12,7 @@ function gameLayout() {
   p.className = 'panel';
   p.innerHTML = '<div class="log box" title="Tap to read more"></div><div class="menu box empty"></div>';
   p.querySelector('.log').addEventListener('click', (e) => { const l = e.currentTarget; l.classList.toggle('open'); l.scrollTop = l.scrollHeight; logWake(l); });
+  if (window.ResizeObserver) new ResizeObserver(([e]) => { const l = e.target; if (!l.classList.contains('open')) l.scrollTop = l.scrollHeight; }).observe(p.querySelector('.log')); // whatever shape it takes, its last line stays in view
   scr.append(p);
   drawHud();
 }
@@ -51,23 +52,26 @@ function menu(title, items, kind) {
   if (items.length && (key !== el.dataset.key || el.dataset.was === '0')) { el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); }
   el.dataset.key = key; el.dataset.was = items.length ? '1' : '0';
   const n = items.filter((it) => !it.head).length; el.style.setProperty('--n', n); el.style.setProperty('--cols', n > 9 ? Math.ceil(n / 2) : n);
-  const btn = (it, i) => `<button style="--i:${Math.min(i, 12)}" data-i="${i}" ${it.disabled ? 'disabled' : ''} ${it.back ? 'data-back' : ''}${it.head ? ' class="head"' : it.big ? ' class="big"' : it.tab ? ` class="tab${it.sel ? ' on' : ''}"` : ''}${it.brief || it.help ? ` data-d="${esc(it.brief || it.help)}"` : ''}>${it.face ? '<canvas class="face" width="1" height="1"></canvas>' : ''}${it.icon ? `<img class="ic" src="${it.icon}" alt="">` : ''}<span>${esc(it.label)}</span>${it.sub !== undefined ? `<small>${esc(it.sub)}</small>` : ''}</button>`;
+  const btn = (it, i) => `<button style="--i:${Math.min(i, 12)}" data-i="${i}" ${it.disabled ? 'disabled' : ''} ${it.back ? 'data-back' : ''}${it.head ? ' class="head"' : it.big ? ' class="big"' : it.tab ? ` class="tab${it.sel ? ' on' : ''}"` : ''}${it.brief || (it.help && !it.back) ? ` data-d="${esc(it.brief || it.help)}"` : ''}>${it.face ? '<canvas class="face" width="1" height="1"></canvas>' : ''}${it.icon ? `<img class="ic" src="${it.icon}" alt="">` : ''}<span>${esc(it.label)}</span>${it.sub !== undefined ? `<small>${esc(it.sub)}</small>` : ''}</button>`;
   // tabs (it.tab: 1 or 2, it.sel on the open one) go in rows of their own above the rest (the shops)
   const tabRow = (n) => { const r = items.map((it, i) => (it.tab === n ? btn(it, i) : '')).join(''); return r ? `<div class="mtabs t${n}">${r}</div>` : ''; };
-  el.innerHTML = (title ? `<h3>${esc(title)}</h3>` : '') + tabRow(1) + tabRow(2) + items.map((it, i) => (it.tab ? '' : btn(it, i))).join('') + '<div class="help"></div>';
-  const help = el.querySelector('.help');
+  el.innerHTML = (title ? `<h3>${esc(title)}</h3>` : '') + tabRow(1) + tabRow(2) + items.map((it, i) => (it.tab || (it.back && i === items.length - 1) ? '' : btn(it, i))).join('') + `<div class="foot">${items.length && items[items.length - 1].back ? btn(items[items.length - 1], items.length - 1) : ''}<div class="help"></div></div>`; // (.foot: the way out and the help line stay put under a long list)
+  const help = el.querySelector('.help'); let busy = false; // (what was picked is still going on: nothing else on this menu counts until it's done, however fast you tap)
   el.querySelectorAll('button').forEach((b) => {
     const it = items[+b.dataset.i];
     const show = () => { help.textContent = it.help || ''; it.hover && it.hover(); };
     b.addEventListener('focus', show); b.addEventListener('mouseenter', show);
     b.addEventListener('mousemove', () => { if (!it.disabled && document.activeElement !== b) b.focus({ preventScroll: true }); }); // one thing lit at a time: the mouse takes over from the keys
-    b.addEventListener('click', () => { if (it.disabled) return; sfx('blip'); it.on(); });
+    b.addEventListener('click', (e) => { if (it.disabled || busy || stray(e)) return; sfx('blip'); const r = it.on(); if (r && r.then) { busy = true; const free = () => { busy = false; }; r.then(free, (x) => { free(); throw x; }); } });
   });
   const first = el.querySelector('button:not([disabled]):not(.tab)') || el.querySelector('button:not([disabled])');
   first && first.focus({ preventScroll: true });
 }
+// a tap or a key meant for the last words of a talk, landing on whatever came up after it: not an answer
+const stray = (e, since = talkEnd) => e.isTrusted && performance.now() - since < 260;
 document.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT') return;
+  if (!talking && e.repeat && ['Enter', ' ', 'z'].includes(e.key)) { e.preventDefault(); return; } // (nor is a key held down)
   if (talking) { if (['Enter', ' ', 'z', 'ArrowDown', 'ArrowRight'].includes(e.key)) { e.preventDefault(); talking(); } return; }
   const btns = [...document.querySelectorAll('.menu button:not([disabled])')];
   if (!btns.length) return;
@@ -199,6 +203,7 @@ function vnSay(who, mood) {
   if (fx) card.classList.add(fx);
 }
 let talking = null;
+const must = (cue) => Object.assign(cue, { must: true }); // a cue that changes more than the picture (a name learned, the weather): it runs even if the talk is skipped before it
 let talkEnd = -1e9; // when the last talk closed: one that follows on at once doesn't fade in again
 function talk(lines) {
   if (!lines || !lines.length || !stage) return Promise.resolve();
@@ -254,7 +259,7 @@ function talk(lines) {
       if (timer) { clearInterval(timer); timer = null; p.textContent = full; return; }
       i++; sfx('blip'); show();
     }
-    box.querySelector('.skipall').addEventListener('click', (e) => { e.stopPropagation(); if (timer) clearInterval(timer); timer = null; i = lines.length; if (view.memory && !view.dream) memory(false); view.hush = false; if (view.dread && !B) dread(0); sfx('blip'); show(); }); // (a memory skipped halfway through doesn't leave the picture red)
+    box.querySelector('.skipall').addEventListener('click', (e) => { e.stopPropagation(); if (timer) clearInterval(timer); timer = null; lines.slice(i + 1).forEach((l) => { if (l[3] && l[3].must) l[3](); }); i = lines.length; if (view.memory && !view.dream) memory(false); view.hush = false; if (view.dread && !B) dread(0); sfx('blip'); show(); }); // (a memory skipped halfway through doesn't leave the picture red)
     // tap anywhere on the stage (not just the box) to move on
     const tapStage = (e) => { if (talking === next && !box.contains(e.target)) next(); };
     stage.wrap.addEventListener('click', tapStage);

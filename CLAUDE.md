@@ -44,6 +44,11 @@ Read README.md first (how to run, lint and test; where everything is). This file
   `battle()` lights it by itself, and `paleIn(at)` is the way into the fight from their picture (ambience.js).
 - Every story `battle()` gets `onWin` and `onLose` (and `onFlee` if running away should be possible).
   The options are documented above `battle()` in combat.js.
+- After a defeat nobody stays at 0 HP: `comeTo()` (core.js) puts everyone back on at least half. A story fight that has to be won offers another go with
+  `const snap = fightSnap()` before it and `retryMenu(lines, snap, go)` in its `onLose`.
+- A cue that sets something the story needs later is wrapped in `must(() => ...)` (ui.js): it runs even when the player skips the talk.
+- Double taps are normal on a phone. Clicks in the first quarter of a second after a talk or a pop-up are ignored (`stray()`), a menu whose `on` returns a promise takes nothing
+  else until it's done, and anything that waits must check `B` is still there afterwards.
 
 ## Fights and menus on screen
 - Nobody's face may be hidden in a fight. `body.fight` puts the menu and the log along the bottom; elsewhere the

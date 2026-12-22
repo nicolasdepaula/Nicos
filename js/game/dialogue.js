@@ -353,7 +353,7 @@ const P = {
     ]],
   ],
   in2: () => [
-    ['grenkov', 'stern', `Introductions. I am Grenkov. "Mister Grenkov" to strangers. You have drunk my tea, so you are no longer a stranger.`, () => { S.metG = 1; }],
+    ['grenkov', 'stern', `Introductions. I am Grenkov. "Mister Grenkov" to strangers. You have drunk my tea, so you are no longer a stranger.`, must(() => { S.metG = 1; })],
     ['hero', 'shock', `So you ARE him! What was all the "never heard of him" at the door?`],
     ['grenkov', 'squint', `People who knock on that door want something from me, or want me dead. Often both. At my age, one learns to be a poor host on the doorstep.`],
     ['grenkov', 'stern', `Now. Last night. Let me tell you what you saw, and what she is, and what I am.`],
@@ -1098,7 +1098,7 @@ const P = {
     ['purrsec', 'grin', `Nobody is quicker than me. And nobody leaves less of a trail. In, out, no trace. I'm a rumour with a delivery address.`],
     ['kaz', 'calm', `It's true. I've been coming here for two years. I still don't know her name.`],
     ['purrsec', 'smile', `And you never will.`],
-    ['purrsec', 'calm', `Purrsec. That's all anybody gets.`, () => { S.metPurr = 1; }],
+    ['purrsec', 'calm', `Purrsec. That's all anybody gets.`, must(() => { S.metPurr = 1; })],
     ['hero', 'stern', `Purrsec. Like... a cat?`],
     ['purrsec', 'glare', `Like none of your business.`],
     ['kaz', 'calm', `She's also the quickest way to get principle-imbued weapons. Consecrated steel, with a principle worked into it. Through the usual channels, you can wait months.`],
@@ -1229,7 +1229,7 @@ const P = {
     ['daemon', 'calm', `Little did they know the daemon was right beside them all along. Buying the next round.`],
     ['narr', '', `She sets the glass down. The air around her bends, like heat over a road in summer.`, () => sfx('aura')],
     ['kaz', 'stern', `A daemon. That's why I couldn't feel anything. She's been hiding it.`],
-    ['daemon', 'calm', `Call me Mindless Violence. Everyone does, eventually.`, () => { S.metMvd = 1; }],
+    ['daemon', 'calm', `Call me Mindless Violence. Everyone does, eventually.`, must(() => { S.metMvd = 1; })],
   ],
   mvdTips: () => [
     ['kaz', 'stern', `She isn't human. The rules are off: use everything you have.`],
@@ -1646,7 +1646,7 @@ const P = {
     ['hero', 'stern', `You're holding a sign that says APPRENTICE, in an empty station. That's the clever plan?`],
     ['winnie', 'wink', `It's not silly if it worked. And it worked! You're here, aren't you?`],
     ['hero', 'stern', `...I hate that that's true.`],
-    ['winnie', 'smile', `Winnie Speyer. Exorcist, friend of Grenkov's, holder of signs. Hi!`, () => { S.seen.winnie = 1; save(); }],
+    ['winnie', 'smile', `Winnie Speyer. Exorcist, friend of Grenkov's, holder of signs. Hi!`, must(() => { S.seen.winnie = 1; save(); })],
     ['hero', 'smile', () => `${S.name}. Apprentice. Apparently.`],
     ['winnie', 'calm', `And you brought... Kaz? Huh. Nobody told me Kaz was coming.`],
     ['kaz', 'calm', `Hi, Winnie.`],
@@ -1673,7 +1673,7 @@ const P = {
     ['hero', 'shock', `Hold on. Witches? Witches are real? Like... old women, black cats, flying broomsticks? Big pointy hats?`],
     ['winnie', 'wink', `Pretty close! You've basically got it.`],
     ['winnie', 'calm', `Apart from the old, the women, the cats, the brooms and the hats. A witch is anyone, a man or a woman, any age, who decided it was a good idea to mess around with black magic.`],
-    ['kaz', 'calm', `People who try to call on spirits, or make monsters, or summon daemons. They all count as witches.`, () => { S.seen.witches = 1; }],
+    ['kaz', 'calm', `People who try to call on spirits, or make monsters, or summon daemons. They all count as witches.`, must(() => { S.seen.witches = 1; })],
     ['hero', 'stern', `So they're just... people.`],
     ['winnie', 'smile', `Just people. Some of them are sorry the second they get a good bonk on the head.`],
     ['winnie', 'calm', `Others are too far gone to save. You'll know which is which. Usually by what they're doing when you find them.`],
@@ -2308,7 +2308,7 @@ const P = {
     ['narr', '', `The rain has found the cemetery tonight. It runs off the angels' wings and pools in the open graves, and the path is all mud.`],
     ['kaz', 'calm', `So. What are we expecting?`],
     ['winnie', 'calm', `Hopefully nothing. But. There's one kind of eidolon that can come back to the world of the living when its tomb is opened with black magic.`],
-    ['winnie', 'calm', `Not just haunting it. Coming back. That's literally what a revenant is: something that returns.`, () => { S.seen.revenant = 1; }],
+    ['winnie', 'calm', `Not just haunting it. Coming back. That's literally what a revenant is: something that returns.`, must(() => { S.seen.revenant = 1; })],
     ['hero', 'shock', `And somebody opened dozens of tombs.`],
     ['kaz', 'stern', `Revenants can get very strong. Very. The longer they're left, the worse they are.`],
     ['kaz', 'calm', `But if you nip it in the bud, it's not a problem.`],
@@ -2710,7 +2710,7 @@ const P = {
     ['wren', 'shock', `It's... it's a very avant-garde magazine! Upside down is the new up!`],
     ['wren', 'sheepish', `Okay! Fine! You got me. Which, for the record, never happens. I'm an incredible tail. Three days, and you didn't look back once!`],
     ['hero', 'shock', `THREE DAYS?`],
-    ['wren', 'smile', `Wren Calloway, the Raincourt Courier! Future winner of every award they've got.`, () => { S.seen.wren = 1; setArt(null, 900); }],
+    ['wren', 'smile', `Wren Calloway, the Raincourt Courier! Future winner of every award they've got.`, must(() => { S.seen.wren = 1; setArt(null, 900); })],
     ['wren', 'wink', `Relax, you're not in trouble. Probably. I've just got a list, and you are ALL over it.`],
     ['wren', 'think', `The house on Hollin Road. Ninety years of neighbours complaining about screaming. Then two young people walk in with torches, and since then? Nothing! Silence! You don't get silence like that by accident.`],
     ['wren', 'think', `The Chainer Street site. A whole crew walks off the job because their tools move on their own. Then the night watchman sees a young man up on the scaffold, punching the air. Next morning? Back to work. Nothing moves. Nothing!`],
@@ -2747,7 +2747,7 @@ const P = {
     ['hero', 'shock', `My hands?`],
     ['billy', 'oh', `Bro. Look at those knuckles. And the way you came through that door: weight on the balls of your feet, checking the corners. You fight. Don't lie to me. You fight.`],
     ['billy', 'laugh', `I KNEW it! I can always tell a fellow fighter, man. It's like a sixth sense. Takes one to know one.`],
-    ['billy', 'grin', `Billy. Billy Keane. Baker by day, karate by night. Well, by evening. I gotta sleep, bro.`, () => { S.seen.billy = 1; }],
+    ['billy', 'grin', `Billy. Billy Keane. Baker by day, karate by night. Well, by evening. I gotta sleep, bro.`, must(() => { S.seen.billy = 1; })],
     ['billy', 'chill', `I'm an apprentice at a dojo downtown. Been grinding the same moves every night for months. There's a championship coming up, and I'm gonna go out there and be absolutely nasty. Respectfully.`],
   ],
   billyMeetAsk: () => [
@@ -2781,13 +2781,13 @@ const P = {
   ],
   // Isabella's run needs a dry morning: on a rainy day, it clears up for her
   clearsUp: () => [
-    ['narr', '', `It rained all night. At a quarter to six, as if somebody upstairs had been told, it stops. By six, the clouds have pulled apart over the park.`, () => { S.day.w = 'sun'; }],
+    ['narr', '', `It rained all night. At a quarter to six, as if somebody upstairs had been told, it stops. By six, the clouds have pulled apart over the park.`, must(() => { S.day.w = 'sun'; })],
   ],
   affEv: {
     // Wren: an "interview" on a café terrace, and what she actually believes
     wren: () => [[
       ['narr', '', `Wren's message: "INTERVIEW. Café on the square, Old Town, 3pm. Strictly professional!! I'm buying!!"`],
-      ...(S.day && S.day.w === 'sun' ? [] : [['narr', '', `It's been grey all day. At five to three the clouds over Old Town give up, all at once, as if she'd arranged that too.`, () => { if (S.day) S.day.w = 'sun'; }]]),
+      ...(S.day && S.day.w === 'sun' ? [] : [['narr', '', `It's been grey all day. At five to three the clouds over Old Town give up, all at once, as if she'd arranged that too.`, must(() => { if (S.day) S.day.w = 'sun'; })]]),
       ['narr', '', `She's already there, at a table in the sun, with two coffees and a little recorder sitting between them like a third guest.`, () => setArt('aff_wren', 900)],
       ['wren', 'smile', `You came! I knew you'd come. I had a bet with myself, and I won. Sit, sit, sit!`],
       ['wren', 'calm', `Okay. Recording. Interview with an anonymous source, Old Town, afternoon. Source, describe the night of the Drowned Rat. Every detail. Go.`],
@@ -2875,7 +2875,7 @@ const P = {
     ]],
     // John: he's walking through Old Town, and he doesn't stop. Yes, no or sometimes, until you ask about the eye
     john: () => [[
-      ...(S.day && S.day.w === 'sun' ? [] : [['narr', '', `By the afternoon the clouds have worn thin over Old Town, and the sun gets in underneath them, low and orange.`, () => { if (S.day) S.day.w = 'sun'; }]]),
+      ...(S.day && S.day.w === 'sun' ? [] : [['narr', '', `By the afternoon the clouds have worn thin over Old Town, and the sun gets in underneath them, low and orange.`, must(() => { if (S.day) S.day.w = 'sun'; })]]),
       ['narr', '', `You're cutting through Old Town when a long dark coat goes by, along the wall with the ivy on it. There's only one person in Raincourt who walks like that.`, () => setArt('aff_john', 900)],
       ['hero', 'smile', `John! Hey!`],
       ['john', 'calm', `Good afternoon.`],

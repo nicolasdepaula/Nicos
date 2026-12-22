@@ -223,11 +223,11 @@ async function toBar(dark) {
 // three rounds of three, back to back. Losing puts you back at the start of that round
 const BAR_WAVES = [['street_thug', 'gang_member', 'madman'], ['rioter', 'debt_collector', 'assassin'], ['informant', 'club_brawler', 'hitman']];
 function barWave(k) {
-  const snap = { hp: S.hp, sp: S.sp, ahp: S.ally.hp, asp: S.ally.sp, items: { ...S.items } };
+  const snap = fightSnap();
   const go = () => battle(BAR_WAVES[k], { scene: 'bar', story: true, humane: true, hpMul: 1.3,
     onWin: async () => {
       if (k < BAR_WAVES.length - 1) { // a breath between rounds
-        S.hp = Math.min(stat('maxHp'), S.hp + Math.round(stat('maxHp') * 0.2)); if (S.ally.hp > 0) S.ally.hp = Math.min(aStat('maxHp'), S.ally.hp + Math.round(aStat('maxHp') * 0.2)); else S.ally.hp = Math.round(aStat('maxHp') * 0.2);
+        S.hp = Math.min(stat('maxHp'), S.hp + Math.round(stat('maxHp') * 0.2)); S.ally.hp = Math.min(aStat('maxHp'), S.ally.hp + Math.round(aStat('maxHp') * 0.2));
         drawHud(); log(`You both catch your breath. <b>+20% HP.</b>`);
         await sleep(500); await talk(P.barWave(k)); return barWave(k + 1); }
       barAfter();
@@ -235,17 +235,6 @@ function barWave(k) {
     onLose: () => retryMenu(P.barFallen(), snap, go),
   });
   go();
-}
-// a checkpoint menu after losing: back to just before the fight (a little patched up), or the title screen
-async function retryMenu(lines, snap, go) {
-  menu('', []);
-  await talk(lines);
-  menu('You fell', [
-    { label: 'Try again', help: 'Back to just before this fight (a little patched up), for another go.', on: () => {
-      Object.assign(S, { hp: Math.max(snap.hp, Math.ceil(stat('maxHp') * 0.6)), sp: snap.sp, items: { ...snap.items } });
-      S.ally.hp = Math.max(snap.ahp, Math.ceil(aStat('maxHp') * 0.6)); S.ally.sp = snap.asp; drawHud(); gameLayout(); go(); } },
-    { label: 'Title screen', help: 'Your progress is saved from just before this fight.', on: () => { save(); title(); } },
-  ]);
 }
 // the bar is down. Then, by the jukebox, the one who did it
 async function barAfter() {
@@ -277,7 +266,7 @@ async function daemonHub(dark) {
 // phase one: Kaz's Void Burst takes three quarters of her; at a quarter left, she drops the act
 function daemonFight() {
   view.miasma = null;
-  const snap = { hp: S.hp, sp: S.sp, ahp: S.ally.hp, asp: S.ally.sp, items: { ...S.items } };
+  const snap = fightSnap();
   const go = () => battle(['mv_daemon'], { scene: 'bar', story: true, boss: true, bossSub: 'Boss · The Drowned Rat', floor: true, voidPct: 0.75, breakAt: 0.25,
     tips: { 1: P.mvdTips() },
     breakTalk: (st) => P.mvdHurt(st.spent),
@@ -303,7 +292,7 @@ async function daemonTrue(spent) {
 }
 // phase two: she's very strong, and Kaz can't really fight anymore
 function daemonTrueFight() {
-  const snap = { hp: S.hp, sp: S.sp, ahp: S.ally.hp, asp: S.ally.sp, items: { ...S.items } };
+  const snap = fightSnap();
   const numb = S.oath ? {} : P.mvdNumb();
   const go = () => { view.miasma = null; view.fightMiasma = !S.oath; battle(['mv_true'], { after: shaken(numb), scene: 'bar', story: true, boss: true, bossSub: 'Boss · Her true form', allySpent: true,
     oath: !S.oath, floor: !S.oath, protect: !S.oath, foePr: S.oath ? D.BEATS[S.oath][0] : null,
@@ -573,7 +562,7 @@ async function jobExplore() {
       if (cur.n >= m.goal) return jobDone(m);
       jobHub(`${n > 1 ? 'They fade' : 'It fades'} into cold smoke. <b>${cur.n}/${m.goal}</b> laid to rest.`);
     },
-    onLose: () => { S.hp = Math.ceil(stat('maxHp') / 2); S.sp = stat('maxSp'); cur.at = 0; save(); townHub(`<em>You come to on a bench, soaked through, with no idea how you got there. The job is still waiting.</em>`); },
+    onLose: () => { comeTo(); cur.at = 0; save(); townHub(`<em>You come to on a bench, soaked through, with no idea how you got there. The job is still waiting.</em>`); },
     onFlee: () => jobHub(`You back off and catch your breath. The cold doesn't follow. Not yet.`),
   });
 }

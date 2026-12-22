@@ -277,15 +277,9 @@ async function arcPlace(art, title) {
 const ARC_FIGHTS = { 1: { foe: 'showman', scene: 'market', sub: 'The market', face: ['showman', 0.5, 0.2] } };
 // the fight itself: done once it's won. Losing it: another go, from how you were
 const arcFight = (n) => (ARC_FIGHTS[n] ? new Promise((won) => {
-  const F = ARC_FIGHTS[n], T = ARC_STORY[n], snap = { hp: S.hp, sp: S.sp, items: { ...S.items }, ally: S.ally && { ...S.ally }, ally2: S.ally2 && { ...S.ally2 } };
+  const F = ARC_FIGHTS[n], T = ARC_STORY[n], snap = fightSnap();
   const go = () => battle([F.foe], { scene: F.scene, story: true, scale: true, hold: true, bossSub: F.sub, intro: T.intro, tips: T.tips && { 1: T.tips() }, onWin: won, onLose: fell });
-  const fell = async () => {
-    menu('', []); await talk([['narr', '', `You're on your back, looking at the sky. Somebody has you under the arms, and is pulling.`], ['hero', 'hurt', `...Again. Let me go again.`]]); vnHide();
-    menu('You fell', [{ label: 'Try again', help: 'Back to just before this fight (a little patched up), for another go.', on: () => {
-      Object.assign(S, { hp: Math.max(snap.hp, Math.ceil(stat('maxHp') * 0.6)), sp: snap.sp, items: { ...snap.items } });
-      ['ally', 'ally2'].forEach((k) => { if (S[k] && snap[k]) { S[k].hp = Math.max(snap[k].hp || 0, Math.ceil(aStat('maxHp', k) * 0.6)); S[k].sp = snap[k].sp ?? S[k].sp; } });
-      drawHud(); gameLayout(); go(); } }, { label: 'Title screen', help: 'Your progress is saved from just before this fight.', on: title }]);
-  };
+  const fell = () => retryMenu([['narr', '', `You're on your back, looking at the sky. Somebody has you under the arms, and is pulling.`], ['hero', 'hurt', `...Again. Let me go again.`]], snap, go);
   go();
 }) : arcToCome(n));
 // the white light they all have (ambience.js): round their face and into the fight, or, with no picture of them yet, only the light

@@ -92,7 +92,7 @@ function ilmStart(foe, done, opt = {}) {
   G = { foe, done, tut: !!opt.tut, me: side(mine), op: side(theirs), who: null, sel: null, busy: false, over: false, msg: '', first: opt.tut || Math.random() < 0.5 ? 'me' : 'op' };
   ilmOpen();
   ilmSay(G.first === 'me' ? 'You go first.' : `${ILM_FOES[foe].name} goes first.`);
-  setTimeout(() => ilmTurn(G.first), 700);
+  setTimeout(() => { if (G) ilmTurn(G.first); }, 700);
 }
 async function ilmTurn(w) {
   if (!G || G.over) return;
@@ -116,8 +116,8 @@ function ilmPlay(w, c) {
   c.fresh = c.s !== 'kratos'; c.used = false; c.dmg = 0; c.drop = clock();
   sfx('blip');
   if (c.s === 'genesis') P0.pts = Math.min(ILM_PTS, P0.pts + 1);
-  if (c.s === 'gnosis') ilmDraw(w);
-  ilmSay(`${w === 'me' ? 'You put down' : ILM_FOES[G.foe].name + ' puts down'} <b>${esc(ilmName(c.id))}</b>${c.s === 'genesis' ? ' (+1 point)' : c.s === 'gnosis' ? ' (draws a card)' : c.s === 'kratos' ? ' (ready to attack)' : ''}.`);
+  const drew = c.s === 'gnosis' && P0.deck.length > 0; if (drew) ilmDraw(w); // (an empty deck costs nothing here: only the draw at the start of a turn does)
+  ilmSay(`${w === 'me' ? 'You put down' : ILM_FOES[G.foe].name + ' puts down'} <b>${esc(ilmName(c.id))}</b>${c.s === 'genesis' ? ' (+1 point)' : drew ? ' (draws a card)' : c.s === 'kratos' ? ' (ready to attack)' : ''}.`);
 }
 // one card attacks another (or the points). Damage lasts the turn, so two cards can take down one big one
 function ilmAttack(w, c, t) {
@@ -163,6 +163,7 @@ function ilmEnd(won) {
 // put down the best cards it can, then attack where it pays: a card it can beat without losing its own,
 // a fair trade, or the points when your side is empty. Gus plays a little loose: he's teaching
 async function ilmAi() {
+  if (!G || G.over) return; // (folded in the meantime)
   const P0 = G.op, loose = !ILM_FOES[G.foe].tier;
   for (let n = 0; n < ILM_PLAYS; n++) {
     const can = P0.hand.filter((c) => ilmVal(c.id) <= P0.turns && P0.line.length < ILM_LINE);

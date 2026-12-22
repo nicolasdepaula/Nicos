@@ -251,7 +251,7 @@ async function explore() {
       siteHub(`${n > 1 ? 'They fade' : 'It fades'} into cold smoke. <b>${S.mission}/${MISSION}</b> laid to rest.` +
         (aid ? ` Where ${n > 1 ? 'they' : 'it'} stood, someone's old first-aid pouch lies in the mud. <b>Found: Bandage.</b>` : ''));
     },
-    onLose: () => { S.hp = Math.ceil(stat('maxHp') / 2); S.ally.hp = Math.max(S.ally.hp, Math.ceil(aStat('maxHp') / 2)); siteHub(`<em>You come to behind a pallet. Isabella dragged you there, and she does not look happy about it.</em>`); },
+    onLose: () => { comeTo(); siteHub(`<em>You come to behind a pallet. Isabella dragged you there, and she does not look happy about it.</em>`); },
     onFlee: () => siteHub(`You back off down the ladder. Isabella follows you, unimpressed.`),
   });
 }
@@ -513,7 +513,7 @@ async function houseFight(ids, one, extra = {}) {
     await talk(first[1]());
   } else { log(one ? FIGHT_LINE[one] : pick(FIGHT_LINE.child)); if (!extra.boss) { dread(0.45, 900); sfx(pick(['whisper', 'giggle', 'creak'])); } await sleep(1100); }
   // a checkpoint: losing puts you back here (a little patched up), to try the same fight again
-  const snap = { hp: S.hp, sp: S.sp, ahp: S.ally.hp, asp: S.ally.sp, items: { ...S.items } };
+  const snap = fightSnap();
   const numb = P.massNumb();
   const go = () => battle(ids, { scene: extra.scene || 'house', story: true, boss: !!extra.boss, bossSub: extra.bossSub,
     after: one === 'mass' ? shaken(numb) : null,
@@ -526,16 +526,7 @@ async function houseFight(ids, one, extra = {}) {
       houseHub(one === 'woman' ? `The woman's sobbing thins into silence. For a moment she looks at the stairs, then she's gone.` : one === 'man' ? `The man folds into cold smoke and is gone. Upstairs, the creaking stops.`
         : `${ids.length > 1 ? 'They fade' : 'It fades'} into cold smoke. <b>${h.kills}</b> laid to rest so far.`);
     },
-    onLose: async () => {
-      menu('', []);
-      await talk(P.houseFallen());
-      menu('You fell', [
-        { label: 'Try again', help: 'Back to just before this fight (a little patched up), for another go.', on: () => {
-          Object.assign(S, { hp: Math.max(snap.hp, Math.ceil(stat('maxHp') * 0.6)), sp: snap.sp, items: { ...snap.items } });
-          S.ally.hp = Math.max(snap.ahp, Math.ceil(aStat('maxHp') * 0.6)); S.ally.sp = snap.asp; drawHud(); gameLayout(); go(); } },
-        { label: 'Title screen', help: 'Your progress is saved from just before this fight.', on: () => { save(); title(); } },
-      ]);
-    },
+    onLose: () => retryMenu(P.houseFallen(), snap, go),
     onFlee: () => houseHub(`You back out into the hall, and the cold follows you a little way before it gives up. Isabella says nothing. She doesn't have to.`),
   });
   go();

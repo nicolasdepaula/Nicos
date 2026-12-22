@@ -495,8 +495,8 @@ function toast(html, ms = 4200, go2 = null) {
   const t = document.createElement('button'); t.className = 'toast'; t.innerHTML = html;
   box.append(t); requestAnimationFrame(() => t.classList.add('on'));
   const go = () => { t.classList.remove('on'); setTimeout(() => t.remove(), 350); };
-  t.onclick = () => { go(); if (go2) go2(); else if (S) openMenu('party', null); };
-  setTimeout(go, ms);
+  t.tuck = go; t.onclick = () => { go(); if (go2) go2(); else if (S) openMenu('party', null); };
+  setTimeout(go, ms); return t;
 }
 // a toast that can wait (an achievement, a new page in the codex): not in a fight, over somebody's face, or in the middle of a talk
 // or a scare. It shows at the first quiet moment (outside a fight, after 45 seconds of waiting whatever happens)
@@ -504,9 +504,13 @@ const noteQ = []; let noteT = 0;
 function note(html, ms, go2, snd) { noteQ.push([html, ms, go2, snd, performance.now()]); if (!noteT) noteStep(); }
 function noteStep() {
   noteT = 0; if (!noteQ.length) return;
-  const busy = !!B || ((talking || dreadNow() > 0.25 || $('.titlecard:not(.gone)')) && performance.now() - noteQ[0][4] < 45000);
-  if (!busy) { const [html, ms, go2, snd] = noteQ.shift(); if (snd) sfx(snd); toast(html, ms, go2); }
+  const busy = !!B || ((talking || $('.popup') || dreadNow() > 0.25 || $('.titlecard:not(.gone)')) && performance.now() - noteQ[0][4] < 45000);
+  if (!busy) { const n = noteQ.shift(), [html, ms, go2, snd] = n; if (snd) sfx(snd); const t = toast(html, ms, go2); t.note = n; t.up = performance.now(); }
   if (noteQ.length) noteT = setTimeout(noteStep, busy ? 500 : 900);
+}
+// a fight starts: whatever is up gets out of its way (a note nobody has had time to read comes back after it)
+function tuckNotes() {
+  document.querySelectorAll('.toasts .toast.on').forEach((t) => { if (!t.note) return; t.tuck(); if (performance.now() - t.up < 2200) { t.note[3] = null; noteQ.unshift(t.note); if (!noteT) noteT = setTimeout(noteStep, 500); } });
 }
 const skillToast = () => {
   if (pending('hero')) toast(`<b>★ Ability point to spend</b><span>One of Mr. Grenkov's books is waiting. Tap here, or ☰ → Party → ${esc(S.name)} → Abilities.</span>`, 5600, () => openMenu('party', 'hero', 'abil'));

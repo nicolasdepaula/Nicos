@@ -17,17 +17,19 @@ const folkName = (id) => FOLK[id] || '???';
 // what you get from them
 const giveItem = (k, n = 1) => { S.items[k] = (S.items[k] || 0) + n; return `${n > 1 ? n + ' × ' : ''}${D.ITEMS[k].name}`; };
 async function giveGear(k, from) {
-  S.inv[k] = (S.inv[k] || 0) + 1; save(); sfx('up');
+  folkMet(); S.inv[k] = (S.inv[k] || 0) + 1; save(); sfx('up');
   const g = D.GEAR[k], slot = D.SLOTS.find(([s]) => s === g.slot)[1];
   const on = await popup({ kicker: `From ${from}`, title: g.name, body: `${statLine(k)}.`, foot: `${slot}. You can change it any time from the Party menu.`,
     buttons: [{ label: 'Put it on', primary: true, value: true }, { label: 'Keep it in the bag', value: false }] });
   if (on) equip('hero', g.slot, k);
 }
-const gift = (from, title, body) => { sfx('up'); save(); drawHud(); return popup({ kicker: `From ${from}`, title, body }); };
+const gift = async (from, title, html) => { folkMet(); sfx('up'); save(); drawHud(); await popup({ kicker: `From ${from}`, title, html }); };
+// today's encounter is over: noted along with what they give you, so closing the game on the way home can't make them give it twice
+const folkMet = () => { const f = S.day && S.day.folk; if (f && !f.done) { f.done = 1; S.folk[f.id] = (S.folk[f.id] || 0) + 1; } };
 // a scuffle in the street: people, not spirits (no weapons, no oaths). Resolves 'win', 'lose' or 'fled'
 const folkFight = (ids) => new Promise((res) => battle(ids, { scene: 'alley', humane: true, again: true, hpMul: 1 + 0.15 * jobLv(),
   onWin: () => res('win'), onFlee: () => res('fled'),
-  onLose: () => { S.hp = Math.ceil(stat('maxHp') / 2); save(); res('lose'); } }));
+  onLose: () => { comeTo(); save(); res('lose'); } }));
 // back on the street after a fight: the same picture as before it
 const folkBack = () => { clearStage('avenue', { art: null }); setArt(folkArt(), 1); drawHud(); };
 const folkArt = () => { const sp = MAP_SPOTS[S.day.folk.spot]; return S.day.t === 2 ? sp[4] : sp[3]; };
@@ -139,6 +141,6 @@ async function folkGo() {
   blackOut(d, 1200, false); await sleep(900);
   const msg = await e.run();
   vnHide(); menu('', []);
-  f.done = 1; S.folk[f.id] = (S.folk[f.id] || 0) + 1; save();
+  folkMet(); save();
   const b = await blackIn(1000); cityMap(msg || null); blackOut(b, 1200, false);
 }

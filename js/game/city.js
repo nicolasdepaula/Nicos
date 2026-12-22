@@ -267,7 +267,7 @@ async function look3(i) {
     log(kind === 't' ? `It was waiting for you.` : pick(P0.cold)); await coldIn(P0, ids);
     return battle(ids, { ...jobFight(j),
       onWin: () => jobHub3(`${P0.witch ? 'They run for it.' : `${n > 1 ? 'They fade' : 'It fades'} into cold smoke.`} The air warms up a little. Now, where were you?`),
-      onLose: () => { j.at = 0; S.hp = Math.ceil(stat('maxHp') / 2); S.sp = stat('maxSp'); save(); spend(2, `<em>You come to on a bench, soaked through, hours later. Your notes are still in your pocket.</em>`); },
+      onLose: () => { j.at = 0; comeTo(); save(); spend(2, `<em>You come to on a bench, soaked through, hours later. Your notes are still in your pocket.</em>`); },
       onFlee: () => jobHub3(`You back off and catch your breath. Your notes are still in your pocket.`) });
   }
   jobHub3(msg);
@@ -297,7 +297,7 @@ async function solve3() {
     await coldIn(P0, ids, !!big); await sleep(500);
     battle(ids, { ...jobFight(j), hpMul: o.ok ? 1 : 1.15, boss: !!big,
       onWin: () => { if (o.ok) j.reward = Math.round(j.reward * (realClues(j) >= CLUES_NEED ? 1.4 : 1.25)); else j.reward = Math.round(j.reward * 0.75); save(); jobDone3(); },
-      onLose: () => { j.at = 0; j.right = null; S.hp = Math.ceil(stat('maxHp') / 2); S.sp = stat('maxSp'); save(); spend(2, `<em>You come to on a bench, soaked through, hours later. You still know what you know: the job is waiting.</em>`); },
+      onLose: () => { j.at = 0; j.right = null; comeTo(); save(); spend(2, `<em>You come to on a bench, soaked through, hours later. You still know what you know: the job is waiting.</em>`); },
       onFlee: () => jobHub3(`You back off and catch your breath. You know the answer now; it'll keep.`),
     });
   } })), 'choice');
@@ -327,7 +327,7 @@ async function explore3() {
       if (j.n >= j.goal) return jobDone3();
       jobHub3(P0.witch ? `${n > 1 ? 'They scatter' : 'She runs'} into the dark between the graves. <b>${j.n}/${j.goal}</b> sent running.` : `${n > 1 ? 'They fade' : 'It fades'} into cold smoke. <b>${j.n}/${j.goal}</b> laid to rest.`);
     },
-    onLose: () => { j.at = 0; S.hp = Math.ceil(stat('maxHp') / 2); S.sp = stat('maxSp'); save(); spend(2, `<em>You come to on a bench, soaked through, hours later. The job is still waiting.</em>`); },
+    onLose: () => { j.at = 0; comeTo(); save(); spend(2, `<em>You come to on a bench, soaked through, hours later. The job is still waiting.</em>`); },
     onFlee: () => jobHub3(`You back off and catch your breath. The cold doesn't follow. Not yet.`),
   });
 }

@@ -54,13 +54,39 @@ function fitCanvas() {
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; stage.ctx.imageSmoothingEnabled = false; }
   DPU = w / SW;
 }
-// the possession aura: the ring slowly turning and breathing behind someone
-function drawAura(x, cx, cy, size, t, alpha = 1, grow = 0) {
-  const im = A.img.fx_aura; if (!im || !im.width) return;
-  const s = size * (1 + 0.04 * Math.sin(t / 260) + grow), r = t / 2400;
-  x.save(); x.imageSmoothingEnabled = true; x.globalCompositeOperation = 'lighter';
-  x.globalAlpha = alpha * (0.75 + 0.2 * Math.sin(t / 330));
-  x.translate(cx, cy); x.rotate(r); x.drawImage(im, -s / 2, -s / 2 * (im.height / im.width), s, s * (im.height / im.width));
+// the possession aura: a red miasma behind someone. At its heart is the ring, out of focus and wavering; smoke peels off it and rises.
+// front: a few thin wisps over their legs, never up at the face
+let auraSoft = null; // the ring, shrunk: stretched back up, it's a blur
+function auraBlur(im) {
+  if (auraSoft) return auraSoft;
+  const pad = 6, w = 40, h = Math.round(w * im.height / im.width), c = document.createElement('canvas'); c.width = w + pad * 2; c.height = h + pad * 2;
+  const y = c.getContext('2d'); y.imageSmoothingQuality = 'high'; y.globalAlpha = 0.3;
+  for (let i = 0; i < 8; i++) y.drawImage(im, pad + Math.cos(i * 0.785) * 1.6, pad + Math.sin(i * 0.785) * 1.6, w, h);
+  return (auraSoft = c);
+}
+let auraCv = null; // the smoke is painted here, small, then stretched: that's most of the blur
+function drawAura(x, cx, cy, size, t, alpha = 1, grow = 0, front = false) {
+  const im = A.img.fx_aura; if (!im || !im.width || alpha <= 0) return;
+  const s = size * (1 + 0.04 * Math.sin(t / 520) + grow), n = front ? 6 : airLevel() < 2 ? 14 : 24, W = 96, H = 120, u = W / (s * 1.7); // u: how small it's painted
+  if (!auraCv) { auraCv = document.createElement('canvas'); auraCv.width = W; auraCv.height = H; }
+  const y = auraCv.getContext('2d'); y.globalCompositeOperation = 'source-over'; y.globalAlpha = 1; y.clearRect(0, 0, W, H);
+  for (let i = 0; i < n; i++) { // puffs, dark and red, swelling as they climb and leaning with the draught
+    const life = (t / (front ? 5200 : 4200 + (i % 4) * 900) + hsh(i + (front ? 40 : 0))) % 1, a = Math.sin(life * Math.PI), sway = Math.sin(t / 1300 + i * 2.4) * 0.07 + Math.sin(life * 5 + i) * 0.09 * life;
+    const px = W / 2 + ((hsh(i + 7) - 0.5) * (front ? 0.7 : 1.05) * (1 - life * 0.45) + sway) * s * u, py = H * 0.62 + s * u * (front ? 0.46 - life * 0.3 : 0.5 - life * 1.1), r = s * u * (front ? 0.13 + 0.08 * life : 0.15 + 0.15 * life);
+    dab(y, 'puff', ['22,2,12', '214,18,34', '128,8,46'][i % 3], px, py, r * (i % 3 ? 1 : 1.2), a * (front ? 0.5 : 0.95));
+    if (!front && i % 3) dab(y, 'puff', '214,18,34', px, py, r * 0.8, a * 0.7);
+  }
+  const tile = smoke('0,0,0'), sc = 0.8; y.globalCompositeOperation = 'destination-out'; // ...with drifting gaps cut into it
+  [[t / 95, t / 900, front ? 0.9 : 0.82], [t / 150 + 60, -t / 700, 0.25]].forEach(([up, side, al]) => { y.globalAlpha = al; const q = 128 * sc, x0 = -(((side % q) + q) % q), y0 = -(up % q); for (let i = x0; i < W; i += q) for (let j = y0; j < H; j += q) y.drawImage(tile, i, j, q, q); });
+  x.save(); soft(x);
+  if (!front) {
+    const g = auraBlur(im), k = g.height / g.width; x.save(); x.globalCompositeOperation = 'lighter';
+    [[1, 0, 0.6], [-0.7, 1.9, 0.3]].forEach(([v, ph, al], i) => { // the ring, twice, out of step with itself: nothing about it keeps still
+      const q = s * (1.1 + i * 0.14) * (1 + 0.05 * Math.sin(t / 610 + ph)); x.save(); x.globalAlpha = alpha * al * (0.8 + 0.2 * Math.sin(t / 470 + ph));
+      x.translate(cx + Math.sin(t / 900 + ph) * s * 0.03, cy + Math.cos(t / 1100 + ph) * s * 0.03); x.rotate((t / 3600) * v + ph); x.scale(1 + 0.07 * Math.sin(t / 740 + ph), 1); x.drawImage(g, -q / 2, -q * k / 2, q, q * k); x.restore(); });
+    x.restore();
+  }
+  x.globalAlpha = alpha * (front ? 0.55 : 1); x.drawImage(auraCv, cx - W / 2 / u, cy - H * 0.62 / u, W / u, H / u);
   x.restore();
 }
 // a daemon's miasma: dark violet and crimson smoke welling up and drifting around (cx, cy)
@@ -327,6 +353,7 @@ function frame(t) {
     airFoe(x, e, e.x, ey, h, w, t, false);
     blit(x, im, ex, ey, sc);
     airFoe(x, e, e.x, ey, h, w, t, true);
+    if (e.aura && e.hp > 0) drawAura(x, e.x, ey + h * 0.45, h * 1.15, t, x.globalAlpha, 0, true);
     if (e.miasma && e.hp > 0) drawMiasma(x, e.x, ey + h * 0.75, w * 1.4, h * 0.7, t + 2600, x.globalAlpha * 0.55, 5);
     if (fx.flash > t) { x.globalAlpha = 0.85; blit(x, A.white(im), ex, ey, sc); }
     if (falling) x.restore();

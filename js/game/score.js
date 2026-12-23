@@ -1,0 +1,79 @@
+// Downtown Exorcist · js/game/score.js
+// What the music is for: which piece goes with the picture, the place or the fight on screen (the pieces: tools/build_music.py; the player: js/music.js).
+// The game's scripts share one global scope, loaded in order by index.html (see README).
+'use strict';
+
+const FIGHT_TUNES = DX.music.FIGHTS;
+const tuned = (o) => Object.fromEntries(Object.entries(o).flatMap(([tune, keys]) => keys.split(' ').map((k) => [k, tune])));
+// by picture (assets/scenes). Not here: 'calm'
+const ART_TUNE = tuned({
+  title: 'city walk reach fight street sit home splash splash_kratos splash_metanoia splash_harmonia splash_genesis splash_gnosis splash_apeiron',
+  cityday: 'cityday avenue',
+  citynight: 'nightcity townhall townhall_turn sayu_wink vellgate vellhall winniesign kazmeals wren_tail kazbus',
+  bar: 'bar barbg jukebox',
+  shop: 'purrsec purrshop purr_wave',
+  tender: 'farewell busstop billy_cafe',
+  detective: 'missions library cassian cassian_hall council grenkov_tells stuck',
+  eerie: 'ghosts hhouse hinside yard trapdoor cemetery tombs mausoleum market stacks gryphon',
+  dread: 'cellar cellar_dark revenant barmad truedaemon cemhurt toilet toilet_girl stitches stacks_blanche stacks_lady park_crowd park_lady townhall_walk1 townhall_walk2 townhall_walk3 sayu_kick river river_man will_face will_down will_eyes world_rise world_sky',
+  sorrow: 'photo shed leave aftermath irene burial will_dead john_rain1 john_rain2 john_photo',
+  dawn: 'john_smile',
+  angel: 'oath',
+  carnival: 'market_crowd market_show showman',
+  witches: 'cemparty',
+  full: 'full_pair',
+});
+// by place, when there's no picture over it
+const PLACE_TUNE = tuned({
+  title: 'title', citynight: 'alley townhall vellgate vellhall', bar: 'bar', detective: 'library', dread: 'dream toilet cellar',
+  eerie: 'site house yard cemetery mausoleum market stacks gryphon river hollin',
+});
+// by who's in the fight: any one of them decides. The rest: 'boss' if somebody is one, 'witches', 'ghost' for spirits, 'stitched' for anybody made of several people, and 'battle'
+const FOE_TUNE = tuned({
+  dread: 'stitched_girl',
+  daemon: 'mv_daemon mv_true infant_revenant bloated_mass',
+  carnival: 'showman acrobat tamer spinner birthday_boy',
+  will: 'will will_two',
+});
+function fightTune(b) {
+  const own = b.foes.map((f) => FOE_TUNE[f.id]).find(Boolean), data = b.foes.map((f) => D.ENEMIES[f.id]);
+  if (b.full) return 'full'; // Mr. Grenkov and Blanche, not holding back
+  if (own === 'daemon' && b.opt.foePr) return 'boss'; // the angel answered: now it's a fight
+  return own || (data.some((e) => e.stitched) ? 'stitched' : data.some((e) => e.boss) ? 'boss' : data.some((e) => e.kind === 'witch') ? 'witches' : b.foes.some((f) => f.spirit) ? 'ghost' : 'battle');
+}
+function pickTrack() {
+  if (!S) return 'title';
+  if (view.hush || view.still) return null; // a silence the story asks for (still: no music, but you can hear the weather)
+  if (view.dream) return 'dread'; // the nightmare
+  if (view.scene === 'dark') return null; // and waking from it
+  if ($('.ilm')) return 'ilmondo'; // the card table
+  const art = view.art, own = ART_TUNE[art], night = S.day && S.day.t === 2;
+  if ($('.cmap')) return night ? 'citynight' : 'cityday'; // the city map
+  if (B) return own === 'angel' || own === 'full' ? own : fightTune(B); // (a splash over a fight changes nothing, but an angel does)
+  if (view.rest && view.quiet) return null; // it's over, and nobody feels like celebrating
+  if (/^aff_/.test(art || '')) return 'tender'; // time with one of them
+  if (S.task && S.task.at && S.task.inv) return 'detective'; // a job that's somebody's puzzle
+  if (S.fin && S.fin.open && ['home', 'morning'].includes(art)) return 'detective'; // the same day again, until it's solved
+  if (S.chStep === 'gryphon' && S.sch && (!art || own === 'eerie')) return 'eerie'; // St. Cassian's, looking for whatever is wrong with it
+  if (art) return own || 'calm';
+  if (!S.ch) return 'title';
+  return view.scene === 'avenue' ? (night ? 'citynight' : 'cityday') : PLACE_TUNE[view.scene] || 'calm';
+}
+// a fight has just started: its piece now, not at the next tick, and what may be needed at the end of it
+function fightMusic() {
+  if (OPT.music <= 0 || !actx) return;
+  musicTick(); DX.music.ready(actx, ['won', 'wonboss', 'lost']);
+}
+// ...and it's over. Beating somebody the story is sad or frightened about isn't a triumph: no fanfare for them, just the quiet
+function overMusic(res, opt, foes) {
+  view.quiet = res === 'win' && !!opt.story && !['battle', 'ghost', 'witches', 'boss'].includes(fightTune({ opt: {}, foes }));
+  if (OPT.music <= 0 || !actx || view.dream || view.still || view.hush || res === 'fled') return;
+  if (res !== 'win') DX.music.sting(actx, 'lost');
+  else if (!view.quiet) DX.music.sting(actx, foes.some((f) => f.boss) ? 'wonboss' : 'won');
+}
+// once the game is up and somebody has touched it: the pieces that must not be late, one at a time, while nothing else is going on
+let scoreAhead = ['battle', 'ghost', 'boss'];
+function musicAhead() {
+  if (OPT.music <= 0 || !actx || !scoreAhead.length || B) return;
+  DX.music.ready(actx, [scoreAhead.shift()]);
+}

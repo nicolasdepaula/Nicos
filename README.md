@@ -46,7 +46,10 @@ profile (`JOBS=1` for one at a time). A failed test saves a screenshot to `tests
 | `js/data.js` | `DX.data` (`D`): weapons, gear, moves, ability books, companions, items, enemies, principles, jobs, oath skills |
 | `js/codex.js` | `DX.codex`: the codex (terms, people, enemy notes) and what unlocks each entry |
 | `js/art.js` | `DX.art` (`A`): loads every image; sprites, faces, scenes, weapon icons |
-| `js/music.js` | `DX.music`: the soundtrack (synth tracks, picked in `boot.js` by what's on screen) |
+| `js/music.js` | `DX.music`: plays the soundtrack (`assets/music/*.mp3`): crossfades, loops, the few notes at the end of a fight |
+| `js/tracks.js` | `DX.tracks`: where each piece loops. Made by `tools/build_music.py`, not by hand |
+| `js/synth.js` | `DX.synth`: a small synth that plays instead when a music file can't be had |
+| `js/game/score.js` | Which piece goes with which picture, place and enemy (`ART_TUNE`, `PLACE_TUNE`, `FOE_TUNE`, `pickTrack()`) |
 | `js/game/core.js` | Shared helpers, options, sound (blips, fight sounds, the rain loop), safeguards, the save and the storage keys, everyone's stats |
 | `js/game/skillfx.js` | What each skill looks like in a fight (the `SKILL_FX` table): Kaz's sphere, Winnie's blackout, John's burning fists |
 | `js/game/ambience.js` | The atmosphere: what light, fog, dust, rain and sound each picture and fight gets (the `AIR` and `FIGHT_AIR` tables), and Options → Effects |
@@ -64,11 +67,18 @@ profile (`JOBS=1` for one at a time). A failed test saves a screenshot to `tests
 | `js/game/ilmondo.js` | Ilmondo, the card game at the Drowned Rat (after chapter 2, at night): the cards, the rules engine and its AI, the table, the deck builder and the regulars you play (their lines are `P.ilm`) |
 | `js/game/combat.js` | Fights: setup (every `battle()` option is listed above it), turns, moves, damage, rewards |
 | `js/game/menu.js` | The ☰ menu: options, party, gear, abilities, items, journal, codex |
-| `js/game/boot.js` | Music, phone comforts, and the start-up. Loads last |
+| `js/game/boot.js` | The music's clock, phone comforts, and the start-up. Loads last |
 | `css/style.css` | All the styling |
 | `tools/` | Python scripts that cut the reference sheets in `art/` into the sprites in `assets/`; `lint.js` |
 | `tests/` | `run.js` (the smoke tests) and `server.js` (the static server) |
 | `VOICES.md` | How each character talks. Check new dialogue against it |
+
+### The music
+
+Every piece is written for the game, note by note, in `tools/build_music.py` (what the shorthand means is at the top of `tools/music_kit.py`), and played by sampled instruments.
+To change one: edit it, then `python3 tools/build_music.py battle` (its name; no name for all of them, `--check` to only check that the bars add up). It writes the MP3 and `js/tracks.js`.
+It needs FluidSynth, LAME and the MuseScore General sound font (`apt install fluidsynth lame musescore-general-soundfont-lossless`) and `pip install pyfluidsynth numpy scipy pyloudnorm`.
+The sound font is under the MIT licence and isn't part of the game: only the finished recordings are.
 
 The files in `js/game/` share one global scope: a function in one can call a function in another.
 Each is in strict mode, so a typo'd name is an error rather than a new global. A new file there must

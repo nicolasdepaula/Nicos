@@ -1,100 +1,86 @@
-// Background music: small original tracks played by a WebAudio synth (no audio files).
-// Each track is a loop of bars, one chord a bar, sixteen steps a bar: a pad holding the chord,
-// a bass line, an arpeggio or music box, and drums for the fights. Switching tracks crossfades.
-//   DX.music.play(ctx, name)   start (or switch to) a track; name null = silence
-//   DX.music.volume(v)         0..1
+// The soundtrack: pieces written for the game (tools/build_music.py makes assets/music/*.mp3 and js/tracks.js, which says where each one loops).
+// Which piece goes with what's on screen is js/game/score.js.
+//   DX.music.play(ctx, name, {level, fade})   start (or switch to) a piece, at its place in the mix (1 = full); name null = silence, in `fade` seconds. Safe to call over and over
+//   DX.music.sting(ctx, name)                 a few notes that play once (a fight won, a fight lost); whatever is asked for next waits for them
+//   DX.music.ready(ctx, names)                fetch these now, so they start on time later (ctx can be null: before the first tap there isn't one)
+//   DX.music.slow(ms)                         everything drags for a moment (the blow that finishes a boss)
+//   DX.music.volume(v)                        0..1
 window.DX = window.DX || {};
 DX.music = (() => {
-  const N = (m) => 440 * 2 ** ((m - 69) / 12);
-  // chords as MIDI notes, low to high
-  const C = {
-    Am: [57, 60, 64], F: [53, 57, 60], C: [48, 55, 60, 64], G: [55, 59, 62], Em: [52, 55, 59], Dm: [50, 53, 57],
-    Dm7: [50, 53, 57, 60], Gm7: [55, 58, 62, 65], Bbmaj7: [46, 50, 53, 57], A7: [45, 49, 52, 55], Fmaj7: [53, 57, 60, 64],
-    Cmaj7: [48, 52, 55, 59], Bb: [46, 50, 53], Gm: [55, 58, 62], A: [57, 61, 64], E: [52, 56, 59], D: [50, 54, 57], B: [47, 51, 54],
-    Am7: [57, 60, 64, 67], Em7: [52, 55, 59, 62], Gmaj7: [55, 59, 62, 66], Dmaj7: [50, 54, 57, 61], Bm7: [47, 50, 54, 57], Ebmaj7: [51, 55, 58, 62], Abmaj7: [44, 48, 51, 55],
-    Cm: [48, 51, 55], Ab: [44, 48, 51], Fm: [53, 56, 60], Ddim: [50, 53, 56], Ebaug: [51, 55, 59],
-  };
-  const TRACKS = {
-    // the title and the city at night: slow, rainy, a little lonely
-    title: { bpm: 66, bars: ['Am', 'F', 'C', 'G', 'Am', 'F', 'Dm', 'Em'], pad: 0.05, bass: [0, 8], arp: [0, 3, 6, 10, 12], arpOct: 12, arpVol: 0.05, bell: 0.4 },
-    // daytime story scenes: warmer, gently moving
-    calm: { bpm: 84, bars: ['Fmaj7', 'Em', 'Dm7', 'Cmaj7', 'Fmaj7', 'Em', 'Dm7', 'G'], pad: 0.04, bass: [0, 6, 10], arp: [0, 2, 4, 6, 8, 10, 12, 14], arpOct: 12, arpVol: 0.04, bell: 0.25 },
-    // the haunted house: a drone, and a music box that's slightly wrong
-    eerie: { bpm: 52, bars: ['Dm', 'Ddim', 'Dm', 'Ebaug', 'Dm', 'Bb', 'Gm', 'A'], pad: 0.045, bass: [0], arp: [0, 5, 7, 12], arpOct: 24, arpVol: 0.045, bell: 1, detune: 14 },
-    // the city map by day: unhurried, a soft beat under it, the kind of thing on in a café
-    cityday: { bpm: 88, bars: ['Fmaj7', 'Em7', 'Dm7', 'Cmaj7', 'Fmaj7', 'Em7', 'Am7', 'G'], pad: 0.035, bass: [0, 7, 10], arp: [2, 6, 9, 14], arpOct: 12, arpVol: 0.045, bell: 0.6, kick: [0, 10], hat: [4, 12], drumVol: 0.45 },
-    // the city map at night: slower, darker, the rain doing most of the work
-    citynight: { bpm: 70, bars: ['Am7', 'Fmaj7', 'Cmaj7', 'Em7', 'Am7', 'Fmaj7', 'Dm7', 'E'], pad: 0.04, bass: [0, 10], arp: [0, 6, 11], arpOct: 12, arpVol: 0.04, bell: 0.85, kick: [0], hat: [8], drumVol: 0.3 },
-    // time with one of them: a music box, warm chords
-    tender: { bpm: 72, bars: ['Dmaj7', 'Bm7', 'Gmaj7', 'A', 'Dmaj7', 'Bm7', 'Em7', 'A'], pad: 0.04, bass: [0, 8], arp: [0, 3, 6, 8, 11, 14], arpOct: 24, arpVol: 0.035, bell: 1 },
-    // fights
-    battle: { bpm: 138, bars: ['Em', 'C', 'D', 'B', 'Em', 'C', 'Am', 'B'], pad: 0.025, bass: [0, 2, 4, 6, 8, 10, 12, 14], bassOct: -12, arp: [0, 3, 6, 8, 11, 14], arpOct: 12, arpVol: 0.035, kick: [0, 6, 8], snare: [4, 12], hat: [2, 6, 10, 14] },
-    ghost: { bpm: 124, bars: ['Dm', 'Bb', 'Gm', 'A', 'Dm', 'Bb', 'Ebaug', 'A'], pad: 0.03, bass: [0, 3, 6, 8, 11, 14], bassOct: -12, arp: [0, 4, 8, 12], arpOct: 24, arpVol: 0.04, bell: 0.7, kick: [0, 8, 11], snare: [4, 12], hat: [2, 6, 10, 14], detune: 8 },
-    boss: { bpm: 150, bars: ['Cm', 'Ab', 'Bb', 'G', 'Cm', 'Ab', 'Fm', 'G'], pad: 0.03, bass: [0, 1, 2, 4, 6, 8, 9, 10, 12, 14], bassOct: -12, arp: [0, 2, 3, 6, 8, 10, 11, 14], arpOct: 12, arpVol: 0.035, kick: [0, 3, 6, 8, 11], snare: [4, 12], hat: [0, 2, 4, 6, 8, 10, 12, 14] },
-  };
-  let ctx = null, master = null, cur = null, timer = null, vol = 0.8, noise = null;
-  function noiseBuf() {
-    if (noise) return noise;
-    const n = ctx.sampleRate * 0.5, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
-    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-    return (noise = b);
+  const T = DX.tracks, LEVEL = 0.65, LATE = 2.5; // LATE: how long the old piece may hang on while the new one is still on its way, in seconds
+  const FIGHTS = ['battle', 'ghost', 'witches', 'boss', 'daemon', 'stitched', 'carnival', 'will', 'full']; // these cut in, from the top; the others fade in, and pick up where they left off
+  // what the synth plays instead, for a piece that can't be had
+  const SPARE = { dread: 'eerie', bar: 'citynight', shop: 'cityday', angel: 'tender', sorrow: 'eerie', detective: 'calm', ilmondo: 'citynight', dawn: 'tender', witches: 'ghost', daemon: 'boss', stitched: 'ghost', carnival: 'boss', will: 'boss', full: 'boss' };
+  const KEEP = window.matchMedia && matchMedia('(pointer: coarse)').matches ? 2 : 3; // decoded pieces held in memory at once (about 30 MB each)
+  let ctx = null, master = null, vol = 0.8, cur = null, want = null, wantAt = 0, hold = 0, once = null;
+  const bytes = {}, bufs = {}, left = {}, bad = {}; // left: where each piece was when it stopped
+
+  const fetched = (n) => (bytes[n] = bytes[n] || fetch(`assets/music/${n}.mp3`).then((r) => { if (!r.ok) throw new Error(`${r.status}`); return r.arrayBuffer(); }).catch((e) => { delete bytes[n]; throw e; }));
+  const decoded = (b) => new Promise((yes, no) => { const p = ctx.decodeAudioData(b.slice(0), yes, no); if (p && p.catch) p.catch(no); }); // (older Safari has no promise)
+  function load(n) {
+    const e = bufs[n]; if (e) { e.used = performance.now(); return e.p; }
+    const me = (bufs[n] = { used: performance.now(), buf: null });
+    me.p = fetched(n).then(decoded).then((b) => {
+      me.buf = b;
+      const full = Object.keys(bufs).filter((k) => !T[k].once && bufs[k].buf && k !== want && !(cur && cur.name === k)).sort((x, y) => bufs[x].used - bufs[y].used);
+      while (full.length && Object.keys(bufs).filter((k) => !T[k].once && bufs[k].buf).length > KEEP) delete bufs[full.shift()];
+    });
+    me.p.catch((err) => { delete bufs[n]; bad[n] = performance.now(); if (location.protocol !== 'file:') console.warn(`music: ${n} can't be had (${err && err.message})`); });
+    return me.p;
   }
-  function tone(out, f, t, dur, type, gain, { attack = 0.01, cutoff = 0, detune = 0 } = {}) {
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = type; o.frequency.setValueAtTime(f, t); if (detune) o.detune.setValueAtTime(detune, t);
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    let n = o;
-    if (cutoff) { const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = cutoff; n = o.connect(fl); }
-    n.connect(g).connect(out); o.start(t); o.stop(t + dur + 0.05);
+  // where in the file a playing piece has got to
+  const spot = (c) => { const t = T[c.name], p = c.from + (ctx.currentTime - c.t0); return t.once || p < t.end ? p : t.start + ((p - t.start) % (t.end - t.start)); };
+  function to(g, v, s) { const t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(v, t + s); }
+  function stop(s) { // the piece playing now, out
+    if (!cur) return;
+    const c = cur; cur = null; left[c.name] = { at: spot(c), t: ctx.currentTime };
+    to(c.g, 0, s); c.src.stop(ctx.currentTime + s + 0.05);
   }
-  function hit(out, t, kind) {
-    if (kind === 'kick') {
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
-      g.gain.setValueAtTime(0.32, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
-      o.connect(g).connect(out); o.start(t); o.stop(t + 0.2); return;
-    }
-    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), snare = kind === 'snare';
-    s.buffer = noiseBuf(); f.type = snare ? 'bandpass' : 'highpass'; f.frequency.value = snare ? 1800 : 7000;
-    g.gain.setValueAtTime(snare ? 0.14 : 0.035, t); g.gain.exponentialRampToValueAtTime(0.001, t + (snare ? 0.14 : 0.04));
-    s.connect(f).connect(g).connect(out); s.start(t); s.stop(t + 0.2);
+  function start(name, level, from, fade) {
+    const src = ctx.createBufferSource(), g = ctx.createGain(), t = T[name]; src.buffer = bufs[name].buf;
+    if (!t.once) Object.assign(src, { loop: true, loopStart: t.start, loopEnd: t.end });
+    g.gain.value = 0; src.connect(g).connect(master); to(g, level, fade); src.start(0, from); src.onended = () => g.disconnect();
+    return { name, src, g, level, from, t0: ctx.currentTime };
   }
-  // one sixteenth step of a track
-  function step(tr, k, t) {
-    const d = TRACKS[tr.name], sd = 60 / d.bpm / 4, bar = Math.floor(k / 16) % d.bars.length, s = k % 16, ch = C[d.bars[bar]], out = tr.gain;
-    if (s === 0) ch.forEach((m, i) => tone(out, N(m), t, sd * 16, 'triangle', d.pad, { attack: sd * 4, cutoff: 1400, detune: (i % 2 ? 1 : -1) * (d.detune || 6) }));
-    const hard = d.kick && !d.drumVol; // the fights' driving bass; the quiet tracks keep a round one
-    if (d.bass.includes(s)) tone(out, N(ch[0] + (d.bassOct ?? -12)), t, sd * (hard ? 1.6 : 6), hard ? 'sawtooth' : 'sine', hard ? 0.07 : 0.09, { cutoff: hard ? 600 : 0 });
-    const ai = d.arp.indexOf(s);
-    if (ai >= 0) {
-      const m = ch[ai % ch.length] + d.arpOct + (ai >= ch.length ? 12 : 0);
-      const bell = d.bell && (d.bell >= 1 || ((k * 7) % 10) / 10 < d.bell);
-      tone(out, N(m), t, bell ? sd * 7 : sd * 1.8, bell ? 'sine' : 'square', bell ? d.arpVol * 1.3 : d.arpVol * 0.6, { attack: 0.004, cutoff: bell ? 0 : 2600, detune: d.detune && bell ? d.detune : 0 });
-    }
-    const drum = [d.kick, d.snare, d.hat].some((a) => a && a.includes(s));
-    const dr = drum && d.drumVol ? (() => { const g = ctx.createGain(); g.gain.value = d.drumVol; g.connect(out); setTimeout(() => g.disconnect(), 1500); return g; })() : out; // softer drums for the quiet tracks
-    if (d.kick && d.kick.includes(s)) hit(dr, t, 'kick');
-    if (d.snare && d.snare.includes(s)) hit(dr, t, 'snare');
-    if (d.hat && d.hat.includes(s)) hit(dr, t, 'hat');
-  }
-  function tick() {
-    if (!ctx || !cur) return;
-    const sd = 60 / TRACKS[cur.name].bpm / 4;
-    while (cur.next < ctx.currentTime + 0.25) { step(cur, cur.k, cur.next); cur.k++; cur.next += sd; }
-  }
-  function play(c, name) {
+  function wake(c) { if (ctx) return; ctx = c; master = ctx.createGain(); master.gain.value = vol * LEVEL; master.connect(ctx.destination); }
+  const quiet = (s) => { if (once) { to(once.g, 0, s); once.src.stop(ctx.currentTime + s + 0.05); once = null; } hold = 0; };
+
+  function play(c, name, { level = 1, fade = 1.4 } = {}) {
     if (!c) return;
-    if (!ctx) { ctx = c; master = ctx.createGain(); master.gain.value = vol * 0.9; master.connect(ctx.destination); }
-    if ((cur && cur.name) === name) return;
-    const t = ctx.currentTime;
-    if (cur) { const g = cur.gain; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0.0001, t + 1.2); setTimeout(() => g.disconnect(), 1600); }
-    cur = null;
-    if (!name || !TRACKS[name]) return;
-    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1, t + 1.5); g.connect(master);
-    cur = { name, gain: g, k: 0, next: t + 0.1 };
-    if (!timer) timer = setInterval(tick, 60);
+    wake(c); if (!T[name]) name = null;
+    if (name !== want) { want = name; wantAt = ctx.currentTime; }
+    if (name && bad[name]) { // the spare band, and another try in a minute
+      if (performance.now() - bad[name] > 60000) delete bad[name];
+      stop(0.8); return DX.synth.play(ctx, SPARE[name] || name);
+    }
+    if (DX.synth.now()) DX.synth.play(ctx, null);
+    if (!name) { quiet(fade); return stop(fade); }
+    const fight = FIGHTS.includes(name);
+    if (cur && cur.name === name) { if (cur.level !== level) { cur.level = level; to(cur.g, level, 0.8); } return; }
+    if (hold > ctx.currentTime && !fight) { load(name).catch(() => {}); return; } // let the last few notes finish
+    const b = bufs[name];
+    if (!b || !b.buf) { // on its way
+      const go = () => { if (want === name && ctx.state === 'running') play(ctx, name, { level, fade }); };
+      if (!b) load(name).then(go, go);
+      if (cur && (fight || ctx.currentTime - wantAt > LATE)) stop(fight ? 0.7 : 1.5);
+      return;
+    }
+    b.used = performance.now(); quiet(0.4);
+    const was = left[name], same = !fight && was && ctx.currentTime - was.t < 240 && was.at > 1; // back in the same place soon enough: carry on
+    stop(fight ? 0.35 : 1.4);
+    cur = start(name, level, same ? was.at : 0, fight ? 0.02 : same ? 1.8 : 0.5);
   }
-  function volume(v) { vol = v; if (master) master.gain.setTargetAtTime(v * 0.9, ctx.currentTime, 0.2); }
-  const now = () => (cur && cur.name) || null;
-  return { play, volume, now, TRACKS };
+  function sting(c, name) {
+    if (!c) return;
+    wake(c); stop(0.45); quiet(0.2); want = name; wantAt = ctx.currentTime;
+    if (!bufs[name] || !bufs[name].buf) { if (!bad[name]) load(name).catch(() => {}); return; } // too late for this one
+    once = start(name, 1, 0, 0.02); hold = ctx.currentTime + T[name].end - 2.6;
+  }
+  const ready = (c, names) => { if (c) wake(c); names.filter((n) => T[n] && !bad[n]).forEach((n) => (ctx && T[n].once ? load(n) : fetched(n)).catch(() => {})); };
+  function slow(ms) {
+    if (!cur) return;
+    const p = cur.src.playbackRate, t = ctx.currentTime; p.cancelScheduledValues(t); p.setValueAtTime(1, t); p.linearRampToValueAtTime(0.55, t + 0.12); p.setValueAtTime(0.55, t + ms / 1000); p.linearRampToValueAtTime(1, t + ms / 1000 + 0.35);
+  }
+  function volume(v) { if (v === vol) return; vol = v; if (master) master.gain.setTargetAtTime(v * LEVEL, ctx.currentTime, 0.15); DX.synth.volume(v); }
+  return { play, sting, ready, slow, volume, now: () => (cur && cur.name) || DX.synth.now(), at: () => (cur ? spot(cur) : 0), FIGHTS, get stinging() { return !!ctx && hold > ctx.currentTime; } };
 })();

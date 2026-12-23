@@ -80,6 +80,7 @@ function battle(ids, opt) {
   stage.ov.innerHTML = '';
   if (view.dread) dread(Math.min(view.dread.to, 0.7), 1500); // whatever he was afraid of comes into the fight with him, for a couple of rounds
   paleFight(); // the white light round anyone stitched up (ambience.js)
+  fightMusic(); // (score.js)
   B.foes.forEach((f) => { f.tag = foeTag(f); stage.ov.append(f.tag); });
   log(opt.intro || B.foes[0].intro || `<em>${B.foes.map((f) => esc(f.label)).join(', ')} ${B.foes.length > 1 ? 'block' : 'blocks'} your way.</em>`);
   armsNote(B.foes);
@@ -526,7 +527,7 @@ function bossFall(f) {
   const t = clock();
   if (CALM.matches || f.gentle) { f.fallAt = t; f.fallMs = 1; if (f.gentle) f.fadeAt = t + 4000; return; } // (a child who's worn himself out: nothing crashes)
   const ms = 2400 / OPT.speed, im = A.enemy(f.id), h = im ? im.height * scaleOf(im, foeSc(f)) : 120;
-  slowMo(ms, 0.17); sfx('slowmo');
+  slowMo(ms, 0.17); sfx('slowmo'); DX.music.slow(ms * 0.8);
   f.fallMs = ms * 0.15; f.fallAt = t + f.fallMs; f.fadeAt = f.fallAt + (f.spirit ? 2300 : 4000); // (0.15: about four fifths of the way through)
   f.fx.flash = t + 30; f.fx.shake = t + 70;
   view.last = { x: f.x, y: footY(f) - h * 0.55, ms };
@@ -1542,6 +1543,7 @@ async function endBattle(res) {
   if (view.hold) fs.forEach((f) => (f.fadeAt = Infinity)); else view.enemies = [];
   view.swings = []; stage.ov.innerHTML = ''; B = null;
   view.rest = view.scene; if (view.dread) dread(0, 1600); // you're still standing where you fought, until the story moves on
+  overMusic(res, opt, fs);
   if (res === 'win' && opt.practice) {
     S.kos += fs.filter((f) => !f.fled).length; S.wins++; fs.filter((f) => !f.fled).forEach((f) => (metFoe(f.id).won += 1)); log(`<b>Victory.</b> Practice: no XP, no cash, no drops.`);
     mood = { name: 'happy', until: clock() + 2500 }; drawHud(); save(); opt.onWin();

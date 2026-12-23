@@ -1,0 +1,30 @@
+// Made by tools/build_music.py: where each piece of music loops, in seconds (from `end` it goes back to `start`; `once` ones just play through).
+window.DX = window.DX || {};
+DX.tracks = {
+  "title": {"start": 4.0, "end": 113.7143, "once": false},
+  "calm": {"start": 4.0, "end": 72.5714, "once": false},
+  "cityday": {"start": 4.0, "end": 70.9765, "once": false},
+  "citynight": {"start": 4.0, "end": 91.2722, "once": false},
+  "tender": {"start": 4.0, "end": 81.8376, "once": false},
+  "eerie": {"start": 4.0, "end": 72.5714, "once": false},
+  "dread": {"start": 5.0, "end": 67.2222, "once": false},
+  "bar": {"start": 4.0, "end": 64.0004, "once": false},
+  "shop": {"start": 4.0, "end": 57.3333, "once": false},
+  "angel": {"start": 5.5, "end": 67.4349, "once": false},
+  "sorrow": {"start": 4.0, "end": 70.2073, "once": false},
+  "detective": {"start": 4.0, "end": 59.3839, "once": false},
+  "ilmondo": {"start": 4.0, "end": 60.8424, "once": false},
+  "dawn": {"start": 4.0, "end": 77.8467, "once": false},
+  "battle": {"start": 7.2877, "end": 59.8911, "once": false},
+  "ghost": {"start": 7.5294, "end": 64.0004, "once": false},
+  "witches": {"start": 8.186, "end": 66.7903, "once": false},
+  "boss": {"start": 10.1539, "end": 84.0006, "once": false},
+  "daemon": {"start": 9.898, "end": 88.2653, "once": false},
+  "stitched": {"start": 12.4706, "end": 80.2351, "once": false},
+  "carnival": {"start": 10.0759, "end": 70.8353, "once": false},
+  "will": {"start": 11.5754, "end": 90.4797, "once": false},
+  "full": {"start": 10.9, "end": 74.9, "once": false},
+  "won": {"start": 0, "end": 6.8857, "once": true},
+  "wonboss": {"start": 0, "end": 11.0261, "once": true},
+  "lost": {"start": 0, "end": 10.6727, "once": true}
+};

@@ -382,6 +382,7 @@ async function lastWords() {
 async function lastJohn() {
   menu('', []); document.body.classList.add('bare'); const d = await blackIn(3400); wideNow = false; clearStage('avenue', { art: null, focus: null }); view.still = true; setArt('avenue', 1); log('The commercial district.', true); await sleep(1500); blackOut(d, 3200, false); await sleep(3000);
   await talk(LAST_TALK.walk()); vnHide(); setArt('john_street', 2200); await sleep(2500); await talk(LAST_TALK.beckon()); vnHide();
+  view.still = false; // (what he's got to say has music under it: score.js)
   for (const [art, ms, lines] of [['john_rain1', 1600, 'rain1'], ['john_rain2', 2400, 'rain2'], ['john_photo', 2000, 'photo']]) { setArt(art, ms); view.focus = null; await sleep(ms + 300); await talk(LAST_TALK[lines]()); vnHide(); }
   setArt('john_smile', 2800); await sleep(3600); await talk(LAST_TALK.thanks()); await sleep(1500);
 }

@@ -264,6 +264,7 @@ function cemHub(under) {
   setArt('cemetery', under ? 1 : 700);
   if (under) blackOut(under, 1500, false);
   save();
+  if (!S.cem.left.length) return cemEnd(); // closed with everything already found
   const n = CEM_FINDS.length - S.cem.left.length;
   log(`The old cemetery. ${n ? `Found so far: ${n} of ${CEM_FINDS.length}.` : 'Somewhere in here, witches.'}`, true);
   menu('The old cemetery', [{ label: 'Search', sub: `${n}/${CEM_FINDS.length}`, help: 'Pick a row of graves and look around: footprints, things left behind, and maybe the people who left them. (☰ for items between fights.)', on: cemSearch }]);

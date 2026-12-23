@@ -41,6 +41,8 @@ Read README.md first (how to run, lint and test; where everything is). This file
 - A new picture gets a line in `AIR` (js/game/ambience.js): flickering lights, fog, dust, steam, rain on its windows, sounds. Places
   in it are fractions of the picture; a new fight place also gets one in `FIGHT_AIR`. Keep fog and light off faces. Big soft layers are
   drawn small and stretched with `soft()`: painting them at full size is far too slow on a phone.
+- Music: the pieces are in `tools/build_music.py` (see README), and `js/game/score.js` says which one goes with what: a new picture or place that isn't `calm` gets a line in `ART_TUNE` or `PLACE_TUNE`, an enemy with its own tune one in `FOE_TUNE`.
+  The main tune (`THEME`) comes back in several of them; Will Parris has it upside down, and `full` is Mr. Grenkov and Blanche not holding back. After a story fight nobody would celebrate (`overMusic()`) there's no fanfare, only quiet. The `music` test covers it.
 - A fight the story plays itself (the girl in the toilet, story-ch3.js `girlFight()`) uses `order`, `cue`, `after` and `foeTurn`, and
   ends with `stopFight()`; an enemy with `untouch` can't be hurt. `view.pale` is the white light round her, and round every `stitched` enemy:
   `battle()` lights it by itself, and `paleIn(at)` is the way into the fight from their picture (ambience.js).

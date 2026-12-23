@@ -4,34 +4,18 @@
 'use strict';
 
 // ------------------------------------------------------------------ music (js/music.js)
-// what's on screen picks the track: fights (bosses, spirits), the haunted house, the city at night, the day
-const NIGHT_ART = new Set(['street', 'walk', 'reach', 'fight', 'city', 'ghosts', 'sit', 'home', 'splash', 'splash_kratos', 'splash_metanoia', 'splash_harmonia', 'splash_genesis', 'splash_gnosis', 'splash_apeiron']);
-const EERIE = new Set(['leave', 'nightcity', 'hhouse', 'hinside', 'photo', 'yard', 'trapdoor', 'cellar', 'cellar_dark', 'shed', 'cemetery', 'tombs', 'mausoleum', 'revenant', 'cemparty', 'cemhurt', 'barmad', 'jukebox', 'truedaemon', 'aftermath', 'toilet_girl', 'stitches', 'world_rise', 'world_sky', 'river_man', 'will_face', 'will_down', 'will_eyes']);
-const STATION = new Set(['townhall', 'townhall_turn', 'sayu_wink', 'vellgate', 'vellhall', 'winniesign', 'kazmeals', 'wren_tail', 'bar', 'kazbus']); // out at night, but nothing's wrong (yet)
-function pickTrack() {
-  if (!S) return 'title';
-  if (view.hush || view.still) return null; // a silence the story asks for (still: no music, but you can hear the weather)
-  if (view.dream) return 'eerie'; // the nightmare
-  if (view.scene === 'dark') return null; // and waking from it
-  if ($('.cmap')) return S.day && S.day.t === 2 ? 'citynight' : 'cityday'; // the city map
-  if (/^aff_/.test(view.art || '')) return 'tender'; // time with one of them
-  if (view.scene === 'toilet') return 'eerie'; // whatever she is, it isn't a battle
-  if (B) return B.foes.some((f) => f.boss && f.hp > 0) ? 'boss' : B.foes.some((f) => f.spirit) ? 'ghost' : 'battle';
-  if (['house', 'yard', 'cellar', 'cemetery', 'mausoleum'].includes(view.scene) || EERIE.has(view.art)) return 'eerie';
-  if (S.chStep === 'gryphon' && S.sch) return 'eerie'; // St. Cassian's, looking for whatever is wrong with it
-  if (STATION.has(view.art)) return 'citynight';
-  if (NIGHT_ART.has(view.art) || !S.ch) return 'title';
-  return 'calm';
-}
+// which piece goes with what: score.js
 function musicTick() {
   if (!actx || actx.state !== 'running') return;
   DX.music.volume(OPT.music);
-  DX.music.play(actx, OPT.music > 0 ? pickTrack() : null);
+  const name = OPT.music > 0 ? pickTrack() : null;
+  DX.music.play(actx, name, { level: name && !B && FIGHT_TUNES.includes(name) ? 0.5 : 1, fade: view.hush ? 0.2 : 1.4 }); // (a fight's tune somewhere quieter: the street fair, the witches' party)
   airSound(); // wind, a fire, dripping water (ambience.js)
   // the rain: what the stage shows, or the weather on the map
   rainSound(!S || view.hush ? 0 : $('.cmap') ? (typeof wx === 'function' && wx() === 'rain' ? 1 : 0) : view.wet || 0);
 }
 setInterval(musicTick, 500);
+setInterval(musicAhead, 6000);
 // sound can only start from a tap or a key: the first one wakes it up
 const wakeAudio = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state !== 'running') { const r = actx.resume(); if (r && r.catch) r.catch(() => {}); } } catch (e) { /* no audio */ } }; // (an iPhone calls it 'interrupted' after a phone call)
 document.addEventListener('keydown', wakeAudio, { passive: true });
@@ -63,5 +47,5 @@ requestAnimationFrame(frame); // the render loop
 scr.innerHTML = loaderHTML(); spinLoader(scr.querySelector('.loader'));
 const t0 = performance.now();
 A.load((d, n) => { const p = $('#prog'); if (p) p.textContent = Math.round((d / n) * 100) + '%'; })
-  .then(() => sleep(Math.max(0, 2200 - (performance.now() - t0))))
+  .then(() => { if (OPT.music > 0) DX.music.ready(null, ['title']); return sleep(Math.max(0, 2200 - (performance.now() - t0))); })
   .then(title);

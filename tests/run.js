@@ -1,6 +1,6 @@
 // Smoke tests: the game played by a bot in a headless browser, looking for errors and dead ends.
 //   npm test              every test (the long ones take a few minutes each)
-//   npm test quick        just the fast ones (boot, steps, storage, free, boss, table, knit, sayu, full, loop, skills, oaths, john, arc, shop)
+//   npm test quick        just the fast ones (boot, steps, storage, free, boss, table, knit, sayu, full, loop, skills, oaths, john, arc, shop, music)
 //   npm test bar steps    only the tests named (folk: every townsfolk encounter on the city map)
 //   SHOTS=1 npm test ...  also save screenshots to tests/out/
 //   JOBS=1 npm test ...   one at a time (four run side by side otherwise, each in its own browser profile)
@@ -144,6 +144,9 @@ const TESTS = {
       await bot.seed((s, [ch, chStep, fin]) => { Object.assign(s, { ch, chStep, metG: 1, metKaz: 1, metPurr: 1, purr: 1, blanche: 1, oath: 'kratos', outfit: 'kratos', lvl: 12 }); Object.assign(s.seen, { principles: 1, library: 1, map: 1, wren: 1, billy: 1, rank: 22 }); s.r2 = 14; s.day = { n: 30, t: 3, home: 1, w: 'rain', old: false, folk: null, mate: null, offers: [] }; if (fin) s.fin = fin; }, [ch, chStep, fin]);
       if (!(await playUntil(bot, async () => (await bot.p.evaluate(() => S && S.day && S.day.n === 31 && S.day.t === 0 && 1)) === 1, { ms: 40000, policy: async () => false }))) throw new Error(`chapter ${ch}: a day closed in the evening never became the next morning`);
     }
+    // closed in the old cemetery with everything found: what happens next still happens
+    await bot.seed((s) => { Object.assign(s, { ch: 3, chStep: 'cemetery', metG: 1, metKaz: 1, metPurr: 1, purr: 1, blanche: 1, oath: 'kratos', outfit: 'kratos', lvl: 8, cem: { left: [], prep: 0 } }); Object.assign(s.seen, { principles: 1, library: 1, map: 1, winnie: 1 }); });
+    if (!(await playUntil(bot, async () => (await bot.p.evaluate(() => view.art)) === 'cemparty', { ms: 40000 }))) throw new Error('the old cemetery, with everything found, goes nowhere');
   },
 
   // free battle with two partners: three fighters, each moving once a round, and the save left alone
@@ -608,6 +611,39 @@ const TESTS = {
     });
     if (r.length) throw new Error(r.join('; '));
   },
+  // the soundtrack: every piece is there and loops where it says, every picture, place and enemy has one, and it changes with what's going on
+  async music(bot) {
+    const { p } = bot;
+    const lost = await p.evaluate(async () => {
+      const bad = [], T = DX.tracks, has = (t, m) => { if (!T[t]) bad.push(`${m}: no such piece as ${t}`); };
+      Object.entries(ART_TUNE).forEach(([k, t]) => has(t, 'picture ' + k)); Object.entries(PLACE_TUNE).forEach(([k, t]) => has(t, 'place ' + k)); FIGHT_TUNES.forEach((t) => has(t, 'fights'));
+      Object.keys(D.ENEMIES).forEach((id) => has(fightTune({ opt: {}, foes: [newFoe(id, 0, {})] }), id));
+      const pics = new Set(GALLERY.flatMap(([, l]) => l.map(([k]) => k)).concat(['oath', 'toilet', 'purr_wave', 'barbg', 'townhall_walk1', 'townhall_walk2'])); Object.keys(ART_TUNE).filter((k) => !pics.has(k) && !A.img['art_' + k]).forEach((k) => bad.push('no such picture: ' + k));
+      const off = new OfflineAudioContext(2, 1, 22050);
+      for (const [n, t] of Object.entries(T)) {
+        const b = await fetch(`assets/music/${n}.mp3`).then((r) => { if (!r.ok) throw new Error('no file for ' + n); return r.arrayBuffer(); }).then((x) => off.decodeAudioData(x)); if (b.duration < t.end - 0.06 || !(t.once || t.end - t.start > 20)) bad.push(`${n}: ${b.duration} s, and it loops at ${t.start} to ${t.end}`);
+        if (t.once) continue; // the seam: what comes after \`end\` is what comes after \`start\`
+        const d = b.getChannelData(0), R = b.sampleRate, a = Math.round(t.start * R), e = Math.round(t.end * R), m = Math.min(2000, b.length - e); let s = 0, q = 0; for (let i = -1000; i < m; i++) { s += (d[a + i] - d[e + i]) ** 2; q += d[a + i] ** 2; }
+        if (s > q * 0.7) bad.push(`${n}: the loop jumps (${(s / q).toFixed(2)})`);
+      }
+      return bad;
+    });
+    if (lost.length) throw new Error(lost.slice(0, 6).join('; '));
+    // from the title into a fight, out of it, and through silence
+    const now = (n, ms = 12000) => p.waitForFunction((x) => DX.music.now() === x, n, { timeout: ms }).catch(async () => { throw new Error(`waited for ${n}, and got ${await p.evaluate(() => `${DX.music.now()} (it should be ${pickTrack()})`)}`); });
+    await p.route('**/assets/music/carnival.mp3', (r) => r.abort()); // this one can't be had
+    await p.evaluate(() => { OPT.music = 0.6; }); await p.mouse.click(4, 4); await now('title');
+    await p.evaluate(() => { setSlot(1); S = newState('Marshall', true, 'docks'); Object.assign(S, { ch: 4, chStep: 'free', tut: 0, lvl: 12, oath: 'kratos', outfit: 'kratos' }); Object.assign(S.seen, { tapFoe: 1, order: 1, principles: 1 }); jit = () => {}; gameLayout(); clearStage('parlour', { art: null }); }); await now('calm');
+    await p.evaluate(() => { window.fight = (ids, scene, o = {}) => battle(ids, { scene, practice: true, order: () => ['hero'], onWin() {}, onLose() {}, ...o }); fight(['street_thug'], 'alley'); }); await now('battle');
+    await p.evaluate(() => { setArt('oath_kaz', 1); }); await wait(700); await now('battle'); // a splash over it changes nothing
+    if (!(await p.evaluate(async () => { setArt(null, 1); await sleep(900); endBattle('win'); return DX.music.stinging; }))) throw new Error('no fanfare'); await now('citynight');
+    await p.evaluate(() => fight(['child_spirit'], 'house')); await now('ghost'); await p.evaluate(() => stopFight(() => {})); await now('eerie');
+    await p.evaluate(() => fight(['lady'], 'stacks', { story: true })); await now('stitched'); await p.evaluate(() => endBattle('win')); await now(null); if (await p.evaluate(() => DX.music.stinging)) throw new Error('a fanfare for the Lady');
+    await p.evaluate(() => { fight(['will_two'], 'river', { story: true }); }); await now('will'); await p.evaluate(() => { B.full = true; }); await now('full'); await p.evaluate(() => stopFight(() => {}));
+    await p.evaluate(() => { clearStage('market', { art: null }); view.hush = true; }); await now(null); await p.evaluate(() => { view.hush = false; setArt('showman', 1); }); await now('boss'); // the synth, instead of the one that's missing
+    if ((await p.evaluate(() => DX.synth.now())) !== 'boss') throw new Error('the spare band never played'); await p.evaluate(() => { setArt('burial', 1); }); await now('sorrow'); if (await p.evaluate(() => DX.synth.now())) throw new Error('the spare band never stopped');
+    await p.evaluate(() => { OPT.music = 0; }); await now(null); bot.errors.length = 0; // (the file that was refused)
+  },
   // Purrsec's shop: buying for somebody who isn't in the party and putting it on them, and Recommended for everyone (never more than the money there is, never Colada)
   async shop(bot) {
     const { p } = bot;
@@ -646,7 +682,7 @@ const TESTS = {
     await bot.click(/^Sell/); await wait(300); await bot.click(/^Done/); if (!(await p.evaluate(() => window.left))) throw new Error('no way out of the shop');
   },
 };
-const QUICK = ['boot', 'steps', 'storage', 'free', 'boss', 'table', 'knit', 'sayu', 'full', 'loop', 'skills', 'oaths', 'john', 'arc', 'shop'];
+const QUICK = ['boot', 'steps', 'storage', 'free', 'boss', 'table', 'knit', 'sayu', 'full', 'loop', 'skills', 'oaths', 'john', 'arc', 'shop', 'music'];
 
 // ------------------------------------------------------------------ run them
 (async () => {

@@ -1,7 +1,9 @@
 # Downtown Exorcist
 
-A story-driven RPG about a broke young man in the rain-soaked city of Raincourt who finds out that some of
-its monsters are real, and ends up apprenticed to the people who put them down. Visual-novel
+*Rest in peace. Or else.*
+
+A story-driven RPG about a broke young man in the rain-soaked city of Raincourt who starts seeing its restless
+dead, and ends up apprenticed to the people who lay them to rest, one way or another. Visual-novel
 story scenes, turn-based fights with a party of up to three, and six principles that beat each other.
 It runs as a static web page: no build step, no server code.
 
@@ -16,12 +18,13 @@ python3 -m http.server     # works too
 
 Keys: arrows to move, Enter/Z to choose, Esc/X to go back, M for the menu. Mouse and touch work too.
 
-## Put it online (Vercel)
+## Put it online
 
 It's a static site: only `index.html`, `manifest.webmanifest`, `assets/`, `css/` and `js/` are served (`art/` holds the originals, 280 MB, and stays out).
 
 - **From GitHub:** import this repository in Vercel. `vercel.json` tells it what to do: no install, `sh tools/build_web.sh` builds `dist/`, and `dist/` is served.
 - **By hand:** run `sh tools/build_web.sh`, then `npx vercel deploy dist --prod` (or upload `dist/` to any static host). `dist/` carries its own `vercel.json`.
+- **On itch.io:** run `sh tools/build_itch.sh`. It makes `downtown-exorcist-itch.zip` with `index.html` at the top, and checks it against itch's limits. The page's words, settings, cover, screenshots and GIFs are in `marketing/`.
 
 Saves live in the player's browser (localStorage), so they belong to the address the game is played at.
 
@@ -59,7 +62,8 @@ profile (`JOBS=1` for one at a time). A failed test saves a screenshot to `tests
 | `js/game/dread.js` | The horror: the dark closing in and the heartbeat (`dread()`), shapes in the dark (`loom()`), jolts (`shudder()`), and what he says as his blows do nothing (`shaken()`) |
 | `js/game/stage.js` | The canvas and render loop: scenes, story pictures, fighters, effects |
 | `js/game/ui.js` | Layout, the log, menus, dialogue (`talk`, `ask`, `choose`), cut-ins, picture staging |
-| `js/game/screens.js` | Title, achievements, gallery, loading screens, free battle, new game, the hub, popups |
+| `js/game/screens.js` | Title, achievements, gallery, loading screens, free battle, new game, the credits, the hub, popups |
+| `js/game/saves.js` | The twelve save slots: load, start, copy, delete; backing games up as text or a file, and bringing them back |
 | `js/game/dialogue.js` | `P`: every line of dialogue, by scene |
 | `js/game/story-*.js` | The prologue and chapters 1 to 4: the scenes, hubs and story fights |
 | `js/game/shop.js` | Purrsec's shop: buying for anyone who can be in the party (`wearing()`), and Recommended (`fitness()`, `bestFit()`) |
@@ -96,8 +100,8 @@ changing a sheet, e.g. `python3 tools/build_angels.py`. The hero's oath outfits 
 ### Saves
 
 Everything lives in the browser's localStorage, under the keys in `STORE` (`js/game/core.js`), all
-starting `downtown-exorcist-`: three save slots (`-save-1` to `-save-3`, each with a `-bak` copy of
+starting `downtown-exorcist-`: twelve save slots (`-save-1` to `-save-12`, each with a `-bak` copy of
 the save before it), the slot in use, options, achievements and the gallery. `SAVE_V` is the save's
-format. When the save's shape changes, either add a line to `readSave()` that brings older saves up
+format. When the save's shape changes, either add a line to `saveFrom()` that brings older saves up
 to date, or raise `SAVE_V` (older saves then stop loading). `npm test storage` checks that a save that can't be read falls back to its
 backup.

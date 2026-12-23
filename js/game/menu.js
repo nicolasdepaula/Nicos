@@ -485,8 +485,11 @@ const optRows = () => [
 function optionsView(body) {
   const qok = quitOk && !B;
   body.innerHTML = `<div class="rows">${optRows().filter((r) => !r[4]).map(([k, l, v]) => `<button class="row2 opt" data-opt="${k}" data-k="o-${k}"><span class="tx"><b>${l}</b></span><i class="pill">${v}</i></button>`).join('')}
+    ${S && !FREE ? `<button class="row2" data-k="copy" ${qok ? '' : 'disabled'}><span class="tx"><b>Copy this game to another slot</b><p>${qok ? `A copy of it as it is now. You go on playing in slot ${SLOT}.` : 'Only from a safe spot, not in the middle of a scene or a fight.'}</p></span></button>` : ''}
+    <button class="row2" data-k="backup"><span class="tx"><b>Back up or restore your games</b><p>Keep a copy as text or a file, in case the browser forgets them. It's also how to move them to another device.</p></span></button>
     ${S ? `<button class="row2 quit" data-k="quit" ${qok ? '' : 'disabled'}><span class="tx"><b>${FREE ? 'Quit' : 'Save & quit'}</b><p>${FREE ? 'Back to the title screen. Free battle saves nothing.' : qok ? `Back to the title screen. Your progress is saved in slot ${SLOT}.` : 'Only from a safe spot, not in the middle of a scene or a fight.'}</p></span></button>` : ''}</div>`;
   on(body, '[data-opt]', async (b) => { const r = optRows().find(([k]) => k === b.dataset.opt); await r[3](); saveOpt(); sfx('blip'); renderDeck(); });
+  on(body, '[data-k=copy]', () => copyGame()); on(body, '[data-k=backup]', () => backup());
   on(body, '.quit', () => { closeMenu(); if (!FREE) save(); FREE = null; S = null; title(); });
 }
 // a short note sliding down from the top: tap it to open the menu

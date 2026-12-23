@@ -1,6 +1,6 @@
 // Smoke tests: the game played by a bot in a headless browser, looking for errors and dead ends.
 //   npm test              every test (the long ones take a few minutes each)
-//   npm test quick        just the fast ones (boot, steps, storage, free, boss, table, knit, sayu, full, loop, skills, oaths, john, arc, shop, music, alive, sheets)
+//   npm test quick        just the fast ones (boot, steps, storage, saves, free, boss, table, knit, sayu, full, loop, skills, oaths, john, arc, shop, music, alive, sheets)
 //   npm test bar steps    only the tests named (folk: every townsfolk encounter on the city map)
 //   SHOTS=1 npm test ...  also save screenshots to tests/out/
 //   JOBS=1 npm test ...   one at a time (four run side by side otherwise, each in its own browser profile)
@@ -85,6 +85,16 @@ async function step(bot, policy = async () => false) {
   return h3;
 }
 
+// straight to the first morning of the end of act 1, as strong as somebody who has played that far, on a save of the tests' own ('wip')
+const toFinale = (p) => p.evaluate(async () => {
+  await loading(); SLOT = 'wip'; S = newState('Marshall', true, 'docks');
+  Object.assign(S, { ch: 4, chStep: 'free', lvl: 12, cash: 900, oath: 'kratos', outfit: 'kratos', metG: 1, metKaz: 1, purr: 1, metPurr: 1, blanche: 1, r2: 14, oldDay: 3 });
+  Object.assign(S.seen, { rank: 22, map: 1, wren: 1, billy: 1, oldman3: 1, library: 1, principles: 1, stock: 1, winnie: 1, witches: 1, revenant: 1, john: 1, cassian: 1, drama: 1, girl: 1, johnIn: 1, gren3: 1, tapFoe: 1, order: 1 });
+  const b = S.base, up = S.lvl - 1; b.maxHp += 8 * up; b.maxSp += 2 * up; b.str += up + 4; b.def += up; b.agi += up + 2; b.vit += 3; b.wil += 2;
+  Object.assign(S.eq.hero, { weapon: 'grim_sabre', head: 'warded_hood', torso: 'warded_coat', legs: 'warded_trousers', hands: 'warded_gloves', feet: 'warded_boots' }); Object.assign(S.items, { bandage: 4, salve: 2, energy: 3 });
+  applyParty(['isabella', 'john']); S.day = newDay(25); S.day.home = 1; fullHeal(); save(); intro();
+});
+
 // play until done(h3) says so, or give up after ms
 async function playUntil(bot, done, { ms = 240000, policy } = {}) {
   const t0 = Date.now();
@@ -149,6 +159,43 @@ const TESTS = {
     if (!(await playUntil(bot, async () => (await bot.p.evaluate(() => view.art)) === 'cemparty', { ms: 40000 }))) throw new Error('the old cemetery, with everything found, goes nowhere');
   },
 
+  // the slots screen (load, new game, copy, delete, by mouse and by keys), and backups there and back
+  async saves(bot) {
+    const { p } = bot, need = (ok, msg) => { if (!ok) throw new Error(msg); };
+    const seed = () => p.evaluate(() => { for (let n = 1; n <= SLOTS; n++) ['', '-bak', '-night'].forEach((x) => localStorage.removeItem(slotKey(n) + x)); const mk = (n, name, ch, lvl, ago, o) => { const s = newState(name, true, 'docks'); Object.assign(s, { ch, lvl, play: 60 * n, saved: Date.now() - ago, oath: o, outfit: o, tut: 0 }); localStorage.setItem(slotKey(n), JSON.stringify(s)); }; mk(2, 'Ana', 3, 9, 9e5, 'gnosis'); mk(5, 'Tom <b>', 1, 3, 1e3, null); mk(12, 'Zoe', 2, 5, 9e6, 'harmonia'); localStorage.setItem(slotKey(2) + '-night', localStorage.getItem(slotKey(2))); localStorage.setItem(STORE.achievements, '{"ch1":5}'); S = null; title(); });
+    const at = () => p.evaluate(() => (document.activeElement.dataset || {}).n || document.activeElement.className), names = () => p.evaluate(() => slotList().map((x) => (x.s ? x.s.name : '')).join()), press = async (sel) => { await p.click(sel); await wait(350); };
+    await seed(); need(await p.evaluate(() => SLOTS >= 10), 'fewer than ten slots');
+    // load: the last one played is lit up; the empty ones can't be picked; the keys go round the grid; Escape goes back
+    await bot.click(/^Load game/); await p.waitForSelector('.slots'); await wait(300); need((await p.$$('.slots .pickme')).length === (await p.evaluate(() => SLOTS)) && (await p.$$('.slots .pickme:not([disabled])')).length === 3, 'load: the wrong slots'); need((await at()) === '5', 'load: the last game isn\'t the one lit up: ' + (await at()));
+    need(await p.evaluate(() => document.querySelector('.slots [data-n="5"] b').textContent.startsWith('Tom <b>') && [...document.querySelectorAll('.slots canvas')].every((c) => c.height > 20)), 'load: a name or a face is wrong');
+    await p.keyboard.press('ArrowUp'); const a1 = await at(); await p.keyboard.press('ArrowUp'); const a2 = await at(); need(a1 === '2' && /sback/.test(a2), 'load: the keys went to ' + [a1, a2]);
+    await p.keyboard.press('Escape'); await wait(400); need(!(await p.$('.slots')) && (await bot.click(/^Load game/)), 'Escape didn\'t go back'); await wait(400);
+    // copy 2 to 7 (with its other morning), over 5 only if you say so, and delete 5
+    await press('[data-more="2"]'); await press('.popup button >> nth=0'); need(await p.evaluate(() => document.querySelectorAll('.slots').length === 2 && document.querySelectorAll('.slots')[1].querySelector('[data-n="2"]').disabled), 'copy: no second screen'); await press('.slots >> nth=1 >> [data-n="7"]');
+    need((await names()) === ',Ana,,,Tom <b>,,Ana,,,,,Zoe' && (await p.evaluate(() => !!localStorage.getItem(slotKey(7) + '-night'))), 'copy: ' + (await names()));
+    await press('[data-more="2"]'); await press('.popup button >> nth=0'); await press('.slots >> nth=1 >> [data-n="5"]'); need((await p.evaluate(() => document.activeElement.textContent)) === 'Keep it', 'copying over a game should start on Keep it'); await press('.popup button >> nth=0'); need((await names()).includes('Tom'), 'it was replaced anyway');
+    await press('[data-more="5"]'); await press('.popup button >> nth=1'); await press('.popup button >> nth=1'); need((await names()) === ',Ana,,,,,Ana,,,,,Zoe', 'delete: ' + (await names()));
+    await press('[data-n="12"]'); await p.waitForFunction(() => S && S.name === 'Zoe' && SLOT === 12, null, { timeout: 15000 });
+    // a new game goes into the first empty slot unless you say otherwise; over somebody's, only once you've agreed
+    await p.reload(); await p.waitForSelector('.menu button', { timeout: 20000 }); await seed(); await bot.click(/^New game/); await p.waitForSelector('.slots'); await wait(300); need((await at()) === '1', 'new: starts on ' + (await at()));
+    await press('[data-n="2"]'); await press('.popup button >> nth=0'); need((await p.$('.slots')) && (await names()).includes('Ana'), 'new: Keep it should go back to the slots'); await press('.slots [data-n="10"]'); await p.waitForSelector('#go'); await p.click('#go'); await p.waitForFunction(() => S && SLOT === 10 && !!localStorage.getItem(slotKey(10)), null, { timeout: 15000 });
+    // a backup: everything out, the browser wiped, and everything back where it was
+    await p.reload(); await p.waitForSelector('.menu button', { timeout: 20000 }); await p.evaluate(() => localStorage.removeItem(slotKey(10))); await seed(); await bot.click(/^Options/); await press('[data-k="backup"]');
+    const text = await p.$eval('.bktext', (e) => e.value); need(/^downtown-exorcist-1z:/.test(text) && text.length < 20000, 'backup: ' + text.slice(0, 40)); const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 5000 }), p.click('.popup button >> nth=1')]); need(/^downtown-exorcist-\d{4}-\d\d-\d\d\.txt$/.test(dl.suggestedFilename()) && fs.readFileSync(await dl.path(), 'utf8') === text, 'the file isn\'t the backup'); need(await p.$('.popup'), 'saving a file shut the window');
+    await p.click('.popup button >> nth=0'); need((await p.$eval('.popup button >> nth=0', (b) => b.textContent)) === 'Copied', 'copy the text: nothing happened');
+    await p.evaluate(() => { localStorage.clear(); }); await p.reload(); await p.waitForSelector('.menu button', { timeout: 20000 }); await bot.click(/^Options/); await press('[data-k="backup"]'); // (nothing here to back up: straight to bringing one back)
+    for (const [bad, say] of [['hello', 'isn\'t a backup'], [text.slice(0, -300), 'missing'], [text.replace(/z:.{9}/, 'z:xxxxxxxxx'), 'missing']]) { await p.fill('.bktext', bad); await press('.popup button >> nth=1'); need((await p.$eval('.bkhow', (e) => e.textContent)).includes(say) && (await names()).replace(/,/g, '') === '', 'a bad backup: ' + say); }
+    await p.focus('.bktext'); await p.keyboard.press('End'); await p.keyboard.type('x z'); need(await p.$('.popup .bktext'), 'typing shut the window');
+    await p.fill('.bktext', 'Here it is:\n' + text.replace(/(.{70})/g, '$1\n') + '\n'); await press('.popup button >> nth=1'); await wait(300); need(/3 games back, in slots 2, 5, 12/.test(await p.$eval('.popup', (e) => e.textContent)), 'back: ' + (await p.$eval('.popup', (e) => e.textContent)));
+    await press('.popup button'); need((await names()) === ',Ana,,,Tom <b>,,,,,,,Zoe' && (await p.evaluate(() => achGot().ch1 === 5 && !!localStorage.getItem(slotKey(2) + '-night'))) && (await bot.buttons()).some((b) => /^Continue/.test(b.t)), 'back, but not as it was: ' + (await names()));
+    // the same again adds nothing; a slot that's taken since is left alone; a full house says so
+    const more = await p.evaluate(async (t) => { const out = [], box = await unpackGames(t); out.push(unpackInto(box)); const s = newState('Max', true, 'docks'); s.saved = 1; localStorage.setItem(slotKey(5), JSON.stringify(s)); out.push(unpackInto(box)); for (let n = 1; n <= SLOTS; n++) { s.saved = n; localStorage.setItem(slotKey(n), JSON.stringify(s)); } out.push(unpackInto(box)); return out; }, text);
+    need(more[0].same === 3 && !more[0].put.length && more[1].put.join() === '1' && more[1].same === 2 && more[2].full === 3 && !more[2].put.length, 'again: ' + JSON.stringify(more));
+    // the credits, and the licences they point to
+    await p.evaluate(() => { document.querySelectorAll('.popup').forEach((x) => x.remove()); title(); }); await p.waitForFunction(() => !document.querySelector('.deck')); await bot.click(/^Extras/); await bot.click(/^Credits/); const lic = await p.evaluate(async () => { const r = await fetch(document.querySelector('.credl a').href); return r.ok && (await r.text()); }); need(lic && ['Cinzel', 'Crimson Pro', 'Marcellus', 'SIL OPEN FONT LICENSE'].every((w) => lic.includes(w)), 'no licences');
+    need(await p.evaluate(() => { title(); return document.querySelector('.logo p').textContent === SLOGAN; }), 'no slogan under the logo');
+  },
+
   // free battle with two partners: three fighters, each moving once a round, and the save left alone
   async free(bot) {
     await bot.seed((s) => Object.assign(s, { ch: 2, chStep: 'teran', lvl: 6, metKaz: 1, allyId: 'kaz', ally: { hp: 40, sp: 18 } }));
@@ -211,7 +258,7 @@ const TESTS = {
     await p.evaluate(() => { const b0 = battle; battle = (ids, opt) => { b0(ids, opt); if (B) B.foes.forEach((f) => { f.hp = 1; if (f.stock) f.stock.cup = 0; }); }; }); // (this is about the days: the fights themselves are short)
     const toMap = () => playUntil(bot, async (h3) => h3 === 'Map' && !(await p.$('.popup')), { ms: 60000, policy: first });
     // from the first morning: four days that happen by themselves, then the investigation
-    await p.evaluate(() => title()); await bot.click(/^Preview/); await bot.click(/^From the start/);
+    await p.evaluate(() => title()); need(!(await bot.buttons()).some((b) => /preview|act 1/i.test(b.t)), 'the title gives the end of act 1 away'); await toFinale(p);
     const with0 = {};
     for (let n = 1; n <= 5; n++) {
       need(await playUntil(bot, async (h3) => h3 === 'Map' && (await p.evaluate((k) => (k < 5 ? S.fin.n === k : S.fin.prep === 1), n)), { ms: 90000, policy: first }), `day ${n} never got to the map: ` + JSON.stringify(await p.evaluate(() => [S.fin, S.day.n, S.day.t])));
@@ -231,8 +278,10 @@ const TESTS = {
       await wait(600); const y0 = await doneAt(); await p.hover('.menu [data-back]'); await wait(150); need(Math.abs((await doneAt()) - y0) < 2, k + ': Done moves away from under the mouse');
       need(await playUntil(bot, async (h3) => h3 === 'Map', { ms: 30000, policy: async () => bot.click(/^Done/) }), k + ': no way out'); need(await p.evaluate(() => S.day.t === 0 && S.fin.prep === 1), k + ': it cost time');
     }
-    const copied = await p.evaluate(async () => { const pop = popup, ach = localStorage.getItem(STORE.achievements), had = localStorage.getItem(slotKey(3)), nh = localStorage.getItem(slotKey(3) + '-night'); SLOT = 2; popup = async (o) => (o.buttons.find((x) => x.value === 3) ? 3 : true); await arcCopy(); popup = pop; const s = readSave(slotKey(3)); SLOT = 'wip';
-      for (const [k, v] of [[STORE.achievements, ach], [slotKey(3), had], [slotKey(3) + '-night', nh]]) { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } for (const k of [slotKey(2), slotKey(2) + '-night']) localStorage.removeItem(k); return s && s.name === S.name && s.fin.prep === 1; });
+    // (from the button on the map: the third slot, and you go on in your own)
+    const keep = await p.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) o[localStorage.key(i)] = localStorage.getItem(localStorage.key(i)); return o; });
+    await p.click('.arcbtn'); await p.waitForSelector('.slots'); await wait(350); await p.click('.slots [data-n="3"]'); await wait(400);
+    const copied = await p.evaluate((o) => { const s = readSave(slotKey(3)), ok = !!s && s.name === S.name && s.fin.prep === 1 && !!readSave(slotKey(3) + '-night') && SLOT === 'wip' && S.fin.copied === 1; ['', '-bak', '-night'].forEach((x) => localStorage.removeItem(slotKey(3) + x)); Object.entries(o).forEach(([k, v]) => { if (k !== slotKey('wip')) localStorage.setItem(k, v); }); return ok; }, keep);
     need(copied, 'the save wasn\'t copied');
     // home, and it starts: notes, the line to type on, the call, the party, the fight, a clue, Blanche's, the night, and round again
     const home = async () => { await p.click('.pin[data-k="home"]'); await wait(300); };
@@ -267,7 +316,7 @@ const TESTS = {
     await home(); await say('Oh! They\'re the major arcanas'); need(await playUntil(bot, async (h3) => h3 === 'Map' && !(await p.$('.popup')), { ms: 170000, policy: first }), 'no way on from the right answer: ' + JSON.stringify(await p.evaluate(() => S.fin)));
     need(await p.evaluate(() => S.fin.solved === 5 && S.fin.last === 1 && !document.querySelector('.arcbtn') && document.querySelectorAll('.pin').length > 3), 'solved, and it doesn\'t know: ' + JSON.stringify(await p.evaluate(() => [S.fin, S.day.n, document.querySelectorAll('.pin').length])));
     await p.evaluate(() => { S.day.t = 3; endDay(); }); need(await toMap(), 'no morning after'); need(await p.evaluate(() => S.fin.n === 5), 'they keep coming');
-    need((await p.evaluate((k) => localStorage.getItem(k), KEY)) === real && (await p.evaluate(() => localStorage.getItem(STORE.achievements))) === ach0, 'the preview touched a real save');
+    need((await p.evaluate((k) => localStorage.getItem(k), KEY)) === real && (await p.evaluate(() => localStorage.getItem(STORE.achievements))) === ach0, 'it touched a real save');
   },
 
   // the day he works it out (story-last.js): every day's version of it, Will's moves, and the whole of it, closed in the middle, lost once and won
@@ -740,7 +789,7 @@ const TESTS = {
     await p.unroute(F); for (let i = errors.length; i--;) if (/ERR_FAILED|missing image/.test(errors[i])) errors.splice(i, 1); // (the ones this test made)
   },
 };
-const QUICK = ['boot', 'steps', 'storage', 'free', 'boss', 'table', 'knit', 'sayu', 'full', 'loop', 'skills', 'oaths', 'john', 'arc', 'shop', 'music', 'alive', 'sheets'];
+const QUICK = ['boot', 'steps', 'storage', 'saves', 'free', 'boss', 'table', 'knit', 'sayu', 'full', 'loop', 'skills', 'oaths', 'john', 'arc', 'shop', 'music', 'alive', 'sheets'];
 
 // ------------------------------------------------------------------ run them
 (async () => {

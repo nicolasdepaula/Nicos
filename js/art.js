@@ -150,11 +150,15 @@ DX.art = (() => {
   function dress(o) {
     wanted = o = o && window.DX_OUTFITS[o] ? o : null;
     if (!o) { outfit = null; return Promise.resolve(); }
+    return hang(o).then(tryOn);
+  }
+  // an outfit's pictures, without putting it on (a save's face: A.face(mood, 'hero_' + outfit))
+  function hang(o) {
     if (!worn[o]) {
       const list = window.DX_OUTFITS[o]; worn[o] = new Set();
       Object.keys(list).forEach((k) => { const [sheet, ...box] = packed(list[k]) ? [`assets/outfits/${o}/faces.webp`, ...list[k]] : ATLAS[`assets/outfits/${o}/${k}.png`]; spot(`hero_${o}_${k}`, sheet, box); worn[o].add(sheet); });
     }
-    return Promise.all([...worn[o]].map(file)).then(tryOn);
+    return Promise.all([...worn[o]].map(file));
   }
   // into the clothes he's meant to have on, once all of them are here (until then he keeps what he's wearing)
   function tryOn() { if (wanted && worn[wanted] && [...worn[wanted]].every((s) => got[s])) outfit = wanted; }
@@ -222,5 +226,5 @@ DX.art = (() => {
   // weapon icon (menus) and its swing frame (drawn over the target when it lands)
   // (a weapon with .sprite borrows another's pictures: the blessed blades)
   const weapon = (id, swing) => img['w_' + ((D.WEAPONS[id] && D.WEAPONS[id].sprite) || id) + (swing ? '_swing' : '')];
-  return { load, get, url, missing: () => late.size, again: () => lateRound(true), ready, renew, lost, hero, face, flip, enemy, portrait, white, tint, weapon, img, W, H, dress, heroSheet };
+  return { load, get, url, missing: () => late.size, again: () => lateRound(true), ready, renew, lost, hero, face, flip, enemy, portrait, white, tint, weapon, img, W, H, dress, hang, heroSheet };
 })();

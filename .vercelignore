@@ -1,5 +1,6 @@
 art/
 node_modules/
 tests/
+marketing/
 dist/
 *.zip

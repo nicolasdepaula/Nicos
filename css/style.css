@@ -492,7 +492,7 @@ body.bare #hud .party,body.bare .log{opacity:0!important;pointer-events:none}
 /* ------------------------------------------------------------------ the party menu (overlay) */
 .deck{position:fixed;inset:0;z-index:55;display:grid;place-items:center;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
   background:radial-gradient(ellipse at 50% 0,rgba(60,40,90,.55),rgba(5,3,10,.82) 70%);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fadeIn .2s ease both}
-.deck.out{animation:fadeOut .2s ease both}
+.deck.out{pointer-events:none;animation:fadeOut .2s ease both}
 .deck .dk{width:min(960px,100%);height:min(620px,100%);display:flex;flex-direction:column;border-radius:22px;overflow:hidden;
   background:linear-gradient(180deg,rgba(34,28,50,.96),rgba(14,11,22,.97));border:1px solid var(--edge2);box-shadow:0 30px 80px #000d,inset 0 1px 0 rgba(255,255,255,.08);
   animation:popIn .3s cubic-bezier(.2,1.2,.4,1) both}
@@ -1115,6 +1115,9 @@ button.row2.own[disabled]{opacity:1}button.row2.own .tx small{color:var(--gold)}
 @keyframes whoIn{from{opacity:0;transform:translateX(34px)}}
 .title .logo{position:absolute;z-index:3;left:4%;width:38%;top:3.5%;height:46%;display:flex;flex-direction:column;align-items:center;text-align:center;pointer-events:none}
 .title .logo img{image-rendering:auto;flex:1;min-height:0;max-width:100%;object-fit:contain;filter:drop-shadow(0 6px 14px #000c)}
+/* the slogan */
+.title .logo p{flex:none;margin:calc(var(--h) * .006) 0 0;font:italic 500 clamp(15px,calc(var(--h) * .036),30px)/1.1 'Crimson Pro',Georgia,serif;letter-spacing:.03em;color:#f3e6cf;text-shadow:0 2px 8px #000,0 0 3px #000}
+.title.sub .logo p{display:none}
 /* under the title (load, new game, extras): the wordmark in place of the emblem */
 .title .logo .mark,.title.sub .logo .emblem{display:none}
 .title.sub .logo .mark{display:block}
@@ -1142,7 +1145,7 @@ button.row2.own[disabled]{opacity:1}button.row2.own .tx small{color:var(--gold)}
   .title .logo{top:4%;height:29%}
   .title .logo .emblem{display:none}.title .logo .mark{display:block}
   .title .menu,.title .menu.list{top:35%;max-height:64%;gap:1px}
-  .title.sub .logo{height:26%}.title.sub .menu{top:32%;max-height:67%}
+  .title.sub .logo{height:23%}.title.sub .menu{top:28%;max-height:71%}
   .title .menu button,.title .menu .help{width:min(100%,calc(var(--h) * .84))}
   .title .menu button{height:calc(var(--h) * .098);font-size:17px}
   .title .menu button.big{height:calc(var(--h) * .15);font-size:21px}
@@ -1389,3 +1392,56 @@ body.play .menu.choice.two{grid-template-columns:1fr 1fr}
 .snd.drip{color:#a9cdf2;animation-name:sndDrop}
 .snd.thunder{font-size:clamp(24px,4vw,52px);font-weight:700;color:#c9d6f5;letter-spacing:.12em}.snd.thunder .lt{animation:lShake .16s linear calc(var(--j)*-.05s) 12}
 @media(prefers-reduced-motion:reduce){.ws .w.in,.ws .w.in .l,.talk.jolted,.vn .card,.vn .card canvas,.talk .pf,.talk .pf canvas,.mk svg,.placename .lt,.placename small,.placename::after,.titlecard.on b .lt{animation:none!important}}
+
+/* ================================================================== the save slots (saves.js), backups, and the credits */
+.slots{position:fixed;inset:0;z-index:58;display:grid;place-items:center;padding:14px max(14px,env(safe-area-inset-right)) 14px max(14px,env(safe-area-inset-left));background:#05030ad9;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);animation:fadeIn .2s ease both}
+.slots.out{animation:fadeOut .2s ease both;pointer-events:none}
+.sbox{width:min(1060px,100%);max-height:100%;display:flex;flex-direction:column;border-radius:20px;overflow:hidden;border:1px solid var(--edge2);background:linear-gradient(180deg,#221c31,#120f1b);box-shadow:0 24px 60px #000c,inset 0 1px 0 rgba(255,255,255,.08)}
+.sbox header{flex:none;display:flex;align-items:center;gap:16px;padding:12px 14px 10px 20px}
+.sbox h2{font:700 32px/1 'Cinzel',Georgia,serif;color:var(--gold);text-shadow:0 2px 6px #000;white-space:nowrap}
+.sbox header p{margin:0;font:18px/1.15 'Marcellus',Georgia,serif;color:#cfc6e6}
+.sbox .sback{margin-left:auto;flex:none}
+.sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:4px 14px 14px;overflow:auto;scrollbar-width:thin}
+.sl{position:relative;--pc:#6fc3ad}
+.sl .pickme{width:100%;height:100%;min-height:92px;display:flex;align-items:center;gap:12px;padding:8px 10px 8px 12px;text-align:left;border-radius:14px;border:1px solid rgba(255,255,255,.12);border-left:4px solid var(--pc);background:linear-gradient(90deg,color-mix(in srgb,var(--pc) 22%,#1a1524),#1a1524 70%);transition:border-color .12s,background .12s}
+.sl .fc{flex:none;height:60px;width:60px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:radial-gradient(circle at 50% 35%,#4b3a62,#1b1526 75%);box-shadow:0 0 0 2px rgba(255,255,255,.28)}
+.sl span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.sl:not(.empty) b{padding-right:30px}
+.sl b{font:600 21px/1.1 'Marcellus',Georgia,serif;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sl b .pri{width:18px;height:18px;margin-left:7px;vertical-align:-2px}
+.sl em{font:normal 17px/1.15 'Crimson Pro',Georgia,serif;color:#f0dca8}
+.sl small{font:15px/1.15 'Crimson Pro',Georgia,serif;color:#b9aecb;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sl .no{position:absolute;z-index:1;left:7px;top:7px;min-width:20px;padding:3px 4px;border-radius:7px;text-align:center;font:700 14px/1 'Marcellus',Georgia,serif;color:#f0e6d2;background:#0d0a14cc}
+.sl.empty .no{position:static;flex:none;color:#8d82a0;background:none}
+.sl .more{position:absolute;right:4px;top:4px;width:36px;height:36px;padding:0;border:0;border-radius:10px;background:none;color:#e6dcf2;font-size:22px;line-height:1}
+.sl .more:hover,.sl .more:focus{background:rgba(255,255,255,.16);outline:none}
+.sl.empty .pickme{border:1px dashed rgba(255,255,255,.2);background:none}
+.sl.empty b{color:#9c91ae;font-weight:400}
+.sl .pickme:hover:not(:disabled),.sl .pickme:focus{outline:none;border-color:var(--gold);background:linear-gradient(90deg,#5a4320,#241c2c 80%)}
+.sl .pickme:focus{box-shadow:0 0 0 2px var(--gold)}
+.sl .pickme:disabled{opacity:.42;cursor:default}
+.sl.here .pickme:disabled{opacity:.8}
+.sl.here small{color:var(--gold)}
+.popup.bk .card{width:min(740px,94vw)}.popup.bk h2{font-size:34px}
+.bktext{display:block;width:100%;margin:10px 0;padding:8px 10px;resize:none;border-radius:10px;border:1px solid var(--edge2);background:#0b0912;color:#cfe6dc;font:14px/1.3 ui-monospace,Menlo,Consolas,monospace;word-break:break-all;-webkit-user-select:text;user-select:text}
+.bkhow{display:block;color:#cfc6e6;font-size:19px}.bkhow.bad{color:#ff9a86}
+.popup.cred .card{width:min(700px,94vw)}.popup.cred h2{font-size:38px}
+.popup.cred .card>small{text-transform:none;letter-spacing:.03em;font:italic 21px/1.2 'Crimson Pro',Georgia,serif;color:#f3e6cf}
+.creds{display:grid;gap:10px}.creds>span{display:block}
+.creds small{letter-spacing:.06em;font-size:15px;color:#9fb4d8;text-transform:none}.creds b{display:block;font-weight:400;font-size:20px;line-height:1.2;color:#fff}
+.credl{display:block;margin-top:12px;font-size:17px;color:#b9aecb}.credl a{color:var(--gold)}
+@media(orientation:landscape) and (max-height:540px){
+  .title .logo p{font-size:15px;margin-top:0}
+  .slots{padding-top:6px;padding-bottom:6px}
+  .sbox{border-radius:14px}.sbox header{padding:7px 8px 6px 14px}.sbox h2{font-size:23px}.sbox header p{font-size:15px}
+  .sbox .btn{min-height:38px;font-size:17px;padding:4px 14px}
+  .sgrid{gap:6px;padding:2px 8px 8px}
+  .sl .pickme{min-height:62px;gap:8px;padding:4px 6px 4px 8px;border-radius:11px}
+  .sl .fc{width:44px;height:44px}
+  .sl b{font-size:16px}.sl b .pri{width:14px;height:14px;margin-left:5px}.sl em{font-size:14px}.sl small{font-size:12.5px}
+  .sl .no{left:4px;top:4px;font-size:12px;min-width:17px;padding:2px 3px}.sl .more{right:1px;top:1px;width:34px;height:32px}
+  .popup.bk h2,.popup.cred h2{font-size:26px;margin:0 0 4px}.popup.bk p,.popup.bk .bkhow{font-size:16px}.bktext{font-size:12px;margin:6px 0}
+  .popup.bk .btn{font-size:17px;padding:5px 12px;min-height:40px}
+  .creds{grid-template-columns:1fr 1fr;gap:6px 18px}.creds b{font-size:15px}.creds small{font-size:12.5px}.credl{font-size:14px;margin-top:6px}.popup.cred p.foot{padding-top:5px}.popup.cred .card>small{font-size:16px}.popup.cred p{margin-bottom:6px}
+}
+@media(prefers-reduced-motion:reduce){.slots{animation:none}}

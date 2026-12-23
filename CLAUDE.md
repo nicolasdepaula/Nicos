@@ -11,8 +11,10 @@ Read README.md first (how to run, lint and test; where everything is). This file
 
 ## The shared state
 - `S`: the save (`newState()` makes one, `readSave()` reads one, `save()` writes it). A new field needs
-  a default in `newState()` and, if old saves lack it, a line in `readSave()` (or raise `SAVE_V`).
+  a default in `newState()` and, if old saves lack it, a line in `saveFrom()`, which `readSave()` goes through (or raise `SAVE_V`).
 - localStorage keys all come from `STORE` (core.js). Don't write a key anywhere else.
+- Slots (js/game/saves.js): `SLOTS` of them, picked on `slotScreen()`; `copyGame()` copies the one being played. Anything new kept beside a save (like `-night`) has to go along in `copySlot()`, the delete in `slotMore()` and `packGames()`/`unpackInto()` (backups). Restoring never replaces anything. Slot `'wip'` is the tests' own. The `saves` test covers it.
+- The slogan is `SLOGAN` (screens.js): "Rest in peace. Or else.", under the logo, in the credits and in `marketing/`. The user dropped the old "some of the monsters are real" line: don't bring it back. Whoever made the game is `MAKER`.
 - `B`: the battle in progress (null outside fights). `view`: what the stage draws. `D`, `A`, `P`: data,
   art, dialogue. `FREE`: set during free battle (nothing is saved then).
 - Who: `'hero'`, `'ally'` (companion slot 1: `S.allyId`, `S.ally`, `S.eq.ally`, `B.as`) and `'ally2'`

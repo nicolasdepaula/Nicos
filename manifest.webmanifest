@@ -1,6 +1,7 @@
 {
   "name": "Downtown Exorcist",
   "short_name": "Exorcist",
+  "description": "Rest in peace. Or else.",
   "start_url": ".",
   "display": "fullscreen",
   "orientation": "landscape",

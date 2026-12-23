@@ -4,13 +4,14 @@
 'use strict';
 
 // ------------------------------------------------------------------ title
+const SLOGAN = 'Rest in peace. Or else.'; // under the logo, in the credits, and on everything that sells the game (marketing/)
 function title() {
   document.body.classList.remove('play', 'bare', 'talking'); document.body.classList.add('full');
   talking = null; // (left in the middle of a talk: the keys work the menu again)
   S = null; drawHud();
   scr.innerHTML = '';
   const st = makeStage('title');
-  st.insertAdjacentHTML('beforeend', `<div class="logo"><img class="emblem" src="assets/logo.webp" alt="Downtown Exorcist"><img class="mark" src="assets/wordmark.webp" alt="Downtown Exorcist"></div><div class="menu"></div>`);
+  st.insertAdjacentHTML('beforeend', `<div class="logo"><img class="emblem" src="assets/logo.webp" alt="Downtown Exorcist"><img class="mark" src="assets/wordmark.webp" alt="Downtown Exorcist"><p>${esc(SLOGAN)}</p></div><div class="menu"></div>`);
   st.querySelector('.logo').before(titleCast(lastSave()));
   scr.append(st);
   FREE = null;
@@ -19,12 +20,11 @@ function title() {
   const last = lastSave();
   if (last) A.dress(last.s.outfit).then(() => { const cv = !S && $('.stage.title .menu .face'); if (cv) pixelCanvas(cv, A.face('smile'), cv.clientHeight || 52); }); // their face, in what they last wore
   menu('', [
-    last && { label: 'Continue', big: true, face: true, sub: `${last.s.name} · ${chapterOf(last.s)} · Lv ${last.s.lvl}`, help: `Slot ${last.n} · ${hms(last.s.play || 0)} played · ${savedAt(last.s)}`, on: async () => { await loading(); setSlot(last.n); S = loadSave(last.n); await A.dress(S.outfit); hub(); } },
-    { label: 'New game', big: !last, sub: last ? '' : 'Raincourt, after midnight. It\'s raining.', help: last ? 'Start over in a save slot of your choice.' : 'Three save slots. The game saves itself as you go.', on: () => slotMenu('new') },
-    last && { label: 'Load game', help: 'Pick one of your save slots.', on: () => slotMenu('load') },
-    { label: 'Extras', help: 'The gallery, achievements, and free battle.', on: extras },
-    NEXT.title && NEXT.title(),
-    { label: 'Options', help: 'Sound, music, vibration, text and battle speed, fullscreen.', on: () => options() },
+    last && { label: 'Continue', big: true, face: true, sub: `${last.s.name} · ${chapterOf(last.s)} · Lv ${last.s.lvl}`, help: `Slot ${last.n} · ${hoursOf(last.s)} played · ${savedAt(last.s)}`, on: async () => { await loading(); setSlot(last.n); S = loadSave(last.n); await A.dress(S.outfit); hub(); } },
+    { label: 'New game', big: !last, sub: last ? '' : 'Raincourt, after midnight. It\'s raining.', help: last ? 'Start over in a save slot of your choice.' : `${SLOTS} save slots. The game saves itself as you go.`, on: newGame },
+    last && { label: 'Load game', help: `Your ${SLOTS} save slots: pick a game, or copy or delete one.`, on: loadGame },
+    { label: 'Extras', help: 'The gallery, achievements, free battle, and the credits.', on: extras },
+    { label: 'Options', help: 'Sound, music, vibration, text and battle speed, fullscreen, and backing up your games.', on: () => options() },
   ].filter(Boolean));
 }
 // the title's cast: a slanted panel, like the cut-ins, with the splash art of everyone your saves have met,
@@ -51,12 +51,24 @@ function titleCast(last) {
 }
 // where to centre each splash in that panel
 const CAST_POS = { isabella: '34% 50%', kazsplash: '38% 50%', grenkovsplash: '40% 50%', blanchesplash: '50% 50%', winniesplash: '50% 50%', johnsplash: '50% 50%', splash: '45% 50%', splash_kratos: '62% 50%', splash_metanoia: '55% 50%', splash_genesis: '45% 50%', splash_apeiron: '60% 50%', grenkovfull: '38% 50%', blanchefull: '45% 50%' };
+// ------------------------------------------------------------------ credits
+const MAKER = ''; // whoever made the game, as they'd like to be called: their line stays out until there's a name in here
+function credits() {
+  const row = (what, who) => `<span><small>${what}</small><b>${who}</b></span>`;
+  popup({ kicker: SLOGAN, title: 'Downtown Exorcist', html: `<span class="creds">${MAKER ? row('Story, characters and art', esc(MAKER)) : ''}
+    ${row('Programming and music, and a hand with the writing', 'Claude, an AI by Anthropic')}
+    ${row('Instruments', 'MuseScore General by S. Christian Collins, from Fluid (R3) by Frank Wen and Michael Cowgill')}
+    ${row('Lettering', 'Cinzel by The Cinzel Project Authors<br>Crimson Pro by The Crimson Pro Project Authors<br>Marcellus by Brian J. Bonislawsky (Astigmatic)')}</span>
+    <span class="credl">The lettering is used under the SIL Open Font License. <a href="assets/fonts/LICENSES.txt" target="_blank" rel="noopener">Read the licences</a></span>`,
+    foot: 'Raincourt isn\'t on any map, and neither is anybody in it. Thank you for playing.', buttons: [{ label: 'Back', primary: true, value: true }] }, 'cred');
+}
 function extras() {
   const g = galleryAll(), got = g.filter((a) => a.open).length, a = achAll(), done = a.filter((x) => x.done).length;
   menu('Extras', [
-    { label: 'Gallery', sub: `${got}/${g.filter((x) => !x.secret || x.open).length}`, help: 'The story\'s pictures, chapter by chapter. A picture unlocks once one of your saves has reached it.', on: gallery },
+    { label: 'Gallery', sub: `${got}/${g.filter((x) => !x.secret || x.open).length}`, help: 'The story\'s pictures. Each unlocks when one of your games gets to it.', on: gallery },
     { label: 'Achievements', sub: `${done}/${a.length}`, help: 'What you\'ve done, across all your saves. Some are hidden, and some unlock secrets.', on: achievements },
     { label: 'Free battle', help: 'Pick your team and fight random enemies, just for practice. No XP, no money, and nothing is saved.', on: freeBattle },
+    { label: 'Credits', help: 'Who made this, and with what.', on: credits },
     { label: 'Back', back: true, help: 'Back to the title screen.', on: title },
   ]);
 }
@@ -91,7 +103,7 @@ const ACH = [
 ];
 const achGot = () => { try { return JSON.parse(localStorage.getItem(STORE.achievements)) || {}; } catch (e) { return {}; } };
 function ach(id) {
-  if (SLOT === 'wip') return; // a preview of the unwritten story leaves your real progress alone
+  if (SLOT === 'wip') return; // (a test's save)
   const got = achGot(); if (got[id]) return;
   got[id] = Date.now(); try { localStorage.setItem(STORE.achievements, JSON.stringify(got)); } catch (e) { /* storage blocked */ }
   const a = ACH.find((x) => x[0] === id); if (!a) return;
@@ -189,7 +201,7 @@ function gallery() {
 }
 // free battle's backdrop: a street or a skyline from the game
 const TITLE_BG = ['street', 'city', 'cityday', 'nightcity', 'avenue', 'lantern', 'hhouse', 'fight', 'site'];
-const lastSave = () => slotList().filter((x) => x.s).sort((a, b) => (b.s.saved || 0) - (a.s.saved || 0))[0];
+const lastSave = () => slotList().filter((x) => x.s).sort((a, b) => (b.s.saved || 0) - (a.s.saved || 0) || (b.n === SLOT) - (a.n === SLOT))[0];
 
 // ------------------------------------------------------------------ loading screens: a tip, and the principles turning
 const TIPS = [
@@ -344,29 +356,6 @@ function freeFight() {
     onLose: () => freeMenu(`<em>You go down.</em> It's only practice: everyone's back on their feet. Again?`),
     onFlee: () => freeMenu(`You back off. No shame in it, here. Again?`) });
 }
-// the save slots: what's in each, to load one or to start a new game in it
-const slotList = () => Array.from({ length: SLOTS }, (_, i) => ({ n: i + 1, s: loadSave(i + 1) }));
-const chapterOf = (s) => (!s.ch || s.tut === 1 ? 'Prologue' : `Chapter ${s.ch}`);
-const savedAt = (s) => { // the year only if it isn't this one
-  if (!s.saved) return 'a while ago';
-  const d = new Date(s.saved), y = d.getFullYear() !== new Date().getFullYear();
-  return d.toLocaleString([], { month: 'short', day: 'numeric', ...(y ? { year: 'numeric' } : {}), hour: 'numeric', minute: '2-digit' });
-};
-const slotLine = (s) => `${chapterOf(s)} · Lv ${s.lvl} · ${hms(s.play || 0)} played${s.saved ? ` · saved ${savedAt(s)}` : ''}`;
-function slotMenu(mode) {
-  const list = slotList().map(({ n, s }) => ({
-    label: s ? `${n} · ${s.name}` : `${n} · Empty`, sub: s ? `${chapterOf(s)} · Lv ${s.lvl}` : '',
-    disabled: mode === 'load' && !s, help: s ? slotLine(s) : 'An empty slot.',
-    on: async () => {
-      if (mode === 'load') { await loading(); setSlot(n); S = loadSave(n); await A.dress(S.outfit); return hub(); }
-      if (s && !(await popup({ kicker: `Slot ${n}`, title: 'Start over here?', body: `This replaces ${s.name}'s game (${slotLine(s)}).`,
-        buttons: [{ label: 'Replace it', primary: true, value: true }, { label: 'Keep it', value: false }] }))) return slotMenu(mode);
-      setSlot(n); newHero();
-    },
-  }));
-  menu(mode === 'load' ? 'Load game' : 'New game: choose a slot', list.concat([{ label: 'Back', back: true, on: title }]));
-}
-
 // ------------------------------------------------------------------ new game: name and reason
 function newHero() {
   document.body.classList.remove('play', 'full');
@@ -417,6 +406,7 @@ async function intro() {
 // prologue) comes through here and lands on the current chapter's hub
 function hub() {
   if (S && !FREE) achSync(S);
+  forgetNote();
   if (S.hp <= 0) comeTo(); // a save from right after a defeat (the game was closed there)
   vnHide();
   if (S.tut === 1) return intro(); // quit during the prologue: it starts over
@@ -479,6 +469,7 @@ function equip(who, slot, id, quiet = false) {
   drawHud(); if (!quiet) save();
 }
 // a window over the game: a short card with a few buttons. Resolves with the chosen value
+// (a button with on(el, button, shut) does that, and the window stays till shut(value); anything to type in keeps its own keys)
 function popup({ kicker = '', title, body = '', html = '', foot = '', buttons = [{ label: 'OK', primary: true, value: true }], stamp = null }, cls = '') {
   return new Promise((done) => {
     const el = document.createElement('div'); el.className = 'popup ' + cls;
@@ -491,15 +482,17 @@ function popup({ kicker = '', title, body = '', html = '', foot = '', buttons = 
       if (b && b.primary && stamp) { const st = document.createElement('div'); st.className = 'stamp'; st.textContent = stamp; el.querySelector('.card').append(st); await sleep(650); }
       el.classList.add('out'); await sleep(220); el.remove(); done(b ? b.value : null);
     };
+    const press = (b) => { const it = buttons[+b.dataset.i]; if (it.on) { sfx('blip'); it.on(el, b, (v) => close({ value: v })); } else close(it); };
     const picks = () => [...el.querySelectorAll('button:not([disabled]),[data-pick][tabindex]')]; // (data-pick: something to choose inside the window, before you answer)
     const key = (e) => {
-      e.stopPropagation(); if ((e.repeat && !e.key.startsWith('Arrow')) || stray(e, up)) { e.preventDefault(); return; }
+      e.stopPropagation(); if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName) && e.key !== 'Escape') return;
+      if ((e.repeat && !e.key.startsWith('Arrow')) || stray(e, up)) { e.preventDefault(); return; }
       if (e.key === 'Escape' || e.key === 'x' || e.key === 'Backspace') { e.preventDefault(); close(null); }
-      else if (e.key === 'Enter' || e.key === 'z' || e.key === ' ') { e.preventDefault(); const at = document.activeElement, f = at.closest && at.closest('.popup button'), p = at.closest && at.closest('.popup [data-pick]'); if (p) p.click(); else if (f) close(buttons[+f.dataset.i]); else close(buttons[+picks().find((b) => b.dataset.i).dataset.i]); }
+      else if (e.key === 'Enter' || e.key === 'z' || e.key === ' ') { e.preventDefault(); const at = document.activeElement, f = at.closest && at.closest('.popup button'), p = at.closest && at.closest('.popup [data-pick]'); if (p) p.click(); else if (f) press(f); else close(buttons[+picks().find((b) => b.dataset.i).dataset.i]); }
       else if (e.key.startsWith('Arrow')) { e.preventDefault(); const bs = picks(), i = bs.indexOf(document.activeElement), by = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1; bs[(i + by + bs.length) % bs.length].focus(); }
     };
     document.addEventListener('keydown', key, true);
-    el.querySelectorAll('button').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); if (!stray(e, up)) close(buttons[+b.dataset.i]); }));
+    el.querySelectorAll('button').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); if (!stray(e, up)) press(b); }));
     el.addEventListener('click', (e) => { if (e.target === el && !stray(e, up)) close(null); });
     setTimeout(() => { const b = el.querySelector('button:not([disabled])'); b && b.focus({ preventScroll: true }); }, 30);
   });

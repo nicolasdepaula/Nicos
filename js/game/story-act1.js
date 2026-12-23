@@ -845,16 +845,9 @@ async function arcPrep() {
   try { localStorage.setItem(slotKey(SLOT) + '-night', JSON.stringify(S)); } catch (e) { /* storage full: arcBack() copes */ } // where the end of the world sends you back to
 }
 // what's still worth doing before going home (the button on the map, and what the front door asks)
-const arcTodo = () => [S.pts > 0 || pending('hero') ? 'You have <b>points to spend</b> (☰).' : S.apts > 0 ? 'You have <b>ability points to spend</b> (☰).' : '', S.fin.copied || SLOT === 'wip' ? '' : 'This game is only in <b>one save slot</b>.'].filter(Boolean);
+const arcTodo = () => [S.pts > 0 || pending('hero') ? 'You have <b>points to spend</b> (☰).' : S.apts > 0 ? 'You have <b>ability points to spend</b> (☰).' : '', S.fin.copied ? '' : 'This game is only in <b>one save slot</b>.'].filter(Boolean);
 async function arcCopy() {
-  if (SLOT === 'wip') return popup({ kicker: 'Save slots', title: 'Only a preview', body: 'The preview has a save of its own. In a real game, you pick another slot here, and this one is copied into it.' });
-  const n = await popup({ kicker: 'You\'re in slot ' + SLOT, title: 'Copy this game', html: slotList().filter((x) => x.n !== SLOT).map(({ n: k, s }) => `<b>Slot ${k}:</b> ${s ? `${esc(s.name)}, ${slotLine(s)}` : 'empty'}`).join('<br>'),
-    buttons: slotList().filter((x) => x.n !== SLOT).map(({ n: k, s }) => ({ label: `Slot ${k}${s ? '' : ' (empty)'}`, primary: !s, value: k })).concat([{ label: 'Back', value: 0 }]) });
-  if (!n) return;
-  const old = loadSave(n);
-  if (old && !(await popup({ kicker: `Slot ${n}`, title: 'Copy over this one?', body: `This replaces ${old.name}'s game (${slotLine(old)}).`, buttons: [{ label: 'Replace it', primary: true, value: true }, { label: 'Keep it', value: false }] }))) return arcCopy();
-  try { S.fin.copied = 1; save(); const j = JSON.stringify(S); localStorage.setItem(slotKey(n), j); localStorage.setItem(slotKey(n) + '-night', j); sfx('up'); log(`Copied to slot ${n}. You're still playing in slot ${SLOT}.`); } catch (e) { S.fin.copied = 0; report('no room to copy the save'); log('There was no room to copy it.'); }
-  drawMap();
+  if (await copyGame(() => { S.fin.copied = 1; })) drawMap();
 }
 async function arcHome() { // home, and there's no way back out
   const todo = arcTodo();
@@ -1077,29 +1070,3 @@ NEXT.goal = () => {
   if (F.prep) return ['Get ready', 'Shops, points, and a copy of your save. Then go home: that\'s where it starts, and there may be no going back for a long time.'];
   return ['Stitches', `More of them are turning up, one a day, made by the same hand as the girl from the school. ${F.seen[2] ? 'Mr. Grenkov is helping with the searches.' : 'Keep your phone on.'}`];
 };
-// from the title screen: straight into it, on a save of its own (it never touches the three real slots)
-NEXT.title = () => { if (SLOT === 'wip') SLOT = 1; return { label: 'Preview: end of act 1', help: 'The part still being written, on a save of its own.', on: () => {
-  const go = (n, late, prep, last) => async () => {
-    await loading(); SLOT = 'wip'; S = newState('Marshall', true, 'docks');
-    Object.assign(S, { ch: 4, chStep: 'free', lvl: 12, cash: 900, oath: 'kratos', outfit: 'kratos', metG: 1, metKaz: 1, purr: 1, metPurr: 1, blanche: 1, r2: 14, oldDay: 3 });
-    Object.assign(S.seen, { rank: 22, map: 1, wren: 1, billy: 1, oldman3: 1, library: 1, principles: 1, stock: 1, winnie: 1, witches: 1, revenant: 1, john: 1, cassian: 1, drama: 1, girl: 1, johnIn: 1, gren3: 1, tapFoe: 1, order: 1, ...(n > ARC_FREE - 1 || prep ? { sayuIn: 1 } : {}) });
-    // as strong as somebody who has played this far: eleven levels, eleven points, and Purrsec's gear
-    const b = S.base, up = S.lvl - 1; b.maxHp += 8 * up; b.maxSp += 2 * up; b.str += up + 4; b.def += up; b.agi += up + 2; b.vit += 3; b.wil += 2;
-    Object.assign(S.eq.hero, { weapon: 'grim_sabre', head: 'warded_hood', torso: 'warded_coat', legs: 'warded_trousers', hands: 'warded_gloves', feet: 'warded_boots' }); Object.assign(S.items, { bandage: 4, salve: 2, energy: 3 });
-    applyParty(['isabella', 'john']); S.day = newDay(24 + n); S.day.home = 1;
-    if (n > 1) S.fin = { n: n - 1, day: 23 + n, seen: Object.fromEntries(Array.from({ length: n - 1 }, (_, i) => [i + 1, 1])), told: n - 1, clues: [], open: n > ARC_FREE - 1 && !prep ? 1 : 0, guess: '', wrong: [], solved: 0 };
-    if (last) S.fin.solved = n; // (he's just worked it out)
-    if (late) { Object.assign(S.day, { t: 3, home: 0 }); S.fin.day = S.day.n; }
-    fullHeal(); save(); if (late) { gameLayout(); clearStage('room', { art: null }); setArt('home', 1); endDay(); } else intro();
-  };
-  menu('End of act 1', [
-    { label: 'From the start', sub: 'day 1', help: 'The first morning: Purrsec calls.', on: go(1) },
-    { label: 'The library', sub: 'day 1, at night', help: 'After the Showman: notes, and then Blanche\'s call.', on: go(2, true) },
-    { label: 'The meeting', sub: 'day 3', help: 'Notes in the rain, and everybody at Mr. Grenkov\'s.', on: go(3) },
-    { label: 'The Town Hall', sub: 'day 4', help: 'A long day of looking, and somebody in the rain.', on: go(4) },
-    { label: 'Get ready', sub: 'day 5', help: 'The morning after the Town Hall: get ready, and then it starts.', on: go(5, false, true) },
-    { label: 'Nearly too late', sub: 'day 19', help: 'Two days before the end.', on: go(19) },
-    { label: 'The answer', sub: 'day 5', help: 'He\'s just worked it out, and he runs to tell them.', on: go(5, false, false, true) },
-    { label: 'The answer, late', sub: 'day 16', help: 'The same, but he took his time, and Will is a lot stronger.', on: go(16, false, false, true) },
-    { label: 'Back', back: true, on: title }]);
-} }; };

@@ -10,7 +10,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 // ------------------------------------------------------------------ what the game keeps in the browser
 // localStorage keys, all under one prefix. Each save slot also keeps its previous save as <key>-bak
 const STORE = {
-  save: (n) => 'downtown-exorcist-save-' + n, // slots 1 to 3
+  save: (n) => 'downtown-exorcist-save-' + n, // slots 1 to SLOTS, each with a -bak and, late in the story, a -night (story-act1.js)
   slot: 'downtown-exorcist-slot', // the slot in use
   options: 'downtown-exorcist-options',
   achievements: 'downtown-exorcist-achievements', // kept across every save
@@ -43,11 +43,11 @@ function slowMo(ms, rate) {
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-// what a part of the story that's still being written plugs into (it isn't in the players' game: see boot.js). wake(): what's said on waking up; morning(): after that, true if
+// what the end of act 1 plugs into the free days (story-act1.js). wake(): what's said on waking up; morning(): after that, true if
 // it takes the day over; night(), away(): what happens at home before he sleeps, who's busy; shut(): no city map; only(): the only pins open; pins(): more of them; map(el): anything else on it;
-// go(key): true if that pin is its own; goal(): the journal's; title(): a title menu item
+// go(key): true if that pin is its own; goal(): the journal's
 const NEXT = {};
-const SLOTS = 3, slotKey = STORE.save;
+const SLOTS = 12, slotKey = STORE.save; // (SLOT is 'wip' in some of the tests: a save of their own, which earns no achievements)
 let SLOT = (() => { try { return Math.min(SLOTS, Math.max(1, +localStorage.getItem(STORE.slot) || 1)); } catch (e) { return 1; } })();
 const setSlot = (n) => { SLOT = n; try { localStorage.setItem(STORE.slot, String(n)); } catch (e) { /* ok */ } };
 
@@ -349,9 +349,10 @@ function loadSave(n = SLOT) {
 // a save from storage: null if it's missing or unreadable. SAVE_V is the save's format: when its
 // shape changes, either bring older saves up to date here (a line per change) or raise SAVE_V
 // (older saves then stop loading)
-function readSave(key) {
+const readSave = (key) => { try { return saveFrom(localStorage.getItem(key)); } catch (e) { return null; } };
+function saveFrom(raw) { // the same for the text of one, wherever it comes from (a backup: saves.js)
   try {
-    const s = JSON.parse(localStorage.getItem(key));
+    const s = JSON.parse(raw);
     if (s && s.v === 2) { s.v = 3; if (s.ch === 2) { s.ch = 1; s.chStep = s.chStep || 'call'; } else if (s.ch >= 3) s.ch -= 1; } // chapters 1 and 2 became one
     if (s && s.ch === 2 && s.chStep === 'end') { s.ch = 3; s.chStep = null; } // chapter 2's last step became chapter 3's start
     if (s && s.ch === 3 && s.chStep === 'roam4') { s.ch = 4; s.chStep = null; } // the free days after chapter 3 became chapter 4

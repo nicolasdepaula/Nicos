@@ -275,7 +275,8 @@ const resOf = (who, type) => Math.min(0.6, worn(who).reduce((t, g) => t + ((g.re
 const prBonus = (who, k) => { const w = weaponOf(who), wp = w && D.WEAPONS[w].pr, op = prOfWho(who);
   return (wp && D.PR_ATTR[wp] === k ? D.WEAPON_BONUS : 0) + (op && D.PR_ATTR[op] === k ? D.OATH_BONUS : 0); };
 const derived = (k, get) => (k === 'maxHp' ? 4 * get('vit') : k === 'maxSp' ? 2 * get('wil') : 0);
-const stat = (k) => (S.base[k] || 0) + bonus('hero', k) + prBonus('hero', k) + abStat(k) + derived(k, stat);
+const lighter = (who) => (B && bst(who) && bst(who).burden > 0 ? 6 : 0); // Sharing the Burden: Blanche has some of the weight
+const stat = (k) => (S.base[k] || 0) + (k === 'agi' ? lighter('hero') : 0) + bonus('hero', k) + prBonus('hero', k) + abStat(k) + derived(k, stat);
 // the companions: two slots beside the hero. 'ally' (S.allyId, S.ally, S.eq.ally) and 'ally2'
 // (S.allyId2, S.ally2, S.eq.ally2). They grow with the hero's level; S.ally / S.ally2 hold their
 // current HP / SP while they're in the party (null when the slot is empty)
@@ -286,7 +287,8 @@ const boundOf = (who, slot) => (isMate(who) && ((AL(who) || {}).bound || {})[slo
 const bareHands = (who) => isMate(who) && !!(AL(who) || {}).bare; // John: no weapon, ever
 const idOf = (who) => (who === 'ally2' ? S && S.allyId2 : (S && S.allyId) || 'sayu');
 const AL = (who = 'ally') => D.ALLIES[idOf(who) || 'sayu'];
-const aStat = (k, who = 'ally') => (AL(who).base[k] ?? 2) + Math.floor((AL(who).grow[k] || 0) * (S.lvl - 1)) + bonus(who, k) + prBonus(who, k) + derived(k, (j) => aStat(j, who));
+const aStat = (k, who = 'ally') => (AL(who).base[k] ?? 2) + (k === 'agi' ? lighter(who) : 0) + Math.floor((AL(who).grow[k] || 0) * (S.lvl - 1)) + bonus(who, k) + prBonus(who, k) + derived(k, (j) => aStat(j, who));
+const realId = (who) => AL(who).of || idOf(who); // who they are, whether or not they're holding back (D.ALLIES: of)
 const statOf = (who, k) => (isMate(who) ? aStat(k, who) : stat(k));
 const mate = (who) => (isMate(who) ? S[who] : S); // whoever's HP / SP
 const she = (who) => (AL(who).his === 'his' ? 'he' : 'she'), her = (who) => AL(who).his || 'her';

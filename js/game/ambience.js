@@ -248,6 +248,10 @@ const AIR = {
   will_face: { spots: [[0.735, 0.26, 26, '255,200,120', 0.25, 'lamp']], leaves: [4, LEAF], vig: 0.25, snd: ['wind', 'drone'] },
   will_down: { spots: [[0.89, 0.01, 30, '255,200,120', 0.25, 'lamp']], vig: 0.25, snd: ['wind', 'drone'] },
   will_eyes: { spots: [[0.46, 0.452, 15, '150,205,255', 0.55, 'eyes'], [0.736, 0.452, 15, '150,205,255', 0.55, 'eyes']], vig: 0.35, snd: ['wind', 'drone'] },
+  full_pair: { embers: [14, '200,255,190'], leaves: [4, LEAF], snd: ['wind'] },
+  will_dead: { leaves: [5, LEAF], vig: 0.3, snd: ['wind'] },
+  john_street: { glow: [0.3, 'lamp', 3], vig: 0.2 },
+  john_rain1: { vig: 0.15 }, john_rain2: { vig: 0.2 }, john_photo: { vig: 0.3 }, john_smile: { vig: 0.12 },
   world_rise: { spots: [[0.493, 0.153, 13, '120,215,255', 0.4, 'eyes'], [0.534, 0.149, 11, '120,215,255', 0.35, 'eyes']], vig: 0.25, snd: ['wind', 'drone'] },
   world_sky: { glow: [0.4, 'lamp', 2], spots: [[0.486, 0.122, 13, '120,215,255', 0.4, 'eyes']], water: [[0.37, 0.82, 0.86, 0.97, 24, '255,190,110']], blink: [[0.932, 0.235, 5, '255,60,60', 2600], [0.836, 0.306, 4, '255,60,60', 3400], [0.187, 0.396, 4, '255,60,60', 3000]], vig: 0.25, snd: ['wind', 'drone'] },
   townhall_walk1: { vig: 0.2, snd: ['wind'] }, townhall_walk2: { vig: 0.2, snd: ['wind'] }, townhall_walk3: { vig: 0.2, snd: ['wind'] },
@@ -256,7 +260,7 @@ const AIR = {
   aff_winnie: { glow: [0.35, 'candle', 2], spots: [[0.03, 0.35, 60, '255,170,80', 0.3, 'candle']], pane: [[0.7, 0.06, 0.86, 0.36]], dust: [10, WARM] },
 };
 // the splash arts: sparks in the colour of the principle
-Object.entries({ splash: '150,225,205', splash_kratos: '255,80,80', splash_metanoia: '255,160,70', splash_harmonia: '255,215,110', splash_genesis: '150,235,110', splash_gnosis: '190,100,255', splash_apeiron: '90,170,255', isabella: '255,80,90', kazsplash: '90,190,255', grenkovsplash: '220,235,255', blanchesplash: '150,235,120', johnsplash: '255,160,70', sayusplash: '255,214,110', winniesplash: '200,100,255' })
+Object.entries({ splash: '150,225,205', splash_kratos: '255,80,80', splash_metanoia: '255,160,70', splash_harmonia: '255,215,110', splash_genesis: '150,235,110', splash_gnosis: '190,100,255', splash_apeiron: '90,170,255', isabella: '255,80,90', kazsplash: '90,190,255', grenkovsplash: '220,235,255', grenkovfull: '255,214,120', blanchefull: '150,235,120', blanchesplash: '150,235,120', johnsplash: '255,160,70', sayusplash: '255,214,110', winniesplash: '200,100,255' })
   .forEach(([k, c]) => (AIR[k] = { embers: [26, c], glow: [0.22, 'eyes', 2] }));
 
 // ---- drawing it

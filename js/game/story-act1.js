@@ -573,6 +573,9 @@ const ARC_STORY = {
       ['grenkov', 'stern', `Then I begin. I have been out searching, as I said I would.`],
       ['grenkov', 'calm', `It is not very hard to find one of these stitched-up weirdos, once you know that you are looking for them.`],
       ['winnie', 'smile', `He said "weirdos"!`],
+      ['blanche', 'calm', `Will would've found her without getting out of his chair.`],
+      ['grenkov', 'calm', `Will would have found all of them, and been home for lunch.`],
+      ['hero', 'stern', `(Will Parris again. I'd have liked to meet him.)`],
       ['grenkov', 'stern', `This time, it was at the Central Raincourt Park.`]]); vnHide();
     await arcPlace('park_crowd', 'Central Raincourt Park, earlier.');
     await talk([

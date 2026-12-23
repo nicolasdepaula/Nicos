@@ -1,12 +1,12 @@
 // Downtown Exorcist · js/game/story-last.js
 // The day he works it out (the end of act 1, SPOILERS): to Mr. Grenkov's with it, where the next one would have been, the river road, and
-// Will Parris, twice. It starts at the right answer (arcSolved(), story-act1.js) and plugs into the days through NEXT (core.js).
-// The user's script; still being written: it stops when Will goes down the second time.
+// Will Parris, twice; how he dies; and John, in the rain. The end of act 1. It starts at the right answer (arcSolved(), story-act1.js) and plugs into the days
+// through NEXT (core.js). The user's script.
 // The game's scripts share one global scope, loaded in order by index.html (see README).
 'use strict';
 
 // S.fin, from here on: solved (the day he got it), stage: how far into that day he is (0 the news, 1 the river, 2 the fight, 3 the second
-// half of it), was: who was in the party before, last: it's over
+// half of it, 4 Will, afterwards, 5 John), was: who was in the party before, last: it's over
 const lastOn = () => !!(S && S.ch === 4 && S.fin && S.fin.solved && !S.fin.last && S.day && S.day.t === 0);
 const LAST_TWO = ['grenkov', 'blanche'];
 
@@ -158,6 +158,9 @@ const LAST_TALK = {
     ['narr', '', `Mr. Grenkov opens his mouth. He closes it again.`],
     ['e:will:???', '', `She always was the quick one.`, () => focusArt(0.5, 0.5, 1, 2200)],
     ['e:will:Will', '', `Will Parris. Exorcist. It's all right, Grigori. I'd hardly know me, either.`],
+    ['hero', 'shock', `Will Parris? THE Will Parris? The one who could find anything?`],
+    ['e:will:Will', '', `I still can. How do you think I found all of them?`],
+    ['hero', 'stern', `(John's mentor. Oh, no. ...Oh, John.)`],
     ['blanche', 'gasp', `You died. You died in the Confluence. We buried you, Will.`],
     ['e:will:Will', '', `You buried some of me.`],
     ['hero', 'stern', `Wait. What's the Confluence?`],
@@ -189,7 +192,10 @@ const LAST_TALK = {
     ['blanche', 'stern', `We'll find a way to cure you. I don't care what she did, or how long it takes. I'll sit up every night with you, if I have to.`],
     ['e:will:Will', '', `A cure.`],
     ['e:will:Will', '', `You think somebody did this TO me. You still don't see it. I've been given the greatest opportunity anybody ever had.`],
-    ['hero', 'stern', `To do what?`],
+    ['grenkov', 'stern', `And John? What do I tell John?`],
+    ['narr', '', `For a second, he isn't looking at any of you.`],
+    ['e:will:Will', '', `...Tell him nothing. He'll understand, when it's done.`],
+    ['hero', 'stern', `When WHAT'S done?`],
     ['e:will:Will', '', `To get rid of them. Every infernal creature there is. Not one street. Not one night. ALL of them.`],
     ['e:will:Will', '', `And I am not going to fumble that. Not for you. Not for anybody.`],
     ['blanche', 'gasp', `Those were PEOPLE, Will!`],
@@ -210,6 +216,100 @@ const LAST_TALK = {
     ['grenkov', 'stern', `You asked me once how many more than three, apprentice.`],
     ['grenkov', 'stern', `Count.`],
   ],
+  // the picture of the two of them, right after that; and then they're back in it, in their shirtsleeves
+  pair: () => [
+    ['narr', '', `Two coats land on the road. Neither of them looks round. They each put out a fist, and the fists meet in the middle, as if they'd done it a thousand times.`],
+    ['narr', '', `Somewhere under your feet, the street hums.`, () => quake(700, 4)],
+    ['grenkov', 'calm', `You have been practising.`],
+    ['blanche', 'smile', `Ten years, Grigori. Every night, after the last patient. And you?`],
+    ['grenkov', 'calm', `Every morning. Before the tea.`],
+    ['blanche', 'calm', `I couldn't have kept up with you for a minute, before the Confluence.`],
+    ['grenkov', 'stern', `No. And I could not have kept up with what you are now. We had to be stronger. There were so few of us left to do it.`],
+    ['blanche', 'stern', `He doesn't know, does he? Will. He only remembers the two we used to be.`],
+    ['grenkov', 'glare', `Then it is time that we showed him.`],
+    ['grenkov', 'stern', `And you also, apprentice. You have seen what one star can do. Now you will see four.`],
+    ['hero', 'shock', `FOUR?!`],
+    ['blanche', 'grin', `Oh, don't let him be modest, sweetheart. I'VE got four. He's a candidate for his fifth.`],
+    ['hero', 'shock', `A fifth? You said five was a LEGEND!`],
+    ['grenkov', 'squint', `It is only an application. There are a great many forms.`],
+    ['blanche', 'smile', `Ready, Grigori?`],
+    ['grenkov', 'glare', `Always.`],
+  ],
+  // afterwards. The colour goes out of the picture while they talk (view.drain); and then he does
+  dead: () => [
+    ['narr', '', `And then it's only a road again. The river, and a lamp, and somebody lying under it. For a while, nobody says anything.`],
+    ['hero', 'hurt', `Is it... Is that it? Is it over?`],
+    ['blanche', 'calm', `It's over, sweetheart.`],
+    ['grenkov', 'stern', `There will not be another card.`],
+    ['hero', 'stern', `The World. He never got to it.`],
+    ['grenkov', 'calm', `No. Because you worked it out. Remember that part also, when you think about today.`],
+    ['narr', '', `Mr. Grenkov sits down on the kerb, quite suddenly, like somebody whose strings have been cut. He looks at his hands.`],
+    ['grenkov', 'closed', `I carried his coffin, Blanche.`],
+    ['blanche', 'calm', `I know. I was on the other side of it.`],
+    ['narr', '', `Under the lamp, the stitches are letting go. One, and then another, all by themselves. There's a little less of him every time you look.`],
+    ['blanche', 'gasp', `Grigori. He's still breathing.`],
+  ],
+  words: () => [
+    ['narr', '', `She's on her knees beside him before she's finished saying it. His eyes don't open.`],
+    ['e:will_last:Will', '', `Black magic. For power. Me... I used to hunt people for less.`],
+    ['blanche', 'calm', `Shh. Don't talk, Will.`],
+    ['e:will_last:Will', '', `Twenty-two cards, Blanche... and I was the Fool all along.`],
+    ['narr', '', `Another stitch.`],
+    ['e:will_last:Will', '', `At least I can rest, now. The two most gifted exorcists I ever knew... and look at you. Look what you've become.`],
+    ['e:will_last:Will', '', `There isn't a thing in Hell... that stands a chance.`],
+    ['narr', '', `His voice gives out. Blanche takes his hand, and Mr. Grenkov takes the other one. For a long moment there's only the river.`],
+    ['e:will_last:Will', '', `Oh... and say hello to John for me.`],
+    ['e:will_last:Will', '', `I'm sure he grew up to be a fine exorcist, too...`],
+    ['narr', '', `And he's gone.`],
+  ],
+  // the commercial district, on foot, and somebody he knows
+  walk: () => [
+    ['narr', '', `They wouldn't let you help with the rest of it. "Go home, sweetheart," Blanche said. So you're walking home. The long way.`],
+    ['narr', '', `It's raining a little. Not enough to run from. People go past you with their shopping, and nobody knows.`],
+    ['hero', 'hurt', `("Say hello to John for me.")`],
+    ['hero', 'stern', `(How do you even start a sentence like that?)`],
+  ],
+  beckon: () => [
+    ['narr', '', `And then you look up. A long way down the pavement there's somebody leaning against the wall, with his face turned up to the rain.`],
+    ['hero', 'stern', `(...John.)`],
+    ['narr', '', `He's seen you. He doesn't wave. He lifts one hand, two fingers, just enough. Come here.`, () => focusArt(0.17, 0.18, 1.8, 5200)],
+    ['narr', '', `You go.`],
+  ],
+  rain1: () => [
+    ['narr', '', `He doesn't look at you. He's looking at where the sky would be.`],
+    ['john', 'calm', `Blanche told me what happened. She had the decency to do it in person.`],
+    ['hero', 'hurt', `John. I'm so sorry.`],
+    ['john', 'calm', `You asked them about the Confluence.`],
+    ['hero', 'stern', `They said... every infernal creature there is, all at once. They said most of you didn't come home.`],
+    ['john', 'calm', `Yes.`],
+    ['john', 'calm', `Raincourt had many exorcists, ten years ago. I knew all of them. They taught me. They fed me.`],
+    ['john', 'stern', `Then the invasion came, with no warning. They went out to protect this city. And the world.`],
+    ['john', 'stern', `They died doing it. Almost everyone I knew. Not Blanche. Not Mr. Grenkov.`],
+    ['narr', '', `A bus goes by. He waits for it.`],
+    ['john', 'closed', `Among them, my mentor. Will Parris.`],
+  ],
+  rain2: () => [
+    ['narr', '', `The rain runs down his face. Some of it is rain.`],
+    ['john', 'stern', `To think that he, of all men, gave in to witchcraft.`],
+    ['john', 'closed', `It is as if my heart had been torn out of my chest.`],
+    ['narr', '', `He says it exactly the way he says everything else. It's the worst thing you've ever heard.`],
+    ['hero', 'hurt', `He was sorry, John. At the end. He said to say hello to you. He said he was sure you'd grown up to be a fine exorcist.`],
+    ['narr', '', `It's a long time before he answers.`],
+    ['john', 'closed', `Then he regretted it. At least there is that.`],
+  ],
+  photo: () => [
+    ['narr', '', `He takes something out of the inside of his coat. The corners have gone soft.`],
+    ['john', 'calm', `I still carry this. After all these years.`],
+    ['hero', 'smile', `...You look furious.`],
+    ['john', 'calm', `He had touched my hair.`],
+    ['john', 'stern', `I never had a father. I had him.`],
+    ['john', 'stern', `I loved him. I was too childish to tell him so.`],
+    ['narr', '', `His thumb is over the edge of it, where it's most worn. It's been there a lot.`],
+    ['john', 'calm', `I hope that he can rest now. In peace, and for good.`],
+    ['john', 'closed', `And one day, if God in His mercy is willing, I will meet him in Heaven. Where he belongs.`],
+    ['john', 'closed', `And I will tell him all of it.`],
+  ],
+  thanks: () => [['john', 'closed', `Thank you.`]],
   fell: () => [['narr', '', `The light goes out. The dead go down first, all together, as if somebody had let go of them.`], ['narr', '', `And then Will does.`]],
 };
 
@@ -221,9 +321,13 @@ async function lastDay() {
   if (F.stage < 1) { await lastNews(); applyParty(LAST_TWO); fullHeal(); drawHud(); F.stage = 1; save(); }
   if (F.stage < 2) { await lastRoad(); F.stage = 2; save(); }
   else if (F.stage === 2) { const d = await blackIn(900); clearStage('river', { art: null, focus: null }); log('The river road.', true); blackOut(d, 1200, false); await sleep(1300); }
+  if (F.stage < 4) { holdBack(); wideNow = false; } // (closed in the middle of the second half)
   if (F.stage < 3) { await lastFight(1); await lastEnough(); F.stage = 3; save(); }
-  else { const d = await blackIn(900); clearStage('river', { art: null, focus: null }); setArt('will_eyes', 1); log('The river road.', true); blackOut(d, 1200, false); await sleep(2200); }
-  await lastFight(2); await lastEnd();
+  else if (F.stage === 3) { const d = await blackIn(900); clearStage('river', { art: null, focus: null }); setArt('will_eyes', 1); log('The river road.', true); blackOut(d, 1200, false); await sleep(2200); }
+  if (F.stage < 4) { await lastFight(2); await sleep(600); view.live = true; await talk(LAST_TALK.fell()); view.live = false; setArt('will_dead', 2200); view.still = true; await sleep(2300); holdBack(); F.stage = 4; save(); }
+  else if (F.stage === 4) { const d = await blackIn(900); clearStage('river', { art: null, focus: null }); setArt('will_dead', 1); log('The river road.', true); blackOut(d, 1600, false); await sleep(1500); }
+  if (F.stage < 5) { await lastWords(); F.stage = 5; save(); }
+  await lastJohn(); await lastEnd();
 }
 // to Mr. Grenkov's: the two of them, stuck; and then him, through the door
 async function lastNews() {
@@ -252,7 +356,7 @@ const LAST_POWER = { 1: () => ({ hpMul: arcPower() ** 0.5, atkMul: arcPower() **
 const lastFight = (k) => new Promise((won) => {
   const snap = fightSnap();
   const go = async () => {
-    menu('', []);
+    menu('', []); holdBack(); wideNow = false;
     if (!view.pale) { view.pale = { t0: clock(), at: [0.7, 0.45] }; sfx('mirror'); await sleep(1700); }
     if (k === 2) view.pale.t0 = clock() - 9000;
     paleWhite(0, 1, 1100); sfx('holy'); await sleep(1300);
@@ -263,6 +367,24 @@ const lastFight = (k) => new Promise((won) => {
   const fell = () => retryMenu(LAST_TALK[k === 1 ? 'fell1' : 'fell2'](), snap, go);
   go();
 });
+// the two of them, not holding back: other exorcists altogether, for as long as it lasts (D.ALLIES: grenkov_full, blanche_full), with whatever they had on; and back
+function swapTwo(to) {
+  MATES.forEach((w) => { const id = to(idOf(w)); if (!S[w] || !id || !D.ALLIES[id] || id === idOf(w)) return; S[w === 'ally' ? 'allyId' : 'allyId2'] = id; S[w].hp = Math.min(S[w].hp, aStat('maxHp', w)); S[w].sp = Math.min(S[w].sp, aStat('maxSp', w)); });
+}
+const letGo = () => swapTwo((id) => id + '_full'), holdBack = () => swapTwo((id) => (D.ALLIES[id] || {}).of);
+// what's left of him. The colour goes out of the picture while they talk, and the last of it when he does
+async function lastWords() {
+  document.body.classList.add('bare'); wideNow = true; view.still = true; view.drain = clock();
+  await talk(LAST_TALK.dead()); vnHide(); await sleep(900);
+  await talk(LAST_TALK.words()); vnHide(); view.hush = true; await sleep(1600);
+}
+// and somebody has to tell John. (Somebody already has)
+async function lastJohn() {
+  menu('', []); document.body.classList.add('bare'); const d = await blackIn(3400); wideNow = false; clearStage('avenue', { art: null, focus: null }); view.still = true; setArt('avenue', 1); log('The commercial district.', true); await sleep(1500); blackOut(d, 3200, false); await sleep(3000);
+  await talk(LAST_TALK.walk()); vnHide(); setArt('john_street', 2200); await sleep(2500); await talk(LAST_TALK.beckon()); vnHide();
+  for (const [art, ms, lines] of [['john_rain1', 1600, 'rain1'], ['john_rain2', 2400, 'rain2'], ['john_photo', 2000, 'photo']]) { setArt(art, ms); view.focus = null; await sleep(ms + 300); await talk(LAST_TALK[lines]()); vnHide(); }
+  setArt('john_smile', 2800); await sleep(3600); await talk(LAST_TALK.thanks()); await sleep(1500);
+}
 // his knees, and what he says; and then his eyes
 async function lastEnough() {
   view.pale = null; view.still = true; setArt('will_down', 1100); await sleep(1500);
@@ -273,24 +395,28 @@ async function lastEnough() {
   drawHud();
 }
 // the second half, from its third round on (or sooner, if it's going badly): the two of them stop holding back (B.full: combat.js). Until then he can't go down
+const WIDE = 0.55; // what's left of his blows, and the dead's, with those two in the way (measured: played with a bit of thought, it's won on any day; at random, only the early ones)
 async function wideOpen(round) {
   if (B.full || round < 2) return;
   const low = ['hero'].concat(matesIn()).some((u) => hpOf(u) < statOf(u, 'maxHp') * 0.4); if (round < 3 && !low) return;
   const boss = B.foes.find((f) => f.boss); if (!(boss.hp > 0)) return;
   menu('', []); view.live = true; await talk(LAST_TALK.full()); view.live = false; if (!B) return;
-  matesIn().forEach((u) => { const me = S[u]; me.hp = Math.max(1, me.hp); }); // (whoever was down gets up by themselves)
-  Object.assign(view, { ally: 'back', ally2: 'back' });
-  for (const id of LAST_TWO) { const u = MATES.find((x) => idOf(x) === id); sfx('aura'); quake(900, 9); await oathCut(u, { name: id === 'grenkov' ? 'Mr. Grenkov' : 'Dr. Abelard' }, AL(u).splash, '★★★★'); if (!B) return; }
-  B.full = true; S.seen.full = 1; sfx('boom'); quake(1200, 12); glow(1500, 'gold');
-  ['hero'].concat(matesIn()).forEach((u) => { const me = mate(u), mx = statOf(u, 'maxHp'), n = mx - me.hp; me.hp = mx; me.sp = statOf(u, 'maxSp'); if (n > 0) floatAt(posX(u), 120, '+' + n, 'heal'); ['bleed', 'stun', 'blind', 'weaken', 'fear'].forEach((s) => (bst(u)[s] = 0)); });
-  log(`<b>Mr. Grenkov and Blanche aren't holding back any more.</b> Everybody's on their feet, and healed. Their blows land much harder, his barely move them, and their SP comes back every round.`); drawHud(); await sleep(1300);
+  // the picture of the two of them, over the fight; and while it's up, they change places with who they really are
+  document.body.classList.add('bare'); stage.ov.style.visibility = 'hidden'; sfx('aura'); const pale = view.pale; view.pale = null; wideNow = true; setArt('full_pair', 1100); await sleep(1300);
+  await talk(LAST_TALK.pair()); vnHide(); if (!B) return;
+  letGo(); Object.assign(view, { ally: 'back', ally2: 'back' }); B.full = true; B.foes.forEach((f) => (f.atk = Math.round(f.atk * WIDE))); S.seen.full = 1;
+  ['hero'].concat(matesIn()).forEach((u) => { const me = mate(u); me.hp = statOf(u, 'maxHp'); me.sp = statOf(u, 'maxSp'); ['bleed', 'stun', 'blind', 'weaken', 'fear'].forEach((s) => (bst(u)[s] = 0)); });
+  setArt(null, 900); view.pale = pale; await sleep(950); document.body.classList.remove('bare'); stage.ov.style.visibility = ''; if (!B) return;
+  sfx('boom'); quake(1200, 12); glow(1500, 'gold'); drawHud();
+  log(`<b>Mr. Grenkov and Blanche aren't holding back any more.</b> Everybody's on their feet, and healed, and his light has to get past the two of them now: it hits half as hard. The two of them have new Oath Skills, and get ${AL('ally').spBack} SP back every round.`); await sleep(1200); if (!B) return;
+  view.live = true; await talk([['tip', '', `Mr. Grenkov: a wall in front of one of you that lasts three rounds, unsteady ground under an enemy, and two walls that close. Blanche: she takes the damage out of anybody and carries it herself, and then she gives it back, harder.`]]); if (B) view.live = false;
 }
-// he's down. (What comes next isn't written yet: the days are the player's again)
+// the end of the chapter, and of act 1: the party from before, and the days are the player's again
 async function lastEnd() {
-  const F = S.fin; menu('', []); await sleep(600); view.live = true; await talk(LAST_TALK.fell()); view.live = false;
-  const c = await titleCard('Chapter 4', 'To be continued', { fadeIn: 2600, hold: 1200, keep: true });
-  F.last = 1; const was = F.was || []; delete F.was; delete F.stage; applyParty(was); fullHeal(); S.day.home = 0; save();
-  await popup({ kicker: 'To be continued', title: 'Will Parris', stamp: '★', body: `You worked it out on day ${F.solved}. He was at ${Math.round(arcPower() * 100)}% of his strength.`, foot: 'The story isn\'t written past here yet. The days are yours again.' });
+  const F = S.fin; menu('', []);
+  const c = await titleCard('Chapter 4 · The World on a String', 'End', { fadeIn: 4800, hold: 3000, keep: true });
+  F.last = 1; const was = F.was || []; delete F.was; delete F.stage; view.still = false; holdBack(); applyParty(was); fullHeal(); S.day.home = 0; save(); document.body.classList.remove('bare');
+  await popup({ kicker: 'The end of act 1', title: 'The World on a String', stamp: '★', html: `You worked it out on day ${F.solved}. Will Parris was at ${Math.round(arcPower() * 100)}% of his strength.<br><br>In <b>free battle</b> you can now pick Mr. Grenkov and Blanche as they really are: four stars.`, foot: 'The days are yours again.' });
   cityMap(); blackOut(c, 1400, false);
 }
 
@@ -299,5 +425,5 @@ async function lastEnd() {
   const { morning, shut, goal } = NEXT;
   NEXT.morning = async () => { if (!lastOn()) return morning(); await lastDay(); return true; };
   NEXT.shut = () => lastOn() || shut();
-  NEXT.goal = () => (S.ch === 4 && S.fin && S.fin.solved ? (S.fin.last ? ['To be continued', 'Will Parris is down. (The story continues soon.) Until then, the days are yours.'] : ['The river road', `They're the major arcana, and today's is ${ARC[S.fin.solved].real}. Stop him before he gets to ${lastPlace()[0]}.`]) : goal());
+  NEXT.goal = () => (S.ch === 4 && S.fin && S.fin.solved ? (S.fin.last ? ['The end of act 1', 'Will Parris is at rest. The days are yours again.'] : ['The river road', `They're the major arcana, and today's is ${ARC[S.fin.solved].real}. Stop him before he gets to ${lastPlace()[0]}.`]) : goal());
 }

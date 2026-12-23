@@ -7,7 +7,7 @@
 // a fresh stage for a new place: nobody on it, nothing left over from the scene before.
 // extra: anything else to set (art: null drops the story picture, hero: 'front' puts him on stage...)
 function clearStage(scene, extra = {}) {
-  Object.assign(view, { scene, hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false, hush: false, still: false, over: false, memory: false, dream: null, pale: null, looms: [], azure: 0, live: false, rest: null, faint: null, wings: null }, extra);
+  Object.assign(view, { scene, hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false, hush: false, still: false, over: false, memory: false, dream: null, pale: null, looms: [], azure: 0, live: false, rest: null, faint: null, wings: null, drain: 0 }, extra);
   if (view.dread) dread(0, 900);
 }
 let stage = null; // {cv, ctx, ov, view}
@@ -275,6 +275,9 @@ function drawArt(x, key, dt, W, H) {
       x.globalAlpha = a0 * a; x.drawImage(im, k * pw, (im.height - ph) / 2, pw, ph, (k * W) / 4, 0, W / 4, H);
     }
     x.globalAlpha = a0;
+  } else if (SQUARE.has(key)) { // square ones: whole, with a dim, blurred copy of themselves either side
+    const y = blurOf(key, im), k = W / H, sh = im.width / k; x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.save(); x.imageSmoothingEnabled = true; x.globalAlpha = a0 * 0.4; x.drawImage(y, 0, (y.height * (1 - sh / im.height)) / 2, y.width, (y.height * sh) / im.height, 0, 0, W, H); x.restore();
+    const w = (im.width * H) / im.height; airPut(x, im, 0, 0, im.width, im.height, (W - w) / 2, 0, w, H);
   } else if (WHOLE.has(key)) { // shown whole, on black, however wide or narrow the screen
     const k = Math.min(W / im.width, H / im.height), w = im.width * k, h = im.height * k;
     x.fillStyle = '#000'; x.fillRect(0, 0, W, H); airPut(x, im, 0, 0, im.width, im.height, (W - w) / 2, (H - h) / 2, w, h);
@@ -287,11 +290,19 @@ function drawArt(x, key, dt, W, H) {
   } else if (im.width / im.height < 1.3) { // much narrower than 16:9: shown whole, on black
     const w = (im.width * H) / im.height;
     x.fillStyle = '#000'; x.fillRect(0, 0, W, H); airPut(x, im, 0, 0, im.width, im.height, (W - w) / 2, 0, w, H);
+  } else if (LIFT[key]) { // what matters is at the very bottom, where the words go: moved up, and the ground carries on underneath (its own reflection, darker)
+    const sh = Math.min(im.height, (im.width * H) / W), up = LIFT[key] * H, src = LIFT[key] * sh; airPut(x, im, 0, im.height - sh, im.width, sh, 0, -up, W, H);
+    x.save(); x.translate(0, H * 2 - up * 2); x.scale(1, -1); x.drawImage(im, 0, im.height - src, im.width, src, 0, H - up * 2, W, up + 0.5); x.restore(); const g = x.createLinearGradient(0, H - up * 1.25, 0, H); g.addColorStop(0, 'rgba(5,5,9,0)'); g.addColorStop(0.55, 'rgba(5,5,9,0.94)'); g.addColorStop(1, 'rgba(5,5,9,1)'); x.fillStyle = g; x.fillRect(0, H - up * 1.25, W, up * 1.25 + 1);
   } else { // fills the stage: on a wider screen, cropped a little top and bottom
     const sh = Math.min(im.height, (im.width * H) / W);
     airPut(x, im, 0, (im.height - sh) * (ART_Y[key] ?? 0.5), im.width, sh, 0, 0, W, H, push);
   }
   return true;
+}
+const blurs = {};
+function blurOf(key, im) { // tiny, then stretched: that's the blur (made once)
+  if (blurs[key]) return blurs[key]; let c = im; for (const n of [96, 24, 12]) { const d = document.createElement('canvas'); d.width = d.height = n; const y = d.getContext('2d'); y.imageSmoothingEnabled = true; y.imageSmoothingQuality = 'high'; y.drawImage(c, 0, 0, n, n); c = d; }
+  const e = document.createElement('canvas'); e.width = e.height = 96; const y = e.getContext('2d'); y.imageSmoothingEnabled = true; y.imageSmoothingQuality = 'high'; y.drawImage(c, 0, 0, 96, 96); return (blurs[key] = e);
 }
 let veil = null; // darkness with a hole in the middle, painted once, small, and stretched
 function lastVeil() {
@@ -377,7 +388,7 @@ function frame(t) {
     const im = A.enemy(e.id, state); if (!im) return;
     const base = footY(e), fx = e.fx, sc = scaleOf(im, foeSc(e)), w = im.width * sc, h = im.height * sc;
     let ex = e.x - w / 2, ey = base - h + Math.round(Math.sin(t / 380 + i) * 1.2);
-    if (fx.shake > t) ex += Math.sin(t / 20) * 4;
+    if (fx.shake > t) ex += Math.sin(t / 20) * 4; else if (e.st && e.st.shaken > 0 && e.hp > 0 && !CALM.matches) ex += Math.sin(t / 46) * 1.1; // the ground won't keep still under them
     if (fx.lunge > t) { const k = (fx.lunge - t) / 300; const s = Math.sin(k * Math.PI); ey += s * (e.boss ? 20 : 14); if (e.boss) ex -= s * 24; }
     if (view.blackout > 0.5) return; // Winnie's Dark Room: nothing to see (skillfx.js)
     if (e.hp <= 0) { const a = (e.fadeAt - t) / 600; if (a <= 0) return; x.globalAlpha = Math.min(1, a); }
@@ -392,6 +403,7 @@ function frame(t) {
     else blit(x, im, ex, ey, sc);
     if (e.wallT && e.hp > 0 && e.st.shield > 0) deadWall(x, e, t); // (skillfx.js)
     airFoe(x, e, e.x, ey, h, w, t, true);
+    if (e.st && e.st.shaken > 0 && e.hp > 0) shakenOn(x, e, w, t); // Mr. Grenkov's doing (skillfx.js)
     if (e.knit != null && e.hp > 0) knitOn(x, e, e.x, ey, h, t); // the Lady, counting (skillfx.js)
     if (e.aura && e.hp > 0) drawAura(x, e.x, ey + h * 0.45, h * 1.15, t, x.globalAlpha, 0, true);
     if (e.miasma && e.hp > 0) drawMiasma(x, e.x, ey + h * 0.75, w * 1.4, h * 0.7, t + 2600, x.globalAlpha * 0.55, 5);
@@ -538,9 +550,10 @@ function frame(t) {
   }
   if (view.dream && !art) nightmareLight(x, W, H, t); // over the red, or it would drown
   if (view.dread) dreadFront(x, W, H, t);
+  if (view.drain) { const k = 0.85 * ease01((t - view.drain) * OPT.speed / 42000); x.save(); x.globalCompositeOperation = 'saturation'; x.globalAlpha = k; x.fillStyle = '#808080'; x.fillRect(0, 0, W, H); x.restore(); x.fillStyle = `rgba(6,8,14,${0.42 * k})`; x.fillRect(0, 0, W, H); } // the life going out of a picture, slowly
   const drizzle = DRIZZLE.has(artKey), sl = slowRate();
   const outdoors = artKey !== 'home' && !SPLASH.has(artKey) && !PAINTED.has(artKey) && !INDOOR.has(artKey) && !INDOOR.has(view.scene) && !dry(artKey) && !dry(view.scene) && (view.scene !== 'room' || drizzle);
-  view.wet = !artKey ? 0 : drizzle ? 1 : outdoors || PAINTED.has(artKey) ? 2 : 0; // for the rain you hear (boot.js)
+  view.wet = !artKey ? 0 : drizzle || SQUARE.has(artKey) ? 1 : outdoors || PAINTED.has(artKey) ? 2 : 0; // for the rain you hear (boot.js)
   if (airKey) airRain(x, W, H, t, airKey, drizzle ? 1 : outdoors ? 2 : 0);
   if (drizzle) { // daytime: a thin, light drizzle, no storm (view.pour: proper daytime rain)
     x.strokeStyle = view.pour ? '#e6eeff5c' : '#e6eeff40'; x.lineWidth = 0.6; x.beginPath();
@@ -592,16 +605,18 @@ function drawScene(x, W, H) {
   x.fillStyle = '#000'; x.fillRect(0, 0, W, H); // a place with no painting: the people on black
 }
 // places with a painting: one to talk (or just linger) in front of, and one to fight in
-const DRIZZLE = new Set(['cityday', 'lantern', 'door', 'farewell', 'busstop', 'avenue', 'aff_kaz', 'burial']); // daytime pictures: drizzle, not storm
+const DRIZZLE = new Set(['john_street', 'cityday', 'lantern', 'door', 'farewell', 'busstop', 'avenue', 'aff_kaz', 'burial']); // daytime pictures: drizzle, not storm
 const INDOOR = new Set(['dream', 'dark', 'aff_winnie', 'mausoleum', 'revenant', 'parlour', 'lesson', 'ranks', 'hug', 'blanche', 'clinic', 'house', 'hinside', 'photo', 'cellar', 'cellar_dark', 'shed', 'cereal', 'missions', 'kaz', 'kazbus', 'purrsec', 'purrshop', 'bar', 'barmad', 'barbg', 'jukebox', 'truedaemon', 'aff_grenkov', 'aff_blanche', 'aff_purrsec', 'billy_cafe', 'aff_billy', 'vellhall', 'winniesign', 'library', 'library_gren', 'laundry', 'recovery', 'aftermath', 'morning', 'cassian_hall', 'gryphon', 'drama1', 'drama2', 'toilet_girl', 'stitches', 'toilet', 'oath_john', 'stacks', 'stacks_blanche', 'stacks_lady', 'irene', 'council', 'stuck', 'grenkov_tells', 'oath_sayu', 'sayusplash']);
-const PAINTED = new Set(['townhall_walk1', 'townhall_walk2', 'townhall_walk3']); // the rain's in the picture already, and half of it is black: only heard
-const WHOLE = new Set(['photo', 'trapdoor', 'drama1', 'drama2', ...PAINTED]); // pictures shown whole, on black, however wide the screen
+const SQUARE = new Set(['john_rain1', 'john_rain2', 'john_photo', 'john_smile']); // drawn whole, with a dim blur of themselves either side
+const PAINTED = new Set(['townhall_walk1', 'townhall_walk2', 'townhall_walk3', ...SQUARE]); // the rain's in the picture already, or it doesn't fill the screen: only heard
+const WHOLE = new Set(['photo', 'trapdoor', 'drama1', 'drama2', 'townhall_walk1', 'townhall_walk2', 'townhall_walk3']); // pictures shown whole, on black, however wide the screen
 // dry(k): no rain on k. The old cemetery: dry the first night (the moon is out), pouring the second
 const dry = (k) => DRY.has(k) && !(k === 'cemetery' && S && S.chStep === 'cem2');
 const DRY = new Set(['market', 'market_crowd', 'purr_wave', 'market_show', 'showman', 'aff_wren', 'aff_john', 'site', 'scaffold', 'meet', 'aff_isabella', 'map_day', 'map_night', 'cemetery', 'tombs', 'cemparty', 'john_door', 'john_look', 'lantern_wet', 'cassian', 'park_crowd', 'park_lady', 'river', 'river_man', 'river_dark', 'will_face', 'will_down', 'will_eyes']); // the rain has stopped (puddles, sun; the moon over the old cemetery)
-const SPLASH = new Set(['splash', 'splash_kratos', 'splash_metanoia', 'splash_harmonia', 'splash_genesis', 'splash_gnosis', 'splash_apeiron', 'isabella', 'kazsplash', 'grenkovsplash', 'blanchesplash', 'winniesplash', 'johnsplash', 'sayusplash']); // splash art behind the gear and skill menus
+const SPLASH = new Set(['splash', 'splash_kratos', 'splash_metanoia', 'splash_harmonia', 'splash_genesis', 'splash_gnosis', 'splash_apeiron', 'isabella', 'kazsplash', 'grenkovsplash', 'blanchesplash', 'winniesplash', 'johnsplash', 'sayusplash', 'grenkovfull', 'blanchefull']); // splash art behind the gear and skill menus
 const TILT = { world_rise: [0.86, 0.17, 9000], will_down: [0.74, 0.3, 7000], will_eyes: [0.5, 0.47, 5000] }; // a tall picture the camera travels up: from where to where (the middle of the shot, as shares of its height), and how long it takes
-const ART_Y = { stuck: 0.75, will_face: 0.25, river_dark: 0.75, townhall_turn: 0.1, sayu_kick: 0.15, sayu_wink: 0.12, oath_sayu: 0.1, townhall: 0.6, park_crowd: 0.4, park_lady: 0, grenkov_tells: 0.05, stacks_blanche: 0, stacks_lady: 0.3, irene: 0.12, burial: 0.05, showman: 0, market_crowd: 0.62, purr_wave: 0.1, market_show: 0.6, hug: 0.05, busstop: 0.1, truedaemon: 0, missions: 0, aff_blanche: 0.05, aff_purrsec: 0.05, aff_billy: 0.1, aff_kaz: 0.15, aff_winnie: 0.1, aff_grenkov: 0.1, aff_john: 0, winniesign: 0.05, billy_cafe: 0.1, laundry: 0.05, recovery: 0.2, kazmeals: 0.15, oath_kaz: 0.05, oath_isabella: 0.1, oath_winnie: 0.2, john_look: 0, john_door: 0.7, stitches: 0.04, oath_john: 0.1 }; // where a cropped picture keeps its view (0 = top, default the middle)
+const LIFT = { will_dead: 0.17 }; // (a share of the stage's height)
+const ART_Y = { john_street: 0, full_pair: 0.3, stuck: 0.75, will_face: 0.25, river_dark: 0.75, townhall_turn: 0.1, sayu_kick: 0.15, sayu_wink: 0.12, oath_sayu: 0.1, townhall: 0.6, park_crowd: 0.4, park_lady: 0, grenkov_tells: 0.05, stacks_blanche: 0, stacks_lady: 0.3, irene: 0.12, burial: 0.05, showman: 0, market_crowd: 0.62, purr_wave: 0.1, market_show: 0.6, hug: 0.05, busstop: 0.1, truedaemon: 0, missions: 0, aff_blanche: 0.05, aff_purrsec: 0.05, aff_billy: 0.1, aff_kaz: 0.15, aff_winnie: 0.1, aff_grenkov: 0.1, aff_john: 0, winniesign: 0.05, billy_cafe: 0.1, laundry: 0.05, recovery: 0.2, kazmeals: 0.15, oath_kaz: 0.05, oath_isabella: 0.1, oath_winnie: 0.2, john_look: 0, john_door: 0.7, stitches: 0.04, oath_john: 0.1 }; // where a cropped picture keeps its view (0 = top, default the middle)
 const PLACE_ART = { townhall: 'townhall', market: 'market', stacks: 'stacks', library: 'library', lantern: 'lantern', river: 'river', hollin: 'leave', alley: 'street', parlour: 'parlour', site: 'site', avenue: 'avenue', clinic: 'clinic', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg', vellhall: 'vellhall', cemetery: 'cemetery', mausoleum: 'mausoleum', lantern_wet: 'lantern_wet', cassian: 'cassian', cassian_hall: 'cassian_hall', gryphon: 'gryphon' }, FIGHT_ART = { townhall: 'townhall', market: 'market', stacks: 'stacks', alley: 'fight', site: 'site', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg', cemetery: 'cemetery', mausoleum: 'mausoleum', toilet: 'toilet', lantern: 'lantern', river: 'river_dark', avenue: 'avenue', vellhall: 'vellhall', vellgate: 'vellgate', gryphon: 'gryphon' };
 
 // somebody on a rope (D.ENEMIES .up: the Acrobat): he swings a little from somewhere above the picture, further when he's winding up, and the rope goes
@@ -617,7 +632,7 @@ function hangFrom(x, e, im, sc, ey, t, falling) {
 
 // how tall everyone is. Each sheet was drawn to fill its own frame, so the pictures say nothing about it: this does (1: Kaz).
 // John, Grenkov, Blanche, Kaz, the hero, Winnie, Sayu, Isabella, from tallest to shortest
-const TALL = { john: 1.07, grenkov: 1.045, blanche: 1.022, kaz: 1, hero: 0.978, winnie: 0.952, aoife: 0.94, isabella: 0.925 };
+const TALL = { john: 1.07, grenkov: 1.045, grenkov_full: 1.045, blanche: 1.022, blanche_full: 1.022, kaz: 1, hero: 0.978, winnie: 0.952, aoife: 0.94, isabella: 0.925 };
 const tallOf = (sh, pose, base) => { const im = A.hero(pose, sh); return im && im.height ? ((TALL[sh] || TALL[sh.startsWith('hero') ? 'hero' : 'kaz']) * base) / im.height : 1; }; // what to scale a sheet by; measured on one pose, used for all of them
 const fightTall = (sh) => tallOf(sh, 'c_back', 245), standTall = (sh) => tallOf(sh, 'standard', 265);
 // copy a sprite into a canvas `cssH` CSS px tall, sized in CSS to match exactly. Plain art

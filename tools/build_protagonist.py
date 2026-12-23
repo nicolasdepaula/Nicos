@@ -5,7 +5,7 @@ the sheet's resolution and drawn smoothly by the game ("faux pixel"). Each cut r
 white grid background by flooding it in from the edges of the box, then peels off the pale
 anti-aliased halo the background leaves around the dark outline.
 
-    python3 tools/build_protagonist.py      -> assets/protagonist/, assets/aoife/, assets/grenkov/, assets/isabella/, assets/blanche/, assets/kaz/, assets/winnie/, assets/john/ + manifest.js
+    python3 tools/build_protagonist.py      -> assets/protagonist/, assets/aoife/, assets/grenkov/, assets/isabella/, assets/blanche/, assets/kaz/, assets/winnie/, assets/john/, assets/grenkov_full/, assets/blanche_full/ + manifest.js
     ONLY=outfits python3 tools/build_protagonist.py  -> assets/outfits/<principle>/ + manifest.js (the hero's oath outfits)
 """
 import json
@@ -152,6 +152,36 @@ JOHN_BOXES = {
 }
 JOHN_FACES = ["calm", "stern", "wry", "flat", "shout", "closed"]
 JOHN_FACE_X = [(13, 122), (124, 229), (231, 337), (338, 442), (444, 549), (551, 656)]
+# Mr. Grenkov and Blanche, not holding back any more (chapter 4, the last fight: grenkov_full_sheet.png, blanche_full_sheet.png). Grenkov's faces:
+# stern, squint, glare, calm, shocked shout (burst mark, removed), eyes closed. Blanche's: calm, stern, smile, grin, gasp (burst mark), eyes closed happy
+GRENKOV_FULL_BOXES = {
+    "standard": (322, 156, 436, 434, False),
+    "front": (448, 156, 566, 434, False),
+    "side": (590, 156, 672, 434, False),
+    "back": (706, 156, 826, 434, False),
+    "c_punch": (832, 164, 987, 434, False),
+    "c_kick": (984, 164, 1123, 434, False),
+    "c_special": (1116, 156, 1282, 434, False),
+    "c_item": (1280, 164, 1382, 434, False),
+    "c_back": (1374, 164, 1528, 434, False),
+    "portrait": (10, 62, 282, 438, True),
+}
+GRENKOV_FULL_FACES = ["stern", "squint", "glare", "calm", "shock", "closed"]
+GRENKOV_FULL_FACE_X = [(16, 160), (160, 308), (308, 454), (454, 602), (602, 764), (758, 908)]
+BLANCHE_FULL_BOXES = {
+    "standard": (322, 156, 432, 434, False),
+    "front": (452, 156, 560, 434, False),
+    "side": (586, 156, 672, 434, False),
+    "back": (706, 156, 816, 434, False),
+    "c_punch": (822, 164, 986, 434, False),
+    "c_kick": (972, 164, 1118, 434, False),
+    "c_special": (1108, 156, 1278, 434, False),
+    "c_item": (1275, 164, 1388, 434, False),
+    "c_back": (1382, 164, 1530, 434, False),
+    "portrait": (8, 62, 282, 438, True),
+}
+BLANCHE_FULL_FACES = ["calm", "stern", "smile", "grin", "gasp", "happy"]
+BLANCHE_FULL_FACE_X = [(20, 157), (171, 306), (320, 455), (467, 601), (614, 757), (766, 904)]
 CHARS = [
     ("protagonist_sheet.png", "protagonist", "DX_HERO", HERO_BOXES, HERO_FACE_X, (860, 1000)),
     ("sayu_sheet.png", "aoife", "DX_AOIFE", SAYU_BOXES, SAYU_FACE_X, (860, 1004)),
@@ -161,6 +191,8 @@ CHARS = [
     ("kaz_sheet.png", "kaz", "DX_KAZ", KAZ_BOXES, KAZ_FACE_X, (852, 1008), KAZ_FACES),
     ("winnie_sheet.png", "winnie", "DX_WINNIE", WINNIE_BOXES, WINNIE_FACE_X, (860, 1004), WINNIE_FACES),
     ("john_sheet.png", "john", "DX_JOHN", JOHN_BOXES, JOHN_FACE_X, (860, 1004), JOHN_FACES),
+    ("grenkov_full_sheet.png", "grenkov_full", "DX_GRENKOV_FULL", GRENKOV_FULL_BOXES, GRENKOV_FULL_FACE_X, (854, 1006), GRENKOV_FULL_FACES),
+    ("blanche_full_sheet.png", "blanche_full", "DX_BLANCHE_FULL", BLANCHE_FULL_BOXES, BLANCHE_FULL_FACE_X, (868, 1004), BLANCHE_FULL_FACES),
 ]
 
 
@@ -187,7 +219,7 @@ def drop_marks(img, left=False):
     return out[ys.min(): ys.max() + 1, xs.min(): xs.max() + 1]
 
 
-def drop_strays(img):
+def drop_strays(img, near=2):
     """Kaz's poses overlap their neighbours' boxes: drop small bits of the next pose at the sides."""
     lab, n = nd.label(img[..., 3] > 0)
     if n < 2:
@@ -198,7 +230,7 @@ def drop_strays(img):
     w = img.shape[1]
     for i, sz in enumerate(sizes, 1):
         ys, xs = np.where(lab == i)
-        if sz < big and sz < 0.15 * big and (xs.min() <= 2 or xs.max() >= w - 3):
+        if sz < big and sz < 0.15 * big and (xs.min() <= near or xs.max() >= w - 1 - near):
             out[lab == i, 3] = 0
     ys, xs = np.where(out[..., 3] > 0)
     return out[ys.min(): ys.max() + 1, xs.min(): xs.max() + 1]
@@ -328,22 +360,28 @@ def main():
         for name, (x0, y0, x1, y1, ob) in boxes.items():
             # Isabella's portrait: keep its whites (eye shine, shirt collar)
             keep = (0.3, 0.88, 0.3, 1.0) if (folder, name) == ("isabella", "portrait") else None
+            if (folder, name) == ("blanche_full", "portrait"):  # her eye whites
+                keep = (0.45, 0.9, 0.2, 0.45)
             if folder == "blanche":  # her white lab coat: keep its flat whites, everywhere
                 keep = (0, 1, 0, 1)
             img, at = cut(a, x0, y0, x1, y1, ob, keep_face=keep, side_seeds=0.6 if (folder, name) == ("blanche", "portrait") else 1.0)
             if folder == "john" and name in ("standard", "front", "side", "portrait"):
                 img = fill_collar(img, a[y0:y1, x0:x1], at, *((0.6, 0.9) if name == "portrait" else (0.14, 0.24)))
+            if folder.endswith("_full"):
+                img = drop_strays(img, 14)
             if (folder in ("kaz", "blanche") and name.startswith("c_")) or (folder == "john" and name != "portrait"):
                 img = drop_strays(img)
             Image.fromarray(img).save(os.path.join(out, name + ".png"))
             man["sprites"][name] = [img.shape[1], img.shape[0]]
         for name, (x0, x1) in zip(faces, face_x):
-            img, at = cut(a, x0, face_y[0], x1, face_y[1], True, folder in ("aoife", "isabella", "blanche"), (0.35, 0.95, 0.3, 0.85) if folder in ("grenkov", "kaz") else None)
+            img, at = cut(a, x0, face_y[0], x1, face_y[1], True, folder in ("aoife", "isabella", "blanche", "blanche_full"), (0.35, 0.95, 0.3, 0.85) if folder in ("grenkov", "kaz", "grenkov_full") else (0.4, 0.86, 0.2, 0.85) if folder == "blanche_full" else None)
+            if folder.endswith("_full"):  # an edge of the face next door
+                img = drop_strays(img, 6)
             if folder == "john":
                 img = fill_collar(img, a[face_y[0]: face_y[1], x0:x1], at, 0.7, 1)
-            if (folder in ("isabella", "blanche", "kaz") and name == "shock") or (folder, name) in (("winnie", "laugh"), ("john", "shout")):
+            if (folder in ("isabella", "blanche", "kaz") and name == "shock") or (folder, name) in (("winnie", "laugh"), ("john", "shout"), ("grenkov_full", "shock"), ("blanche_full", "gasp")):
                 img = drop_marks(img)
-            if (folder, name) in (("winnie", "smile"), ("john", "closed")):  # the end of the laugh's (or the shout's) burst mark
+            if (folder, name) in (("winnie", "smile"), ("john", "closed"), ("grenkov_full", "closed"), ("blanche_full", "happy")):  # the end of the laugh's (or the shout's) burst mark
                 img = drop_marks(img, left=True)
             Image.fromarray(img).save(os.path.join(out, "face_" + name + ".png"))
             man["sprites"]["face_" + name] = [img.shape[1], img.shape[0]]

@@ -286,6 +286,14 @@ DX.data = (() => {
       tree: ['scalpel', 'bedside', 'triage'],
       base: { maxHp: 30, maxSp: 14, str: 5, def: 3, agi: 6, vit: 5, ins: 5, wil: 5 },
       grow: { maxHp: 5, maxSp: 3, str: 0.7, def: 0.8, agi: 0.8, vit: 0.8, wil: 0.4 } },
+    // the same two, not holding back any more (the last fight of act 1: story-last.js wideOpen(); free battle after it). Exorcists of their own, with their own sheets,
+    // skills and splash art. of: who they are the rest of the time (bonds and combos are theirs). spBack: the SP that comes back to them every round
+    grenkov_full: { name: 'Grenkov', of: 'grenkov', sheet: 'grenkov_full', skills: ['rampart', 'press', 'tremor'], faces: ['stern', 'glare', 'shock'], splash: 'grenkovfull', oathArt: 'grenkovfull', his: 'his', role: 'Exorcist, not holding back', pr: 'harmonia', spBack: 5,
+      base: { maxHp: 66, maxSp: 16, str: 18, def: 13, agi: 6, vit: 5, ins: 6, wil: 6 },
+      grow: { maxHp: 10, maxSp: 2, str: 2.4, def: 2.3, agi: 0.6, vit: 0.4 } },
+    blanche_full: { name: 'Blanche', of: 'blanche', sheet: 'blanche_full', skills: ['absorb', 'giveback', 'burden'], faces: ['calm', 'stern', 'gasp'], splash: 'blanchefull', oathArt: 'blanchefull', role: 'Exorcist, and a doctor, not holding back', pr: 'genesis', spBack: 5,
+      base: { maxHp: 110, maxSp: 18, str: 13, def: 9, agi: 8, vit: 7, ins: 6, wil: 6 },
+      grow: { maxHp: 14, maxSp: 3, str: 1.8, def: 1.6, agi: 0.9, vit: 0.8, wil: 0.4 } },
     // John: Metanoia. A priest who fights with his bare hands (bare: he never carries a weapon; what the menu says instead). His fists, once lit, are the weapon
     john: { name: 'John', sheet: 'john', skills: ['scorch'], faces: ['calm', 'stern', 'shout'], splash: 'johnsplash', oathArt: 'oath_john', his: 'his', role: 'Exorcist · priest', pr: 'metanoia', bare: 'his fists',
       tree: ['quiet', 'cassock', 'penance'],
@@ -304,6 +312,14 @@ DX.data = (() => {
     shoulder: { branch: 'Old School', name: 'Shoulder Charge', lvl: 1, sp: 3, pow: 1.3, acc: 88, knock: 30, type: 'blunt', pose: 'punch', txt: 'Heavier than he looks. Can knock them down.' },
     plaster: { branch: 'Masonry', name: 'Lath and Plaster', lvl: 1, passive: { def: 2, maxHp: 14 }, txt: '+2 Guard, +14 max HP.' },
     keystone: { branch: 'Masonry', name: 'Keystone', lvl: 4, req: 'plaster', passive: { def: 3, maxHp: 10 }, txt: '+3 Guard, +10 max HP.' },
+    // (rounds, here: the one it's used in, and three more.) His, not holding back: a wall that stays, a wall on either side of somebody, and the ground itself. (rampart: every blow at them counts as resisted, whoever strikes it: combat.js RAMPART)
+    rampart: { name: 'Rampart', sp: 4, kind: 'rampart', one: true, self: true, rounds: 4, pose: 'special', txt: 'A wall out of whatever he can touch, in front of one of you or himself. For three rounds, every blow at them is resisted, whatever its principle.' },
+    press: { name: 'Between Two Walls', sp: 8, pow: 3.2, sure: true, oath: true, type: 'blunt', stun: 15, pose: 'special', txt: 'Two walls, one on either side of an enemy. And then he closes them. Enormous damage, never misses, can daze.' },
+    tremor: { name: 'Unsteady Ground', sp: 3, kind: 'tremor', rounds: 4, pose: 'kick', txt: 'The ground shakes under one enemy, and won\'t stop. For three rounds, its blows are far more likely to miss.' },
+    // hers: she takes the hurt out of somebody and into herself (B.pain: how much of it she's carrying), and then it's somebody else's
+    absorb: { name: 'Give It to Me', sp: 3, kind: 'absorb', cap: 0.35, pose: 'special', txt: 'She takes the damage out of one of you, all of you, or an enemy, and into herself. They\'re healed, and she carries it. She never takes more than she can stand.' },
+    giveback: { name: 'All Yours', sp: 5, kind: 'giveback', oath: true, one4: 2, all4: 1.1, pose: 'special', txt: 'Everything she\'s carrying leaves her, and lands on one enemy (twice as hard as it came), or on all of them. Never misses.' },
+    burden: { name: 'Sharing the Burden', sp: 5, kind: 'oathbuff', both: true, self: true, buff: { burden: 4 }, pose: 'special', say: 'She takes a little of the weight off everybody\'s shoulders. You hadn\'t known how heavy it was. For three rounds, all of you are faster.', txt: 'Everybody is faster for three rounds: +6 Agility. You move sooner, hit more often, and are harder to hit.' },
     // Blanche's: she mends everyone, and a mirror of light turns blows back on whoever threw them
     mend: { name: 'Mend', sp: 5, kind: 'oathbuff', both: true, heal: 0.25, cleanse: ['bleed', 'stun', 'blind', 'weaken', 'fear'], pose: 'special', say: 'Blanche lays a hand on each of you in turn, and what was wrong is put right.', txt: 'Heals everyone a quarter of their HP and clears bleeding, stuns and the rest.' },
     mirror: { name: 'Mirror', sp: 4, kind: 'mirror', self: true, pose: 'item', txt: 'For two rounds, blows on her are halved and the rest goes back at whoever struck. This round they go after her.' },

@@ -129,6 +129,7 @@ function setMood(name, ms) {
 const heads = new Map();
 function enemyHead(id) {
   if (heads.has(id)) return heads.get(id);
+  if (!D.ENEMIES[id] && A.portrait(id)) return A.portrait(id); // only a face, and no body to cut one from (Will, at the end)
   const im = A.enemy(id), w = im.width, h = im.height, d = im.getContext('2d').getImageData(0, 0, w, Math.round(h * 0.14)).data;
   let x0 = w, x1 = 0;
   for (let y = 0; y < Math.round(h * 0.14); y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 40) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
@@ -161,13 +162,15 @@ function doorFace() {
   return (doorFace_ = c);
 }
 const isChar = (who) => who === 'hero' || who === 'sayu' || who === 'grenkov' || who === 'isabella' || who === 'blanche' || who === 'oldman' || who === 'kaz' || who === 'purrsec' || who === 'daemon' || who === 'wren' || who === 'billy' || who === 'winnie' || who === 'john' || who.startsWith('e:') || who.startsWith('n:');
+let wideNow = false; // Mr. Grenkov and Blanche aren't holding back (story-last.js): their faces come from their other sheets
+const bigFace = (id) => (wideNow ? id + '_full' : id);
 function vnPic(who, mood) {
   if (who === 'hero') return A.face(mood || 'stern', 'hero');
   if (who === 'sayu') return A.flip(A.face(mood || 'smile', 'aoife')); // on the right, facing him
-  if (who === 'grenkov') return A.flip(A.face(mood || 'stern', 'grenkov'));
+  if (who === 'grenkov') return A.flip(A.face(mood || 'stern', bigFace('grenkov')));
   if (who === 'isabella') return A.flip(A.face(mood || 'calm', 'isabella'));
   if (who.startsWith('n:')) return A.face(mood || 'happy', 'npc_' + who.split(':')[1]);
-  if (who === 'blanche') return A.flip(A.face(mood || 'smile', 'blanche'));
+  if (who === 'blanche') return A.flip(A.face(mood || 'smile', bigFace('blanche')));
   if (who === 'oldman') return A.flip(A.face(mood || 'smile', 'oldman'));
   if (who === 'kaz') return A.flip(A.face(mood || 'calm', 'kaz'));
   if (who === 'purrsec') return A.flip(A.face(mood || 'bored', 'purrsec'));
@@ -234,8 +237,8 @@ function talk(lines) {
       // whoever speaks shows up in the profile window beside their words
       const PF = 112;
       if (who === 'door') { pixelCanvas(cv, doorFace(), PF); h.textContent = '???'; }
-      else if (who === 'grenkov') { pixelCanvas(cv, A.face(mood || 'stern', 'grenkov'), PF); h.textContent = S.metG ? 'Grenkov' : '???'; }
-      else if (who === 'blanche' || who === 'bintercom') { pixelCanvas(cv, A.face(mood || 'smile', 'blanche'), PF); h.textContent = who === 'bintercom' ? 'Blanche · intercom' : 'Blanche'; }
+      else if (who === 'grenkov') { pixelCanvas(cv, A.face(mood || 'stern', bigFace('grenkov')), PF); h.textContent = S.metG ? 'Grenkov' : '???'; }
+      else if (who === 'blanche' || who === 'bintercom') { pixelCanvas(cv, A.face(mood || 'smile', bigFace('blanche')), PF); h.textContent = who === 'bintercom' ? 'Blanche · intercom' : 'Blanche'; }
       else if (who === 'isaphone' || who === 'isatext') { pixelCanvas(cv, A.face(mood || 'calm', 'isabella'), PF); h.textContent = who === 'isatext' ? 'Isabella · message' : 'Isabella · phone'; }
       else if (who === 'kazphone') { pixelCanvas(cv, A.face(mood || 'calm', 'kaz'), PF); h.textContent = 'Kaz · phone'; }
       else if (who === 'winphone') { pixelCanvas(cv, A.face(mood || 'smile', 'winnie'), PF); h.textContent = 'Winnie · phone'; }
@@ -336,7 +339,7 @@ function oathCut(who, m, k = AL(who).oathArt, sub = `${AL(who).name} · Oath Ski
   vnHide(); if (!FREE) artSeen(k);
   const el = document.createElement('div'), dur = 2.6 / OPT.speed;
   el.className = 'combo oathcut'; el.style.setProperty('--d', dur + 's');
-  el.innerHTML = `<div class="op" style="background-image:url(${im.src})${k === 'blanchesplash' ? ';background-position:50% 0' : ''}"></div><div class="ct"><small>${esc(sub)}</small><b>${esc(m.name)}</b></div>`;
+  el.innerHTML = `<div class="op" style="background-image:url(${im.src})${k === 'blanchesplash' || k === 'blanchefull' ? ';background-position:50% 0' : k === 'grenkovfull' ? ';background-position:50% 8%' : ''}"></div><div class="ct"><small>${esc(sub)}</small><b>${esc(m.name)}</b></div>`;
   stage.wrap.append(el); document.body.classList.add('cutting');
   sfx('crit');
   return sleep(dur * 1000).then(() => { el.remove(); document.body.classList.remove('cutting'); });

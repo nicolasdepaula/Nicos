@@ -160,7 +160,7 @@ He types it himself, at home; the wrong and the close answers are his own though
 
 `js/game/story-last.js`. It happens **by day**, the same morning he gets it right. The party is Marshall, Mr. Grenkov and Blanche; whoever was along before is back afterwards.
 
-**Who he is [N]: Will Parris.** An exorcist Blanche and Mr. Grenkov thought had died in the Confluence. (He was John's mentor: nobody says so in this scene.) A witch used him in her ritual; she failed, and he was given this deformed life to do it again. (She's Winnie's sister: he only says "a witch".) He won't explain his plans. He only wanted as many corpses as he needed; now he'll make some more.
+**Who he is [N]: Will Parris.** An exorcist Blanche and Mr. Grenkov thought had died in the Confluence. (He was John's mentor: John says so himself, right at the end.) A witch used him in her ritual; she failed, and he was given this deformed life to do it again. (She's Winnie's sister: he only says "a witch".) He won't explain his plans. He only wanted as many corpses as he needed; now he'll make some more.
 
 1. **The news [N].** Mr. Grenkov and Blanche, stuck (`stuck`). Marshall at the door. The empty room, the three of them talking: the four suits, the girl who is zero, and **the latest two he's met** (`LAST_WHY`: it changes with the day). Blanche is impressed; Mr. Grenkov is already thinking how to use it.
 2. **The place [N].** School for a Fool, Town Hall for an Emperor, so: where would today's go? One for each (`LAST_PLACE`):
@@ -175,43 +175,19 @@ He types it himself, at home; the wrong and the close answers are his own though
 3. **The car, the hiding, the count of three [N]** (`cityday`, `river`, `river_man`), and his face, slowly (`will_face`). His eyes. The Confluence, said out loud for the first time, with the red miasma for a second.
 4. **The first half [N]:** beams of the white light. He's **Metanoia**: strong against Mr. Grenkov, neutral against Blanche (no principle beats both of theirs). The easier of the two.
 5. **Enough [N]** (`will_down`), and then his eyes (`will_eyes`).
-6. **The second half [N]:** no principle, two dead who get up again as long as he stands, beams, the ground opening, a wall of the dead. From round 3 (sooner if it goes badly) **Mr. Grenkov and Blanche stop holding back**: "You asked me once how many more than three, apprentice. Count." Both show ★★★★, everybody is healed, their blows are 1.75 times as hard, his do about half, their SP comes back. Until that moment nobody can lose, and he can't go down.
-7. He goes down. **To be continued:** the days are the player's again.
+6. **The second half [N]:** no principle, two dead who get up again as long as he stands, beams, the ground opening, a wall of the dead. From round 3 (sooner if it goes badly) **Mr. Grenkov and Blanche stop holding back**. Until that moment nobody can lose, and he can't go down.
+7. **Four stars [N]** (`full_pair`, over the fight). The two of them talk: how much stronger they've got since the Confluence, and that it's time to show Will, and Marshall, what a four-star exorcist can do. Blanche says Mr. Grenkov is a candidate for a fifth.
+8. **The rest of the fight [N].** They are different characters from here on (`grenkov_full` and `blanche_full`, with their own sheets and ★★★★): everybody is healed, Will's blows and the dead's land about half as hard, and the two of them get 5 SP back a round.
+   - **Mr. Grenkov:** a wall in front of anyone (always resisted, three rounds), two walls that close on an enemy, unsteady ground (they miss more).
+   - **Blanche:** takes the damage out of a friend or an enemy and carries it, gives it back harder to one or to all of them, and "Sharing the Burden" (everybody's faster).
+9. **Will's last words [N]** (`will_dead`, the colour going out of it; his portrait is `will_last`): witchcraft for power, how foolish; the two most talented exorcists he ever saw are stronger still; and say hello to John.
+10. **John [N]** (`avenue`, `john_street`, `john_rain1`, `john_rain2`, `john_photo`, `john_smile`): a little rain, John down the street, beckoning. The Confluence, and his mentor. The photo. "Thank you." Slow fade, end of chapter 4 and of act 1. The days are the player's again.
 
-How strong he is grows with every day it took (`arcPower()`, 8% a day). Measured on Normal, somebody who plays well wins both halves nearly every time; somebody who hits whoever's nearest loses the second.
+How strong he is grows with every day it took (`arcPower()`, 8% a day). Measured on Normal: somebody who uses the new skills well wins the second half whatever the day; somebody who hits whoever's nearest wins it in the first days, and mostly loses it after day 12.
 
-Below: **older suggestions for what comes after, none of it built. [?]**
+**Will before the finale [N].** People mention him all through the story: Mr. Grenkov in chapter 2 (pointing at windows from a street corner), Winnie before the witches (good at hunting them), John and Isabella at the school (he'd have found the creature in the blink of an eye), John on his walk (his mentor), Blanche and Mr. Grenkov on day 3.
 
-**He falls**
-
-> *The light goes out of him, all at once.*
-> **Will:** Not finished.
-> **Grenkov:** No.
-> *He looks almost relieved.*
-> **Will:** Tell John I'm... no. Don't tell him anything.
-
-**Blanche's office, the same moment.** Nobody is there except the girl.
-
-> *She's asleep. The lamps all lean towards her. (They did that in the school corridor, too.)*
-> *Every seam on her lights up, white, one after another, until there's no dark left in the room.*
-> *Then it goes out. She opens her eyes.*
-> *She sits up, and looks at her own hands as if somebody had just given them to her.*
-
-The Fool **inherits the ritual [N]**. Nobody in the story knows yet; only the player does. She's kept for act 2 **[N]**. *(Does showing this count as a hook? If so it goes, and the act ends on John.)* **[?]**
-
-**Last scene [?].** Morning, outside 9 Lantern Row. John is standing by the green door, where Marshall first met him.
-
-> **John:** You went somewhere last night.
-> **Marshall:** ...Yeah.
-> **John:** Without me.
-> *You've never wanted to lie to somebody less.*
-> **Marshall:** John...
-> **John:** I know the knot.
-> *He puts up his collar.*
-> **John:** Good morning.
-> *He walks. This time, you don't follow him.*
-
-**END OF ACT 1**
+**The girl** inherits the ritual **[N]**. Nobody in the story knows, and nothing shows it: that's for act 2.
 
 ### The World (game over)
 
@@ -232,9 +208,8 @@ Five at a time, in story order: ART-REQUESTS.md.
 
 ## 9. Still open
 1. **Names**, for V. and for Winnie's sister. Not yet **[N]**.
-2. Whether the girl's last scene (section 7) stays in act 1.
 
 ## 10. What's built
-Everything up to the right answer can be played (`js/game/story-act1.js`; the title screen's "Preview: end of act 1" jumps into it): the four scripted days, the morning to get ready, and days 5 to 20 one after the other, with the World and its way back.
+Everything can be played (`js/game/story-act1.js`; the title screen's "Preview: end of act 1" jumps into it): the four scripted days, the morning to get ready, and days 5 to 20 one after the other, with the World and its way back.
 
-Days 1 to 20 are complete, with their pictures and fights (day 3 has none), and so is the day he works it out, up to Will going down the second time (section 7). Not written yet: what happens after that, and the real names in the Codex.
+All of it: days 1 to 20 (day 3 has no fight), the day he works it out, both halves of the fight, Will's death and John. Not written yet: the real names in the Codex, and act 2.

@@ -58,7 +58,7 @@ profile (`JOBS=1` for one at a time). A failed test saves a screenshot to `tests
 | `js/game/story-*.js` | The prologue and chapters 1 to 4: the scenes, hubs and story fights |
 | `js/game/city.js` | After "The Fool's Errand" (`S.ch` 3): the city map, the day (morning, afternoon, night), missions (urgent ones too), time with friends and their bond perks, the weather, the old man's visit, the party picker and the map guide |
 | `js/game/story-act1.js` | **Spoilers.** The end of act 1. It starts by itself two free days after chapter 4's ranks, and plugs in through `NEXT` (core.js). The title's "Preview: end of act 1" jumps into it, on a save of its own. `npm test arc` plays it |
-| `js/game/story-last.js` | **Spoilers.** The day he works it out: the news, the river road, and Will Parris, twice. Still being written: it stops when he goes down the second time. `npm test last` plays it; "The answer" in the preview jumps into it |
+| `js/game/story-last.js` | **Spoilers.** The day he works it out: the news, the river road, Will Parris, twice, and John. The end of act 1. `npm test last` plays it; "The answer" in the preview jumps into it |
 | `js/game/townsfolk.js` | The townsfolk you run into on the city map (one a day at most, no time spent): who they are, what they give, and the encounters (their lines are `P.folk`; faces from `tools/build_npcs.py`, speaker `'n:<id>'`) |
 | `js/game/ilmondo.js` | Ilmondo, the card game at the Drowned Rat (after chapter 2, at night): the cards, the rules engine and its AI, the table, the deck builder and the regulars you play (their lines are `P.ilm`) |
 | `js/game/combat.js` | Fights: setup (every `battle()` option is listed above it), turns, moves, damage, rewards |

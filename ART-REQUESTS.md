@@ -42,11 +42,15 @@ Five at a time, in story order. When a batch is in, its scenes get built, and th
 - [x] The World: two pictures, him rising in the rain, and him taking up the whole sky over Raincourt
 - [x] Mr. Grenkov and Blanche, stuck; the river road, empty, with him on it, and in the dark (the fight); his face; down on his knees, and his eyes; three sheets: Will, Will as the Stitched One, and the two dead who fight for him (`art/enemies/will/`, `tools/build_will.py`)
 
-## Now: the next five
-- [ ] **1. Blanche and Mr. Grenkov side by side, not holding back any more.** The moment the last fight turns. His light gold, hers green, both of them looking straight at us. *(For now the game shows their two splash pictures, one after the other)*
-- [ ] **2. Will, beaten the second time.** On the ground on the river road, the light going out of his eyes. Close, from above. Tired, not cruel
-- [ ] **3. The river road afterwards.** The same view as the empty one, at sunset: broken stones, a lamp post bent over, nobody there. *(For talking on, once it's over)*
-- [ ] **4. Blanche's office at night, the girl asleep** on the couch, a blanket over her. *(And if the ending goes the way we said: the same picture again, with every seam on her shining white)*
-- [ ] **5. John by the green door of 9 Lantern Row, in the morning.** Collar up. He already knows
+## Batch 8: four stars, and the end of act 1 (in, and built)
+- [x] Mr. Grenkov's and Blanche's sheets, not holding back; the two of them, fist to fist; their splashes and first oath skill; Will on the ground, and his face; the street in the rain; John's two panels; the photograph; John, smiling
 
-These depend on how the story goes on after the fight. If it goes somewhere else, so does the list.
+## Now: the next five
+Moments the game already tells in words only, or with a picture borrowed from somewhere else:
+- [ ] **1. John and Will, years ago, working.** Will with one hand up, pointing at a dark window; John beside him, about fourteen, scowling. Old colours, like the photograph. *(For whenever somebody talks about Will)*
+- [ ] **2. The Confluence over Raincourt.** The sky open above the river, things coming down out of it, small figures on the bridge with lights in their hands. From behind them, nobody's face. *(For John's story: now it's all words)*
+- [ ] **3. A grave with Will Parris's name left off**, in Old Town's cemetery, in the morning. Fresh flowers, wet grass, John's back. *(For after the end of act 1)*
+- [ ] **4. Mr. Grenkov's parlour with everybody in it:** Marshall, Sayu, Kaz, Isabella, Winnie, Blanche, John by the door, Mr. Grenkov pouring tea. Warm light. *(The first picture with all of them)*
+- [ ] **5. Marshall at his own window, at night,** Raincourt outside, his hand open and a little red light in it. *(The first page of act 2)*
+
+These depend on how the story goes on. If it goes somewhere else, so does the list.

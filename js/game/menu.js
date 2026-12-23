@@ -93,7 +93,7 @@ function partyView(body) {
   on(body, '.pcard', (b) => { sfx('blip'); openMenu('party', b.dataset.who, apPending(b.dataset.who) ? 'status' : pending(b.dataset.who) ? 'abil' : 'status'); });
 }
 // where to centre a splash in the tall frame, when he isn't in the middle of it
-const SPLASH_POS = { splash_apeiron: '74% 30%', isabella: '36% 20%', grenkovsplash: '40% 20%', kazsplash: '34% 18%', johnsplash: '50% 15%' };
+const SPLASH_POS = { splash_apeiron: '74% 30%', isabella: '36% 20%', grenkovsplash: '40% 20%', kazsplash: '34% 18%', johnsplash: '50% 15%', grenkovfull: '45% 20%', blanchefull: '50% 12%' };
 // one of you: their picture, and Status / Gear (and the hero's Abilities, greyed out until Grenkov's library) beside it
 function memberView(body) {
   const who = DK.who, pt = party(), other = pt.length > 1 ? pt[(pt.indexOf(who) + 1) % pt.length] : null;

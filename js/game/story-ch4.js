@@ -62,7 +62,7 @@ function rankShow(n, who = '') {
 }
 
 // ---- the stars next to people's names, and creatures': only once he has his own
-const RANKS = { hero: '★', isabella: '★★', kaz: '★★', winnie: '★★', sayu: '★★', john: '★★★', grenkov: '★★★+', blanche: '★★★+' };
+const RANKS = { hero: '★', isabella: '★★', kaz: '★★', winnie: '★★', sayu: '★★', john: '★★★', grenkov: '★★★+', blanche: '★★★+', grenkov_full: '★★★★', blanche_full: '★★★★' };
 const ranked = () => !!(S && S.seen && S.seen.rank);
 const starTag = (s) => (s ? `<span class="stars" title="Rank">${s.replace('+', '<b>+</b>')}</span>` : '');
 const starsOf = (id) => (ranked() ? starTag(S.seen.full && RANKS[id] === '★★★+' ? '★★★★' : RANKS[id]) : ''); // (seen.full: he's seen what those two can really do)

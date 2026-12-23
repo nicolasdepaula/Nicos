@@ -31,7 +31,7 @@ from stray_spots import FLECKS, HOLES
 
 LUM, SAT = 150, 18
 ROOT = os.path.join(os.path.dirname(__file__), "..", "assets")
-FOLDERS = ["protagonist", "aoife", "grenkov", "isabella", "blanche", "kaz", "winnie", "john", "purrsec", "oldman", "daemon",
+FOLDERS = ["protagonist", "aoife", "grenkov", "isabella", "blanche", "kaz", "winnie", "john", "grenkov_full", "blanche_full", "purrsec", "oldman", "daemon",
            "wren", "billy", "outfits/*", "enemies"]
 # Pale on purpose: spirits drawn in white and grey, whose whole body would read as paper.
 # Swings: the white swoosh of the trail is meant to be there. Colada: its glowing blade is see-through on purpose.

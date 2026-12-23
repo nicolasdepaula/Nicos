@@ -151,6 +151,7 @@ DX.codex = (() => {
         [20, `The senior exorcist of Raincourt. Everything goes through him in the end, even when he pretends it doesn't.`],
         [(S) => fought(S, 'grenkov'), `Fighting beside him, you get the feeling he is holding back: every wall he raises is exactly as big as it needs to be, and not one brick more. Whatever his real strength is, he isn't showing it to you. Not yet.`],
         [(S) => !!(S.affEv || {}).grenkov, `Swore, as part of his oath, to own nothing at all: the house, the books, even the coat belong to someone else. Things come to him as gifts. His new teaset, blue cornflowers like his mother's, came from you. Sixty dollars.`],
+        [(S) => !!(S.seen && S.seen.full), `Stopped holding back once, on the river road. He makes walls out of anything he can put his hand on: in front of you, or on both sides of somebody else. Four stars, and Blanche says he's a candidate for the fifth. He says that it is only paperwork.`],
       ] },
     { id: 'isabella', sheet: 'isabella', at: (S) => prog(S) >= 4 || S.allyId === 'isabella', role: () => 'Exorcist', pr: 'kratos', oath: (S) => (prog(S) >= 10 ? 'Yelahiah' : '???'),
       facts: [['Full name', (S) => (prog(S) >= 10 ? 'Isabella de Torquemada' : 'Isabella')], ['Weapon', 'Colada, a set of swords']],
@@ -172,6 +173,7 @@ DX.codex = (() => {
         [(S) => fought(S, 'blanche'), `In a fight she is calm, quick and a little bored, like a surgeon on her hundredth appendix. You get the feeling she is suppressing her real strength, and that she'd rather you never found out how much of it there is.`],
         [(S) => !!(S.fin && S.fin.seen[2]), `Got through medical school with the help of an older doctor called Irene, who made her soup. Wrote her obituary, five years ago. Has buried her twice.`],
         [(S) => !!(S.affEv || {}).blanche, `Plans every supply order over a slice of lemon tart, a habit from medical school, when a café across the road got her through the thirty-hour shifts. For ten seconds after the first bite, she says nothing at all.`],
+        [(S) => !!(S.seen && S.seen.full), `Healing was never the whole of it. She takes the damage out of people and carries it herself, and then she decides who gets it. Four stars. She smiled the entire time.`],
       ] },
     { id: 'kaz', sheet: 'kaz', at: (S) => !!S.metKaz, role: () => 'Exorcist', pr: 'apeiron', oath: '???',
       facts: [['Full name', 'Kaz Hirano'], ['Fights with', 'A Genesis nail bat, and a lot of items']],
@@ -221,6 +223,7 @@ DX.codex = (() => {
         [(S) => !!S.seen.girl, `Fights with his bare hands. His oath skill is Scorching Fists: his fists catch fire, and what they hit burns. In the girls' toilet at St. Cassian's he threw a punch that would have gone through a wall, and it did nothing. He didn't like that.`],
         [(S) => !!S.seen.johnIn, `Says a mission will sometimes come to nothing, and that you should get used to it. Then he asked your name, and smiled. You're nearly sure.`],
         [(S) => !!(S.affEv || {}).john, `Walks through Old Town in the afternoons and doesn't stop for anybody, but doesn't mind company. The eyepatch covers his bad eye. The eye is "a horrifying curse" he'll bear all his life. He may have meant that literally. He says he can use figurative speech like everyone else, and that's all he says.`],
+        [(S) => !!(S.fin && S.fin.last), `Will Parris was his mentor, and the nearest thing to a father he ever had. He carries a photograph of the two of them inside his coat. You told him that Will said hello. He thanked you, and this time you're sure: he smiled.`],
       ] },
   ];
 

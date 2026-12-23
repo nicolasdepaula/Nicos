@@ -131,8 +131,8 @@ function stageTap(e) {
   if (hitF) tapFoe(hitF);
 }
 // status effects as the player reads them (keys not listed are shown as they are); hide: keys kept out of sight
-const ST_NAME = { aegis: 'Angelus', mirage: 'safe passage', stone: 'stone skin', mirror: 'mirror', blade2: 'second blade', ward: 'guardian blade', regen: 'under the yew', omen: 'omen', stunned: 'dazed', shield: 'shielded', silent: 'silenced', burn: 'burning', fists: 'scorching fists', grace: 'Angel\'s Grace', wing: 'winged' };
-const stNames = (st, hide = []) => Object.keys(st).filter((k) => st[k] > 0 && !hide.includes(k)).map((k) => (k === 'poison' && st[k] > 1 ? `poison ×${st[k]}` : ST_NAME[k] || k));
+const ST_NAME = { aegis: 'Angelus', mirage: 'safe passage', stone: 'stone skin', mirror: 'mirror', blade2: 'second blade', ward: 'guardian blade', regen: 'under the yew', omen: 'omen', stunned: 'dazed', shield: 'shielded', silent: 'silenced', burn: 'burning', fists: 'scorching fists', grace: 'Angel\'s Grace', wing: 'winged', rampart: 'rampart', burden: 'lighter', shaken: 'unsteady' };
+const stNames = (st, hide = []) => Object.keys(st).filter((k) => st[k] > 0 && k !== 'stoneT' && !hide.includes(k)).map((k) => (k === 'poison' && st[k] > 1 ? `poison ×${st[k]}` : k === 'pain' ? `carrying ${st[k]}` : ST_NAME[k] || k));
 // what you've learned about an enemy's weak spots: shown on their tag once found
 const known = (f) => S.known[f.id] || {};
 // learn everything about an enemy at once: how it takes every kind of hit, and its principle
@@ -156,7 +156,7 @@ function updateTags() {
   if (!on) return;
   drawOrder();
   // what the tags keep clear of, along the top: the party's bars, the turn order, the menu button (and the log, if it's up there)
-  const sr = stage.cv.getBoundingClientRect(), bars = [hud.querySelector('.party'), stage.ov.querySelector('.order'), hud.querySelector('.mbtn'), $('.log')]
+  const sr = stage.cv.getBoundingClientRect(), bars = [hud.querySelector('.party'), stage.ov.querySelector('.order'), hud.querySelector('.mbtn'), $('.log'), ...hud.querySelectorAll('.chip em')]
     .map((el) => el && el.getBoundingClientRect()).filter((r) => r && r.height && r.top < sr.top + sr.height * 0.3);
   B.foes.forEach((f) => {
     if (!f.tag) return;
@@ -249,7 +249,7 @@ async function playerTurn() {
   if (B.opt.onRound) { menu('', []); await B.opt.onRound(B.round); vnHide(); if (!B) return; }
   if (B.opt.oath && !S.oath && (S.hp < stat('maxHp') * 0.55 || matesIn().some((w) => S[w].hp < aStat('maxHp', w) * 0.45) || B.round >= 4)) await oathScene();
   if (abTop('nights') && S.hp > 0 && S.sp < stat('maxSp')) { S.sp = Math.min(stat('maxSp'), S.sp + 2); drawHud(); } // Night Shift: +2 SP a round
-  matesUp().filter(fullOn).forEach((w) => (S[w].sp = Math.min(aStat('maxSp', w), S[w].sp + FULL.sp)));
+  matesUp().filter((w) => AL(w).spBack).forEach((w) => (S[w].sp = Math.min(aStat('maxSp', w), S[w].sp + AL(w).spBack))); drawHud(); // (the two of them, not holding back)
   alive().forEach((f) => { f.acted = false; planMove(f); });
   B.queue = turnOrder();
   if (B.round === 1 && !S.seen.order) { S.seen.order = 1; log('<u>Tip:</u> whoever has the most <b>Agility</b> goes first (the faces at the top show the order), and every enemy\'s next move is shown under its name.'); }
@@ -347,16 +347,16 @@ function weaponMenu(who) {
     .concat([{ label: 'Back', back: true, on: () => turnMenu(who) }]));
 }
 // the partners the hero can do a combo with right now: bonded (their heart-5 event), standing beside him
-const comboMates = () => (B && !B.opt.solo && !B.opt.humane ? matesUp().filter((w) => D.COMBOS[idOf(w)] && S.affEv && S.affEv[idOf(w)]) : []);
+const comboMates = () => (B && !B.opt.solo && !B.opt.humane ? matesUp().filter((w) => D.COMBOS[realId(w)] && S.affEv && S.affEv[realId(w)]) : []);
 function comboItems() {
-  return comboMates().map((w) => { const c = D.COMBOS[idOf(w)], n = D.COMBO_SP, ok = !B.combo && S.sp >= n && S[w].sp >= n;
+  return comboMates().map((w) => { const c = D.COMBOS[realId(w)], n = D.COMBO_SP, ok = !B.combo && S.sp >= n && S[w].sp >= n;
     return { label: `${c.name} (with ${AL(w).name})`, sub: B.combo ? 'used' : `${n} SP each`, disabled: !ok,
       help: `Combo, once a fight: ${c.txt} Costs ${n} SP from you and ${n} from ${AL(w).name}.${ok ? '' : B.combo ? ' Already used this fight.' : ' Not enough SP.'}`,
       on: () => (c.all ? combo(w, null) : chooseTarget((f) => combo(w, f), () => skillMenu('hero'))) }; });
 }
 // a combo: both splash arts, then the two of them together
 async function combo(w, f) {
-  const c = D.COMBOS[idOf(w)], n = D.COMBO_SP;
+  const c = D.COMBOS[realId(w)], n = D.COMBO_SP;
   B.combo = 1; B.moved.hero = 1; menu('', []); B.turn = null;
   S.sp -= n; S[w].sp -= n; drawHud();
   await comboCut(w, c);
@@ -379,15 +379,36 @@ async function combo(w, f) {
 }
 function skillMenu(who) {
   menu(`Oath Skills · ${spOf(who)} SP`, (who === 'hero' ? comboItems() : []).concat(mySkills(who).map((m) => ({
-    label: m.name, sub: m.allSp ? `all SP · min ${m.min}` : m.sp ? `${m.sp} SP` : 'free', disabled: (m.allSp ? spOf(who) < m.min : m.sp > spOf(who)) || (B.round <= (B.opt.mustHit || 0) && !m.pow), help: m.txt,
-    on: () => (m.one ? chooseMate((u) => act({ ...m, to: u }, null, who), () => skillMenu(who), who, m) : m.self || m.all || m.kind === 'heal' ? act(m, null, who) : chooseTarget((f) => act(m, f, who), () => skillMenu(who), m)),
+    label: m.name, sub: m.allSp ? `all SP · min ${m.min}` : m.kind === 'giveback' && painOf(who) ? `${m.sp} SP · carrying ${painOf(who)}` : m.sp ? `${m.sp} SP` : 'free', disabled: (m.kind === 'absorb' && !hurtOnes(who, m).length) || (m.kind === 'giveback' && !painOf(who)) || (m.allSp ? spOf(who) < m.min : m.sp > spOf(who)) || (B.round <= (B.opt.mustHit || 0) && !m.pow), help: m.txt,
+    on: () => (m.kind === 'absorb' ? chooseHurt(who, m) : m.kind === 'giveback' ? chooseBack(who, m) : m.one ? chooseMate((u) => act({ ...m, to: u }, null, who), () => skillMenu(who), who, m) : m.self || m.all || m.kind === 'heal' ? act(m, null, who) : chooseTarget((f) => act(m, f, who), () => skillMenu(who), m)),
   }))).concat([{ label: 'Back', back: true, on: () => turnMenu(who) }]));
   $('.menu').classList.add('list'); // full names, one per row
 }
 // which of you it's for (a skill with one: Sayu's)
 function chooseMate(then, back, who, m) {
   const us = (B.opt.solo ? [] : ['hero']).concat(matesUp()); if (us.length === 1) return then(us[0]);
-  menu(m.name, us.map((u) => ({ label: u === who ? 'Herself' : u === 'hero' ? 'You' : AL(u).name, sub: `${mate(u).hp}/${statOf(u, 'maxHp')} HP`, on: () => then(u) })).concat([{ label: 'Back', back: true, on: back }]), 'fight');
+  menu(m.name, us.map((u) => ({ label: u === who ? (her(who) === 'his' ? 'Himself' : 'Herself') : u === 'hero' ? 'You' : AL(u).name, sub: `${mate(u).hp}/${statOf(u, 'maxHp')} HP`, on: () => then(u) })).concat([{ label: 'Back', back: true, on: back }]), 'fight');
+}
+// ---- Blanche, not holding back: she takes the damage out of people and into herself (bst(who).pain: what she's carrying), and then puts it somewhere else
+const painOf = (who) => (B && mate(who).hp > 0 ? Math.min(bst(who).pain || 0, statOf(who, 'maxHp') - mate(who).hp) : 0); // (anything that heals her has dealt with some of it)
+const painRoom = (who) => Math.max(0, mate(who).hp - Math.ceil(statOf(who, 'maxHp') * 0.2)); // she stops while she can still stand
+const lackOf = (u) => statOf(u, 'maxHp') - hpOf(u);
+// who there is to take any from, and how much. An enemy: never more than a share (m.cap) of her own HP at a time
+function hurtOnes(who, m) {
+  const room = painRoom(who); if (room < 1) return [];
+  const us = (B.opt.solo ? [] : ['hero']).concat(matesUp()).filter((u) => u !== who && lackOf(u) > 0).map((u) => ({ u, n: Math.min(room, lackOf(u)) }));
+  return us.concat(alive().filter((f) => f.hp < f.maxHp && !f.untouch).map((f) => ({ f, n: Math.min(room, f.maxHp - f.hp, Math.round(statOf(who, 'maxHp') * m.cap)) })));
+}
+// all of you at once: shared out, by how badly hurt everybody is
+function hurtAll(who, us) { const room = painRoom(who), all = us.reduce((a, h) => a + lackOf(h.u), 0), k = Math.min(1, room / all); return us.map((h) => ({ u: h.u, n: Math.floor(lackOf(h.u) * k) })).filter((h) => h.n > 0); }
+function chooseHurt(who, m) {
+  const list = hurtOnes(who, m), us = list.filter((h) => h.u), all = us.length > 1 ? hurtAll(who, us) : [], go = (from) => act({ ...m, from }, null, who), sum = (l) => l.reduce((a, h) => a + h.n, 0);
+  menu('Take it from', (all.length > 1 ? [{ label: 'All of you', sub: `takes ${sum(all)}`, on: () => go(all) }] : []).concat(list.map((h) => ({ label: h.f ? h.f.label : h.u === 'hero' ? 'You' : AL(h.u).name, sub: `takes ${h.n}`, hover: h.f ? () => (B.aim = h.f) : null, on: () => go([h]) })), [{ label: 'Back', back: true, on: () => { B.aim = null; skillMenu(who); } }]), 'fight');
+}
+function chooseBack(who, m) {
+  const fs = alive(), n = painOf(who); if (fs.length === 1) return act({ ...m, on: fs }, null, who);
+  menu('Give it to', fs.map((f) => ({ label: f.label, sub: `${Math.round(n * m.one4)} damage`, hover: () => (B.aim = f), on: () => act({ ...m, on: [f] }, null, who) })).concat([{ label: 'All of them', sub: `${Math.round(n * m.all4)} each`, on: () => act({ ...m, on: fs }, null, who) }, { label: 'Back', back: true, on: () => { B.aim = null; skillMenu(who); } }]), 'fight');
+  B.aim = fs[0];
 }
 // the targets, in the same row as the commands: HP, and how well this kind of hit works on them once you've found out
 function chooseTarget(then, back, m) {
@@ -544,7 +565,6 @@ async function strike(m, t, F, prefix) {
   if (F.ps.weaken > 0) dmg *= 0.75;
   if (F.ps.grace > 0) dmg *= 1.25; // Angel's Grace
   if (hero && B.ps.blessed) dmg *= 1.5;
-  if (fullOn(F.who)) dmg *= FULL.hit;
   if (m.oath || m.sp > 0 || m.allSp) dmg *= willMul(F.who); // oath skills: Will
   if (hero && m.oath) dmg *= 1 + ab('angel'); // Letters to the Choir Invisible
   if (m.hunt) dmg *= 1 + m.hunt * (1 - t.hp / t.maxHp); // Black Hound: the more hurt, the harder
@@ -668,7 +688,7 @@ async function act(m, f, who = 'hero') {
   if (first) { S.seen['oath_' + idOf(who)] = 1; await oathCut(who, m); } else if (m.pose === 'special') await cutIn(ally ? (AL(who).wings ? 'ally gold' : 'ally') : 'hero', { who, name: m.name, sub: ally ? AL(who).name : S.name });
   const oathId = AL(who) && ally && AL(who).skills.some((k) => D.ALLY_SKILLS[k].name === m.name); if (oathId && AL(who).wings && !(view.wings || {})[who]) spread(who); // from her first oath skill on, Sayu's wings stay out
   const to = m.one ? m.to || neediest() : null; // who it's for (chooseMate())
-  if (fid && m.kind && !['twin', 'wall', 'mirror', 'intimidate'].includes(m.kind)) { setPose(who, 'special', 900); castFx(fid, who, m.kind === 'omen' ? [f || alive()[0]] : alive(), to ? { low: at(to) } : {}); } // (what follows sets the scene; the blows below wait for theirs)
+  if (fid && m.kind && !['twin', 'wall', 'mirror', 'intimidate'].includes(m.kind)) { setPose(who, 'special', 900); castFx(fid, who, m.kind === 'omen' || m.kind === 'tremor' ? [f || alive()[0]] : alive(), to ? { low: at(to) } : m.kind === 'absorb' ? { from: (m.from || (m.from = hurtOnes(who, m).slice(0, 1))).map((h) => (h.f ? foeAt(h.f) : at(h.u))) } : m.kind === 'giveback' ? { to: (m.on || (m.on = alive())).map(foeAt) } : {}); } // (what follows sets the scene; the blows below wait for theirs)
   if (m.fists) { bst(who).fists = m.fists; log(`${nm} closes his hands, and they catch fire. <b>For three rounds, his bare hands strike with ${prIcon(AL(who).pr)} ${prName(AL(who).pr)}.</b>`); }
   // Winnie's rooms: every enemy blinded (Dark Room) or silenced (Soundproof Room) for a few rounds
   if (m.kind === 'room') {
@@ -689,6 +709,40 @@ async function act(m, f, who = 'hero') {
     const me = mate(to), mx = statOf(to, 'maxHp'), amt = Math.min(mx - me.hp, healed(to, mx * m.heal * willMul(who)));
     me.hp += amt; ['bleed', 'stun', 'blind', 'weaken', 'fear'].forEach((k) => (bst(to)[k] = 0)); floatAt(posX(to), 120, '+' + amt, 'heal');
     log(`Golden light comes down on ${to === who ? nm : to === 'hero' ? 'you' : AL(to).name}, warm as a kitchen. <b>+${amt} HP.</b>`); drawHud(); await sleep(600); return done();
+  }
+  // Mr. Grenkov, not holding back: a wall in front of one of you that stays there (foeAttack())
+  if (m.kind === 'rampart') {
+    bst(to).rampart = m.rounds; setPose(who, 'special', 1000); sfx('wall'); quake(420, 5); const who2 = to === who ? 'himself' : to === 'hero' ? 'you' : AL(to).name;
+    log(`${nm} puts his palm against ${pick(['the river wall', 'the ground', 'the nearest lamp post', 'the kerb'])}, and it gets up and stands in front of ${who2}. <b>For three rounds, every blow at ${who2} is resisted.</b>`);
+    await sleep(800); return done();
+  }
+  // and the ground under somebody's feet
+  if (m.kind === 'tremor') {
+    const t = f || alive()[0]; t.st.shaken = m.rounds; setPose(who, m.pose, 1000); sfx('boom'); quake(700, 7); floatAt(t.x, 60, 'UNSTEADY', 'crit');
+    log(`${nm} stamps, once. The ground under <b>${esc(t.label)}</b> starts to shake, and doesn't stop. <b>For three rounds, most of what they throw will miss.</b>`);
+    await sleep(700); return done();
+  }
+  // Blanche, not holding back: the damage comes out of them, and into her
+  if (m.kind === 'absorb') {
+    const from = m.from, me = mate(who); if (!from.length) { log(`${nm} looks everybody over. There's nothing to take.`); await sleep(400); return done(); }
+    let sum = 0; await sleep(520); if (!B) return;
+    from.forEach((h) => { const n = Math.min(h.n, painRoom(who)); if (n < 1) return; sum += n; me.hp -= n; if (h.f) { h.f.hp = Math.min(h.f.maxHp, h.f.hp + n); floatAt(h.f.x, 70, '+' + n, 'heal'); } else { mate(h.u).hp += n; ['bleed', 'fear', 'weaken', 'blind'].forEach((k) => (bst(h.u)[k] = 0)); floatAt(posX(h.u), 120, '+' + n, 'heal'); } });
+    bst(who).pain = Math.min((bst(who).pain || 0) + sum, statOf(who, 'maxHp') - me.hp); fxOf(who).flash = clock() + 150; floatAt(posX(who), 120, sum, 'hurt'); sfx('heal'); drawHud();
+    log(`${nm} holds out a hand, and ${sum} damage comes out of ${from.length > 1 ? 'all of you' : from[0].f ? `<b>${esc(from[0].f.label)}</b>` : from[0].u === 'hero' ? 'you' : AL(from[0].u).name} and goes into her. <b>She's carrying ${bst(who).pain} now.</b>`);
+    await sleep(700); return done();
+  }
+  // and out of her again
+  if (m.kind === 'giveback') {
+    const n = painOf(who), me = mate(who), hit = m.on.filter((t) => t.hp > 0), pr = AL(who).pr; if (n < 1) { log(`${nm} hasn't got anything to give back.`); await sleep(400); return done(); }
+    await sleep(760); if (!B) return;
+    bst(who).pain = 0; me.hp += n; floatAt(posX(who), 120, '+' + n, 'heal'); sfx('boom'); drawHud();
+    log(`"All yours, darling." Everything ${nm} was carrying goes back out of her at once. <b>+${n} HP for her.</b>`);
+    for (const t of hit) {
+      const pm = D.infernal(t) ? D.principleMul(pr, t.pr) : 1; let d = n * (hit.length > 1 ? m.all4 : m.one4) * pm * (t.st.shield > 0 ? 0.5 : 1);
+      hitFx(fid, who, t); damage(t, d, hit.length === 1, prRgb(pr));
+      log(`It lands on ${esc(t.label)}: <b>${t.untouch ? 0 : Math.round(d)}</b>.${pm > 1 ? ` <b class="prs">${prIcon(pr)} ${prName(pr)} beats ${prIcon(t.pr)} ${prName(t.pr)}!</b>` : pm < 1 ? ` <em class="prw">${prIcon(pr)} ${prName(pr)} is weak against ${prIcon(t.pr)} ${prName(t.pr)}.</em>` : ''}${t.hp <= 0 ? ` <b>${esc(t.label)} goes down.</b>` : ''}`); await sleep(160);
+    }
+    await sleep(500); return done();
   }
   // Isabella's Colada: a second sword of the set, out of the air, to strike after her (atk) or to guard her (def)
   if (m.kind === 'colada') {
@@ -988,7 +1042,7 @@ function intentOf(f) {
   if (f.bare) return `<span class="it">${f.looked ? `⚔ ${esc(name.toLowerCase())}` : '… looking for something'}</span>`;
   if (f.sleight && f.mad) return '<span class="it hex">? hidden</span>'; // an angry conjurer hides what's next
   if (f.stock) return `<span class="it${pow >= 1.4 ? ' big' : ''}">${f.next.map((k) => `${PROPS[k][0]} ${PROPS[k][1]}`).join(' + ')}</span>`;
-  if (a === f.big) return `<span class="it big">‼ ${esc(name)}${TO_ALL.has(fx) ? ' (everyone)' : ''}</span>`;
+  if (a === f.big) return `<span class="it big">‼ ${esc(name)}${TO_ALL.has(fx) ? ' (all)' : ''}</span>`;
   if (fx === 'raise') return '<span class="it hex">✦ raises the dead</span>';
   if (fx === 'still') return '<span class="it">…</span>';
   if (fx === 'charge') return '<span class="it big">⚠ winding up</span>';
@@ -997,11 +1051,11 @@ function intentOf(f) {
   if (fx === 'judge') { const p = judged(f); return `<span class="it${p >= 1.4 ? ' big' : ''}">${p >= 1.4 ? '▲' : '⚔'} gives it back</span>`; }
   if (fx === 'heal') return `<span class="it">✚ heals</span>`;
   if (fx === 'shield' || fx === 'deadwall') return `<span class="it">◆ ${esc(name)}</span>`;
-  if (fx.startsWith('item:')) { const k = fx.slice(5); return `<span class="it${FOE_ITEM[k] ? '' : ' hex'}">${FOE_ITEM[k] ? '✚' : '✦'} uses ${esc(name)}${k === 'firecracker' ? ' (everyone)' : ''}</span>`; }
+  if (fx.startsWith('item:')) { const k = fx.slice(5); return `<span class="it${FOE_ITEM[k] ? '' : ' hex'}">${FOE_ITEM[k] ? '✚' : '✦'} uses ${esc(name)}${k === 'firecracker' ? ' (all)' : ''}</span>`; }
   if (fx.startsWith('summon')) return '<span class="it">☎ calls for help</span>';
   if (fx === 'rage') return '<span class="it">▲ works up a rage</span>';
   if (!pow) return `<span class="it hex">✦ ${esc({ blind: 'blinds', weaken: 'weakens', fear: 'scares', steal: 'steals' }[fx] || name)}</span>`;
-  return `<span class="it${pow >= 1.4 ? ' big' : ''}">${pow >= 1.4 ? '▲' : '⚔'} ${esc(name)}${fx === 'double' || fx === 'beam2' ? ' ×2' : TO_ALL.has(fx) ? ' (everyone)' : ''}</span>`; // ▲: a heavy blow
+  return `<span class="it${pow >= 1.4 ? ' big' : ''}">${pow >= 1.4 ? '▲' : '⚔'} ${esc(name)}${fx === 'double' || fx === 'beam2' ? ' ×2' : TO_ALL.has(fx) ? ' (all)' : ''}</span>`; // ▲: a heavy blow
 }
 // days 10 and 11 of act 1. The Headmistress gives back what she's been given since her last turn (f.took, damage())
 const judged = (f) => Math.min(2.1, 0.6 + 6 * ((f.took || 0) / f.maxHp));
@@ -1125,7 +1179,7 @@ async function endRound() {
     if (f.mends && f.hp > 0 && f.hp < f.maxHp && !(f.st.silent > 0)) { // the Sommelier: a sip at the end of every round
       const h = Math.min(Math.round(f.maxHp * f.mends), f.maxHp - f.hp); f.hp += h; floatAt(f.x, 70, '+' + h, 'heal'); log(`${esc(f.label)} takes a sip, and mends a little (${h}).`);
     }
-    ['blind', 'omen', 'fear', 'lit', 'silent'].forEach((k) => { if (f.st[k] > 0) f.st[k]--; });
+    ['blind', 'omen', 'fear', 'lit', 'silent', 'shaken'].forEach((k) => { if (f.st[k] > 0) f.st[k]--; });
     f.st.exposed = 0; // the opening closes
   }
   if (B.ps.bleed > 0 && S.hp > 0) { const b = Math.max(2, Math.round(stat('maxHp') * 0.05)); S.hp = Math.max(sheltered() ? 1 : 0, S.hp - b); B.ps.bleed--; log(`<em>You bleed for ${b}.</em>`); floatAt(posX('hero'), 120, b, 'hurt'); }
@@ -1140,7 +1194,7 @@ async function endRound() {
     const mx = statOf(w, 'maxHp'), amt = Math.min(mx - me.hp, healed(w, mx * st.regenPct)); st.regen--;
     if (amt > 0) { me.hp += amt; floatAt(posX(w), 120, '+' + amt, 'heal'); log(`<em>Under the yew, ${w === 'hero' ? 'you heal' : AL(w).name + ' heals'} ${amt}.</em>`); }
   }
-  ['aegis', 'mirage', 'stone', 'mirror', 'blade2', 'ward', 'fists', 'grace'].forEach((k) => [B.ps, B.as, B.as2].forEach((st) => { if (st[k] > 0) st[k]--; }));
+  ['aegis', 'mirage', 'stone', 'mirror', 'blade2', 'ward', 'fists', 'grace', 'rampart', 'burden'].forEach((k) => [B.ps, B.as, B.as2].forEach((st) => { if (st[k] > 0) st[k]--; }));
   drawHud();
   if (S.hp <= 0 && !B.opt.solo) { await sleep(500); return endBattle('lose'); }
   if (await allDown()) return;
@@ -1148,9 +1202,7 @@ async function endRound() {
 }
 
 const sheltered = () => !!B.opt.protect && !B.phase2Done && !B.full; // (opt.protect)
-// ---- Mr. Grenkov and Blanche, not holding back any more (B.full: story-last.js, wideOpen()): harder blows, softer landings, and SP that comes back every round
-const FULL = { hit: 1.75, take: 0.55, sp: 6 }, FULL_WHO = ['grenkov', 'blanche'];
-const fullOn = (who) => !!(B && B.full && isMate(who) && FULL_WHO.includes(idOf(who)));
+const RAMPART = 0.8, SHAKEN = 35; // Mr. Grenkov's wall: resisted, and this much of that; and the ground under somebody's feet: off their aim
 // ---- the man behind the stitches (D.ENEMIES will, will_two). His light: at one of you (beam), twice (beam2), or everybody (beams). The dead: up out of the ground, at everybody (risen)
 async function willMove(f, [name, pow, acc, fx]) {
   const all = fx === 'beams' || fx === 'risen', us = all ? ['hero'].concat(matesUp()) : [foeTarget()];
@@ -1244,7 +1296,7 @@ async function foeAttack(f, given) { // given: this move, whatever was planned
   if (fx === 'rage') { f.st.rage = (f.st.rage || 0) + 3; log(`${esc(f.label)}: <i>${esc(name)}</i>. Their eyes go wild.`); return sleep(400); }
   if (!f.pose) f.fx.lunge = clock() + 300;
   await sleep(180);
-  let chance = opener ? 100 : clamp(acc + (f.agi - stat('agi')) * 2 - (f.st.blind > 0 ? 40 : 0), 5, 97);
+  let chance = opener ? 100 : clamp(acc + (f.agi - stat('agi')) * 2 - (f.st.blind > 0 ? 40 : 0) - (f.st.shaken > 0 ? SHAKEN : 0), 5, 97);
   if (pow === 0 && B.opt.solo) { log(`${esc(f.label)}: <i>${esc(name)}</i>. ${AL().name} doesn't even blink.`); return; }
   if (pow === 0) {
     if (Math.random() * 100 >= chance) { log(`${esc(f.label)}: <i>${esc(name)}</i>. You shrug it off.`); return; }
@@ -1276,7 +1328,6 @@ async function foeAttack(f, given) { // given: this move, whatever was planned
     let dmg = ((f.atk + (f.st.rage || 0)) * FOE_HIT * diff().hit * pow * (0.85 + Math.random() * 0.3) - statOf(who, 'def') * 0.6) * (1 - resOf(who, type));
     if (B.guard[who]) dmg *= 1 - Math.min(0.7, 0.5 + statOf(who, 'def') / 100); // Guard: stronger blocks
     if (!onAlly && B.ps.blessed) dmg *= 0.75;
-    if (fullOn(who)) dmg *= FULL.take;
     if (tps.aegis > 0) dmg *= 0.4; // Angelus
     if (tps.grace > 0) dmg *= 0.75; // Angel's Grace
     if (tps.stone > 0) dmg *= 0.35; // Stone Skin
@@ -1288,7 +1339,8 @@ async function foeAttack(f, given) { // given: this move, whatever was planned
     const tpr = prOfWho(who), fsup = D.infernal(f), dhum = fsup && !tpr, fpr = fsup ? f.pr : f.wpr;
     let dpm = (fsup || f.wpr) && tpr ? D.principleMul(fpr, tpr) : 1;
     if (!onAlly && dpm > 1) dpm = abTop('know') ? 1 : 1 + (dpm - 1) * (1 - ab('know')); // Know Thy Enemy, and Thyself
-    dmg *= dpm * (dhum ? D.P_HUMAN : 1);
+    const walled = tps.rampart > 0; if (walled) { dpm = Math.min(dpm, D.principleMul('kratos', 'harmonia')); dmg *= RAMPART; } // always resisted, whatever hits it
+    dmg *= dpm * (dhum && !walled ? D.P_HUMAN : 1);
     if (!onAlly) dmg *= abGuard(f);
     if (fsup && perk('john')) dmg *= 0.9; // John's bond perk (city.js): somebody is praying for you
     dmg = Math.max(1, Math.round(dmg));
@@ -1298,7 +1350,7 @@ async function foeAttack(f, given) { // given: this move, whatever was planned
       const me = S[who], Hs = cap(she(who));
       me.hp = Math.max(B.opt.solo ? 1 : 0, me.hp - dmg); // the lesson can't be lost
       fxOf(who).flash = t + 150; fxOf(who).shake = t + 260; spark(posX(who), 138, 9, '255,110,90');
-      line = `${esc(f.label)}: <i>${esc(name)}</i>. <em>${A_.name} takes ${dmg}</em>${B.guard[who] ? ' (blocked)' : ''}${warded ? ' (Colada turns half of it aside)' : ''}.${dpm > 1 ? ` <em class="prw">${prIcon(fpr)} ${prName(fpr)} beats ${her(who)} ${prIcon(A_.pr)} ${prName(A_.pr)}.</em>` : dpm < 1 ? ` <b class="prs">${cap(her(who))} ${prIcon(A_.pr)} ${prName(A_.pr)} shrugs off ${prIcon(fpr)} ${prName(fpr)}.</b>` : ''}${dhum ? ` <em class="prw">Supernatural, and ${she(who)} has no oath to stand on: super effective.</em>` : ''}`;
+      line = `${esc(f.label)}: <i>${esc(name)}</i>. <em>${A_.name} takes ${dmg}</em>${B.guard[who] ? ' (blocked)' : ''}${warded ? ' (Colada turns half of it aside)' : ''}.${walled ? ' <b class="prs">The wall takes most of it.</b>' : dpm > 1 ? ` <em class="prw">${prIcon(fpr)} ${prName(fpr)} beats ${her(who)} ${prIcon(A_.pr)} ${prName(A_.pr)}.</em>` : dpm < 1 ? ` <b class="prs">${cap(her(who))} ${prIcon(A_.pr)} ${prName(A_.pr)} shrugs off ${prIcon(fpr)} ${prName(fpr)}.</b>` : ''}${dhum && !walled ? ` <em class="prw">Supernatural, and ${she(who)} has no oath to stand on: super effective.</em>` : ''}`;
       if (fx === 'bleed' && Math.random() < 0.45 * (1 - Math.min(0.6, statOf(who, 'def') * 0.02))) { tps.bleed = 3; line += ` <em>${Hs}'s bleeding.</em>`; }
       if (fx === 'stun' && Math.random() < 0.3 * (1 - Math.min(0.6, statOf(who, 'wil') * 0.06))) { tps.stun = 1; line += ` <em>${Hs}'s stunned!</em>`; }
       if (me.hp <= 0) line += ` <b>${A_.name} goes down!</b>`;
@@ -1309,9 +1361,10 @@ async function foeAttack(f, given) { // given: this move, whatever was planned
       fxOf('hero').flash = t + 150; fxOf('hero').shake = t + 260; view.flash = t + 120; spark(posX('hero'), 138, 12, '255,95,80');
       if (S.hp > 0) setMood('shock', 600);
       line = `${esc(f.label)}: <i>${esc(name)}</i>. <em>${dmg} damage</em>${B.guard.hero ? ' (blocked)' : ''}${tps.stone > 0 ? ' on stone' : ''}.`;
-      if (dpm > 1) line += ` <em class="prw">${prIcon(fpr)} ${prName(fpr)} beats your ${prIcon(tpr)} ${prName(tpr)}.</em>`;
+      if (walled) line += ' <b class="prs">The wall takes most of it.</b>';
+      else if (dpm > 1) line += ` <em class="prw">${prIcon(fpr)} ${prName(fpr)} beats your ${prIcon(tpr)} ${prName(tpr)}.</em>`;
       else if (dpm < 1) line += ` <b class="prs">Your ${prIcon(tpr)} ${prName(tpr)} shrugs off ${prIcon(fpr)} ${prName(fpr)}.</b>`;
-      if (dhum) line += ' <em class="prw">Supernatural, and you have no oath to stand on: super effective.</em>';
+      if (dhum && !walled) line += ' <em class="prw">Supernatural, and you have no oath to stand on: super effective.</em>';
       if (wind) line += ' <b>Second wind: you stay on your feet!</b>';
       if (tps.stone > 0 && S.hp > 0) { const g = Math.min(stat('maxSp') - S.sp, Math.ceil(dmg * 0.6)); if (g > 0) { S.sp += g; line += ` <b>+${g} SP.</b>`; } }
       if (tps.stone > 0 || abTop('hide')) { /* stone doesn't bleed, nor does leather (Hide Like Leather) */ } else if (fx === 'bleed' && Math.random() < 0.45 * (1 - Math.min(0.6, statOf('hero', 'def') * 0.02))) { B.ps.bleed = 3; line += ' <em>You\'re bleeding.</em>'; }

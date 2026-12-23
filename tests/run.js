@@ -1,6 +1,6 @@
 // Smoke tests: the game played by a bot in a headless browser, looking for errors and dead ends.
 //   npm test              every test (the long ones take a few minutes each)
-//   npm test quick        just the fast ones (boot, steps, storage, free, boss, table, knit, skills, john, arc)
+//   npm test quick        just the fast ones (boot, steps, storage, free, boss, table, knit, sayu, full, loop, skills, john, arc)
 //   npm test bar steps    only the tests named (folk: every townsfolk encounter on the city map)
 //   SHOTS=1 npm test ...  also save screenshots to tests/out/
 //   JOBS=1 npm test ...   one at a time (four run side by side otherwise, each in its own browser profile)
@@ -269,7 +269,7 @@ const TESTS = {
       S.day = newDay(30); S.day.t = 0; S.fin = { n, day: 30, seen: { [n - 1]: 1 }, told: n, clues: [], open: 1, guess: '', wrong: [], solved: n, stage }; applyParty(['isabella', 'john']); fullHeal(); gameLayout(); save(); }, [stage, n]);
     await start(0);
     // what's said, on every day it can happen: every face is there, every place has a name, and Winnie's sister isn't mentioned
-    const bad = await p.evaluate(() => { const out = [], sh = { hero: 'hero' }; for (let n = 5; n <= 20; n++) { S.fin.solved = S.fin.n = n; if (!LAST_PLACE[n] || !LAST_WHY[n - 1] && n > 5) out.push('day ' + n); Object.values(LAST_TALK).forEach((f) => f().forEach(([w, m, t]) => { if (/undefined|sister|Speyer|Bellarmine/i.test(t)) out.push(t); if (w === 'narr' || w.startsWith('e:')) return; try { if (!A.face(m, sh[w] || w)) throw 0; } catch (e) { out.push(w + ':' + m); } })); } S.fin.solved = S.fin.n = 9; return [...new Set(out)]; });
+    const bad = await p.evaluate(() => { const out = [], sh = { hero: 'hero' }; for (let n = 5; n <= 20; n++) { S.fin.solved = S.fin.n = n; if (!LAST_PLACE[n] || !LAST_WHY[n - 1] && n > 5) out.push('day ' + n); Object.entries(LAST_TALK).forEach(([part, f]) => f().forEach(([w, m, t]) => { if (/undefined|sister|Speyer/i.test(t)) out.push(t); if (w === 'narr' || w === 'tip' || w.startsWith('e:')) return; try { if (!A.face(m, sh[w] || (['pair', 'dead', 'words'].includes(part) && w !== 'john' ? w + '_full' : w))) throw 0; } catch (e) { out.push(w + ':' + m); } })); } S.fin.solved = S.fin.n = 9; return [...new Set(out)]; });
     need(!bad.length, 'lines: ' + bad.slice(0, 5).join(' / '));
     // his moves, one at a time
     const moves = await p.evaluate(async () => { const out = [], t0 = talk; talk = async () => {}; const hold = nextTurn; applyParty(LAST_TWO); fullHeal(); setTimeout(() => { nextTurn = async () => {}; }, 0); battle(['dead_woman', 'will_two', 'dead_man'], { scene: 'river', story: true, protect: true, untilFull: true, practice: true, onWin() {}, onLose() {} });
@@ -279,8 +279,8 @@ const TESTS = {
       w.plan = mv('deadwall'); await foeAttack(w); if (!(w.st.shield > 0)) out.push('no wall'); w.st.shield = 0;
       damage(a, 9999, false); if (a.hp > 0) out.push('the dead woman won\'t fall'); w.raiseAt = 0; planMove(w); if (!w.plan || w.plan[3] !== 'raise') out.push('he doesn\'t raise her'); await raiseDead(w); if (!(a.hp > 0) || a.hp >= a.maxHp) out.push('she didn\'t get up as she should');
       damage(a, 9999, false); w.st.silent = 2; w.raiseAt = 0; planMove(w); if (w.plan && w.plan[3] === 'raise') out.push('silenced, he still raises'); w.st.silent = 0;
-      S.hp = 10; S.ally.hp = 0; await wideOpen(2); if (!B.full || S.hp !== statOf('hero', 'maxHp') || !(S.ally.hp > 1) || !/★★★★/.test(starsOf('grenkov'))) out.push('they should stop holding back, and everybody be back up: ' + [B.full, S.hp, S.ally.hp, starsOf('grenkov')]);
-      damage(c, 1, false); w.hp = 1; damage(w, 9999, false); if (w.hp > 0 || c.hp > 0) out.push('when he falls, they all fall'); Math.random = rnd0; nextTurn = hold; talk = t0; await sleep(400); if (B) await new Promise((r) => stopFight(r)); return out; });
+      S.hp = 10; S.ally.hp = 0; await wideOpen(2); if (partyNow().join() !== 'grenkov_full,blanche_full') out.push('not their other selves: ' + partyNow()); if (view.art || document.body.classList.contains('bare')) out.push('the picture of the two of them never went away'); if (!B.full || S.hp !== statOf('hero', 'maxHp') || !(S.ally.hp > 1) || !/★★★★/.test(starsOf('grenkov'))) out.push('they should stop holding back, and everybody be back up: ' + [B.full, S.hp, S.ally.hp, starsOf('grenkov')]);
+      damage(c, 1, false); w.hp = 1; damage(w, 9999, false); if (w.hp > 0 || c.hp > 0) out.push('when he falls, they all fall'); Math.random = rnd0; nextTurn = hold; talk = t0; await sleep(400); if (B) await new Promise((r) => stopFight(r)); holdBack(); if (partyNow().join() !== 'grenkov,blanche') out.push('they stayed like that'); return out; });
     need(!moves.length, 'moves: ' + moves.join(' / '));
     // the whole day, with the game closed and opened again at every stage; the first fight lost once
     await p.reload(); await p.waitForSelector('.menu button', { timeout: 20000 }); await start(0);
@@ -288,9 +288,9 @@ const TESTS = {
     const first = async (h3, bs) => { const i = bs.findIndex((b) => !b.d); if (i < 0) return false; if (h3 === 'You fell') await p.evaluate(() => { localStorage.setItem('lost', '1'); window.sawLoss = true; }); await bot.clickNth(i); return true; };
     const again = async () => { await p.reload(); await p.waitForSelector('.menu button', { timeout: 20000 }); await rig(); await p.evaluate(() => { S = loadSave(1); gameLayout(); hub(); }); };
     await rig(); await p.evaluate(() => { hub(); });
-    for (const st of [1, 2, 3]) { need(await playUntil(bot, () => p.evaluate((k) => S.fin.stage === k, st), { ms: 90000, policy: first }), `never got to part ${st}: ` + JSON.stringify(await p.evaluate(() => S.fin))); need(await p.evaluate(() => partyNow().join() === 'grenkov,blanche' && S.fin.was.join() === 'isabella,john'), 'the party isn\'t the three of them'); if (st === 3) need(await p.evaluate(() => localStorage.getItem('lost') === '1'), 'the fight was never lost'); await again(); }
+    for (const st of [1, 2, 3, 4, 5]) { need(await playUntil(bot, () => p.evaluate((k) => S.fin.stage === k, st), { ms: 90000, policy: first }), `never got to part ${st}: ` + JSON.stringify(await p.evaluate(() => S.fin))); need(await p.evaluate(() => partyNow().join() === 'grenkov,blanche' && S.fin.was.join() === 'isabella,john'), 'the party isn\'t the three of them'); if (st === 3) need(await p.evaluate(() => localStorage.getItem('lost') === '1'), 'the fight was never lost'); await again(); }
     need(await playUntil(bot, async (h3) => h3 === 'Map' && !(await p.$('.popup')), { ms: 170000, policy: first }), 'it never ended: ' + JSON.stringify(await p.evaluate(() => S.fin)));
-    const end = await p.evaluate(() => { localStorage.removeItem('lost'); return [S.fin.last === 1, !('was' in S.fin) && !('stage' in S.fin), partyNow().join() === 'isabella,john', S.hp === statOf('hero', 'maxHp'), !!S.dex.will_two && !!S.dex.will_two.won, !NEXT.shut(), S.day.t === 0]; });
+    const end = await p.evaluate(() => { localStorage.removeItem('lost'); return [S.fin.last === 1, !('was' in S.fin) && !('stage' in S.fin), partyNow().join() === 'isabella,john', S.hp === statOf('hero', 'maxHp'), !!S.dex.will_two && !!S.dex.will_two.won, !NEXT.shut(), S.day.t === 0, !wideNow && !!S.seen.full]; });
     need(end.every(Boolean), 'afterwards, not as it should be: ' + end);
   },
 
@@ -510,6 +510,29 @@ const TESTS = {
     });
     if (r.length) throw new Error(r.join('; '));
   },
+  // Mr. Grenkov and Blanche, not holding back: the wall, the shaking ground, the damage she takes and gives back, and who can be picked
+  async full(bot) {
+    const r = await bot.p.evaluate(async () => {
+      setSlot(1); S = newState('Marshall', true, 'docks'); Object.assign(S, { ch: 4, chStep: 'free', tut: 0, lvl: 12, oath: 'kratos', outfit: 'kratos' }); Object.assign(S.seen, { tapFoe: 1, order: 1, principles: 1 }); gameLayout(); jit = () => {};
+      const bad = [], need = (ok, m) => { if (!ok) bad.push(m); }, K = D.ALLY_SKILLS, real = Math.random;
+      const picks = () => { FREE = { base: JSON.stringify(S) }; const ids = freeIds(); FREE = null; return ids; }; need(!picks().includes('blanche_full'), 'in free battle before the story shows them'); S.seen.full = 1; need(picks().includes('blanche_full') && picks().includes('grenkov_full'), 'not in free battle afterwards'); need(!partyIds().some((k) => /_full/.test(k)), 'in the story party');
+      S.base.maxHp += 300; applyParty(['grenkov_full', 'blanche_full']); fullHeal();
+      battle(['dead_man', 'dead_woman'], { scene: 'river', practice: true, order: () => ['hero'], onWin() {}, onLose() {} }); await sleep(3000); vnHide(); menu('', []); B.foes.forEach((f) => { f.hp = f.maxHp = 4000; });
+      const nt = nextTurn; let turn = 0; nextTurn = async () => { turn++; }; const [f, g] = B.foes, G = 'ally', L = 'ally2', cast = async (m, t, who) => { await sleep(300); turn = 0; mate(who).sp = 90; await Promise.race([act(m, t, who), sleep(12000)]); if (turn !== 1) bad.push(`${m.name}: the turn was handed on ${turn} times`); vnHide(); menu('', []); };
+      // a blow that always lands, on him
+      const ft = foeTarget, blow = async () => { fullHeal(); foeTarget = () => 'hero'; f.st.stun = 0; f.plan = f.a[0]; Math.random = () => 0.4; const h = S.hp; await foeAttack(f); Math.random = real; foeTarget = ft; return h - S.hp; };
+      const bare = await blow(); await cast({ ...K.rampart, to: 'hero' }, null, G); const walled = await blow(); need(bare > 0 && walled > 0 && walled < bare, `the wall: ${bare}, ${walled}`);
+      for (let i = 0; i < 4; i++) { await endRound(); vnHide(); menu('', []); } need(!(bst('hero').rampart > 0), 'the wall never comes down');
+      await cast(K.tremor, f, G); need(f.st.shaken > 0, 'the ground isn\'t shaking'); const h0 = S.hp; fullHeal(); foeTarget = () => 'hero'; f.plan = f.a[0]; Math.random = () => 0.7; const h1 = S.hp; await foeAttack(f); Math.random = real; foeTarget = ft; need(S.hp === h1, 'steady on shaking ground');
+      fullHeal(); need(!painOf(L), 'carrying something already'); const top = mate(L).hp; S.hp -= 100; await cast({ ...K.absorb, from: [{ u: 'hero', n: 100 }] }, null, L); need(S.hp === statOf('hero', 'maxHp') && painOf(L) === 100 && mate(L).hp === top - 100, 'taking it: ' + [S.hp, painOf(L), mate(L).hp, top]);
+      const f0 = f.hp, g0 = g.hp; await cast({ ...K.giveback, on: [f] }, f, L); need(f0 - f.hp >= 150 && g.hp === g0 && !painOf(L) && mate(L).hp === top, 'giving it back: ' + [f0 - f.hp, painOf(L), mate(L).hp, top]);
+      S.hp -= 100; await cast({ ...K.absorb, from: [{ u: 'hero', n: 100 }] }, null, L); const f2 = f.hp, g2 = g.hp; await cast({ ...K.giveback, on: [f, g] }, f, L); need(f.hp < f2 && g.hp < g2, 'not on all of them');
+      mate(L).hp = Math.ceil(statOf(L, 'maxHp') * 0.2) + 5; S.hp -= 100; await cast({ ...K.absorb, from: [{ u: 'hero', n: 100 }] }, null, L); need(mate(L).hp >= Math.ceil(statOf(L, 'maxHp') * 0.2), 'she took more than she can stand');
+      const a0 = statOf('hero', 'agi'); await cast(K.burden, null, L); need(statOf('hero', 'agi') > a0, 'nobody is faster');
+      nextTurn = nt; stopFight(() => {}); await sleep(300); return bad;
+    });
+    if (r.length) throw new Error(r.join('; '));
+  },
   async sayu(bot) {
     const r = await bot.p.evaluate(async () => {
       setSlot(1); S = newState('Marshall', true, 'docks'); Object.assign(S, { ch: 4, chStep: 'free', tut: 0, lvl: 12, oath: 'kratos', outfit: 'kratos' }); Object.assign(S.seen, { tapFoe: 1, order: 1, principles: 1 }); gameLayout(); jit = () => {};
@@ -527,7 +550,7 @@ const TESTS = {
     if (r.length) throw new Error(r.join('; '));
   },
 };
-const QUICK = ['boot', 'steps', 'storage', 'free', 'boss', 'table', 'knit', 'sayu', 'loop', 'skills', 'john', 'arc'];
+const QUICK = ['boot', 'steps', 'storage', 'free', 'boss', 'table', 'knit', 'sayu', 'full', 'loop', 'skills', 'john', 'arc'];
 
 // ------------------------------------------------------------------ run them
 (async () => {

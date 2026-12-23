@@ -5,7 +5,8 @@
 
 // ------------------------------------------------------------------ title
 function title() {
-  document.body.classList.remove('play', 'bare'); document.body.classList.add('full');
+  document.body.classList.remove('play', 'bare', 'talking'); document.body.classList.add('full');
+  talking = null; // (left in the middle of a talk: the keys work the menu again)
   S = null; drawHud();
   scr.innerHTML = '';
   const st = makeStage('title');

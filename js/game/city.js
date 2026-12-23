@@ -407,6 +407,7 @@ async function affEvent(who) {
 // a period of the day, once a day each. Grenkov has no phone, so you knock, and not at night
 function meetWhy(who) {
   if (awayNow().includes(who)) return `${MATE_NAME[who]} has something to do today. Leave ${MATE_HIM[who]} be.`;
+  if (NEXT.only && NEXT.only()) return 'Not today. There\'s too much to get ready.'; // (that morning costs no time, so there's none to spend)
   if (!S.affEv[who]) return `Grow closer to ${MATE_NAME[who]} first.`;
   if (!S.day || !$('.cmap') || $('.popup')) return 'Open your phone on the city map to meet up.';
   if (who === 'grenkov' && S.day.t === 2) return 'Mr. Grenkov is asleep. Knock in the morning.';
@@ -644,7 +645,7 @@ function drawMap() {
   el.querySelector('.qbtn').addEventListener('click', () => { if (!$('.popup')) guide3(); });
 }
 async function mapGo(k) {
-  if ($('.popup')) return;
+  if ($('.popup') || S.day.t > 2 || $('.titlecard:not(.gone)')) return; // (the day's over, or it's already going dark: on the way somewhere)
   const t = S.day.t, per = periodName();
   const ask = async (title, body, go, label = 'Go', foot = costFoot(1)) => { if (await popup({ kicker: PERIODS[t][1], title, body, foot, buttons: [{ label, primary: true, value: true }, { label: 'Not now', value: false }] })) go(); };
   if (NEXT.go && NEXT.go(k)) return;
@@ -672,15 +673,16 @@ const ALLY_GEAR = { isabella: { weapon: 'colada' }, kaz: { weapon: 'thorn_bat' }
 // a good pair for each oath: between the three of you, most principles are beaten, and what beats you, they beat
 const STARTER = { harmonia: ['kaz', 'blanche'], kratos: ['kaz', 'blanche'], genesis: ['kaz', 'grenkov'], gnosis: ['isabella', 'grenkov'], apeiron: ['grenkov', 'blanche'], metanoia: ['isabella', 'blanche'] };
 const partyNow = () => matesIn().map(idOf);
-// who stands beside you: their gear is kept for when they're back, and so are their wounds
+// who stands beside you: their gear is kept for when they're back, and so are their wounds (S.sore, until everybody's put right: fullHeal())
 function applyParty(ids) {
-  const keep = {}; matesIn().forEach((w) => (keep[idOf(w)] = S[w]));
+  const sore = S.sore = S.sore || {}; matesIn().forEach((w) => (sore[idOf(w)] = S[w]));
   if (S.allyId && S.eq.ally) { S.gear = S.gear || {}; S.gear[S.allyId] = S.eq.ally; }
   S.ally = null; dropAlly2();
   ids.slice(0, 2).forEach((id, i) => {
     const w = i ? 'ally2' : 'ally';
     setAlly(id, ALLY_GEAR[id], w);
-    if (keep[id]) S[w] = keep[id]; else joinAlly(w);
+    joinAlly(w);
+    if (sore[id]) { S[w].hp = Math.min(S[w].hp, sore[id].hp); S[w].sp = Math.min(S[w].sp, sore[id].sp); delete sore[id]; }
   });
   drawHud(); save();
 }

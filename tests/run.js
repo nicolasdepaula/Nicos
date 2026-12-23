@@ -312,6 +312,14 @@ const TESTS = {
     const st = await bot.p.evaluate(() => ({ knuckles: S.inv.dez_knuckles || (S.eq.hero.hands === 'dez_knuckles' ? 1 : 0), hat: S.inv.hard_hat || (S.eq.hero.head === 'hard_hat' ? 1 : 0), roll: [...Array(40)].map(() => rollFolk(3, null)).filter((f) => f && ENCOUNTERS[f.id].once).length }));
     if (!st.knuckles || !st.hat) throw new Error('the townsfolk\'s gifts went missing: ' + JSON.stringify(st));
     if (st.roll > 0) throw new Error('a once-only encounter came round again');
+    // somebody hurt who sits out comes back just as hurt, until everybody's been put right; and nobody can be rung on the morning he gets ready
+    const city = await bot.p.evaluate(() => {
+      const bad = [], full = () => S.ally.hp === aStat('maxHp'); closeMenu(); document.querySelectorAll('.popup').forEach((e) => e.remove());
+      applyParty(['kaz', 'blanche']); fullHeal(); S.ally.hp = 5; applyParty(['isabella', 'blanche']); if (!full()) bad.push('Isabella came in hurt'); applyParty(['blanche', 'kaz']); if (S.ally2.hp !== 5 || !full()) bad.push(`swapped out and back in: ${S.ally2.hp} HP`);
+      applyParty([]); fullHeal(); applyParty(['kaz']); if (!full()) bad.push('still hurt the next day');
+      S.day.t = 0; S.day.mate = null; S.day.met = []; S.affEv.kaz = 1; cityMap(); if (meetWhy('kaz')) bad.push('he can\'t ring Kaz: ' + meetWhy('kaz')); S.fin = { n: 4, day: 0, prep: 1, seen: {} }; if (!meetWhy('kaz')) bad.push('he can ring Kaz on the morning he gets ready'); S.fin = null; return bad;
+    });
+    if (city.length) throw new Error(city.join('; '));
     await bot.shot('folk');
   },
 
@@ -455,6 +463,7 @@ const TESTS = {
     });
     if (r.length) throw new Error(r.join('; '));
   },
+  // every boss goes down in slow motion, hits the floor once, and the game picks up its pace again (but the child just nods off: gentle)
   async boss(bot) {
     await bot.p.evaluate(() => { setSlot(1); S = newState('Marshall', true, 'docks'); Object.assign(S, { ch: 4, chStep: 'free', tut: 0, lvl: 10, oath: 'kratos', outfit: 'kratos' }); Object.assign(S.seen, { tapFoe: 1, order: 1, principles: 1 }); applyParty(['isabella', 'john']); gameLayout(); jit = () => {}; });
     const ids = await bot.p.evaluate(() => Object.keys(D.ENEMIES).filter((k) => D.ENEMIES[k].boss && !D.ENEMIES[k].untouch));
@@ -463,10 +472,10 @@ const TESTS = {
       const r = await bot.p.evaluate(async (k) => {
         fullHeal(); let won = false, falls = 0; const land = bossLand; bossLand = (f) => { falls++; land(f); };
         battle([k], { scene: 'alley', practice: true, onWin() { won = true; }, onLose() {} }); await sleep(3000); vnHide(); menu('', []);
-        const f = B.foes[0], c0 = clock(); if (f.stock) f.stock.cup = 0; f.hp = 1; damage(f, 50, false); if (!(f.fallAt > c0)) return 'no slow fall';
+        const f = B.foes[0], c0 = clock(); if (f.stock) f.stock.cup = 0; f.hp = 1; damage(f, 50, false); if (!(f.fallAt >= c0) || (!f.gentle && f.fallAt === c0)) return 'no slow fall';
         const n = performance.now(), slowed = (gameTime(n + 300) - gameTime(n)) / 300; await allDown();
         await sleep(1500); bossLand = land; const c1 = clock(), r1 = performance.now(); await sleep(500); const back = (clock() - c1) / (performance.now() - r1);
-        const bad = Object.entries({ won, falls: falls === 1, slowed: slowed < 0.4, back: Math.abs(back - 1) < 0.05, dark: !view.last, hidden: !document.querySelector('.lastblow') }).filter(([, v]) => !v).map(([n]) => n);
+        const bad = Object.entries({ won, falls: falls === 1, slowed: f.gentle ? slowed > 0.95 : slowed < 0.4, back: Math.abs(back - 1) < 0.05, dark: !view.last, hidden: !document.querySelector('.lastblow') }).filter(([, v]) => !v).map(([n]) => n);
         document.querySelectorAll('.popup').forEach((e) => e.remove()); return bad.length ? `${bad} (slowed ${slowed.toFixed(2)}, back ${back.toFixed(2)}, falls ${falls})` : '';
       }, id);
       if (r) throw new Error(`${id}: ${r}`);

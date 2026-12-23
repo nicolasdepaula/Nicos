@@ -237,7 +237,7 @@ function newState(name, skipTutorial, job, dif = 'normal') {
     items: { bandage: 2, energy: 1 },
     // gear: what each of you wears (ids from WEAPONS / GEAR), and the spare pieces you carry
     eq: { hero: { ...noGear(), torso: 'hoodie', legs: 'jeans', feet: 'sneakers' }, ally: { ...noGear(), torso: 'leather_jacket', feet: 'combat_boots' }, ally2: noGear() },
-    inv: {}, abil: {}, known: {}, dex: {}, cdx: {}, play: 0, wins: 0,
+    sore: {}, inv: {}, abil: {}, known: {}, dex: {}, cdx: {}, play: 0, wins: 0, // sore: how whoever's left the party was when they did (applyParty())
   };
   if (job && D.JOBS[job]) { s.job = job; s.base[D.JOBS[job].attr] += 2; } // what he does for a living: +2 to one attribute
   s.hp = s.base.maxHp + 4 * s.base.vit; s.sp = s.base.maxSp + 2 * s.base.wil;
@@ -313,7 +313,7 @@ function setAlly(id, gear, who = 'ally') {
 // the second slot empties (they keep their gear for later)
 function dropAlly2() { if (S.allyId2) { S.gear = S.gear || {}; S.gear[S.allyId2] = S.eq.ally2; } S.ally2 = null; S.allyId2 = null; S.eq.ally2 = noGear(); }
 // everyone back to full
-function fullHeal() { S.hp = stat('maxHp'); S.sp = stat('maxSp'); matesIn().forEach((w) => { S[w].hp = aStat('maxHp', w); S[w].sp = aStat('maxSp', w); }); }
+function fullHeal() { S.sore = {}; S.hp = stat('maxHp'); S.sp = stat('maxSp'); matesIn().forEach((w) => { S[w].hp = aStat('maxHp', w); S[w].sp = aStat('maxSp', w); }); }
 // after a defeat: everyone back on their feet, with half their HP at least, and their SP
 function comeTo() {
   S.hp = Math.max(S.hp, Math.ceil(stat('maxHp') / 2)); S.sp = stat('maxSp');

@@ -67,7 +67,7 @@ function menu(title, items, kind) {
     const show = () => { tell(it.help); it.hover && it.hover(); };
     b.addEventListener('focus', show); b.addEventListener('mouseenter', show);
     b.addEventListener('mousemove', () => { if (!it.disabled && document.activeElement !== b) b.focus({ preventScroll: true }); }); // one thing lit at a time: the mouse takes over from the keys
-    b.addEventListener('click', (e) => { if (it.disabled || busy || stray(e)) return; sfx('blip'); const r = it.on(); if (r && r.then) { busy = true; const free = () => { busy = false; }; r.then(free, (x) => { free(); throw x; }); } });
+    b.addEventListener('click', (e) => { if (it.disabled || busy || !b.isConnected || stray(e)) return; sfx('blip'); const r = it.on(); if (r && r.then) { busy = true; const free = () => { busy = false; }; r.then(free, (x) => { free(); throw x; }); } });
   });
   const first = el.querySelector('button:not([disabled]):not(.tab)') || el.querySelector('button:not([disabled])');
   first && first.focus({ preventScroll: true });

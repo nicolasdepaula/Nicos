@@ -1,6 +1,6 @@
 # Art requests (SPOILERS)
 
-Five at a time, in story order. When a batch is in, its scenes get built, and then the next five are asked for.
+What has been asked for and built so far, batch by batch.
 
 ## How the art has worked so far
 - **A place comes empty first, then again with people in it.** The cemetery, then the cemetery with Winnie. The toilet, then the toilet with somebody in the corner. The empty one is also where the fight happens.
@@ -45,12 +45,5 @@ Five at a time, in story order. When a batch is in, its scenes get built, and th
 ## Batch 8: four stars, and the end of act 1 (in, and built)
 - [x] Mr. Grenkov's and Blanche's sheets, not holding back; the two of them, fist to fist; their splashes and first oath skill; Will on the ground, and his face; the street in the rain; John's two panels; the photograph; John, smiling
 
-## Now: the next five
-Moments the game already tells in words only, or with a picture borrowed from somewhere else:
-- [ ] **1. John and Will, years ago, working.** Will with one hand up, pointing at a dark window; John beside him, about fourteen, scowling. Old colours, like the photograph. *(For whenever somebody talks about Will)*
-- [ ] **2. The Confluence over Raincourt.** The sky open above the river, things coming down out of it, small figures on the bridge with lights in their hands. From behind them, nobody's face. *(For John's story: now it's all words)*
-- [ ] **3. A grave with Will Parris's name left off**, in Old Town's cemetery, in the morning. Fresh flowers, wet grass, John's back. *(For after the end of act 1)*
-- [ ] **4. Mr. Grenkov's parlour with everybody in it:** Marshall, Sayu, Kaz, Isabella, Winnie, Blanche, John by the door, Mr. Grenkov pouring tea. Warm light. *(The first picture with all of them)*
-- [ ] **5. Marshall at his own window, at night,** Raincourt outside, his hand open and a little red light in it. *(The first page of act 2)*
-
-These depend on how the story goes on. If it goes somewhere else, so does the list.
+## Now
+Nothing to ask for. The user tells the story and sends its pictures as it goes: don't guess ahead or request art for scenes they haven't told yet.

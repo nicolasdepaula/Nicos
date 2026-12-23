@@ -204,7 +204,7 @@ How strong he is grows with every day it took (`arcPower()`, 8% a day). Measured
 
 ## 8. Art to ask for
 
-Five at a time, in story order: ART-REQUESTS.md.
+What was asked for: ART-REQUESTS.md.
 
 ## 9. Still open
 1. **Names**, for V. and for Winnie's sister. Not yet **[N]**.

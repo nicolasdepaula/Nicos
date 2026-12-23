@@ -11,22 +11,22 @@ const ART_TUNE = tuned({
   cityday: 'cityday avenue',
   citynight: 'nightcity townhall townhall_turn sayu_wink vellgate vellhall winniesign kazmeals wren_tail kazbus',
   bar: 'bar barbg jukebox',
-  shop: 'purrsec purrshop purr_wave',
+  shop: 'purrsec purrshop',
   tender: 'farewell busstop billy_cafe',
-  detective: 'missions library cassian cassian_hall council grenkov_tells stuck',
+  detective: 'missions library cassian cassian_hall drama1 drama2 council grenkov_tells stuck',
   eerie: 'ghosts hhouse hinside yard trapdoor cemetery tombs mausoleum market stacks gryphon',
   dread: 'cellar cellar_dark revenant barmad truedaemon cemhurt toilet toilet_girl stitches stacks_blanche stacks_lady park_crowd park_lady townhall_walk1 townhall_walk2 townhall_walk3 sayu_kick river river_man will_face will_down will_eyes world_rise world_sky',
   sorrow: 'photo shed leave aftermath irene burial will_dead john_rain1 john_rain2 john_photo',
   dawn: 'john_smile',
   angel: 'oath',
-  carnival: 'market_crowd market_show showman',
+  carnival: 'market_crowd purr_wave market_show showman',
   witches: 'cemparty',
   full: 'full_pair',
 });
 // by place, when there's no picture over it
 const PLACE_TUNE = tuned({
-  title: 'title', citynight: 'alley townhall vellgate vellhall', bar: 'bar', detective: 'library', dread: 'dream toilet cellar',
-  eerie: 'site house yard cemetery mausoleum market stacks gryphon river hollin',
+  title: 'title', citynight: 'alley townhall vellgate vellhall', bar: 'bar', detective: 'library cassian cassian_hall', dread: 'dream toilet cellar',
+  eerie: 'site house yard cemetery mausoleum market stacks gryphon river', sorrow: 'hollin',
 });
 // by who's in the fight: any one of them decides. The rest: 'boss' if somebody is one, 'witches', 'ghost' for spirits, 'stitched' for anybody made of several people, and 'battle'
 const FOE_TUNE = tuned({
@@ -51,10 +51,14 @@ function pickTrack() {
   if ($('.cmap')) return night ? 'citynight' : 'cityday'; // the city map
   if (B) return own === 'angel' || own === 'full' ? own : fightTune(B); // (a splash over a fight changes nothing, but an angel does)
   if (view.rest && view.quiet) return null; // it's over, and nobody feels like celebrating
+  if (view.scene === 'title') return 'title'; // the menus, and a save on its way in
   if (/^aff_/.test(art || '')) return 'tender'; // time with one of them
   if (S.task && S.task.at && S.task.inv) return 'detective'; // a job that's somebody's puzzle
   if (S.fin && S.fin.open && ['home', 'morning'].includes(art)) return 'detective'; // the same day again, until it's solved
   if (S.chStep === 'gryphon' && S.sch && (!art || own === 'eerie')) return 'eerie'; // St. Cassian's, looking for whatever is wrong with it
+  if (S.chStep === 'office') return view.scene === 'avenue' ? 'citynight' : 'sorrow'; // that night, at Blanche's, with the girl on the table
+  if (view.scene === 'bar' && S.ch === 2 && !art) return 'dread'; // the jukebox has stopped, and it isn't playing again until she puts something on
+  if (S.ch && (view.over || /^splash/.test(art || ''))) return 'cityday'; // out of the door in his new clothes
   if (art) return own || 'calm';
   if (!S.ch) return 'title';
   return view.scene === 'avenue' ? (night ? 'citynight' : 'cityday') : PLACE_TUNE[view.scene] || 'calm';
@@ -71,9 +75,10 @@ function overMusic(res, opt, foes) {
   if (res !== 'win') DX.music.sting(actx, 'lost');
   else if (!view.quiet) DX.music.sting(actx, foes.some((f) => f.boss) ? 'wonboss' : 'won');
 }
-// once the game is up and somebody has touched it: the pieces that must not be late, one at a time, while nothing else is going on
-let scoreAhead = ['battle', 'ghost', 'boss'];
+// once somebody has touched the game: the pieces that must not be late, one at a time, while nothing else is going on. What comes up in every chapter first, then this one's
+const aheadOf = () => ['battle', 'ghost', 'boss'].concat(!S ? [] : S.ch === 1 ? ['daemon'] : S.ch === 2 ? ['daemon', 'angel'] : S.ch === 3 ? ['witches', 'daemon'] : S.ch >= 4 ? ['stitched', 'carnival'] : [], S && S.fin && S.fin.solved ? ['will', 'full'] : []);
+const askedFor = new Set();
 function musicAhead() {
-  if (OPT.music <= 0 || !actx || !scoreAhead.length || B) return;
-  DX.music.ready(actx, [scoreAhead.shift()]);
+  if (OPT.music <= 0 || !actx || B) return;
+  const next = aheadOf().find((n) => !askedFor.has(n)); if (next) { askedFor.add(next); DX.music.ready(actx, [next]); }
 }

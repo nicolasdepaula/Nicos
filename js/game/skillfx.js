@@ -361,9 +361,12 @@ function willLight(x, m, c, big = 1) {
     if (on === 1) { dab(x, 'puff', '235,244,255', tx, ty, 40 * big, 0.8 * off); burst(x, tx, ty, 34 * big, 9, seg(m, 430, 900), '215,230,255', 1, 5); } });
 }
 // the ones standing in front of him (combat.js: 'deadwall')
+let wallArt = null; // the three in the middle of the picture, fading out at both sides
 function deadWall(x, e, t) {
-  const im = A.img.fx_risen; if (!im || !im.width) return; const sw = im.width * 0.54, sx = im.width * 0.265, w = 106, h = (w * im.height) / sw, k = ez((t - e.wallT) * OPT.speed / 700), foot = floorY(e) + 9;
-  x.save(); x.beginPath(); x.rect(e.x - w, 0, w * 2, foot); x.clip(); soft(x); x.globalAlpha = 0.95; x.drawImage(im, sx, 0, sw, im.height, e.x - w * 0.55, foot - h * k, w, h); x.restore(); x.globalAlpha = 1;
+  const im = A.img.fx_risen; if (!im || !im.width) return;
+  if (!wallArt) { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = Math.round(im.width * 0.56); c.height = im.height; g.drawImage(im, -im.width * 0.255, 0); g.globalCompositeOperation = 'destination-in'; const f = g.createLinearGradient(0, 0, c.width, 0); [[0, 0], [0.05, 1], [0.93, 1], [0.985, 0]].forEach(([at, a]) => f.addColorStop(at, `rgba(0,0,0,${a})`)); g.fillStyle = f; g.fillRect(0, 0, c.width, c.height); wallArt = c; }
+  const w = 110, h = (w * im.height) / wallArt.width, k = ez((t - e.wallT) * OPT.speed / 700), foot = floorY(e) + 9;
+  x.save(); x.beginPath(); x.rect(e.x - w, 0, w * 2, foot); x.clip(); soft(x); x.globalAlpha = 0.95; x.drawImage(wallArt, e.x - w * 0.55, foot - h * k, w, h); x.restore(); x.globalAlpha = 1;
 }
 // ---- playing them
 const fxCtx = (who, foes, more = {}) => { const pr = isMate(who) ? AL(who).pr : S.oath; return { a: at(who), foe: foes, f: foes.map(foeAt), us: ['hero'].concat(matesUp()).filter((u) => !view.solo || u !== 'hero').map(at), col: pr ? prRgb(pr) : '255,215,150', q: airLevel() < 2 ? 0.5 : 1, ...more }; };

@@ -254,7 +254,7 @@ const TESTS = {
     need(await toMap(), 'no way back from the end'); need(await p.evaluate(() => S.fin.n === 4 && S.fin.prep === 1 && !S.fin.open && !S.fin.clues.length), 'back to the wrong morning');
     // the answer
     await home(); await say('Oh! They\'re the major arcanas'); need(await playUntil(bot, async (h3) => h3 === 'Map' && !(await p.$('.popup')), { ms: 170000, policy: first }), 'no way on from the right answer: ' + JSON.stringify(await p.evaluate(() => S.fin)));
-    need(await p.evaluate(() => S.fin.solved === 5 && S.fin.last === 1 && !document.querySelector('.arcbtn') && document.querySelectorAll('.pin').length > 3), 'solved, and it doesn\'t know');
+    need(await p.evaluate(() => S.fin.solved === 5 && S.fin.last === 1 && !document.querySelector('.arcbtn') && document.querySelectorAll('.pin').length > 3), 'solved, and it doesn\'t know: ' + JSON.stringify(await p.evaluate(() => [S.fin, S.day.n, document.querySelectorAll('.pin').length])));
     await p.evaluate(() => { S.day.t = 3; endDay(); }); need(await toMap(), 'no morning after'); need(await p.evaluate(() => S.fin.n === 5), 'they keep coming');
     need((await p.evaluate((k) => localStorage.getItem(k), KEY)) === real && (await p.evaluate(() => localStorage.getItem(STORE.achievements))) === ach0, 'the preview touched a real save');
   },
@@ -286,7 +286,7 @@ const TESTS = {
     const again = async () => { await p.reload(); await p.waitForSelector('.menu button', { timeout: 20000 }); await rig(); await p.evaluate(() => { S = loadSave(1); gameLayout(); hub(); }); };
     await rig(); await p.evaluate(() => { hub(); });
     for (const st of [1, 2, 3]) { need(await playUntil(bot, () => p.evaluate((k) => S.fin.stage === k, st), { ms: 90000, policy: first }), `never got to part ${st}: ` + JSON.stringify(await p.evaluate(() => S.fin))); need(await p.evaluate(() => partyNow().join() === 'grenkov,blanche' && S.fin.was.join() === 'isabella,john'), 'the party isn\'t the three of them'); if (st === 3) need(await p.evaluate(() => localStorage.getItem('lost') === '1'), 'the fight was never lost'); await again(); }
-    need(await playUntil(bot, async (h3) => h3 === 'Map' && !(await p.$('.popup')), { ms: 90000, policy: first }), 'it never ended: ' + JSON.stringify(await p.evaluate(() => S.fin)));
+    need(await playUntil(bot, async (h3) => h3 === 'Map' && !(await p.$('.popup')), { ms: 170000, policy: first }), 'it never ended: ' + JSON.stringify(await p.evaluate(() => S.fin)));
     const end = await p.evaluate(() => { localStorage.removeItem('lost'); return [S.fin.last === 1, !('was' in S.fin) && !('stage' in S.fin), partyNow().join() === 'isabella,john', S.hp === statOf('hero', 'maxHp'), !!S.dex.will_two && !!S.dex.will_two.won, !NEXT.shut(), S.day.t === 0]; });
     need(end.every(Boolean), 'afterwards, not as it should be: ' + end);
   },

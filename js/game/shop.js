@@ -130,6 +130,25 @@ async function buyCard(k) {
   } else log(`Bought: <b>${esc(it.name)}</b>. It's in the bag. $${S.cash} left.`);
   sfx('up'); drawHud(); save();
 }
+// ---- selling: she's the only one who buys. Whatever is in the bag with a price: weapons and gear nobody's wearing, and supplies.
+// (Gifts and keepsakes have no price, so she can't have them.) She gives two fifths of what it cost new
+const thingOf = (k) => D.ITEMS[k] || itemOf(k), heldOf = (k) => (D.ITEMS[k] ? S.items[k] : S.inv[k]) || 0;
+const worthOf = (k) => Math.round((D.ITEMS[k] ? D.ITEMS[k].price : listPrice(k) || (D.WEAPONS[k] || {}).price || 0) * 0.4);
+function sellable() {
+  const of = (o) => Object.keys(o).filter((k) => o[k] > 0 && thingOf(k) && worthOf(k) > 0).sort((x, y) => worthOf(y) - worthOf(x));
+  return { spare: of(S.inv), supplies: of(S.items) };
+}
+// one of them, or the lot: asked first, so a stray tap can't sell anything
+async function sellCard(k) {
+  const it = thingOf(k), n = heldOf(k), one = worthOf(k);
+  const v = await popup({ kicker: `Sell · $${one}${n > 1 ? ' each' : ''}`, title: it.name, html: `${esc(it.txt)}${D.ITEMS[k] ? '' : `<span class="bstat">${esc(statLine(k))}</span>`}<span class="bcmp">You have ${n}${D.ITEMS[k] ? '' : ' in the bag'}. $${S.cash} in your pocket.</span>`,
+    buttons: [{ label: `${n > 1 ? 'Sell one' : 'Sell it'} · $${one}`, primary: true, value: 1 }, ...(n > 1 ? [{ label: `Sell all ${n} · $${one * n}`, value: n }] : []), { label: 'Keep it', value: null }] }, 'buy');
+  if (!v || heldOf(k) < v) return;
+  if (D.ITEMS[k]) S.items[k] -= v; else S.inv[k] -= v;
+  S.cash += one * v; sfx('up'); drawHud(); save();
+  const says = ['"I know a guy," Purrsec says.', '"Don\'t ask where it goes."', ...(D.ITEMS[k] ? ['She sniffs it. "Blanche\'s. I can smell the disinfectant."', '"Fine. I get hit too, you know."'] : ['"This? Fine. You\'re lucky I\'m bored."', 'She drops it in a box marked JUNK, then moves the box somewhere safe.'])];
+  log(`Sold: <b>${v > 1 ? v + ' × ' : ''}${esc(it.name)}</b>, for $${one * v}. ${pick(says)} $${S.cash} in your pocket.`);
+}
 // Purrsec's store. On top, who you're buying for; two tabs (weapons, gear), each split again (weapons by damage type,
 // gear by slot); every row says how it compares with what they have on. The list sits on the left. at: the row to go back to
 function purrShop(done, at = null) {
@@ -147,10 +166,8 @@ function purrShop(done, at = null) {
       help: `${it.rev ? 'New stock. ' : ''}${head}${statLine(k)}. ${it.txt} ${no ? whyNot(id) : wearing(id, (w) => cmpLine(w, k))}`,
       on: async () => { await buyCard(k); again(k); } };
   };
-  // what you'd rather have cash for: anything in the bag with a price (gifts and keepsakes have none)
-  const worth = (k) => Math.round((listPrice(k) || (D.WEAPONS[k] || {}).price || 0) * 0.4), bag2 = Object.keys(S.inv).filter((k) => S.inv[k] > 0 && itemOf(k) && worth(k) > 0);
-  const sellRow = (k) => ({ label: itemOf(k).name, sub: `+$${worth(k)}${S.inv[k] > 1 ? ` · have ${S.inv[k]}` : ''}`, icon: iconOf(k), brief: `${statLine(k)}.`, help: `${statLine(k)}. ${itemOf(k).txt} Purrsec gives you $${worth(k)} for it.`,
-    on: () => { S.inv[k]--; S.cash += worth(k); sfx('up'); drawHud(); save(); log(`Sold: <b>${esc(itemOf(k).name)}</b>, for $${worth(k)}. ${pick(['"I know a guy," Purrsec says.', '"Don\'t ask where it goes."', '"This? Fine. You\'re lucky I\'m bored."', 'She drops it in a box marked JUNK, then moves the box somewhere safe.'])} $${S.cash} in your pocket.`); purrShop(done); } });
+  const { spare, supplies } = sellable(), forSale = spare.length + supplies.length;
+  const sellRow = (k) => { const sup = !!D.ITEMS[k], n = heldOf(k), line = sup ? D.ITEMS[k].txt : `${statLine(k)}.`; return { k, label: thingOf(k).name, sub: `+$${worthOf(k)}${n > 1 ? ` · have ${n}` : ''}`, icon: sup ? null : iconOf(k), brief: line, help: `${sup ? line : line + ' ' + itemOf(k).txt} Purrsec gives you $${worthOf(k)} for it.`, on: async () => { await sellCard(k); again(k); } }; };
   const top = purrTab.top, sub = purrTab[top], selling = top === 'sell';
   const subs = top === 'weapon' ? [['blunt', 'Blunt'], ['slash', 'Slash'], ['pierce', 'Pierce']] : D.SLOTS.filter(([sl]) => sl !== 'weapon');
   const inTab = (k, s) => (top === 'weapon' ? !!D.WEAPONS[k] && D.WEAPONS[k].hits.some((h) => h[0] === s) : !!D.GEAR[k] && D.GEAR[k].slot === s), shelf = selling ? [] : top === 'weapon' ? weapons : gear;
@@ -161,10 +178,10 @@ function purrShop(done, at = null) {
     ...(selling || people.length < 2 ? [] : people).map((p) => ({ label: personOf(p), tab: 3, sel: p === id, face: true, help: `Shopping for ${personOf(p)}${p === 'hero' ? '' : matesIn().some((w) => idOf(w) === p) ? '' : ', who keeps it for next time'}.`, on: go(() => (purrTab.who = p)) })),
     { label: 'Weapons', tab: 1, sel: top === 'weapon', help: 'Principle weapons: consecrated, and each one lifts its principle\'s attribute.', on: go(() => (purrTab.top = 'weapon')) },
     { label: 'Gear', tab: 1, sel: top === 'gear', help: 'Clothes and armour, by where they go.', on: go(() => (purrTab.top = 'gear')) },
-    { label: 'Sell', sub: String(bag2.length), tab: 1, sel: selling, help: 'What\'s in your bag and not on anybody. She pays less than half, and she\'s not sorry.', on: go(() => (purrTab.top = 'sell')) },
+    { label: 'Sell', sub: String(forSale), tab: 1, sel: selling, help: 'Weapons and gear nobody\'s wearing, and supplies. She pays less than half, and she\'s not sorry.', on: go(() => (purrTab.top = 'sell')) },
     ...(selling ? [] : subs).map(([s2, n]) => ({ label: n, sub: String(shelf.filter((k) => inTab(k, s2)).length), tab: 2, sel: sub === s2, help: top === 'weapon' ? `${n} weapons (some do two kinds of damage, and show under both).` : `${n}: what she has for it.`, on: go(() => (purrTab[top] = s2)) })),
     ...(selling ? [] : [{ k: 'best', label: `★ Recommended for ${id === 'hero' ? 'you' : name}`, sub: fit.length ? (fitCost(fit) ? `$${fitCost(fit)}` : 'free') : 'all set', help: `The best weapon and gear for ${id === 'hero' ? 'you' : name}, out of your bag and her shelves, with the money you have. You see it all before you pay.`, brief: '', on: async () => { await recommend(id); again('best'); } }]),
-    ...(selling ? (bag2.length ? bag2.sort((x, y) => worth(y) - worth(x)).map(sellRow) : [{ label: 'Nothing to sell', disabled: true, help: 'Only what\'s in your bag: to sell something you\'re wearing, take it off first. Gifts and keepsakes aren\'t for sale.' }]) : shown.length ? shown.map(row) : [{ label: 'Nothing here yet', disabled: true, help: 'Purrsec has nothing for this. Come back later in the story.' }]),
+    ...(selling ? (forSale ? [...(spare.length ? [{ label: 'Weapons and gear', head: true, disabled: true }, ...spare.map(sellRow)] : []), ...(supplies.length ? [{ label: 'Supplies', head: true, disabled: true }, ...supplies.map(sellRow)] : [])] : [{ label: 'Nothing to sell', disabled: true, help: 'Only what\'s in your bag: to sell something you\'re wearing, take it off first. Gifts and keepsakes aren\'t for sale.' }]) : shown.length ? shown.map(row) : [{ label: 'Nothing here yet', disabled: true, help: 'Purrsec has nothing for this. Come back later in the story.' }]),
     { label: 'Done', back: true, help: 'Leave the store.', on: done },
   ];
   menu(`Purrsec's · $${S.cash}`, list);

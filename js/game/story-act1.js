@@ -647,7 +647,7 @@ const ARC_STORY = {
     const d = await blackIn(1600); clearStage('townhall', { art: null, focus: null }); setArt('townhall', 1); log('The Town Hall, late at night.', true); await sleep(700); sfx('thunder');
     blackOut(d, 2600, false); await sleep(2400);
     await talk([
-      ['narr', '', `By the time you get to the Town Hall, the rain is coming down as if somebody up there had a grudge.`],
+      ['narr', '', `By the time you get to the Town Hall, the rain is coming down as if somebody up there had a grudge.`, () => rainTo(0.98, 3500)],
       ['narr', '', `The square's empty. The big clock says it's nearly midnight, and it sounds disappointed about it.`],
       ['hero', 'hurt', `(I'm so tired. My feet hurt. My HAIR hurts.)`],
       ['hero', 'stern', `(This should be the last one, I think. And then it's home, and dry socks.)`],

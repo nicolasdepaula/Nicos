@@ -461,7 +461,7 @@ const P = {
   // ten minutes on foot: the city, then the site
   walk: () => [
     ['narr', '', `Lantern Row tips you back out into the city. Ten minutes on foot, he said.`],
-    ['narr', '', `The drizzle thins as you walk, and somewhere between Old Town and the new blocks it gives up altogether. Raincourt blinks up at a pale sky like it forgot what one was.`],
+    ['narr', '', `The drizzle thins as you walk, and somewhere between Old Town and the new blocks it gives up altogether. Raincourt blinks up at a pale sky like it forgot what one was.`, () => rainTo(0, 5000)],
     ['hero', 'stern', `Apprentice. ...I'm an apprentice now. Of what, exactly?`],
     ['narr', '', `Chainer Street. You can see the scaffolding from two blocks away.`],
   ],

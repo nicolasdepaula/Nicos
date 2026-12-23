@@ -538,50 +538,30 @@ function mapPin(key, [x, y], label, c, extra = '') {
 // what each pin shows: [picture key, x, y (the point to centre, as a share), zoom] or a face
 const PIN_CROP = { vellgate: ['nightcity', 0.5, 0.55, 1.6], grenkov: ['missions', 0.82, 0.15, 3.4], blanche: ['blanche', 0.81, 0.16, 3.4], purrsec: ['purrshop', 0.66, 0.29, 3.2], home: ['morning', 0.25, 0.42, 3], homeN: ['home', 0.28, 0.38, 3], rat: ['barbg', 0.325, 0.38, 2.1] };
 // the weather over the map: rain streaks, a sun flare (a moon glow at night), or cloud shadows drifting by
-function mapWeather(cv) {
+function mapWeather(cv) { // drawn like a story picture, in stage units over the map itself (weather.js, living.js): cars on the bridges, birds, clouds' shadows, the day's rain
   if (!cv) return;
-  const w = wx(), night = S.day.t === 2, dpr = Math.min(2, window.devicePixelRatio || 1);
-  const drops = Array.from({ length: 300 }, () => [Math.random(), Math.random(), 0.6 + Math.random() * 0.8]);
-  const clouds = Array.from({ length: 6 }, (_, i) => [Math.random(), 0.1 + Math.random() * 0.8, 0.18 + Math.random() * 0.16, 0.5 + Math.random() * 0.8, i]);
-  let last = performance.now();
-  const frame = (t) => {
-    if (!cv.isConnected) return;
-    const W = cv.clientWidth, H = cv.clientHeight;
-    if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-    const x = cv.getContext('2d'), dt = Math.min(50, t - last) / 1000; last = t;
-    x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
-    if (w === 'rain') {
-      x.fillStyle = night ? 'rgba(20,30,60,0.25)' : 'rgba(55,70,100,0.30)'; x.fillRect(0, 0, W, H);
-      x.strokeStyle = night ? 'rgba(180,200,240,0.6)' : 'rgba(235,242,255,0.7)'; x.lineWidth = 1.3; x.beginPath();
-      drops.forEach((d) => { d[1] += d[2] * dt * 1.4; d[0] -= d[2] * dt * 0.18; if (d[1] > 1.05) { d[1] = -0.05; d[0] = Math.random() * 1.1; } if (d[0] < -0.05) d[0] += 1.1;
-        const px = d[0] * W, py = d[1] * H, l = 12 + d[2] * 16; x.moveTo(px, py); x.lineTo(px + l * 0.13, py - l); });
-      x.stroke();
-    } else if (w === 'cloud') {
-      x.fillStyle = night ? 'rgba(10,10,25,0.12)' : 'rgba(40,45,60,0.10)'; x.fillRect(0, 0, W, H);
-      clouds.forEach((c) => {
-        c[0] += c[3] * dt * 0.012; if (c[0] > 1.4) { c[0] = -0.4; c[1] = 0.1 + Math.random() * 0.8; }
-        const cx = c[0] * W, cy = c[1] * H, r = c[2] * W;
-        const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, `rgba(10,15,30,${night ? 0.25 : 0.45})`); g.addColorStop(0.6, `rgba(10,15,30,${night ? 0.12 : 0.22})`); g.addColorStop(1, 'rgba(10,15,30,0)');
-        x.save(); x.translate(cx, cy); x.scale(1.6, 0.8); x.translate(-cx, -cy); x.fillStyle = g; x.fillRect(cx - r, cy - r, r * 2, r * 2); x.restore();
-      });
-    } else if (!night) { // sun: warm light from the top right, a slow flare across the map
+  const w = wx(), night = S.day.t === 2, key = night ? 'map_night' : 'map_day', dpr = Math.min(2, window.devicePixelRatio || 1); let bolt = -1e9, next = clock() + 5000 + Math.random() * 12000;
+  const paint = () => {
+    if (!cv.isConnected) return; requestAnimationFrame(paint);
+    const cw = cv.clientWidth, ch = cv.clientHeight; if (!cw || !ch) return;
+    if (cv.width !== Math.round(cw * dpr)) { cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); }
+    const x = cv.getContext('2d'), t = clock(), H = 216, u = (ch * dpr) / H, W = (cw * dpr) / u, k = airLevel(), stageMap = airMap;
+    x.setTransform(u, 0, 0, u, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, W, H); windTick(t);
+    airMap = { iw: 1, ih: 1, sx: 0, sy: 0, sw: 1, sh: 1, kx: W, ky: H, dx: 0, dy: 0, dw: W, dh: H };
+    if (k) { lifeBack(x, W, H, t, key, null, k === 2 ? 1 : 0.5); if (w !== 'sun') drawShade(x, W, H, t, night ? 0.45 : 0.62, null); }
+    airMap = stageMap; x.globalAlpha = 1;
+    if (w === 'rain') { drawRain(x, W, H, t, 0.86 + 0.24 * wob(t / 6300), night ? COLD_RAIN : DAY_RAIN, night ? 'rgba(20,30,60,0.25)' : 'rgba(55,70,100,0.28)');
+      if (k && t > next && !CALM.matches) { bolt = t; next = t + 14000 + Math.random() * 20000; setTimeout(() => { if (cv.isConnected) sfx('thunder'); }, 900 + Math.random() * 900); }
+      const d = t - bolt, a = d < 60 ? 0.3 : d < 130 ? 0.06 : d < 700 ? 0.24 * (1 - (d - 130) / 570) : 0; if (a > 0) { x.fillStyle = `rgba(205,218,255,${a})`; x.fillRect(0, 0, W, H); } }
+    else if (w === 'cloud') { x.fillStyle = night ? 'rgba(10,10,25,0.12)' : 'rgba(40,45,60,0.10)'; x.fillRect(0, 0, W, H); }
+    else if (!night) { // sun: warm light from the top right, a slow flare across the map
       const p = 0.5 + 0.5 * Math.sin(t / 2600), sx = W * 0.92, sy = H * 0.06;
-      x.globalCompositeOperation = 'screen';
-      let g = x.createRadialGradient(sx, sy, 0, sx, sy, W * 0.55); g.addColorStop(0, `rgba(255,230,160,${0.55 + 0.1 * p})`); g.addColorStop(0.25, 'rgba(255,200,120,0.18)'); g.addColorStop(1, 'rgba(255,200,120,0)');
-      x.fillStyle = g; x.fillRect(0, 0, W, H);
-      [[0.25, 0.06, '255,240,200'], [0.45, 0.035, '200,230,255'], [0.62, 0.05, '255,210,160'], [0.8, 0.02, '255,255,255']].forEach(([k, r, c]) => {
-        const fx = sx + (W * 0.5 - sx) * k * 2, fy = sy + (H * 0.55 - sy) * k * 2, rr = r * W * (0.9 + 0.2 * p);
-        g = x.createRadialGradient(fx, fy, 0, fx, fy, rr); g.addColorStop(0, `rgba(${c},0.22)`); g.addColorStop(0.7, `rgba(${c},0.08)`); g.addColorStop(1, `rgba(${c},0)`);
-        x.fillStyle = g; x.beginPath(); x.arc(fx, fy, rr, 0, Math.PI * 2); x.fill();
-      });
-      x.globalCompositeOperation = 'source-over';
-    } else { // a clear night: moonlight
-      const g = x.createRadialGradient(W * 0.1, H * 0.05, 0, W * 0.1, H * 0.05, W * 0.5); g.addColorStop(0, 'rgba(190,210,255,0.22)'); g.addColorStop(1, 'rgba(190,210,255,0)');
-      x.globalCompositeOperation = 'screen'; x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over';
-    }
-    requestAnimationFrame(frame);
+      x.globalCompositeOperation = 'lighter'; dab(x, 'puff', '255,214,130', sx, sy, W * 0.55, 0.5 + 0.1 * p);
+      [[0.25, 0.06, '255,240,200'], [0.45, 0.035, '200,230,255'], [0.62, 0.05, '255,210,160'], [0.8, 0.02, '255,255,255']].forEach(([n, r, c]) => dab(x, 'dot', c, sx + (W * 0.5 - sx) * n * 2, sy + (H * 0.55 - sy) * n * 2, r * W * (0.9 + 0.2 * p), 0.2));
+    } else { x.globalCompositeOperation = 'lighter'; dab(x, 'puff', '150,175,235', W * 0.1, H * 0.05, W * 0.5, 0.26); } // a clear night: moonlight
+    x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
   };
-  requestAnimationFrame(frame);
+  requestAnimationFrame(paint);
 }
 // the old man from Hollin Road, by the fountain: a thank-you, and his coat
 async function oldMan3() {

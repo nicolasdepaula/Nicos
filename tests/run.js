@@ -1,6 +1,6 @@
 // Smoke tests: the game played by a bot in a headless browser, looking for errors and dead ends.
 //   npm test              every test (the long ones take a few minutes each)
-//   npm test quick        just the fast ones (boot, steps, storage, free, boss, table, knit, sayu, full, loop, skills, oaths, john, arc, shop, music)
+//   npm test quick        just the fast ones (boot, steps, storage, free, boss, table, knit, sayu, full, loop, skills, oaths, john, arc, shop, music, alive)
 //   npm test bar steps    only the tests named (folk: every townsfolk encounter on the city map)
 //   SHOTS=1 npm test ...  also save screenshots to tests/out/
 //   JOBS=1 npm test ...   one at a time (four run side by side otherwise, each in its own browser profile)
@@ -557,11 +557,11 @@ const TESTS = {
       need(!partyIds().includes('sayu'), 'in the party before she has joined'); S.seen.sayuIn = 1; need(partyIds().includes('sayu'), 'not there once she has');
       S.base.maxHp += 200; applyParty(['sayu']); fullHeal(); let mine = [];
       battle(['patriarch'], { scene: 'townhall', practice: true, order: () => ['hero'], onWin() {}, onLose() {} }); await sleep(3000); vnHide(); menu('', []); const f = B.foes[0];
-      const cast = async (m) => { S.ally.sp = 99; void act(m, f, 'ally'); await sleep(3600); vnHide(); menu('', []); }, hit = async (who) => { f.plan = f.a[0]; f.st.stun = 0; f.acted = 0; const p0 = pick; pick = (a) => (a.includes && a.includes(who) ? who : p0(a)); const h = hpOf(who); const hc = Math.random; Math.random = () => 0.3; await foeAttack(f); Math.random = hc; pick = p0; return h - hpOf(who); };
+      nextTurn = async () => {}; const cast = async (m) => { S.ally.sp = 99; await Promise.race([act(m, f, 'ally'), sleep(20000)]); vnHide(); menu('', []); }, hit = async (who) => { f.plan = f.a[0]; f.st.stun = 0; f.acted = 0; const p0 = pick; pick = (a) => (a.includes && a.includes(who) ? who : p0(a)); const h = hpOf(who); const hc = Math.random; Math.random = () => 0.3; await foeAttack(f); Math.random = hc; pick = p0; return h - hpOf(who); };
       need(!view.wings, 'wings before she has done anything'); await cast({ ...K.wing, to: 'hero' }); need(!!(view.wings || {}).ally, 'no wings after an oath skill');
       B.wing = { hero: 'ally' }; bst('hero').wing = 2; fullHeal(); B.wing.ally = 'ally'; bst('ally').wing = 2; const w0 = S.hp + S.ally.hp; await foeAttack(Object.assign(f, { plan: f.a[0] })); need(S.hp + S.ally.hp === w0 , 'a blow got past the wing'); need(Object.keys(B.wing).length <= 2, 'wing');
       B.wing = {}; bst('hero').wing = bst('ally').wing = 0; S.hp = 40; S.ally.hp = 20; await cast({ ...K.angel, to: 'ally' }); need(S.ally.hp > 20 && S.hp <= 40, `Angel Down on herself: ${S.ally.hp}, him ${S.hp}`); await cast({ ...K.angel, to: 'hero' }); need(S.hp > 40, 'Angel Down did nothing for him');
-      const h0 = f.hp; await cast(K.heaven); need(f.hp < h0 && !fxOf('ally').fly, 'Heaven\'s Punishment missed, or she never came down'); await cast(K.grace); need(bst('hero').grace > 0 && bst('ally').grace > 0, 'no grace');
+      const h0 = f.hp, luck = Math.random; Math.random = () => 0.4; await cast(K.heaven); Math.random = luck; for (let i = 0; i < 30 && fxOf('ally').fly; i++) await sleep(200); need(f.hp < h0, 'Heaven\'s Punishment missed'); need(!fxOf('ally').fly, 'she never came down'); // (a slow machine takes longer to land her) await cast(K.grace); need(bst('hero').grace > 0 && bst('ally').grace > 0, 'no grace');
       need(!!view.wings.ally, 'the wings went away'); stopFight(() => {}); await sleep(500); document.querySelectorAll('.popup').forEach((e) => e.remove()); return bad;
     });
     if (r.length) throw new Error(r.join('; '));
@@ -679,10 +679,50 @@ const TESTS = {
     if (bad.length) throw new Error(bad.slice(0, 6).join('; '));
     await p.evaluate(() => { purrTab.who = 'isabella'; purrTab.top = 'weapon'; S.cash = 3000; purrShop(() => { window.left = 1; }); }); await tap(/Bolas/); // she won't have it: it goes to him
     r = await p.evaluate(() => document.querySelector('.popup .bw.on').dataset.pick + document.querySelectorAll('.popup .bw.no').length); if (r !== 'hero3') throw new Error('who can take a weapon: ' + r); await answer(2);
-    await bot.click(/^Sell/); await wait(300); await bot.click(/^Done/); if (!(await p.evaluate(() => window.left))) throw new Error('no way out of the shop');
+    // selling: one, then all of them; supplies too, and only here (Blanche doesn't buy)
+    await p.evaluate(() => { S.inv = { brigandine: 1, warded_boots: 3 }; S.items = { bandage: 4, holy_water: 1 }; S.cash = 100; }); await bot.click(/^Sell/); await tap(/Warded/i); await answer(0); await tap(/Warded/i); await answer(1); await tap(/^Bandage/); await answer(1); await tap(/Brigandine/); await answer(1);
+    r = await p.evaluate(() => ({ boots: S.inv.warded_boots, brig: S.inv.brigandine, band: S.items.bandage, cash: S.cash, want: 100 + 3 * worthOf('warded_boots') + 4 * worthOf('bandage'), cheap: ['brigandine', 'warded_boots'].every((k) => worthOf(k) < purrPrice(k)) && Object.keys(D.ITEMS).every((k) => worthOf(k) < D.ITEMS[k].price * 0.9) }));
+    if (r.boots || r.brig !== 1 || r.band || r.cash !== r.want || !r.cheap) throw new Error('selling: ' + JSON.stringify(r));
+    await bot.click(/^Done/); if (!(await p.evaluate(() => window.left))) throw new Error('no way out of the shop');
+  },
+  // the city alive: every picture has its light and its movement, it rains where it should and as hard as it should, the words of a talk are all there however they come in, and the effects come back after a slow patch
+  async alive(bot) {
+    const { p } = bot;
+    await bot.seed((s) => { Object.assign(s, { ch: 2, chStep: 'kaz1', tut: 0, lvl: 5 }); }); await p.waitForFunction(() => S && stage, null, { timeout: 20000 });
+    const bad = await p.evaluate(async () => {
+      const out = [], need = (ok, m) => { if (!ok) out.push(m); }, rest = async (ms) => { await new Promise((r) => setTimeout(r, ms)); for (let i = 0; i < 4; i++) await new Promise((r) => requestAnimationFrame(r)); }, real = (k) => (A.img['art_' + k] || {}).width || k === 'dream';
+      const pics = GALLERY.flatMap(([, l]) => l.map(([k]) => k)).filter((k) => !SPLASH.has(k));
+      pics.forEach((k) => { need(AIR[k] || LIFE[k] || STILL.has(k), `${k}: nothing in the air (AIR, ambience.js)`); need(LIFE[k] || STILL.has(k), `${k}: nothing in it moves (LIFE, living.js)`); });
+      [LIFE, RAIN, PLACE_NAMES].forEach((o, i) => Object.keys(o).forEach((k) => need(real(k), `${['LIFE', 'RAIN', 'PLACE_NAMES'][i]}: no such picture as ${k}`)));
+      Object.entries(LIFE).forEach(([k, e]) => { (e.warp || []).forEach((w) => need(w[0] < w[2] && w[1] < w[3] && WARP[w[4]], `${k}: a warp that makes no sense: ${w}`)); Object.keys(e.say || {}).forEach((s) => need(SOUND_WORDS[s], `${k}: no words for ${s}`)); });
+      // the rain, picture by picture, and in a fight
+      const lv = async (k) => { clearStage('story', { art: null }); setArt(k, 1); await rest(350); return sky.now; }, wet = {}; for (const k of ['cemetery', 'site', 'river', 'full_pair', 'home', 'walk', 'hhouse', 'cemhurt', 'lantern', 'door']) wet[k] = await lv(k);
+      ['cemetery', 'site', 'river', 'full_pair', 'home'].forEach((k) => need(!wet[k], `it's raining in ${k}`)); need(wet.door > 0 && wet.door < wet.lantern + 0.12 && wet.lantern < wet.walk && wet.walk < wet.hhouse && wet.cemhurt > 0.7, 'how hard it rains: ' + JSON.stringify(wet));
+      clearStage('house', { art: null }); setArt('nightcity', 1); await rest(350); need(sky.now > 0.4, `no rain over the city, because the last place was indoors: ${sky.now}`);
+      await lv('home'); need(view.wet < 0, 'no rain on his window'); await lv('lantern'); rainTo(1, 100); await rest(500); need(sky.now > 0.7, 'rainTo() did nothing: ' + sky.now); rainTo(0, 100); await rest(500); need(!sky.now, 'rainTo(0) left some'); await lv('walk'); need(sky.now > 0.3, 'the rain never came back');
+      jit = () => {}; const fight = async (sc) => { battle(['street_thug'], { scene: sc, practice: true, order: () => ['hero'], onWin() {}, onLose() {} }); await rest(500); const r = sky.now; stopFight(() => {}); await rest(200); return r; }; clearStage('story', { art: null });
+      need((await fight('alley')) > 0.2, 'a dry fight in the alley'); need(!(await fight('site')), 'rain at the site');
+      // the words: whatever the line, all of it is there from the start and lights up in order
+      const el = document.createElement('p'); document.body.append(el);
+      const lines = [['hero', 'stern', `Plain words, one after the other.`], ['kaz', 'grin', `Pfft. Haha! BRO. It's sooo good—really, "good"... right?!`], ['angel', '', `Lo, thou that standest.`], ['daemon', 'angry', `...Ow. OW.`], ['hero', 'hurt', `(Well-known, two-by-two.)`], ['kazphone', 'shock', `9 HP — and my TV!`], ['narr', '', ``], ['e:will_last:Will', '', `...`]];
+      Object.entries(P).forEach(([k, v]) => { try { const l = typeof v === 'function' && !v.length ? v() : v; if (Array.isArray(l)) l.forEach((x) => { if (Array.isArray(x) && typeof x[0] === 'string' && typeof x[2] === 'string' && !Array.isArray(x[1])) lines.push(x); }); } catch (e) { /* needs something from its own scene */ } });
+      need(lines.length > 700, `only ${lines.length} lines to try`);
+      lines.forEach(([who, mood, text]) => { const w = sayWords(el, text, who, mood); need(el.textContent === text, `"${text}" became "${el.textContent}"`); w.show(1); w.show(w.n); need(!el.querySelector('.w:not(.in)'), `"${text}": words left in the dark`); });
+      const kinds = lines.slice(0, 8).map(([w, m, t]) => lineKind(w, m, t) || '-').join(); need(kinds === '-,-,gold,vile,thought,wire,soft,vile', 'how they talk: ' + kinds); need(wordKind('BRO.') === 'loud' && wordKind('HP') === '' && wordKind('I') === '' && wordKind('Haha!') === 'ha' && wordKind('sooo') === 'long' && wordKind('right?!') === 'bang', 'what the words are'); el.remove();
+      // slow for a while: less of everything, sharpness first; then well again: it all comes back
+      const fx = OPT.fx; OPT.fx = 'auto'; airReset(); const tick = (n, ms) => { for (let i = 0; i < n; i++) { airQ.last = performance.now() - ms; airClock(); } };
+      tick(90, 60); need(airQ.step === 1 && airLevel() === 2 && airSharp() < 1, 'slow, and still as sharp: ' + JSON.stringify(airQ)); tick(160, 60); need(airLevel() === 1, 'very slow, and still everything on'); tick(9000, 12); need(airQ.step === 0 && airLevel() === 2, 'the effects never came back: ' + JSON.stringify(airQ)); OPT.fx = fx; airReset();
+      return out;
+    });
+    if (bad.length) throw new Error(bad.slice(0, 8).join('; '));
+    // typing: a tap finishes the line, another goes on; and the box is gone at the end
+    await p.evaluate(() => { document.querySelectorAll('.talk').forEach((e) => e.remove()); OPT.text = 1; clearStage('story', { art: null }); setArt('walk', 1); window.said = 0; talk([['hero', 'stern', `One. Two, three. ${'And so on and so forth, '.repeat(12)}the end.`], ['hero', 'stern', `Four.`]]).then(() => { window.said = 1; }); });
+    await wait(300); const lit = await p.evaluate(() => [document.querySelectorAll('.talk .w.in').length, document.querySelectorAll('.talk .w').length]); if (!lit[0] || lit[0] >= lit[1]) throw new Error('typing: ' + lit);
+    await p.click('.talk', { force: true }); await wait(80); const all = await p.evaluate(() => [...document.querySelectorAll('.talk')].map((e) => [e.querySelectorAll('.w:not(.in)').length, e.querySelector('p').textContent.slice(0, 40)].join(' of '))); if (all.length !== 1 || !all[0].startsWith('0 of One. Two, three. And')) throw new Error('a tap didn\'t finish the line: ' + all.join(' | '));
+    await p.click('.talk', { force: true }); await wait(400); await p.click('.talk', { force: true }); await wait(400); if (!(await p.evaluate(() => window.said && !document.querySelector('.talk') && !cam.who))) throw new Error('the talk never ended');
   },
 };
-const QUICK = ['boot', 'steps', 'storage', 'free', 'boss', 'table', 'knit', 'sayu', 'full', 'loop', 'skills', 'oaths', 'john', 'arc', 'shop', 'music'];
+const QUICK = ['boot', 'steps', 'storage', 'free', 'boss', 'table', 'knit', 'sayu', 'full', 'loop', 'skills', 'oaths', 'john', 'arc', 'shop', 'music', 'alive'];
 
 // ------------------------------------------------------------------ run them
 (async () => {

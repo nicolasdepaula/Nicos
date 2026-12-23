@@ -36,7 +36,6 @@ function gameTime(r) { // real time to the stage's
 }
 const clock = () => gameTime(performance.now());
 const slowLeft = () => (slow.ms ? Math.max(0, slow.t0 + slow.ms - performance.now()) : 0);
-const slowRate = () => { const k = slow.ms ? 1 - slowLeft() / slow.ms : 1; return k >= 1 ? 1 : k < 0.7 ? slow.rate : slow.rate + ((1 - slow.rate) * (k - 0.7)) / 0.3; }; // for what moves by the frame (the rain)
 function slowMo(ms, rate) {
   const r = performance.now(), g = gameTime(r);
   Object.assign(slow, { lag: r - g, t0: r, ms, rate });
@@ -199,11 +198,11 @@ function stageZoom(fx, fy, z, ms) {
 }
 
 // ------------------------------------------------------------------ the rain, heard: a loop of noise that swells and fades with what's on screen
-// level: 0 none, 1 drizzle (or the rain outside a window), 2 a storm
+// level: 0 none, 1 a downpour, anything in between; under 0, the same outside a window
 let rainAmb = null;
 function rainSound(level) {
   if (!actx || actx.state !== 'running') return;
-  const want = OPT.sound ? [0, 0.1, 0.22][level] * (0.5 + OPT.music * 0.6) : 0;
+  const out = Math.round(clamp(Math.abs(level), 0, 1) * 25) / 25, want = OPT.sound && out ? (level < 0 ? 0.085 * out : 0.05 + 0.2 * out) * (0.5 + OPT.music * 0.6) : 0;
   if (!rainAmb) {
     if (!want) return;
     const n = actx.sampleRate * 4, buf = actx.createBuffer(2, n, actx.sampleRate);
@@ -217,7 +216,7 @@ function rainSound(level) {
   if (rainAmb.lvl === want) return;
   rainAmb.lvl = want;
   const t = actx.currentTime; rainAmb.g.gain.cancelScheduledValues(t); rainAmb.g.gain.setValueAtTime(rainAmb.g.gain.value, t); rainAmb.g.gain.linearRampToValueAtTime(want, t + 1.5);
-  rainAmb.lo.frequency.setTargetAtTime(level === 2 ? 3200 : 1700, t, 0.5);
+  rainAmb.lo.frequency.setTargetAtTime(level < 0 ? 620 : 1300 + 2300 * out, t, 0.5);
 }
 
 // ------------------------------------------------------------------ save / stats

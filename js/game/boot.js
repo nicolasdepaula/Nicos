@@ -12,7 +12,7 @@ function musicTick() {
   DX.music.play(actx, name, { level: name && !B && FIGHT_TUNES.includes(name) ? 0.5 : 1, fade: view.hush ? 0.2 : 1.4 }); // (a fight's tune somewhere quieter: the street fair, the witches' party)
   airSound(); // wind, a fire, dripping water (ambience.js)
   // the rain: what the stage shows, or the weather on the map
-  rainSound(!S || view.hush ? 0 : $('.cmap') ? (typeof wx === 'function' && wx() === 'rain' ? 1 : 0) : view.wet || 0);
+  rainSound(!S || view.hush ? 0 : $('.cmap') ? (typeof wx === 'function' && wx() === 'rain' ? 0.45 : 0) : view.wet || 0);
 }
 setInterval(musicTick, 500);
 setInterval(musicAhead, 6000);

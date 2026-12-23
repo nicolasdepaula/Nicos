@@ -5,14 +5,21 @@
 'use strict';
 
 // frame() in stage.js calls airBack() once the picture or place is drawn, airFront() once the people are, and airRain() with the rain.
-// What each picture gets is in AIR, below. How much of it is drawn: Options, Effects (OPT.fx: auto, full, light, off). Auto starts at
-// full and drops to light on a device that can't keep up
+// What each picture gets is in AIR, below; what moves in it, in LIFE (living.js); the weather, in weather.js. How much of it is drawn: Options, Effects
+// (OPT.fx: auto, full, light, off). Auto starts at full. On a device that can't keep up it goes down a step (first the picture gets a little less sharp, then
+// there's less going on), and after a good while it tries the step above again: one slow moment doesn't cost anyone the rest of the game
 const CALM = matchMedia('(prefers-reduced-motion: reduce)');
-const airQ = { low: false, slow: 0, last: 0 };
-const airLevel = () => ({ off: 0, light: 1, full: 2 })[OPT.fx] ?? (airQ.low ? 1 : 2);
-function airClock(t) {
-  const d = t - airQ.last; airQ.last = t;
-  if (d > 0 && d < 1000 && !airQ.low) { airQ.slow = clamp(airQ.slow + (d > 42 ? 1 : -2), 0, 120); if (airQ.slow >= 120) airQ.low = true; } // under 24 frames a second for a while
+const AIR_STEPS = [[1, 2], [0.75, 2], [0.75, 1], [0.6, 1]]; // [how sharp, how much]
+const airQ = { step: 0, slow: 0, good: 0, last: 0, wait: 900, up: -1e9 }; // wait: how many good frames before trying the step above (twice as many each time that doesn't work out)
+const airLevel = () => ({ off: 0, light: 1, full: 2 })[OPT.fx] ?? AIR_STEPS[airQ.step][1];
+const airSharp = () => (OPT.fx === 'auto' ? AIR_STEPS[airQ.step][0] : 1);
+function airReset() { Object.assign(airQ, { step: 0, slow: 0, good: 0, wait: 900, up: -1e9 }); }
+function airClock() { // once a frame
+  const r = performance.now(), d = r - airQ.last; airQ.last = r;
+  if (OPT.fx !== 'auto' || d <= 0 || d > 220 || document.hidden) return; // (a long gap is something loading, or another tab: it says nothing)
+  airQ.slow = clamp(airQ.slow + (d > 42 ? 1 : -2), 0, 70); airQ.good = d < 26 ? airQ.good + 1 : Math.max(0, airQ.good - 3);
+  if (airQ.slow >= 70 && airQ.step < AIR_STEPS.length - 1) { if (r - airQ.up < 20000) airQ.wait = Math.min(14400, airQ.wait * 2); airQ.step++; airQ.slow = airQ.good = 0; } // under 24 frames a second for a while
+  else if (airQ.step && airQ.good > airQ.wait) { airQ.step--; airQ.up = r; airQ.slow = airQ.good = 0; }
 }
 const hsh = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }; // the same "random" number every time for the same n
 const wob = (t) => { const i = Math.floor(t), f = t - i, a = hsh(i), b = hsh(i + 1); return a + (b - a) * f * f * (3 - 2 * f); }; // ...and a smooth line through them
@@ -20,21 +27,15 @@ const wob = (t) => { const i = Math.floor(t), f = t - i, a = hsh(i), b = hsh(i +
 // ---- where things are: a spot in a picture (fractions of it) to a spot on the stage. airPut() draws every story picture and remembers how
 let airMap = null;
 function airPut(x, im, sx, sy, sw, sh, dx, dy, dw, dh, push = 0) {
-  if (push > 0) { // the camera, very slowly closing in
-    const z = 1 + push, w = sw / z, h = sh / z; sx += (sw - w) / 2; sy += (sh - h) * 0.42; sw = w; sh = h;
+  if (push > 0) { // the camera (living.js)
+    const z = 1 + push, w = sw / z, h = sh / z, [cx, cy] = camAim(im.width, im.height, sx, sy, sw, sh, w, h, clock()); sx += (sw - w) * cx; sy += (sh - h) * cy; sw = w; sh = h;
   }
   airMap = { iw: im.width, ih: im.height, sx, sy, sw, sh, kx: dw / sw, ky: dh / sh, dx, dy, dw, dh };
   x.drawImage(im, sx, sy, sw, sh, dx, dy, dw, dh);
 }
 const airAt = (fx, fy) => [airMap.dx + (fx * airMap.iw - airMap.sx) * airMap.kx, airMap.dy + (fy * airMap.ih - airMap.sy) * airMap.ky];
-// how far the camera has closed in on the picture that's up. Not on the maps (their pins must stay put), the flat cards, or strips
+// where the camera stays put: the maps (their pins can't move), the flat cards, strips
 const STILL = new Set(['map_day', 'map_night', 'missions', 'blanche', 'purrshop', 'ghosts', 'ilm_table', 'photo', 'trapdoor', 'drama1', 'drama2', 'oath']);
-const cam = { key: null, t0: 0 }; // counted from when the picture first came up, not from setArt: talking in front of the same one doesn't start it over
-function camPush(key, t) {
-  if (cam.key !== key) { cam.key = key; cam.t0 = t; }
-  if (STILL.has(key) || CALM.matches || !airLevel()) return 0;
-  const k = clamp((t - cam.t0) / 26000, 0, 1); return 0.045 * (1 - (1 - k) * (1 - k));
-}
 
 // ---- the brushes: soft dots and puffs in any colour, and drifting smoke, each made once
 const brushes = {};
@@ -154,7 +155,7 @@ const AIR = {
   map_night: { glow: [0.4, 'lamp', 1], fog: { a: 0.34, y0: -0.4, y1: 1.6, col: '50,62,110', v: 1.4, s: 2.4 }, vig: 0.3 },
   // home
   morning: { beams: [[0.695, -0.05, 0.695, 0.42, -0.62, 0.55, '255,205,130', 0.34], [0.695, 0.08, 0.695, 0.3, -0.5, 0.72, '255,205,130', 0.2]], dust: [34, SUN], snd: ['birds'] },
-  home: { spots: [[0.365, 0.44, 62, '90,190,255', 0.3, 'candle']], pane: [[0.7, 0.02, 0.97, 0.44]], vig: 0.35 },
+  home: { spots: [[0.365, 0.44, 62, '90,190,255', 0.3, 'candle']], pane: [[0.7, 0, 0.97, 0.485]], vig: 0.35 },
   cereal: { spots: [[0.365, 0.53, 34, '150,190,235', 0.2, 'candle']], pane: [[0.7, 0, 0.95, 0.44]], dust: [10, '190,200,215'], steam: [[0.275, 0.82, 26]], vig: 0.25 },
   // 9 Lantern Row
   lantern: { leaves: [8, LEAF], beams: [[0.1, 0, 0.5, 0, 0.4, 0.9, SUN, 0.08]], water: [[0.03, 0.78, 0.5, 0.96, 12, '255,240,210']], ground: 0.86 },
@@ -191,10 +192,10 @@ const AIR = {
   // the Drowned Rat
   bar: { glow: [0.4, 'lamp', 2], fog: { a: 0.17, y0: 0, y1: 0.75, col: '220,170,130', v: 0.5 }, steam: [[0.585, 0.93, 60]], pane: [[0, 0, 0.17, 0.12]] },
   barmad: { glow: [0.5, 'bad', 2], dark: 0.4, fog: [{ a: 0.4, y0: 0, y1: 0.8, col: '120,40,120', v: 1.2 }, { a: 0.3, y0: 0.5, y1: 1, col: '110,15,45', v: -1.4 }], embers: [14, '255,70,90'], vig: 0.5, snd: ['drone'] },
-  barbg: { glow: [0.6, 'bad', 1], dark: 0.35, spots: [[0.345, 0.36, 44, '255,140,60', 0.3, 'neon']], dust: [18, '235,205,150'], fog: { a: 0.2, y0: 0.4, y1: 1, col: '135,115,95', v: 0.5 }, pane: [[0.02, 0, 0.2, 0.4]], vig: 0.3 },
-  jukebox: { pane: [[0, 0.02, 0.16, 0.92]], fog: { a: 0.26, y0: 0.4, y1: 1, col: '95,30,85', v: 0.8 }, embers: [8, '200,80,200'], vig: 0.45, snd: ['drone'] },
+  barbg: { glow: [0.6, 'bad', 1], dark: 0.35, spots: [[0.345, 0.36, 44, '255,140,60', 0.3, 'neon']], dust: [18, '235,205,150'], fog: { a: 0.2, y0: 0.4, y1: 1, col: '135,115,95', v: 0.5 }, pane: [[0.018, 0, 0.205, 0.4]], vig: 0.3 },
+  jukebox: { pane: [[0, 0, 0.16, 0.93]], fog: { a: 0.26, y0: 0.4, y1: 1, col: '95,30,85', v: 0.8 }, embers: [8, '200,80,200'], vig: 0.45, snd: ['drone'] },
   truedaemon: { glow: [0.45, 'bad', 2], dark: 0.35, embers: [26, '255,60,90'], pane: [[0, 0.02, 0.21, 0.42]], snd: ['drone'] },
-  aftermath: { fog: [{ a: 0.42, y0: 0, y1: 0.8, col: '120,15,30', v: 0.8, s: 1.3 }, { a: 0.3, y0: 0.5, y1: 1, col: '60,5,20', v: -0.6 }], embers: [18, '255,90,70'], pane: [[0.05, 0.02, 0.2, 0.25]], vig: 0.4, snd: ['wind'] },
+  aftermath: { fog: [{ a: 0.42, y0: 0, y1: 0.8, col: '120,15,30', v: 0.8, s: 1.3 }, { a: 0.3, y0: 0.5, y1: 1, col: '60,5,20', v: -0.6 }], embers: [28, '255,90,70'], spots: [[0.355, 0.14, 48, '255,120,60', 0.36, 'candle'], [0.935, 0.11, 44, '255,120,60', 0.3, 'candle']], pane: [[0.05, 0.02, 0.2, 0.25]], vig: 0.4, snd: ['wind'] },
   // the old cemetery
   cemetery: { glow: [0.5, 'moon', 2], spots: [[0.84, 0.1, 46, MOON, 0.3, 'moon']], fog: [{ a: 0.5, y0: 0.45, y1: 1, col: '115,130,185', v: 0.9 }, { a: 0.2, y0: 0.3, y1: 0.7, col: '90,100,150', v: -0.6 }], embers: [7, '130,220,255'], leaves: [4, AUTUMN], ground: 0.7, peek: [[0.695, 0.42, 0.009, 1.3, '150,215,255', 15]], vig: 0.35, snd: ['wind', 'owl'] },
   tombs: { glow: [0.5, 'moon', 2], spots: [[0.645, 0.055, 40, MOON, 0.3, 'moon']], fog: { a: 0.44, y0: 0.45, y1: 1, col: '115,130,185', v: 0.9 }, embers: [6, '130,220,255'], peek: [[0.23, 0.37, 0.011, 1.5, '150,215,255', 11], [0.895, 0.4, 0.011, 1.5, '150,215,255', 14]], vig: 0.4, snd: ['wind', 'owl'] },
@@ -206,7 +207,8 @@ const AIR = {
   cassian: { leaves: [12, ['#b79be0', '#9a7fd0', '#cdb4ee', '#d9b545']], beams: [[0, 0, 0.35, 0, 0.45, 0.95, SUN, 0.09]], dust: [12, SUN], snd: ['birds'] },
   cassian_hall: { beams: [[0.08, 0.06, 0.2, 0.52, 0.36, 0.46, SUN, 0.22], [0.31, 0.12, 0.345, 0.46, 0.22, 0.42, SUN, 0.18]], dust: [34, SUN], snd: ['birds'] },
   gryphon: { beams: [[0.07, 0.06, 0.18, 0.56, 0.38, 0.42, SUN, 0.22], [0.34, 0.16, 0.4, 0.5, 0.24, 0.4, SUN, 0.18]], dust: [34, SUN], glow: [0.2, 'candle', 3], chill: true },
-  drama1: { dust: [14, SUN] }, drama2: { dust: [14, SUN] },
+  drama1: { dust: [26, SUN], beams: [[0.1, 0, 0.1, 0.4, 0.28, 0.6, '255,214,140', 0.24]] }, drama2: { dust: [26, SUN], beams: [[0.1, 0, 0.1, 0.4, 0.28, 0.6, '255,214,140', 0.2], [0.605, 0.1, 0.605, 0.42, 0.24, 0.62, '255,214,140', 0.2]] },
+  ilm_table: { spots: [[0.5, 0.4, 170, '255,170,90', 0.2, 'candle']], dust: [14, WARM] },
   // the end of act 1 (story-act1.js)
   market: { glow: [0.3, 'lamp', 3], leaves: [7, AUTUMN], beams: [[0, 0, 0.35, 0, 0.45, 0.95, SUN, 0.07]], water: [[0.22, 0.56, 0.8, 0.95, 26, '255,235,205']], snd: ['birds', 'wind'] },
   market_crowd: { glow: [0.3, 'lamp', 3], leaves: [8, AUTUMN], beams: [[0, 0, 0.35, 0, 0.45, 0.95, SUN, 0.07]], snd: ['birds', 'wind'] },
@@ -216,7 +218,7 @@ const AIR = {
   stacks: { glow: [0.35, 'candle', 2], beams: [[0.02, 0.1, 0.1, 0.1, 0.2, 0.72, SUN, 0.12], [0.185, 0.08, 0.232, 0.08, 0.17, 0.62, SUN, 0.11], [0.272, 0.12, 0.3, 0.12, 0.15, 0.46, SUN, 0.09]], dust: [34, SUN], snd: ['creak'] },
   stacks_blanche: { glow: [0.3, 'lamp', 2], beams: [[0.03, 0.02, 0.12, 0.02, 0.22, 0.9, SUN, 0.1], [0.215, 0.04, 0.27, 0.04, 0.12, 0.78, SUN, 0.08]], dust: [22, SUN], snd: ['creak'] },
   stacks_lady: { glow: [0.35, 'candle', 2], beams: [[0.02, 0.1, 0.1, 0.1, 0.2, 0.72, SUN, 0.1], [0.185, 0.08, 0.232, 0.08, 0.17, 0.62, SUN, 0.09]], dust: [26, SUN], vig: 0.35, snd: ['creak'] },
-  irene: { glow: [0.2, 'eyes', 3], dust: [10, '200,215,235'], vig: 0.35 },
+  irene: { glow: [0.2, 'eyes', 3], spots: [[0.03, 0.1, 80, '255,130,70', 0.3, 'candle'], [0.97, 0.12, 80, '255,130,70', 0.3, 'candle']], dust: [16, '200,215,235'], vig: 0.35 },
   park_crowd: { glow: [0.2, 'lamp', 3], leaves: [12, AUTUMN] },
   park_lady: { glow: [0.2, 'lamp', 3], leaves: [10, AUTUMN], vig: 0.3 },
   grenkov_tells: { glow: [0.5, 'candle', 1], spots: [[0.155, 0.2, 90, '255,165,80', 0.34, 'candle']], dust: [14, '255,190,120'], snd: ['fire'] },
@@ -258,7 +260,7 @@ const AIR = {
   townhall_walk1: { vig: 0.2, snd: ['wind'] }, townhall_walk2: { vig: 0.2, snd: ['wind'] }, townhall_walk3: { vig: 0.2, snd: ['wind'] },
   sayu_kick: { embers: [20, '255,214,120'], glow: [0.3, 'lamp', 2] },
   sayu_wink: { glow: [0.35, 'lamp', 2], embers: [10, '255,214,120'], vig: 0.2 },
-  aff_winnie: { glow: [0.35, 'candle', 2], spots: [[0.03, 0.35, 60, '255,170,80', 0.3, 'candle']], pane: [[0.7, 0.06, 0.86, 0.36]], dust: [10, WARM] },
+  aff_winnie: { glow: [0.35, 'candle', 2], spots: [[0.03, 0.35, 60, '255,170,80', 0.3, 'candle']], pane: [[0.7, 0.05, 0.86, 0.19], [0.805, 0.19, 0.86, 0.36]], dust: [10, WARM] },
 };
 // the splash arts: sparks in the colour of the principle
 Object.entries({ splash: '150,225,205', splash_kratos: '255,80,80', splash_metanoia: '255,160,70', splash_harmonia: '255,215,110', splash_genesis: '150,235,110', splash_gnosis: '190,100,255', splash_apeiron: '90,170,255', isabella: '255,80,90', kazsplash: '90,190,255', grenkovsplash: '220,235,255', grenkovfull: '255,214,120', blanchefull: '150,235,120', blanchesplash: '150,235,120', johnsplash: '255,160,70', sayusplash: '255,214,110', winniesplash: '200,100,255' })
@@ -316,11 +318,11 @@ function drawSteam(x, t, [fx, fy, h]) {
 const airList = (v) => (Array.isArray(v) ? v : v ? [v] : []);
 // what's behind the people: the lights, the fog, whatever is looking. fight: a fight is on (the dust and sparks wait for airFront)
 function airBack(x, W, H, t, key, fight) {
-  airClock(t);
-  const q = airLevel(), e = AIR[key], im = A.img['art_' + key]; if (!q || !e || !airMap || !im || !im.width) return;
+  const q = airLevel(), e = AIR[key] || {}, im = A.img['art_' + key]; if (!q || !(AIR[key] || LIFE[key]) || !airMap || airMap.iw !== im.width || !im.width) return;
   const k = q === 2 ? 1 : 0.5;
   x.save(); soft(x);
-  if (airMap.dw < W - 1 || airMap.dh < H - 1) { x.beginPath(); x.rect(airMap.dx, airMap.dy, airMap.dw, airMap.dh); x.clip(); } // a picture shown whole, on black: nothing drifts over the bars
+  const shown = (LIFE[key] || {}).shown || 1; if (airMap.dw * shown < W - 1 || airMap.dh < H - 1) { x.beginPath(); x.rect(airMap.dx, airMap.dy, airMap.dw * shown, airMap.dh); x.clip(); } // a picture shown whole, on black: nothing drifts over the bars
+  lifeBack(x, W, H, t, key, im, k); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; soft(x);
   if (e.dark) { const f = flick('bad', t); if (f < 0.5) { x.globalAlpha = e.dark; x.fillStyle = '#04030a'; x.fillRect(0, 0, W, H); } }
   if (e.chill && S && S.sch) { const c = Math.pow(Math.max(0, Math.sin(t / 5600)), 6); if (c > 0.01) { x.globalCompositeOperation = 'multiply'; x.globalAlpha = c; x.fillStyle = 'rgb(118,138,190)'; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'; } } // like a cloud going over the sun. There are no clouds
   x.globalCompositeOperation = 'lighter';
@@ -331,24 +333,25 @@ function airBack(x, W, H, t, key, fight) {
   airList(e.water).forEach(([x0, y0, x1, y1, n, col]) => { const [ax, ay] = airAt(x0, y0), [bx, by] = airAt(x1, y1); x.fillStyle = `rgb(${col})`;
     for (let i = 0; i < n * k; i++) { const T = 1500 + 1700 * hsh(i + 2), u = t / T + hsh(i), c = Math.floor(u), d = hsh(c * 3 + i * 9); x.globalAlpha = 0.4 * Math.sin((u - c) * Math.PI); x.fillRect(ax + hsh(c * 11 + i) * (bx - ax), ay + d * (by - ay), 3 + 8 * d, 0.5 + 0.6 * d); } });
   x.globalCompositeOperation = 'source-over';
-  airList(e.pane).forEach((p) => drawPane(x, t, p, 34 * k));
+  airList(e.pane).forEach((p) => drawPane(x, t, p, 40 * k * paneRain(key)));
   fog(x, W, H, t, airList(e.fog), e.vig ? [['2,2,10', e.vig]] : []);
   airList(e.peek).forEach((p, i) => drawPeek(x, t, p, i));
   airList(e.steam).forEach((s) => drawSteam(x, t, s));
-  if (!fight) airMotes(x, W, H, t, e, k);
+  if (!fight) airMotes(x, W, H, t, e, k, key);
   x.restore();
 }
-function airMotes(x, W, H, t, e, k) {
+function airMotes(x, W, H, t, e, k, key) {
   x.globalCompositeOperation = 'lighter';
   if (e.dust) drawDust(x, W, H, t, e.dust, k);
   if (e.embers) drawEmbers(x, W, H, t, e.embers, k);
   x.globalCompositeOperation = 'source-over';
   if (e.leaves) drawLeaves(x, W, H, t, e.leaves);
+  lifeFront(x, W, H, t, key, k);
 }
-// raindrops landing: little rings on the wet ground (view.wet: how hard it's raining)
-function airRain(x, W, H, t, key, wet) {
-  const e = AIR[key]; if (!wet || !e || !e.ground || !airLevel()) return;
-  const y0 = airAt(0, e.ground)[1], n = (wet === 2 ? 46 : 16) * (airLevel() / 2); x.lineWidth = 0.5;
+// raindrops landing: little rings on the wet ground. lv: how hard it's raining (weather.js)
+function airRain(x, W, H, t, key, lv) {
+  const e = AIR[key]; if (lv <= 0.02 || !e || !e.ground || !airLevel()) return;
+  const y0 = airAt(0, e.ground)[1], n = (8 + 74 * lv) * (airLevel() / 2); x.lineWidth = 0.5;
   for (let i = 0; i < n; i++) {
     const u = t / 520 + hsh(i), c = Math.floor(u), p = u - c, d = hsh(c * 13 + i * 5), py = y0 + (H - y0) * d, px = hsh(c * 7 + i * 3) * W, s = (0.5 + d) * 3.4;
     x.globalAlpha = 0.34 * (1 - p); x.strokeStyle = '#cfe0ff'; x.beginPath(); x.ellipse(px, py, s * p, s * p * 0.32, 0, 0, 7); x.stroke();
@@ -439,36 +442,43 @@ function airFront(x, W, H, t, key) {
   if (wind) edges.push(['0,0,0', 0.5, 0.2]);
   if (S.hp > 0 && hp < 0.3 && !B.opt.solo) { const p = (t % 1000) / 1000, b = Math.max(0, 1 - p * 5) + 0.7 * Math.max(0, 1 - Math.abs(p - 0.28) * 7); edges.push(['190,8,20', (CALM.matches ? 0.3 : 0.16 + 0.26 * b) * (1.2 - hp), 0.52]); } // nearly down: you can feel your own pulse
   fog(x, W, H, t + 7000, f && q === 2 ? [f.front] : [], edges);
-  if (e) airMotes(x, W, H, t, e, k);
+  if (e) airMotes(x, W, H, t, e, k, key);
   x.restore();
 }
 
 // ---- what a place sounds like, under the music: a bed of wind or dread that fades in and out, and small sounds now and then
-const airBeds = {}; let airNext = {};
+const airBeds = {}; let airNext = {}, tickTock = false;
 function airSound() {
   if (!actx || actx.state !== 'running') return;
   const key = view.art || (S && view.scene === 'room' ? 'home' : PLACE_ART[view.scene]), fight = inFight() && S && S.hp > 0 && S.hp < stat('maxHp') * 0.3;
-  const want = !S || view.hush || !OPT.sound || document.querySelector('.cmap') ? [] : view.dream ? ['drone'] : ((AIR[key] || {}).snd || []).concat(dreadNow() > 0.3 ? ['drone'] : []), vol = 0.4 + OPT.music * 0.6, now = actx.currentTime;
-  ['wind', 'drone'].forEach((b) => {
-    const on = want.includes(b) ? (b === 'wind' ? 0.16 : 0.045) * vol : 0;
+  const want = !S || view.hush || !OPT.sound || document.querySelector('.cmap') ? [] : view.dream ? ['drone'] : ((AIR[key] || {}).snd || []).concat((LIFE[key] || {}).snd || [], dreadNow() > 0.3 ? ['drone'] : []), vol = 0.4 + OPT.music * 0.6, now = actx.currentTime;
+  ['wind', 'drone', 'murmur'].forEach((b) => {
+    const on = want.includes(b) ? { wind: 0.16, drone: 0.045, murmur: 0.05 }[b] * vol : 0;
     if (!airBeds[b]) {
       if (!on) return;
       const g = actx.createGain(); g.gain.value = 0; g.connect(actx.destination);
-      if (b === 'wind') { // noise through a filter that wanders up and down
+      if (b !== 'drone') { // noise through a filter that wanders up and down: slowly for the wind, quicker and higher for a lot of people talking at once
+        const crowd = b === 'murmur';
         const n = actx.sampleRate * 5, buf = actx.createBuffer(1, n, actx.sampleRate), d = buf.getChannelData(0); let v = 0; for (let i = 0; i < n; i++) { v = 0.94 * v + 0.06 * (Math.random() * 2 - 1); d[i] = v * 5 * Math.min(1, i / 9000, (n - i) / 9000); }
         const s = actx.createBufferSource(), f = actx.createBiquadFilter(), lfo = actx.createOscillator(), lg = actx.createGain();
-        s.buffer = buf; s.loop = true; f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = 3; lfo.frequency.value = 0.09; lg.gain.value = 210; lfo.connect(lg).connect(f.frequency); s.connect(f).connect(g); s.start(); lfo.start();
+        s.buffer = buf; s.loop = true; f.type = 'bandpass'; f.frequency.value = crowd ? 560 : 420; f.Q.value = crowd ? 1.6 : 3; lfo.frequency.value = crowd ? 2.3 : 0.09; lg.gain.value = crowd ? 150 : 210; lfo.connect(lg).connect(f.frequency); s.connect(f).connect(g); s.start(); lfo.start();
       } else [41, 43.4, 61.8].forEach((fq, i) => { const o = actx.createOscillator(), og = actx.createGain(); o.type = i === 2 ? 'triangle' : 'sine'; o.frequency.value = fq; og.gain.value = i === 2 ? 0.35 : 1; o.connect(og).connect(g); o.start(); }); // two low notes just out of tune: they throb
       airBeds[b] = { g, v: -1 };
     }
     const bed = airBeds[b]; if (bed.v !== on) { bed.v = on; bed.g.gain.cancelScheduledValues(now); bed.g.gain.setValueAtTime(bed.g.gain.value, now); bed.g.gain.linearRampToValueAtTime(on, now + 2); }
   });
-  const every = (k, lo, hi, play) => { if (!airNext[k]) airNext[k] = now + Math.random() * hi * 0.5; if (now >= airNext[k]) { airNext[k] = now + lo + Math.random() * (hi - lo); play(now); } };
+  const every = (k, lo, hi, play) => { if (!airNext[k]) airNext[k] = now + Math.random() * hi * 0.5; if (now >= airNext[k]) { airNext[k] = now + lo + Math.random() * (hi - lo); play(now); soundWord(k); } }; // (and some of them are written into the picture: words.js)
+  const steady = (k, every1, play) => { if (!(airNext[k] > now - every1)) airNext[k] = now + 0.1; for (; airNext[k] < now + 0.6; airNext[k] += every1) { play(airNext[k]); soundWord(k); } }; // (a beat that has to be even is laid out a little ahead)
   if (want.includes('fire')) every('fire', 0.1, 0.9, (t) => { for (let i = 0; i < 1 + Math.random() * 3; i++) sNoise(t + Math.random() * 0.4, 0.02 + Math.random() * 0.03, 0.026 * vol, 'bandpass', 1400 + Math.random() * 2600, 900, 2); });
   if (want.includes('drip')) every('drip', 1.6, 5, (t) => [0, 0.21, 0.43].forEach((d, i) => sTone(t + d, 0.07, (0.07 * vol) / (1 + i * 2.2), 'sine', 1500 - i * 40, 720)));
   if (want.includes('creak')) every('creak', 11, 26, (t) => { sTone(t, 0.8, 0.034 * vol, 'sawtooth', 160 + Math.random() * 60, 105); sTone(t + 0.3, 0.6, 0.028 * vol, 'sawtooth', 210, 150); });
   if (want.includes('owl')) every('owl', 13, 30, (t) => [0, 0.5, 0.68].forEach((d, i) => sTone(t + d, i ? 0.16 : 0.34, 0.05 * vol, 'sine', 390, 350)));
   if (want.includes('birds')) every('birds', 1.8, 6.5, (t) => { const f = 2300 + Math.random() * 1500; for (let i = 0; i < 2 + Math.random() * 4; i++) sTone(t + i * 0.13, 0.08, 0.03 * vol, 'sine', f * (1 + 0.1 * Math.random()), f * (i % 2 ? 0.8 : 1.25)); });
+  if (want.includes('page')) every('page', 9, 24, (t) => { sNoise(t, 0.22, 0.03 * vol, 'highpass', 1800, 5200, 0.8); sNoise(t + 0.16, 0.1, 0.02 * vol, 'highpass', 4200, 2600, 0.8); });
+  if (want.includes('clink')) every('clink', 4, 11, (t) => [0, 0.09].forEach((d, i) => { sTone(t + d, 0.24, 0.016 * vol, 'sine', 3300 + i * 420, 3260 + i * 420); sTone(t + d, 0.1, 0.008 * vol, 'sine', 5200, 5100); }));
+  if (want.includes('keys')) every('keys', 2, 7, (t) => { let d = 0; for (let i = 0; i < 4 + Math.random() * 9; i++) { sNoise(t + d, 0.018, 0.045 * vol, 'bandpass', 2300 + Math.random() * 1400, 1500, 2); d += 0.06 + Math.random() * 0.12; } });
+  if (want.includes('beep')) steady('beep', 1.05, (t) => sTone(t, 0.09, 0.011 * vol, 'sine', 940));
+  if (want.includes('tick')) steady('tick', 1, (t) => { tickTock = !tickTock; sNoise(t, 0.022, 0.05 * vol, 'bandpass', tickTock ? 2600 : 1900, 1500, 5); }); // (an old clock, somewhere in the room)
   if (fight && OPT.sound) every('heart', 0.8, 0.85, (t) => { sTone(t, 0.14, 0.3 * vol, 'sine', 62, 38); sTone(t + 0.27, 0.12, 0.2 * vol, 'sine', 56, 36); });
 }
 

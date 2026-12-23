@@ -1293,3 +1293,100 @@ body.play .menu.choice.two{grid-template-columns:1fr 1fr}
   .cc .difs{margin-top:0}.cc .difs button{padding:4px;font-size:15px;min-height:30px}
   .cc .actions{margin-top:0}.cc .actions .btn{min-height:36px;font-size:17px;padding:4px 18px}.cc .skip{font-size:15px}
 }
+
+/* ---- words that move (js/game/words.js). Every word of a line is in its place from the start and lights up in turn (.in); how, depends on who's talking and on their mood */
+.ws .w{display:inline-block;opacity:0;white-space:nowrap}
+.ws .w.in{opacity:1;animation:wIn .2s ease-out}
+.ws .l,.lt{display:inline-block}
+@keyframes wIn{from{opacity:0;translate:0 .22em}}
+@keyframes wSoft{from{opacity:0;translate:-.18em 0}}
+@keyframes wGold{0%{opacity:0;translate:0 .3em;text-shadow:0 0 22px #ffe9a8,0 0 8px #fff}55%{opacity:1;text-shadow:0 0 18px #ffdf8a,0 0 6px #fff}100%{translate:0 0;text-shadow:0 0 9px #f2c23066}}
+@keyframes wFloat{0%,100%{translate:0 0}50%{translate:0 -.09em}}
+@keyframes wVile{0%{opacity:0;translate:.12em -.08em;skew:0;text-shadow:-3px 0 #ff2b4a,3px 0 #6a3cff}40%{opacity:.8;translate:-.1em .05em;text-shadow:2px 0 #ff2b4a,-2px 0 #6a3cff}100%{translate:0 0;text-shadow:0 0 0 #0000}}
+@keyframes wTwitch{0%,93%,100%{translate:0 0;text-shadow:0 0 0 #0000}94%{translate:.08em -.05em;text-shadow:-2px 0 #ff2b4acc,2px 0 #6a3cffcc}96%{translate:-.09em .04em;text-shadow:2px 0 #ff2b4acc,-2px 0 #6a3cffcc}98%{translate:.04em .03em}}
+@keyframes wMem{from{opacity:0;filter:blur(5px)}}
+@keyframes wWire{0%{opacity:0;translate:.1em 0}30%{opacity:.9;color:#9fe0ff}45%{opacity:.3}60%{opacity:1;color:#c9eeff;translate:-.04em 0}100%{translate:0 0}}
+@keyframes wSlam{0%{opacity:0;scale:1.7}60%{opacity:1;scale:.95}100%{scale:1}}
+@keyframes wDroop{from{opacity:0;translate:0 -.3em}}
+@keyframes wBubble{0%{opacity:0;translate:0 .25em}45%{opacity:1;translate:0 -.24em}75%{translate:0 .05em}100%{translate:0 0}}
+@keyframes wBang{0%{opacity:0;scale:.6}50%{opacity:1;scale:1.16}100%{scale:1}}
+@keyframes lShake{0%,100%{translate:0 0;rotate:0deg}20%{translate:-.06em .05em;rotate:-3deg}40%{translate:.06em -.06em;rotate:3deg}60%{translate:-.04em -.05em;rotate:-2deg}80%{translate:.05em .06em;rotate:2deg}}
+@keyframes lBounce{0%,100%{translate:0 0}35%{translate:0 -.28em}65%{translate:0 .03em}}
+@keyframes lWave{0%,100%{translate:0 0}50%{translate:0 -.16em}}
+@keyframes lDot{0%{opacity:0;translate:0 -.3em}100%{opacity:1;translate:0 0}}
+.ws.soft .w.in{animation:wSoft .38s ease-out}
+.ws.gold .w.in{text-shadow:0 0 9px #f2c23066;animation:wGold .95s ease-out,wFloat 3.8s ease-in-out calc(.95s + var(--i)*.16s) infinite}
+.ws.vile .w.in{animation:wVile .3s linear,wTwitch 5.3s linear calc(1s + var(--i)*-1.37s) infinite}
+.ws.mem .w.in{animation:wMem .6s ease-out}
+.ws.wire .w.in{animation:wWire .26s linear}
+.ws.slam .w.in{animation:wSlam .19s cubic-bezier(.2,.9,.3,1)}
+.ws.droop .w.in{animation:wDroop .6s ease-out}
+.ws.bubble .w.in{animation:wBubble .42s ease-out}
+.ws.thought{color:#d9d0ea;font-style:italic}.ws.thought .w.in{animation:wSoft .45s ease-out}
+.ws .w.bang.in{animation:wBang .28s ease-out}.ws.slam .w.bang.in{animation:wSlam .22s cubic-bezier(.2,.9,.3,1)}
+.ws .w.loud.in .l{animation:lShake .13s linear calc(var(--j)*-.05s) 9}
+.ws .w.ha.in .l{animation:lBounce .5s ease-in-out calc(var(--j)*.055s) 3}
+.ws .w.long.in .l{animation:lWave .8s ease-in-out calc(var(--j)*.06s) 3}
+.ws .w.in .dot{animation:lDot .22s ease-out calc(var(--j)*.13s) backwards}
+.ws.still .w.in,.ws.still .w.in .l{animation:none}
+/* the box jolts when somebody shouts */
+@keyframes talkJolt{0%,100%{translate:0 0}20%{translate:-5px 3px}40%{translate:5px -3px}60%{translate:-3px -2px}80%{translate:2px 2px}}
+.talk.jolted{animation:talkJolt .3s linear}
+/* ---- portraits: how a face takes a line (moodMove(), ui.js), and it moves a little while they talk */
+@keyframes fTilt{0%,100%{rotate:0deg}35%,70%{rotate:-2.5deg}}
+@keyframes fLaugh{0%,40%,80%,100%{translate:0 0}20%{translate:0 -9px}60%{translate:0 -6px}90%{translate:0 -3px}}
+@keyframes fRage{0%,100%{translate:0 0;scale:1}10%{translate:-6px 2px;scale:1.05}25%{translate:6px -2px;scale:1.05}40%{translate:-5px -1px}60%{translate:4px 1px}80%{translate:-2px 0}}
+@keyframes fSulk{0%{translate:0 0}45%,100%{translate:0 5px}}
+@keyframes fHop{0%,100%{translate:0 0}40%{translate:0 -8px}70%{translate:0 1px}}
+@keyframes fShock{0%,100%{translate:0 0;scale:1}25%{translate:0 -10px;scale:1.07}}
+@keyframes fHurt{0%,100%{translate:0 0}20%{translate:-6px 0}40%{translate:5px 0}60%{translate:-4px 0}80%{translate:2px 0}}
+@keyframes fTalk{0%,100%{translate:0 0}50%{translate:0 -1.5px}}
+@keyframes fIdle{0%,100%{scale:1}50%{scale:1.018}}
+.vn .card.tilt,.talk .pf.tilt{animation:fTilt .9s ease-in-out}
+.vn .card.laugh,.talk .pf.laugh{animation:fLaugh .8s ease-in-out}
+.vn .card.rage,.talk .pf.rage{animation:fRage .42s linear}
+.vn .card.sulk,.talk .pf.sulk{animation:fSulk 1s ease-out forwards}
+.talk .pf.hop{animation:fHop .45s ease}.talk .pf.shock{animation:fShock .45s cubic-bezier(.2,1.4,.4,1)}.talk .pf.hurt{animation:fHurt .5s linear}
+.vn .card.speak canvas{transform-origin:50% 100%;animation:fIdle 3.6s ease-in-out infinite}
+.vn.typing .card.speak canvas,.talk.typing .pf canvas{animation:fTalk .24s ease-in-out infinite}
+/* the marks beside them */
+.mk{position:absolute;z-index:3;width:54px;height:43px;pointer-events:none;line-height:0}
+.mk svg{width:100%;height:100%;overflow:visible;fill:none;stroke:#ffd23e;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 1px #000) drop-shadow(0 2px 0 #1a0f08)}
+.mk.flip{transform:scaleX(-1)}
+.mk svg.huff{stroke:#ff6a52}
+@keyframes mkBurst{0%{opacity:0;scale:.3}25%{opacity:1;scale:1.2}40%,75%{opacity:1;scale:1}100%{opacity:0;scale:1.08}}
+@keyframes mkHa{0%{opacity:0;translate:0 6px}15%,30%{opacity:1;translate:0 0}45%{translate:0 5px}60%{translate:0 -2px}75%{opacity:1;translate:0 3px}100%{opacity:0;translate:0 -8px}}
+@keyframes mkHuff{0%{opacity:0;translate:0 9px;scale:.8}25%{opacity:1}100%{opacity:0;translate:0 -13px;scale:1.1}}
+.mk .burst{animation:mkBurst 1.05s ease-out .12s both;transform-origin:20% 100%}.mk .ha{animation:mkHa 1.3s ease-in-out both}.mk .huff{animation:mkHuff 1.25s ease-out both}
+/* ---- a title, letter by letter; and a place giving its name */
+.lw{white-space:nowrap;display:inline-block}
+@keyframes ltIn{0%{opacity:0;translate:0 .35em;filter:blur(6px)}100%{opacity:1;translate:0 0;filter:blur(0)}}
+@keyframes ltDrift{0%,100%{translate:0 0}50%{translate:0 -.035em}}
+.titlecard.on b .lt{animation:ltIn 1.1s cubic-bezier(.2,.7,.3,1) calc(.25s + var(--j)*.055s) both,ltDrift 5s ease-in-out calc(1.4s + var(--j)*.21s) infinite}
+.titlecard .cardrain{position:absolute;inset:0;overflow:hidden;opacity:0;transition:opacity 1.6s;-webkit-mask-image:radial-gradient(ellipse at 50% 50%,#0004 8%,#000 60%);mask-image:radial-gradient(ellipse at 50% 50%,#0004 8%,#000 60%)}
+.titlecard.on .cardrain{opacity:.5}.titlecard.off .cardrain{opacity:0}
+.titlecard .cardrain i{position:absolute;inset:-420px -200px 0;rotate:8deg;background-size:420px 420px;animation:cardRain .95s linear infinite;will-change:transform}
+.titlecard .cardrain i+i{background-size:300px 300px;opacity:.6;animation:cardRain2 1.05s linear infinite}
+@keyframes cardRain{to{transform:translate3d(0,420px,0)}}
+@keyframes cardRain2{to{transform:translate3d(0,300px,0)}}
+.titlecard>div{position:relative}
+.placename{position:absolute;left:4.5%;top:21%;z-index:3;pointer-events:none;max-width:70%;text-shadow:0 2px 14px #000,0 0 3px #000,0 0 30px #000a;animation:pnOut 1.1s ease-in var(--hold,3.4s) both}
+/* a soft dark patch behind the name, so it reads on anything; low: further down, where there are faces at the top */
+.placename::before{content:'';position:absolute;z-index:-1;inset:-46px -90px -46px -90px;background:radial-gradient(closest-side,#04050dc4,#04050d8a 48%,#04050d00);animation:pnSub 1s ease-out both}
+.placename.low{top:53%}.placename.low::before{top:-18px}
+.placename b{display:block;font:700 clamp(28px,4.7vw,58px)/1.05 'Cinzel',Georgia,serif;color:#f6ebcd;letter-spacing:.03em}
+.placename small{display:block;margin-top:5px;font:italic clamp(16px,1.9vw,24px) 'Crimson Pro',Georgia,serif;color:#e6ecf8;letter-spacing:.08em;animation:pnSub 1.2s ease-out .9s both}
+.placename::after{content:'';display:block;margin-top:9px;height:2px;width:clamp(120px,20vw,260px);background:linear-gradient(90deg,#f2c14e,#f2c14e00);transform-origin:0 50%;animation:pnLine 1.3s cubic-bezier(.2,.7,.2,1) .5s both}
+.placename .lt{animation:ltIn .8s cubic-bezier(.2,.7,.3,1) calc(var(--j)*.045s) both}
+@keyframes pnSub{from{opacity:0;letter-spacing:.35em}}
+@keyframes pnLine{from{transform:scaleX(0)}}
+@keyframes pnOut{to{opacity:0;translate:-10px 0}}
+/* a small sound, written where it comes from */
+.snd{position:absolute;z-index:2;pointer-events:none;translate:-50% -50%;rotate:var(--tilt);white-space:nowrap;font:italic 600 clamp(15px,2vw,26px) 'Crimson Pro',Georgia,serif;letter-spacing:.06em;color:#e8e2f4;text-shadow:0 0 3px #000,0 1px 3px #000,0 0 12px #000a;animation:sndGo 2.3s ease-out both}
+.snd .lt{animation:lWave .7s ease-in-out calc(var(--j)*.06s) 2}
+@keyframes sndGo{0%{opacity:0;scale:.7}14%{opacity:.92;scale:1.04}60%{opacity:.8;scale:1}100%{opacity:0;scale:1.05}}
+@keyframes sndDrop{0%{opacity:0;margin-top:-14px}14%{opacity:.92}30%{margin-top:0}100%{opacity:0;margin-top:9px}}
+@keyframes sndUp{0%{opacity:0;margin-top:8px}20%{opacity:.9}100%{opacity:0;margin-top:-24px}}
+.snd.drip{color:#a9cdf2;animation-name:sndDrop}.snd.owl,.snd.birds{animation-name:sndUp}.snd.birds{color:#fdf0cf}.snd.owl{color:#c5cdea}.snd.fire{color:#ffc48a}.snd.beep{color:#8ff0c0;font-style:normal}.snd.tick{color:#e9d6a8}
+.snd.thunder{font-size:clamp(24px,4vw,52px);font-weight:700;color:#c9d6f5;letter-spacing:.12em}.snd.thunder .lt{animation:lShake .16s linear calc(var(--j)*-.05s) 12}
+@media(prefers-reduced-motion:reduce){.ws .w.in,.ws .w.in .l,.talk.jolted,.vn .card,.vn .card canvas,.talk .pf,.talk .pf canvas,.mk svg,.placename .lt,.placename small,.placename::after,.titlecard.on b .lt{animation:none!important}}

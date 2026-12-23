@@ -186,6 +186,9 @@ function vnPic(who, mood) {
 // (her laughing face comes from the hug, Isabella's cheek and all: only while that picture is up)
 let vnEl = null;
 function vnHide() { if (vnEl) { const el = vnEl; vnEl = null; el.classList.add('out'); setTimeout(() => el.remove(), 300); } }
+// how a portrait takes a line (css .shock and the rest): a jump, a shake, a laugh, a sulk
+const FACE_MOVES = { shock: 'shock', gasp: 'shock', stun: 'shock', hurt: 'hurt', grin: 'hop', happy: 'hop', smug: 'tilt', wink: 'tilt', think: 'tilt', huff: 'tilt', laugh: 'laugh', giggle: 'laugh', angry: 'rage', fury: 'rage', shout: 'rage', yell: 'rage', sad: 'sulk', cry: 'sulk', sheepish: 'sulk' };
+function moodMove(el, mood) { el.classList.remove('shock', 'hurt', 'hop', 'tilt', 'laugh', 'rage', 'sulk'); void el.offsetWidth; if (FACE_MOVES[mood]) el.classList.add(FACE_MOVES[mood]); }
 function vnSay(who, mood) {
   if (!stage) return;
   if (!vnEl || !stage.wrap.contains(vnEl)) {
@@ -195,7 +198,7 @@ function vnSay(who, mood) {
   }
   const cards = { l: vnEl.querySelector('.l'), r: vnEl.querySelector('.r') };
   if (!B) view.rest = null;
-  if (!isChar(who)) { cards.l.classList.remove('speak'); cards.r.classList.remove('speak'); return; } // narration: both listen
+  if (!isChar(who)) { cards.l.classList.remove('speak'); cards.r.classList.remove('speak'); vnEl.querySelectorAll('.mk').forEach((m) => m.remove()); return; } // narration: both listen
   const side = who === 'hero' ? 'l' : 'r', card = cards[side], other = cards[side === 'l' ? 'r' : 'l'];
   const key = who + '|' + mood, h = Math.round(stage.wrap.clientHeight * 0.5);
   if (card.dataset.key !== key || card.dataset.h !== String(h)) {
@@ -206,9 +209,7 @@ function vnSay(who, mood) {
     if (swap) { card.classList.remove('swap'); void card.offsetWidth; card.classList.add('swap'); }
   }
   card.classList.add('on', 'speak'); other.classList.remove('speak');
-  card.classList.remove('shock', 'hurt', 'hop'); void card.offsetWidth;
-  const fx = { shock: 'shock', hurt: 'hurt', grin: 'hop', happy: 'hop', laugh: 'hop' }[mood];
-  if (fx) card.classList.add(fx);
+  moodMove(card, mood); faceMarks(vnEl, card, mood, side === 'l');
 }
 let talking = null;
 const must = (cue) => Object.assign(cue, { must: true }); // a cue that changes more than the picture (a name learned, the weather): it runs even if the talk is skipped before it
@@ -226,12 +227,14 @@ function talk(lines) {
     // (view.live: they're all on the stage already, so nobody needs one)
     const chars = new Set(lines.map((l) => l[0]).filter(isChar)), vnOk = !B || chars.size >= 2;
     const cont = performance.now() - talkEnd < 300 ? ' cont' : '';
-    const cv = box.querySelector('canvas'), h = box.querySelector('h4'), p = box.querySelector('p');
-    let i = 0, full = '', n = 0, timer = null;
+    const cv = box.querySelector('canvas'), h = box.querySelector('h4'), p = box.querySelector('p'), pf = box.querySelector('.pf');
+    let i = 0, say = null, n = 0, hold = 0, timer = null;
+    const stopped = () => { clearInterval(timer); timer = null; box.classList.remove('typing'); if (vnEl) vnEl.classList.remove('typing'); };
     function show() {
-      if (i >= lines.length) { box.remove(); talking = null; talkEnd = performance.now(); document.body.classList.remove('talking'); done(); return; }
+      if (i >= lines.length) { box.remove(); talking = null; talkEnd = performance.now(); document.body.classList.remove('talking'); camSpeaks(null); done(); return; }
       const [who, mood, text, cue] = lines[i], parts = who.split(':');
       if (cue) cue();
+      camSpeaks(isChar(who) ? who : null, mood); // the camera leans towards whoever it is (living.js)
       const vn = vnOk && !view.art && !view.live && (isChar(who) || vnEl);
       if (vn) vnSay(who, mood); else vnHide();
       box.className = 'talk ' + parts[0] + (vn && isChar(who) ? ' staged' : '') + cont + (who === 'hero' && dreadNow() > 0.5 ? ' fear' : '');
@@ -262,15 +265,23 @@ function talk(lines) {
       else if (parts[0] === 'e') { pixelCanvas(cv, enemyHead(parts[1]), PF); h.textContent = parts[2] || D.ENEMIES[parts[1]].name; }
       else if (who === 'caller') h.textContent = 'Unknown number'; // no face to show: a voice on the phone
       else h.textContent = who === 'tip' ? 'Tip' : '';
-      full = typeof text === 'function' ? text() : text; n = 0; p.textContent = '';
-      if (OPT.text >= 3) { p.textContent = full; return; }
-      timer = setInterval(() => { n += 2 * OPT.text; p.textContent = full.slice(0, n); if (n >= full.length) { clearInterval(timer); timer = null; } }, 20);
+      moodMove(pf, isChar(who) ? mood : ''); if (!vn) faceMarks(box, pf, isChar(who) ? mood : '');
+      say = sayWords(p, typeof text === 'function' ? text() : text, who, mood); n = 0; hold = 0; // (words.js)
+      if (say.kind === 'slam') { box.classList.remove('jolted'); void box.offsetWidth; box.classList.add('jolted'); }
+      if (OPT.text >= 3) { say.all(); return; }
+      box.classList.add('typing'); if (vnEl && vn) vnEl.classList.add('typing');
+      let last = performance.now();
+      timer = setInterval(() => { // two letters every 20 ms (four on Fast), and a breath at every comma and full stop. By the clock: a busy phone doesn't talk slower
+        const now = performance.now(), ticks = Math.min(12, Math.max(1, Math.round((now - last) / 20))); last = now;
+        for (let c = 0; c < 2 * OPT.text * ticks; c++) { if (hold >= 1) { hold -= 1; continue; } n += 1 / say.slow; const k = Math.floor(n); if (k !== Math.floor(n - 1 / say.slow)) hold += say.wait(k); }
+        say.show(n); if (n >= say.n) stopped();
+      }, 20);
     }
     function next() {
-      if (timer) { clearInterval(timer); timer = null; p.textContent = full; return; }
+      if (timer) { stopped(); say.all(); return; }
       i++; sfx('blip'); show();
     }
-    box.querySelector('.skipall').addEventListener('click', (e) => { e.stopPropagation(); if (timer) clearInterval(timer); timer = null; lines.slice(i + 1).forEach((l) => { if (l[3] && l[3].must) l[3](); }); i = lines.length; if (view.memory && !view.dream) memory(false); view.hush = false; if (view.dread && !B) dread(0); sfx('blip'); show(); }); // (a memory skipped halfway through doesn't leave the picture red)
+    box.querySelector('.skipall').addEventListener('click', (e) => { e.stopPropagation(); stopped(); lines.slice(i + 1).forEach((l) => { if (l[3] && l[3].must) l[3](); }); i = lines.length; if (view.memory && !view.dream) memory(false); view.hush = false; if (view.dread && !B) dread(0); sfx('blip'); show(); }); // (a memory skipped halfway through doesn't leave the picture red)
     // tap anywhere on the stage (not just the box) to move on
     const tapStage = (e) => { if (talking === next && !box.contains(e.target)) next(); };
     stage.wrap.addEventListener('click', tapStage);
@@ -359,6 +370,7 @@ const setArt = (k, ms = 900) => {
   if (k && S && !FREE) artSeen(k);
   if (k) vnHide();
   Object.assign(view, { art: k, artT0: clock(), artMs: ms / OPT.speed, rest: null, faint: null });
+  if (k) { namePlace(k); const jar = (LIFE[k] || {}).shake; if (jar && airLevel()) setTimeout(() => { if (view.art === k) quake(420, 8 * jar); }, ms * 0.3); } // where you are (words.js); and a picture with a blow in it lands like one
 };
 // fades to and from black, slow enough to land: blackIn resolves once the screen is black
 async function blackIn(ms) {
@@ -402,7 +414,7 @@ function eyesGone(lids) { if (lids) lids.remove(); if (stage) stage.cv.getAnimat
 async function titleCard(sub, name, { fadeIn = 0, hold = 2800, out = 4200, keep = false } = {}) {
   const el = fadeIn ? await blackIn(fadeIn) : await blackIn(1);
   if (!el) return null;
-  el.innerHTML = `<div><small>${esc(sub)}</small><b>${esc(name)}</b></div>`;
+  el.innerHTML = `<div><small>${esc(sub)}</small><b></b></div>`; lettered(el.querySelector('b'), name); if (sub) cardRain(el); // (words.js)
   await sleep(400); el.classList.add('on'); // the words fade up
   await sleep(2200 + hold);
   el.classList.add('off'); // the words fade out first

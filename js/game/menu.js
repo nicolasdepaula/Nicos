@@ -478,7 +478,7 @@ const optRows = () => [
   ['haptics', 'Vibration', OPT.haptics ? 'On' : 'Off', () => { OPT.haptics = !OPT.haptics; buzz('up'); }, !navigator.vibrate],
   ['text', 'Text speed', optName(TEXTS, OPT.text), () => (OPT.text = cyc(TEXTS, OPT.text))],
   ['speed', 'Battle speed', optName(SPEEDS, OPT.speed), () => (OPT.speed = cyc(SPEEDS, OPT.speed))],
-  ['fx', 'Effects', optName(FXS, OPT.fx), () => { OPT.fx = cyc(FXS, OPT.fx); airQ.low = false; airQ.slow = 0; }],
+  ['fx', 'Effects', optName(FXS, OPT.fx), () => { OPT.fx = cyc(FXS, OPT.fx); airReset(); }],
   ['full', 'Fullscreen', isFull() ? 'On' : 'Off', toggleFull, !canFull()],
   ['diff', 'Difficulty', diff().name, () => { const ks = Object.keys(DIFFS); S.diff = ks[(ks.indexOf(S.diff) + 1) % ks.length]; save(); }, !S || FREE],
 ];

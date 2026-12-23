@@ -7,7 +7,7 @@
 // a fresh stage for a new place: nobody on it, nothing left over from the scene before.
 // extra: anything else to set (art: null drops the story picture, hero: 'front' puts him on stage...)
 function clearStage(scene, extra = {}) {
-  Object.assign(view, { scene, hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false, hush: false, still: false, over: false, memory: false, dream: null, pale: null, looms: [], azure: 0, live: false, rest: null, faint: null, wings: null, drain: 0 }, extra);
+  Object.assign(view, { scene, hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false, hush: false, still: false, over: false, memory: false, dream: null, pale: null, rainTo: null, looms: [], azure: 0, live: false, rest: null, faint: null, wings: null, drain: 0 }, extra);
   if (view.dread) dread(0, 900);
 }
 let stage = null; // {cv, ctx, ov, view}
@@ -26,8 +26,6 @@ function makeStage(cls = '') {
   cv.addEventListener('click', (e) => stageTap(e));
   return wrap;
 }
-const rain = Array.from({ length: 140 }, () => [Math.random() * A.W * 1.5, Math.random() * A.H, 3 + Math.random() * 3]);
-const pour = Array.from({ length: 260 }, () => [Math.random() * A.W * 1.5, Math.random() * A.H, 6 + Math.random() * 4]); // the title's downpour, on top of the rain
 // The canvas is rendered at the screen's real (device) resolution. Plain sprites are drawn
 // at a whole number of device pixels per art pixel and at integer positions. Hero composites
 // are finer grids (.res cells per art pixel) and are scaled smoothly to the same size.
@@ -54,7 +52,7 @@ function fitCanvas() {
   const cv = stage.cv, r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
   SW = r.height ? Math.max(A.W, Math.min(A.W * 1.45, Math.round((A.H * r.width) / r.height))) : A.W;
   OX = (SW - A.W) / 2;
-  const w = Math.max(SW, Math.round(r.width * dpr)), h = Math.round((w * A.H) / SW);
+  const w = Math.max(SW, Math.round(r.width * dpr * (r.width * dpr > 900 ? airSharp() : 1))), h = Math.round((w * A.H) / SW);
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; stage.ctx.imageSmoothingEnabled = false; }
   DPU = w / SW;
 }
@@ -329,9 +327,12 @@ function stageKey(artKey) { // what counts as a new shot: another picture, anoth
 // are meant to be seen on the stage: a fight, the moment after one (view.rest), or a scene played out there (view.live).
 // Mid-fight it's the fight's own backdrop, so only the people change
 const talkArt = () => (view.art || view.hold || view.live || (!vnEl && (B || view.rest === view.scene)) ? null : (B && FIGHT_ART[view.scene]) || PLACE_ART[view.scene]);
+let underMap = 0;
 function frame(t) {
   requestAnimationFrame(frame); t = gameTime(t); // (the stage's own time: core.js)
   if (!stage || !document.body.contains(stage.cv)) return;
+  airClock();
+  if ((underMap = $('.cmap', stage.wrap) ? (underMap + 1) % 12 : 0)) return; // the city map is over it: now and then is enough
   const vnBg0 = talkArt();
   const key = stageKey(view.art || (view.scene === 'room' ? 'home' : vnBg0 || null));
   if (key !== snap.key) { // (snap.armed: a new screen has just kept the old one's last frame, and nothing has been drawn on this one yet)
@@ -557,36 +558,13 @@ function frame(t) {
   if (view.dread) dreadFront(x, W, H, t);
   soreEdge(x, W, H, t);
   if (view.drain) { const k = 0.85 * ease01((t - view.drain) * OPT.speed / 42000); x.save(); x.globalCompositeOperation = 'saturation'; x.globalAlpha = k; x.fillStyle = '#808080'; x.fillRect(0, 0, W, H); x.restore(); x.fillStyle = `rgba(6,8,14,${0.42 * k})`; x.fillRect(0, 0, W, H); } // the life going out of a picture, slowly
-  const drizzle = DRIZZLE.has(artKey), sl = slowRate();
-  const outdoors = artKey !== 'home' && !SPLASH.has(artKey) && !PAINTED.has(artKey) && !INDOOR.has(artKey) && !INDOOR.has(view.scene) && !dry(artKey) && !dry(view.scene) && (view.scene !== 'room' || drizzle);
-  view.wet = !artKey ? 0 : drizzle || SQUARE.has(artKey) ? 1 : outdoors || PAINTED.has(artKey) ? 2 : 0; // for the rain you hear (boot.js)
-  if (airKey) airRain(x, W, H, t, airKey, drizzle ? 1 : outdoors ? 2 : 0);
-  if (drizzle) { // daytime: a thin, light drizzle, no storm (view.pour: proper daytime rain)
-    x.strokeStyle = view.pour ? '#e6eeff5c' : '#e6eeff40'; x.lineWidth = 0.6; x.beginPath();
-    rain.forEach((r, i) => { r[1] += sl * r[2] * (view.pour ? 1 : 0.7); r[0] -= sl * r[2] * 0.12; if (r[1] > H) { r[1] = -5; r[0] = Math.random() * (W + 40); } if (view.pour || i % 3 === 0) { x.moveTo(r[0], r[1]); x.lineTo(r[0] + 0.6, r[1] - 4); } });
-    x.stroke();
-  } else if (outdoors) {
-    // a cold wet film over everything, the rain, and lightning from time to time
-    x.fillStyle = 'rgba(30,40,80,0.10)'; x.fillRect(0, 0, W, H);
-    if (!view.nextBolt) view.nextBolt = t + 5000 + Math.random() * 9000;
-    if (t > view.nextBolt) { view.bolt = t; view.nextBolt = t + 9000 + Math.random() * 16000; setTimeout(() => sfx('thunder'), 500 + Math.random() * 900); }
-    const bt = t - (view.bolt || -1e9);
-    if (bt < 900) {
-      const f = boltAt(bt, 0.36);
-      x.fillStyle = `rgba(210,222,255,${Math.max(0, f)})`; x.fillRect(0, 0, W, H);
-    }
-    x.strokeStyle = '#9fb4d855'; x.lineWidth = 1; x.beginPath();
-    rain.forEach((r) => { r[1] += sl * r[2]; r[0] -= sl * r[2] * 0.25; if (r[1] > H) { r[1] = -5; r[0] = Math.random() * (W + 40); } x.moveTo(r[0], r[1]); x.lineTo(r[0] + 1.5, r[1] - 6); });
-    x.stroke();
-    if (view.scene === 'title') {
-      x.strokeStyle = '#c4d2ee66'; x.lineWidth = 1.1; x.beginPath();
-      pour.forEach((r) => { r[1] += sl * r[2]; r[0] -= sl * r[2] * 0.3; if (r[1] > H) { r[1] = -14; r[0] = Math.random() * (W + 60); } x.moveTo(r[0], r[1]); x.lineTo(r[0] + 3.6, r[1] - 12); });
-      x.stroke();
-    }
-  }
+  // the weather (weather.js): 1 a day's drizzle, 2 rain, 0 dry, or a roof over it. The picture decides; the place behind it only when there isn't one (the last place may well have been indoors)
+  const here = artKey || view.scene, kind = !airKey && view.scene !== 'title' ? 0 : DRIZZLE.has(artKey) || SQUARE.has(artKey) ? 1 : here === 'home' || here === 'room' || SPLASH.has(here) || INDOOR.has(here) || dry(here) ? 0 : 2;
+  weatherFront(x, W, H, t, airKey, kind, WHOLE.has(artKey));
+  view.wet = sky.now > 0 ? sky.now : airKey && AIR[airKey] && AIR[airKey].pane ? -paneRain(airKey) : 0; // for the rain you hear (boot.js): how hard, or minus how hard it is outside the window
   // the flash that starts and ends a memory, indoors as well as out (outdoors the storm's own flash shows it)
   const mt = t - (view.mflash || -1e9);
-  if (mt < 900 && !outdoors && !drizzle) { const f = boltAt(mt, 0.45); x.fillStyle = `rgba(255,236,236,${Math.max(0, f)})`; x.fillRect(0, 0, W, H); }
+  if (mt < 900 && kind !== 2) { const f = boltAt(mt, 0.45); x.fillStyle = `rgba(255,236,236,${Math.max(0, f)})`; x.fillRect(0, 0, W, H); }
   if (view.flash > t) { x.fillStyle = `rgba(200,66,60,${0.33 * Math.min(1, (view.flash - t) / 160)})`; x.fillRect(0, 0, W, H); } // hurt: a red wash that fades
   if (view.faint) { const k = clamp((t - view.faint) / (1000 / OPT.speed), 0, 1); x.fillStyle = `rgba(6,0,4,${0.86 * k * k * (3 - 2 * k)})`; x.fillRect(0, 0, W, H); } // beaten: the dark comes up over everything
   const sk = clamp((t - snap.t0) / snap.ms, 0, 1);
@@ -627,14 +605,13 @@ function drawScene(x, W, H) {
   x.fillStyle = '#000'; x.fillRect(0, 0, W, H); // a place with no painting: the people on black
 }
 // places with a painting: one to talk (or just linger) in front of, and one to fight in
-const DRIZZLE = new Set(['john_street', 'cityday', 'lantern', 'door', 'farewell', 'busstop', 'avenue', 'aff_kaz', 'burial']); // daytime pictures: drizzle, not storm
-const INDOOR = new Set(['dream', 'dark', 'aff_winnie', 'mausoleum', 'revenant', 'parlour', 'lesson', 'ranks', 'hug', 'blanche', 'clinic', 'house', 'hinside', 'photo', 'cellar', 'cellar_dark', 'shed', 'cereal', 'missions', 'kaz', 'kazbus', 'purrsec', 'purrshop', 'bar', 'barmad', 'barbg', 'jukebox', 'truedaemon', 'aff_grenkov', 'aff_blanche', 'aff_purrsec', 'billy_cafe', 'aff_billy', 'vellhall', 'winniesign', 'library', 'library_gren', 'laundry', 'recovery', 'aftermath', 'morning', 'cassian_hall', 'gryphon', 'drama1', 'drama2', 'toilet_girl', 'stitches', 'toilet', 'oath_john', 'stacks', 'stacks_blanche', 'stacks_lady', 'irene', 'council', 'stuck', 'grenkov_tells', 'oath_sayu', 'sayusplash']);
+const DRIZZLE = new Set(['john_street', 'cityday', 'lantern', 'door', 'farewell', 'busstop', 'avenue', 'aff_kaz', 'burial']); // daytime pictures: a light rain, not a storm (how hard: RAIN, weather.js)
+const INDOOR = new Set(['ilm_table', 'dream', 'dark', 'aff_winnie', 'mausoleum', 'revenant', 'parlour', 'lesson', 'ranks', 'hug', 'blanche', 'clinic', 'house', 'hinside', 'photo', 'cellar', 'cellar_dark', 'shed', 'cereal', 'missions', 'kaz', 'kazbus', 'purrsec', 'purrshop', 'bar', 'barmad', 'barbg', 'jukebox', 'truedaemon', 'aff_grenkov', 'aff_blanche', 'aff_purrsec', 'billy_cafe', 'aff_billy', 'vellhall', 'winniesign', 'library', 'library_gren', 'laundry', 'recovery', 'aftermath', 'morning', 'cassian_hall', 'gryphon', 'drama1', 'drama2', 'toilet_girl', 'stitches', 'toilet', 'oath_john', 'stacks', 'stacks_blanche', 'stacks_lady', 'irene', 'council', 'stuck', 'grenkov_tells', 'oath_sayu', 'sayusplash']);
 const SQUARE = new Set(['john_rain1', 'john_rain2', 'john_photo', 'john_smile']); // drawn whole, with a dim blur of themselves either side
-const PAINTED = new Set(['townhall_walk1', 'townhall_walk2', 'townhall_walk3', ...SQUARE]); // the rain's in the picture already, or it doesn't fill the screen: only heard
 const WHOLE = new Set(['photo', 'trapdoor', 'drama1', 'drama2', 'townhall_walk1', 'townhall_walk2', 'townhall_walk3']); // pictures shown whole, on black, however wide the screen
 // dry(k): no rain on k. The old cemetery: dry the first night (the moon is out), pouring the second
 const dry = (k) => DRY.has(k) && !(k === 'cemetery' && S && S.chStep === 'cem2');
-const DRY = new Set(['market', 'market_crowd', 'purr_wave', 'market_show', 'showman', 'aff_wren', 'aff_john', 'site', 'scaffold', 'meet', 'aff_isabella', 'map_day', 'map_night', 'cemetery', 'tombs', 'cemparty', 'john_door', 'john_look', 'lantern_wet', 'cassian', 'park_crowd', 'park_lady', 'river', 'river_man', 'river_dark', 'will_face', 'will_down', 'will_eyes']); // the rain has stopped (puddles, sun; the moon over the old cemetery)
+const DRY = new Set(['market', 'market_crowd', 'purr_wave', 'market_show', 'showman', 'aff_wren', 'aff_john', 'site', 'scaffold', 'meet', 'aff_isabella', 'map_day', 'map_night', 'cemetery', 'tombs', 'cemparty', 'john_door', 'john_look', 'lantern_wet', 'cassian', 'park_crowd', 'park_lady', 'river', 'river_man', 'river_dark', 'full_pair', 'will_face', 'will_down', 'will_eyes']); // the rain has stopped (puddles, sun; the moon over the old cemetery)
 const SPLASH = new Set(['splash', 'splash_kratos', 'splash_metanoia', 'splash_harmonia', 'splash_genesis', 'splash_gnosis', 'splash_apeiron', 'isabella', 'kazsplash', 'grenkovsplash', 'blanchesplash', 'winniesplash', 'johnsplash', 'sayusplash', 'grenkovfull', 'blanchefull']); // splash art behind the gear and skill menus
 const TILT = { world_rise: [0.86, 0.17, 9000], will_down: [0.74, 0.3, 7000], will_eyes: [0.5, 0.47, 5000] }; // a tall picture the camera travels up: from where to where (the middle of the shot, as shares of its height), and how long it takes
 const LIFT = { will_dead: 0.17 }; // (a share of the stage's height)

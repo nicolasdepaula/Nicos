@@ -510,7 +510,7 @@ const FIGHT_LINE = {
   mass: `The Bloated Mass drags itself out of its corner, and the floor shakes.`,
 };
 async function houseFight(ids, one, extra = {}) {
-  const h = S.hh, first = { child_spirit: ['kid1', P.childFirst], wailing_woman: ['woman1', P.womanFirst], hanged_man: ['man1', P.manFirst] }[ids[0]];
+  const h = S.hh = S.hh || { kills: 0, kids: 0, clues: {} }, first = { child_spirit: ['kid1', P.childFirst], wailing_woman: ['woman1', P.womanFirst], hanged_man: ['man1', P.manFirst] }[ids[0]];
   if (first && !S.seen[first[0]] && (extra.scene || 'house') === 'house') { // the first time you see one of them, you see it coming
     S.seen[first[0]] = 1; save();
     if (view.art !== 'hinside') { setArt('hinside', 700); await sleep(700); }

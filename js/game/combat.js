@@ -646,7 +646,7 @@ async function strike(m, t, F, prefix) {
   // a weak spot hit (its principle beaten, or a damage type it's weak to): one more action for whoever hit it, once a turn,
   // and an ordinary enemy goes down (it loses its next turn). Bosses keep their feet
   const weakHit = !m.noMore && (pm > 1 || t.st.bared > 0 || (!raw && !dull && mul > 1.05));
-  if (weakHit && t.hp > 0 && !(B.extra && B.extra[F.who]) && !(t.boss && B.bossMore === B.round)) { // (from a boss: once a round, for the whole party)
+  if (weakHit && t.hp > 0 && !(B.extra && B.extra[F.who]) && !(t.boss && B.bossMore === B.round && !(t.st.bared > 0))) { // (from a boss: once a round, for the whole party; with Epiphany, once each)
     B.oneMore = F.who; jit(t.boss ? 'weakboss' : 'weak'); if (t.boss) B.bossMore = B.round;
     if (!t.boss && !(t.st.down > 0)) { t.st.down = 1; line += ' <b class="prs">Down!</b>'; floatAt(t.x, 64, 'DOWN', 'crit'); }
   }
@@ -764,7 +764,7 @@ async function act(m, f, who = 'hero') {
   }
   // the Apeiron hero, at the end of the road: everybody goes again, and so does he (once a round: skillMenu())
   if (m.kind === 'again') {
-    const l = matesUp(); B.ended = B.round; setPose(who, 'special', 900); glow(1100); moreMoves(l.length ? l.concat(who) : [who, who], false);
+    const l = matesUp(); B.ended = B.round; setPose(who, 'special', 900); glow(1100); moreMoves(l.length ? l.concat(who) : [who, who], true);
     log(`The street behind all of you gets longer, and longer, and there's still time. <b>${l.length ? 'Everybody gets another move' : 'You get two more moves'}, right now.</b>`);
     await sleep(700); return done();
   }

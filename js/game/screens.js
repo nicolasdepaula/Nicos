@@ -207,6 +207,7 @@ const TIPS = [
   [`At five hearts with a friend, the two of you can pull off a combo together, once a fight. It's in your Oath Skills.`, (p) => p >= 20],
   [`In the shops, the arrow beside each piece says what it would change against what you have on.`, (p) => p >= 20],
   [`Spirits barely feel fists or ordinary steel. Consecrated weapons and holy water hit them in full.`],
+  [`An oath skill hits harder with a consecrated weapon in your hand: over half of its attack goes into it. Fists and ordinary steel add nothing.`, (p) => p >= 20],
   [`Every eidolon, teran and daemon has a principle. Each principle beats the next two around the ring, and loses to the two before it.`],
   [`The ring of principles: Harmonia, Kratos, Genesis, Gnosis, Apeiron, Metanoia, and back to Harmonia.`],
   [`A weapon's principle goes with its attacks, whoever holds it.`],

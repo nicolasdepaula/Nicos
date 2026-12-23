@@ -176,7 +176,7 @@ DX.data = (() => {
   // the hero's moves beyond punch, kick and block: learned on their own as he levels up (lvl), and
   // used from the battle menu's Oath Skills once he has sworn. Strikes use your weapon's main damage type.
   const SKILLS = {
-    heavy: { name: 'Heavy Blow', lvl: 1, sp: 4, pow: 1.9, acc: 72, stun: 20, pose: 'punch', txt: 'Everything you have, in one hit. Can daze.' },
+    heavy: { name: 'Heavy Blow', lvl: 1, sp: 5, pow: 1.9, acc: 72, stun: 20, pose: 'punch', txt: 'Everything you have, in one hit. Can daze.' },
     shove: { name: 'Shove', lvl: 1, sp: 1, pow: 0.4, acc: 92, knock: 50, type: 'blunt', pose: 'punch', txt: 'Knock them off balance. They may lose their turn.' },
     flurry: { name: 'Flurry', lvl: 3, sp: 5, pow: 0.55, acc: 84, hits: 3, pose: 'punch', txt: 'Three fast strikes.' },
     intimidate: { name: 'Intimidate', lvl: 3, sp: 2, kind: 'intimidate', txt: 'Send a badly hurt enemy running. Bosses don\'t scare.' },
@@ -309,7 +309,7 @@ DX.data = (() => {
     // Grenkov's: the wall goes up in front of everyone; then he pushes it over onto them
     bulwark: { name: 'Bulwark', sp: 4, kind: 'wall', self: true, pose: 'back', txt: 'Bricks, railings, a bus shelter: whatever is near becomes a wall. The whole party blocks this round.' },
     ram: { name: 'Battering Wall', sp: 8, pow: 1.05, all: true, sure: true, oath: true, knock: 40, type: 'blunt', pose: 'special', txt: 'He raises a wall and shoves it onto them. Hits every enemy, never misses, can knock them down.' },
-    shoulder: { branch: 'Old School', name: 'Shoulder Charge', lvl: 1, sp: 3, pow: 1.3, acc: 88, knock: 30, type: 'blunt', pose: 'punch', txt: 'Heavier than he looks. Can knock them down.' },
+    shoulder: { branch: 'Old School', name: 'Shoulder Charge', lvl: 1, sp: 3, pow: 1.7, acc: 88, knock: 30, type: 'blunt', pose: 'punch', txt: 'Heavier than he looks. Can knock them down.' },
     plaster: { branch: 'Masonry', name: 'Lath and Plaster', lvl: 1, passive: { def: 2, maxHp: 14 }, txt: '+2 Guard, +14 max HP.' },
     keystone: { branch: 'Masonry', name: 'Keystone', lvl: 4, req: 'plaster', passive: { def: 3, maxHp: 10 }, txt: '+3 Guard, +10 max HP.' },
     // (rounds, here: the one it's used in, and three more.) His, not holding back: a wall that stays, a wall on either side of somebody, and the ground itself. (rampart: every blow at them counts as resisted, whoever strikes it: combat.js RAMPART)
@@ -323,12 +323,12 @@ DX.data = (() => {
     // Blanche's: she mends everyone, and a mirror of light turns blows back on whoever threw them
     mend: { name: 'Mend', sp: 5, kind: 'oathbuff', both: true, heal: 0.25, cleanse: ['bleed', 'stun', 'blind', 'weaken', 'fear'], pose: 'special', say: 'Blanche lays a hand on each of you in turn, and what was wrong is put right.', txt: 'Heals everyone a quarter of their HP and clears bleeding, stuns and the rest.' },
     mirror: { name: 'Mirror', sp: 4, kind: 'mirror', self: true, pose: 'item', txt: 'For two rounds, blows on her are halved and the rest goes back at whoever struck. This round they go after her.' },
-    scalpel: { branch: 'Surgery', name: 'Scalpel', lvl: 1, sp: 2, pow: 1.1, acc: 94, type: 'pierce', pose: 'punch', txt: 'Precise: it finds the gaps.' },
+    scalpel: { branch: 'Surgery', name: 'Scalpel', lvl: 1, sp: 2, pow: 1.3, acc: 96, type: 'pierce', armed: true, pose: 'punch', txt: 'Precise: it finds the gaps.' },
     bedside: { branch: 'Practice', name: 'Bedside Manner', lvl: 1, passive: { def: 1, maxHp: 10 }, txt: '+1 Guard, +10 max HP.' },
     triage: { branch: 'Practice', name: 'Triage', lvl: 3, req: 'bedside', passive: { maxSp: 6, acc: 5 }, txt: '+6 max SP, +5% accuracy.' },
     // Kaz's: every last drop of SP in one blast of dark energy; he's spent for the rest of the fight
     void: { name: 'Void Burst', allSp: true, min: 10, all: true, sure: true, oath: true, pow: 0.14, pose: 'special', txt: 'Every last drop of his SP in one blast of dark energy. Hits every enemy, never misses, and spirits feel all of it. After that, he is spent for the rest of the fight: items and blocking only.' },
-    onetwo: { branch: 'Street', name: 'One-Two', lvl: 1, sp: 3, pow: 0.6, acc: 92, hits: 2, type: 'blunt', pose: 'punch', txt: 'Two quick punches.' },
+    onetwo: { branch: 'Street', name: 'One-Two', lvl: 1, sp: 3, pow: 0.9, acc: 92, hits: 2, type: 'blunt', pose: 'punch', txt: 'Two quick punches.' },
     padded: { branch: 'Kit', name: 'Padded Jacket', lvl: 1, passive: { def: 2, maxHp: 10 }, txt: '+2 Guard, +10 max HP.' },
     steady: { branch: 'Kit', name: 'Steady Hands', lvl: 3, req: 'padded', passive: { acc: 8, crit: 4 }, txt: '+8% accuracy, +4% crit.' },
     // Winnie's: rooms nobody built. In the dark one they can't see (blind: their blows mostly miss); in the
@@ -342,7 +342,7 @@ DX.data = (() => {
     // Isabella's: another sword of the Colada set, called out of the air for three rounds. One at a time:
     // calling it in the other mode sends it to that. Attack: it strikes after each of her attacks (pow: of her
     // weapon's). Guard: it takes a share (cut) of every blow aimed at her
-    blade2: { name: 'Second Blade', sp: 4, kind: 'colada', mode: 'atk', rounds: 3, pow: 0.55, self: true, pose: 'special', txt: 'A second sword of the Colada set hangs in the air beside her for three rounds. After each of her attacks, it strikes too (a little over half as hard). Never misses.' },
+    blade2: { name: 'Second Blade', sp: 4, kind: 'colada', mode: 'atk', rounds: 3, pow: 0.75, self: true, pose: 'special', txt: 'A second sword of the Colada set hangs in the air beside her for three rounds. After each of her attacks, it strikes too (three quarters as hard). Never misses.' },
     ward: { name: 'Guardian Blade', sp: 3, kind: 'colada', mode: 'def', rounds: 3, cut: 0.45, self: true, pose: 'special', txt: 'A second sword of the Colada set hangs in front of her for three rounds and turns aside nearly half of every blow aimed at her.' },
     // Sayu's: a wing in front of somebody, her light, a long way up and straight back down, and a blessing. one: it's for one of you (chooseMate(), combat.js)
     wing: { name: 'Wing Shield', sp: 4, kind: 'wing', one: true, self: true, pose: 'special', txt: 'She puts a wing in front of one of you, or herself. The first blow that lands on them before her next turn does nothing at all.' },
@@ -429,8 +429,8 @@ DX.data = (() => {
     possessed_worker: E('The Foreman', 195, 14, 3, 5, 70, [20, 30], [['Shovel swing', 1.3, 84, 'stun'], ['Grab and bite', 1, 88, 'bleed'], ['Wind-up', 0, 100, 'charge', 0.8], ['Groan', 0, 100, 'fear', 0.4]], { pr: 'kratos', boss: true, aura: true, spirit: 0.5, big: ['Overhead', 2.7, 97] , human: true }),
     // Chapter 1, the house on Hollin Road: the children (many), a woman and a man (once each)
     child_spirit: E('Child Spirit', 34, 10, 2, 7, 14, [0, 0], [['Cold hands', 1, 90], ['Tug', 0.8, 92, 'stun', 0.6], ['Giggles', 0, 95, 'fear', 0.4]], { pr: 'apeiron', spirit: 0.25, res: { slash: 1.25, pierce: 0.75 } }),
-    wailing_woman: E('Wailing Woman', 140, 14, 3, 6, 50, [0, 0], [['Clawing grief', 1.2, 86, 'bleed'], ['Icy tears', 0.9, 90, 'weaken', 0.7], ['Wail', 0, 95, 'fear', 0.5]], { pr: 'apeiron', spirit: 0.25, res: { slash: 1.25, blunt: 0.75 } }),
-    hanged_man: E('Hanged Man', 150, 15, 4, 5, 60, [0, 0], [['Heavy swing', 1.3, 82], ['Noose', 1, 86, 'stun', 0.8], ['Rope creak', 0, 100, 'charge', 0.6]], { pr: 'kratos', spirit: 0.25, res: { slash: 1.3, blunt: 0.75 }, big: ['Drop', 2.4, 95] }),
+    wailing_woman: E('Wailing Woman', 190, 14, 3, 6, 50, [0, 0], [['Clawing grief', 1.2, 86, 'bleed'], ['Icy tears', 0.9, 90, 'weaken', 0.7], ['Wail', 0, 95, 'fear', 0.5]], { pr: 'apeiron', spirit: 0.25, res: { slash: 1.25, blunt: 0.75 } }),
+    hanged_man: E('Hanged Man', 205, 15, 4, 5, 60, [0, 0], [['Heavy swing', 1.3, 82], ['Noose', 1, 86, 'stun', 0.8], ['Rope creak', 0, 100, 'charge', 0.6]], { pr: 'kratos', spirit: 0.25, res: { slash: 1.3, blunt: 0.75 }, big: ['Drop', 2.4, 95] }),
     // the cellar under the backyard: a teran grown out of the dead (and the children's eidolons keep coming out of it)
     bloated_mass: E('Bloated Mass', 250, 14, 5, 3, 160, [0, 0], [['Crushing bulk', 1.3, 84], ['Bile', 0.8, 92, 'weaken', 0.8], ['Gurgling roar', 0, 95, 'fear', 0.5], ['Feeds', 0, 100, 'heal', 0.25], ['Heave', 0, 100, 'charge', 0.6], ['Spawn', 0, 100, 'summon:child_spirit', 0.3]],
       { boss: true, kind: 'teran', size: 1.5, spirit: 0.25, res: { slash: 1.25, blunt: 0.8 }, pr: 'metanoia', big: ['Collapse', 2.4, 95] }),
@@ -494,7 +494,7 @@ DX.data = (() => {
     stoker: E('The Stoker', 820, 38, 8, 4, 220, [0, 0], [['It all comes down', 0.8, 88, 'all', 1.4], ['A hand like a door', 1.3, 84, 'stun']],
       { boss: true, stitched: true, kind: 'unknown', hidePr: true, lv: 10, res: { blunt: 1.25, slash: 0.9 }, madLog: 'The fire gets brighter. The marks on his arms are getting longer.' }),
     // shine: she heals everybody: you by this share of your HP (healBy), herself by half of it
-    swimmer: E('The Swimmer', 600, 36, 4, 12, 220, [0, 0], [['Shines', 0, 100, 'shine', 0.8], ['Splash', 0.6, 88], ['A cold wave', 1.05, 86]],
+    swimmer: E('The Swimmer', 640, 39, 4, 12, 220, [0, 0], [['Shines', 0, 100, 'shine', 0.8], ['Splash', 0.6, 88], ['A cold wave', 1.05, 86]],
       { boss: true, stitched: true, kind: 'unknown', hidePr: true, lv: 10, healBy: 0.1, res: { pierce: 1.25, blunt: 0.9 }, madLog: 'For a second, she looks as if she might cry. All the stars come out.' }),
     // haze: how much harder he is to hit than he looks (unless he's dazed)
     dogwalker: E('The Dog Walker', 660, 39, 4, 13, 220, [0, 0], [['Black dog, white dog', 0.7, 88, 'double', 1.4], ['The end of the chain', 1.15, 88], ['Grins', 0, 92, 'blind', 0.5]],
@@ -523,7 +523,7 @@ DX.data = (() => {
   Object.entries(CARRY).forEach(([id, it]) => (ENEMIES[id].items = it));
   // the difficulty pass: every enemy tougher than its line above says, so a fight takes items and a plan (blocking what's
   // coming, hitting weak spots) and not just the attack button. The prologue's two are left as they are: they teach the game
-  const TOUGH = { hp: 1.15, boss: 1.22, witch: 1.8, atk: 1.08 };
+  const TOUGH = { hp: 1.15, boss: 1.22, witch: 2.05, atk: 1.08 };
   Object.entries(ENEMIES).forEach(([id, e]) => {
     if (['possessed', 'possessed2', 'showman', 'lady', 'patriarch', 'vicar', 'pair', 'racer', 'tamer', 'hiker', 'spinner', 'headmistress', 'acrobat', 'constable', 'sommelier', 'landlord', 'stoker', 'swimmer', 'dogwalker', 'birthday_boy', 'bugler', 'will', 'will_two', 'dead_man', 'dead_woman'].includes(id)) return; // (and the stitched ones were weighed as they are)
     e.hp = Math.round(e.hp * (e.kind === 'witch' ? TOUGH.witch : e.boss ? TOUGH.boss : TOUGH.hp));
@@ -632,7 +632,7 @@ DX.data = (() => {
       { id: 'spout', name: 'Waterspout', sp: 6, pow: 2.0, acc: 95, knock: 40, holy: 1.5, oath: true, pose: 'special', txt: 'Rain pours through you, the way it pours through a gargoyle\'s mouth, and comes out blessed. A heavy blast at one enemy that can knock it down; spirits take 50% more.' },
     ],
     harmonia: [
-      { id: 'toll', name: 'Toll', sp: 6, pow: 0.95, all: true, sure: true, stun: 35, holy: 1.5, oath: true, pose: 'special', txt: 'One deep stroke of a bell nobody can see. Hits every enemy and never misses (you can\'t dodge a sound); often dazes. Spirits take 50% more: bells drive them off.' },
+      { id: 'toll', name: 'Toll', sp: 6, pow: 1.05, all: true, sure: true, stun: 35, holy: 1.5, oath: true, pose: 'special', txt: 'One deep stroke of a bell nobody can see. Hits every enemy and never misses (you can\'t dodge a sound); often dazes. Spirits take 50% more: bells drive them off.' },
       { id: 'angelus', name: 'Angelus', sp: 5, self: true, kind: 'oathbuff', both: true, buff: { aegis: 2 }, cleanse: ['fear', 'weaken', 'blind', 'stun'], pose: 'special', say: 'The Angelus rings out, and the air goes still and golden around all of you.', txt: 'The bell that calls everyone home. The whole party takes 60% less damage for 2 rounds, and shakes off fear, weakness, blindness and stuns.' },
     ],
     genesis: [
@@ -640,8 +640,8 @@ DX.data = (() => {
       { id: 'berries', name: 'Yew Berries', sp: 5, pow: 0.9, acc: 95, poison: true, oath: true, pose: 'special', txt: 'Everything about the yew is poison. A hit that poisons: it loses HP at the end of every round for 4 rounds. Stacks up to three times.' },
     ],
     gnosis: [
-      { id: 'rose', name: 'Rose Window', sp: 5, all: true, kind: 'window', pose: 'special', txt: 'Light pours through a great round window of coloured glass. For 2 rounds every enemy stands in it: their weak spots are revealed, everyone\'s hits on them do 30% more, and each may be blinded.' },
-      { id: 'shatter', name: 'Shatterglass', sp: 6, pow: 0.5, hits: 4, acc: 90, critOpen: true, oath: true, pose: 'special', txt: 'The window breaks over one enemy: four shards. Always critical hits on an enemy that\'s in the light or exposed.' },
+      { id: 'rose', name: 'Rose Window', sp: 5, all: true, kind: 'window', pose: 'special', txt: 'Light pours through a great round window of coloured glass. For 3 rounds every enemy stands in it: their weak spots are revealed, everyone\'s hits on them do 30% more, and each may be blinded.' },
+      { id: 'shatter', name: 'Shatterglass', sp: 6, pow: 0.6, hits: 4, acc: 90, critOpen: true, oath: true, pose: 'special', txt: 'The window breaks over one enemy: four shards. Always critical hits on an enemy that\'s in the light, or that somebody else has just left exposed.' },
     ],
     apeiron: [
       { id: 'road', name: 'The Long Road', sp: 6, pow: 1.5, road: 0.2, roadMax: 1, sure: true, oath: true, pose: 'special', txt: 'Every mile you\'ve walked behind one blow. Never misses, and hits harder the longer the fight has gone on: up to double, from the sixth round.' },

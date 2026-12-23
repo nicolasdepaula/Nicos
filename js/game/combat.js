@@ -523,6 +523,8 @@ const setPose = (who, name, ms) => { (view.pose = view.pose || {})[who] = { name
 // the standing member with the smallest share of their HP left
 const neediest = () => ['hero'].concat(matesUp()).sort((a, b) => hpOf(a) / statOf(a, 'maxHp') - hpOf(b) / statOf(b, 'maxHp'))[0];
 
+const OATH_STEEL = 0.6; // an oath skill goes through consecrated steel, if there's any in your hand: this much of the weapon's attack counts
+const BOSS_DOT = 0.5; // poison does this much of what it does to anyone else to a boss: it goes by their HP, and they've got a lot
 const FOLLOW_UP = 1.2; // hits on an exposed enemy, by anyone but the one who exposed it
 // the hero's abilities on one of his hits: the share of damage they add (by damage type, bare hands, the kind of creature)
 function abHit(m, type, sup, t) {
@@ -551,11 +553,12 @@ async function strike(m, t, F, prefix) {
   }
   const sup = !!m.oath, inf = D.infernal(t); // sup: supernatural (an oath skill), physical (a type) or not
   const type = m.type || 'blunt', hero = F.who === 'hero', raw = sup && !m.type; // raw: oath energy, no damage type
-  const open = t.st.lit > 0 || t.st.exposed > 0;
+  const open = t.st.lit > 0 || (t.st.exposed > 0 && t.exposedBy !== F.who); // (not your own opening: somebody else's)
   const deep = hero && !raw && type === 'pierce' && abTop('pierce'); // Deep Stab
   const crit = (m.critOpen && open) || Math.random() * 100 < 5 + F.agi / 2 + F.crit + (F.w && m.armed ? F.w.crit || 0 : 0) + (type === 'pierce' ? 5 : 0) + (deep ? 15 : 0) + (t.st.omen > 0 ? 30 : 0); // Death Omen: the grim shows you where
   const mul = raw ? 1 : t.res[type] ?? 1;
-  let dmg = (F.str + (m.armed && F.w ? F.w.atk : 0)) * m.pow * (m.sweepMul || 1) * (m.kick ? 1 + F.kick : 1) * (0.85 + Math.random() * 0.3) * (crit ? (deep ? 2 : 1.5) : 1);
+  const steel = !F.w ? 0 : m.armed ? F.w.atk : sup && F.w.holy && !m.noMore ? F.w.atk * OATH_STEEL : 0; // (a combo has already counted both of theirs)
+  let dmg = (F.str + steel) * m.pow * (m.sweepMul || 1) * (m.kick ? 1 + F.kick : 1) * (0.85 + Math.random() * 0.3) * (crit ? (deep ? 2 : 1.5) : 1);
   dmg *= mul * (1 + passive(type, F.who) + (hero ? abHit(m, type, sup, t) : 0));
   if (hero && F.braced) dmg *= 1.3; // Counterweight: the round after a block
   if (perk('winnie') && D.kindOf(t) === 'witch') dmg *= 1.2;
@@ -763,11 +766,11 @@ async function act(m, f, who = 'hero') {
     log(`A huge black dog pads out of nowhere and sits down in front of <b>${esc(t.label)}</b>, staring. ${t.untouch ? 'It tilts its head. It has nothing to show you.' : `It shows you everything: ${prIcon(t.pr)} ${prName(t.pr)}, and where it's soft. <b>${esc(t.label)}</b> is afraid.`}`);
     await sleep(500); return done();
   }
-  // Rose Window: every enemy in coloured light for 2 rounds (revealed; everyone's hits on them +30%; maybe blinded)
+  // Rose Window: every enemy in coloured light for 3 rounds (revealed; everyone's hits on them +30%; maybe blinded)
   if (m.kind === 'window') {
     setPose(who, 'special', 900); glow(1100);
     const blinded = [];
-    alive().forEach((t) => { t.st.lit = 2; reveal(t); if (Math.random() < 0.5) { t.st.blind = 2; blinded.push(t.label); } });
+    alive().forEach((t) => { t.st.lit = 3; reveal(t); if (Math.random() < 0.5) { t.st.blind = 2; blinded.push(t.label); } });
     log(`Light pours down through a window that isn't there, red and blue and gold, and every one of them stands in it.${blinded.length ? ` <b>${esc(blinded.join(', '))}</b> ${blinded.length > 1 ? 'are' : 'is'} blinded.` : ''}`);
     await sleep(500); return done();
   }
@@ -822,7 +825,7 @@ async function act(m, f, who = 'hero') {
       await sleep(mv.hits || seq.length > 1 ? 240 : 350);
     }
   }
-  // Second Blade: Isabella's other Colada follows her blow in (never misses; a little over half as hard)
+  // Second Blade: Isabella's other Colada follows her blow in (never misses; three quarters as hard)
   if (ally && bst(who).blade2 > 0 && alive().length) {
     const t = f && f.hp > 0 ? f : pick(alive()), w = attacks(who)[0];
     if (w && w.armed) {
@@ -1168,12 +1171,12 @@ async function endRound() {
       log(`${esc(f.label)} burns for ${b}.${f.hp <= 0 ? ` <b>${esc(f.label)} goes down.</b>` : ''}`);
     }
     if (f.hp > 0 && f.st.poison > 0) { // Yew Berries: worse with every dose
-      const p = Math.max(2, Math.round(f.maxHp * 0.05 * f.st.poison)); damage(f, p, false);
+      const p = Math.max(2, Math.round(f.maxHp * 0.05 * (f.boss ? BOSS_DOT : 1) * f.st.poison)); damage(f, p, false);
       if (--f.poisonT <= 0) f.st.poison = 0;
       log(`${esc(f.label)} takes ${p} from the poison.${f.hp <= 0 ? ` <b>${esc(f.label)} goes down.</b>` : ''}`);
     }
     if (f.heat && f.hp > 0) { // the Birthday Boy: it's always noon round him, and it gets hotter
-      const k = f.heat * Math.min(8, B.round); for (const u of ['hero'].concat(matesUp())) { const me = mate(u), n = Math.max(1, Math.round(statOf(u, 'maxHp') * k)); if (me.hp > 0) { me.hp = Math.max(B.opt.solo ? 1 : 0, me.hp - n); floatAt(posX(u), 120, n, 'hurt'); } }
+      const k = f.heat * Math.min(6, B.round); for (const u of ['hero'].concat(matesUp())) { const me = mate(u), n = Math.max(1, Math.round(statOf(u, 'maxHp') * k)); if (me.hp > 0) { me.hp = Math.max(B.opt.solo ? 1 : 0, me.hp - n); floatAt(posX(u), 120, n, 'hurt'); } }
       log(`<em>It's getting hotter.</em> Everybody loses ${Math.round(k * 100)}% of their HP.`);
     }
     if (f.mends && f.hp > 0 && f.hp < f.maxHp && !(f.st.silent > 0)) { // the Sommelier: a sip at the end of every round
@@ -1310,7 +1313,7 @@ async function foeAttack(f, given) { // given: this move, whatever was planned
   const who = foeTarget(), onAlly = who !== 'hero';
   if (onAlly) chance -= (aStat('agi', who) - stat('agi')) * 2;
   const tps = bst(who), A_ = onAlly && AL(who);
-  if (tps.mirage > 0) chance -= 45; // Scallop Shell: safe passage
+  if (tps.mirage > 0) chance -= 40; // Scallop Shell: safe passage
   if (!onAlly) chance -= ab('reed'); // The Reed in the Gale
   for (let h = 0; h < hits; h++) {
     if (f.boss) bossBlow(f, atk === f.big || opener);

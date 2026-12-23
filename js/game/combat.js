@@ -713,7 +713,7 @@ async function act(m, f, who = 'hero') {
   // Mr. Grenkov, not holding back: a wall in front of one of you that stays there (foeAttack())
   if (m.kind === 'rampart') {
     bst(to).rampart = m.rounds; setPose(who, 'special', 1000); sfx('wall'); quake(420, 5); const who2 = to === who ? 'himself' : to === 'hero' ? 'you' : AL(to).name;
-    log(`${nm} puts his palm against ${pick(['the river wall', 'the ground', 'the nearest lamp post', 'the kerb'])}, and it gets up and stands in front of ${who2}. <b>For three rounds, every blow at ${who2} is resisted.</b>`);
+    log(`${nm} puts his palm against ${pick(['the wall', 'the ground', 'the nearest bit of stone'])}, and it gets up and stands in front of ${who2}. <b>For three rounds, every blow at ${who2} is resisted.</b>`);
     await sleep(800); return done();
   }
   // and the ground under somebody's feet

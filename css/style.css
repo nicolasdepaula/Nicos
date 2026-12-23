@@ -835,6 +835,7 @@ button.row2.own[disabled]{opacity:1}button.row2.own .tx small{color:var(--gold)}
 .cmap .pin[data-k="rat"] .ic{filter:brightness(1.55) saturate(1.15)}
 .cmap .pin.off .ic{filter:grayscale(.85) brightness(.55)}
 .cmap .pin.off span{color:#b9aecb}
+.cmap .pin.pat .ico::after{content:'+';position:absolute;right:-6px;top:-6px;width:20px;height:20px;border-radius:50%;background:#2f9e5b;border:2px solid #0c0a14;color:#fff;font:700 17px/18px Arial,sans-serif;text-align:center} /* Blanche has a patient */
 .cmap .bd{position:absolute;top:-5px;right:-7px;min-width:22px;height:22px;padding:0 5px;border-radius:999px;font:700 14px/22px 'Marcellus',Georgia,serif;font-style:normal;text-align:center;
   color:#fff;background:linear-gradient(180deg,#ff6a5a,#d0302a);box-shadow:0 0 0 2px #120f19,0 0 12px rgba(255,90,74,.7)}
 .cmap .bd.love{background:linear-gradient(180deg,#ff9fd0,#e0508f)}
@@ -1445,3 +1446,28 @@ body.play .menu.choice.two{grid-template-columns:1fr 1fr}
   .creds{grid-template-columns:1fr 1fr;gap:6px 18px}.creds b{font-size:15px}.creds small{font-size:12.5px}.credl{font-size:14px;margin-top:6px}.popup.cred p.foot{padding-top:5px}.popup.cred .card>small{font-size:16px}.popup.cred p{margin-bottom:6px}
 }
 @media(prefers-reduced-motion:reduce){.slots{animation:none}}
+
+/* ---------------------------------------------------------------- the rites after a fight (js/game/rites.js): a canvas over everything, with a line or two on it */
+.rite{position:fixed;inset:0;z-index:45;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair;animation:fadein .3s ease both;--rc:#ffb048}
+.rite.seal{--rc:#ff9a5c}.rite.bell{--rc:#a8d4ff}.rite.pull{--rc:#ff9aa4}.rite.stakes{--rc:#ffc06a}
+.rite.off{opacity:0;transition:opacity .35s ease;pointer-events:none;animation:none}
+.rite canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.rt-head{position:absolute;left:max(18px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));max-width:min(420px,38vw);pointer-events:none;text-shadow:0 2px 6px #000,0 0 14px #000}
+.rt-head b{display:block;font:600 clamp(20px,3vw,34px)/1.1 'Marcellus',Georgia,serif;color:var(--rc);letter-spacing:.03em}
+.rt-head span{display:block;margin-top:3px;font-size:clamp(15px,1.7vw,20px);line-height:1.25;color:#f2ebdf}
+.rt-card{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);width:min(430px,48vw);padding:18px 22px 14px;text-align:center;background:#0d0a16eb;border:1px solid var(--rc);border-radius:14px;box-shadow:0 14px 50px #000c;pointer-events:none;animation:fadein .35s ease both}
+.rt-head{transition:opacity .3s ease}.rt-head.wait{opacity:0}
+.rt-card b{display:block;margin-bottom:6px;font:600 clamp(20px,2.4vw,28px)/1.1 'Marcellus',Georgia,serif;color:var(--rc)}
+.rt-card p{margin:0;font-size:clamp(17px,1.9vw,21px);line-height:1.35;color:#f5efe4}
+.rt-card small{display:block;margin-top:8px;font-size:clamp(14px,1.5vw,17px);color:#b9b0c9}
+.rt-card i{display:block;margin-top:12px;font-style:normal;font-size:clamp(15px,1.6vw,18px);color:var(--rc)}
+.rt-card.off{opacity:0;transition:opacity .25s ease;animation:none}
+.rt-word{position:absolute;left:0;right:0;top:7%;text-align:center;opacity:0;pointer-events:none;text-shadow:0 2px 8px #000,0 0 26px #000}
+.rt-word.on{opacity:1;transition:opacity .35s ease .12s}
+.rt-word b{display:block;font:600 clamp(26px,4.4vw,52px)/1.1 'Marcellus',Georgia,serif;color:#fff6e6}
+.rt-word.rough b{color:#cfc6d8}
+.rt-word small{display:inline-block;margin-top:8px;font-size:clamp(14px,1.6vw,19px);letter-spacing:.24em;text-indent:.24em;text-transform:uppercase;color:var(--rc)}
+.rt-skip{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));font:17px 'Crimson Pro',Georgia,serif;color:#e9e2f2;background:#120f19cc;border:1px solid #6d6385;border-radius:10px;padding:7px 14px;min-height:40px;cursor:pointer}
+.rt-skip:hover,.rt-skip:focus-visible{background:#2a2338;border-color:#b3a6d0}
+body.riting #hud,body.riting .panel,body.riting .stage .ov{visibility:hidden}
+@media(orientation:landscape) and (max-height:540px){.rt-card{padding:8px 14px 8px}.rt-card b{margin-bottom:3px}.rt-card i{margin-top:5px}.rt-word{top:5%}.rt-head{max-width:27vw}}

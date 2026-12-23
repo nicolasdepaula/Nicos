@@ -19,7 +19,7 @@ const STORE = {
 };
 try { localStorage.removeItem(STORE.upright); } catch (e) { /* storage may be blocked */ }
 // ------------------------------------------------------------------ options (kept apart from the save)
-const OPT = Object.assign({ sound: true, music: 0.6, haptics: true, text: 1, speed: 1, fx: 'auto' }, (() => { try { return JSON.parse(localStorage.getItem(STORE.options)) || {}; } catch (e) { return {}; } })());
+const OPT = Object.assign({ sound: true, music: 0.6, haptics: true, text: 1, speed: 1, fx: 'auto', rites: 'on' }, (() => { try { return JSON.parse(localStorage.getItem(STORE.options)) || {}; } catch (e) { return {}; } })());
 const saveOpt = () => { try { localStorage.setItem(STORE.options, JSON.stringify(OPT)); } catch (e) { /* storage may be blocked */ } };
 // every pause in the game goes through here, so battle speed shortens them all
 const sleep = (ms) => new Promise((r) => setTimeout(() => (slowLeft() > 0 ? setTimeout(r, slowLeft() + 1) : r()), ms / OPT.speed)); // (nothing moves on during slow motion)
@@ -172,6 +172,11 @@ const FIGHT_SFX = {
   thud: (t) => { sTone(t, 0.26, 0.5, 'sine', 96, 34); sNoise(t, 0.12, 0.28, 'lowpass', 700, 160); }, // a boss's blow
   boom: (t) => { sTone(t, 0.8, 0.75, 'sine', 88, 24); sNoise(t, 0.6, 0.55, 'lowpass', 900, 70); sNoise(t + 0.1, 0.35, 0.12, 'bandpass', 1500, 500, 1.5); }, // ...his biggest, or him hitting the ground
   slowmo: (t) => { sTone(t, 2, 0.32, 'sine', 130, 30); sTone(t, 2, 0.05, 'sawtooth', 98, 40); sNoise(t, 1.9, 0.16, 'lowpass', 1600, 120); },
+  toll: (t) => [[294, 0.13], [588, 0.08], [705, 0.05], [882, 0.04], [1176, 0.03]].forEach(([f, v]) => sTone(t, 2.1, v, 'sine', f, f * 0.999)), // the rites (rites.js): one toll of the bell,
+  ember: (t) => { sNoise(t, 0.14, 0.12, 'bandpass', 3800, 1600, 2); sTone(t, 0.3, 0.04, 'sine', 880, 1320); }, // ...a mark catching fire,
+  strain: (t) => { sTone(t, 0.6, 0.13, 'sawtooth', 92, 128); sNoise(t, 0.5, 0.12, 'bandpass', 420, 760, 4); }, // ...somebody at the end of what they can take,
+  beat: (t) => { sTone(t, 0.12, 0.34, 'sine', 62, 40); sTone(t + 0.16, 0.12, 0.22, 'sine', 56, 38); }, // ...their heart,
+  stakein: (t) => { sTone(t, 0.12, 0.45, 'triangle', 210, 70); sNoise(t, 0.05, 0.35, 'highpass', 2400, 1200); sTone(t + 0.02, 0.22, 0.4, 'sine', 90, 36); }, // ...and a stake
   aura: (t) => { sTone(t, 1.2, 0.5, 'sine', 36, 74); sTone(t + 0.15, 1.1, 0.12, 'sawtooth', 58, 43); sNoise(t, 1.3, 0.3, 'lowpass', 140, 620); },
   sting: (t) => { [1244, 1318, 1397, 1864].forEach((f, i) => sTone(t + i * 0.012, 1.3, 0.035, 'sawtooth', f, f * (i % 2 ? 1.03 : 0.96))); sTone(t, 0.7, 0.55, 'sine', 70, 28); sNoise(t, 0.25, 0.2, 'bandpass', 3200, 900, 2); }, // something you didn't want to see
   whisper: (t) => { for (let i = 0; i < 9; i++) sNoise(t + i * 0.16 + Math.random() * 0.06, 0.1 + Math.random() * 0.1, 0.05 + 0.04 * Math.random(), 'bandpass', 1500 + Math.random() * 2600, 1200 + Math.random() * 2200, 7); },
@@ -231,17 +236,18 @@ const DIFFS = {
 const diff = () => DIFFS[(S && S.diff) || 'normal'] || DIFFS.normal;
 function newState(name, skipTutorial, job, dif = 'normal') {
   const s = {
-    v: SAVE_V, name, diff: dif, ilm: null, outfit: null, tut: skipTutorial ? 0 : 1, seen: {}, day: null, task: null, cem: null, sch: null, fin: null, r2: 0, aff: {}, hang: {}, affEv: {}, oldDay: 0, folk: {}, lvl: 1, xp: 0, cash: 25, kos: 0,
+    v: SAVE_V, name, diff: dif, ilm: null, outfit: null, tut: skipTutorial ? 0 : 1, seen: {}, day: null, task: null, cem: null, sch: null, fin: null, r2: 0, aff: {}, hang: {}, affEv: {}, cured: {}, oldDay: 0, folk: {}, lvl: 1, xp: 0, cash: 25, kos: 0,
     base: { maxHp: 38, maxSp: 9, str: 7, def: 4, agi: 6, vit: 2, ins: 2, wil: 2 }, apts: 0,
     items: { bandage: 2, energy: 1 },
     // gear: what each of you wears (ids from WEAPONS / GEAR), and the spare pieces you carry
     eq: { hero: { ...noGear(), torso: 'hoodie', legs: 'jeans', feet: 'sneakers' }, ally: { ...noGear(), torso: 'leather_jacket', feet: 'combat_boots' }, ally2: noGear() },
-    sore: {}, inv: {}, abil: {}, known: {}, dex: {}, cdx: {}, play: 0, wins: 0, // sore: how whoever's left the party was when they did (applyParty())
+    sore: {}, inv: {}, abil: {}, known: {}, dex: {}, cdx: {}, play: 0, wins: 0, rites: noRites(), // sore: how whoever's left the party was when they did (applyParty())
   };
   if (job && D.JOBS[job]) { s.job = job; s.base[D.JOBS[job].attr] += 2; } // what he does for a living: +2 to one attribute
   s.hp = s.base.maxHp + 4 * s.base.vit; s.sp = s.base.maxSp + 2 * s.base.wil;
   return s;
 }
+const noRites = () => ({ know: {}, n: {}, clean: {} }); // the rites (rites.js): which ones he's been taught, and how many of each he's done, and done cleanly
 const noGear = () => Object.fromEntries(D.SLOTS.map(([k]) => [k, null]));
 const itemOf = (id) => D.WEAPONS[id] || D.GEAR[id];
 const slotOf = (id) => (D.WEAPONS[id] ? 'weapon' : D.GEAR[id].slot);
@@ -356,7 +362,7 @@ function saveFrom(raw) { // the same for the text of one, wherever it comes from
     if (s && s.v === 2) { s.v = 3; if (s.ch === 2) { s.ch = 1; s.chStep = s.chStep || 'call'; } else if (s.ch >= 3) s.ch -= 1; } // chapters 1 and 2 became one
     if (s && s.ch === 2 && s.chStep === 'end') { s.ch = 3; s.chStep = null; } // chapter 2's last step became chapter 3's start
     if (s && s.ch === 3 && s.chStep === 'roam4') { s.ch = 4; s.chStep = null; } // the free days after chapter 3 became chapter 4
-    if (s) { s.aff = s.aff || {}; s.hang = s.hang || {}; s.affEv = s.affEv || {}; s.folk = s.folk || {}; } // chapter 3's days: affection with each colleague, the last scene with each, and the affection events seen
+    if (s) { s.aff = s.aff || {}; s.hang = s.hang || {}; s.affEv = s.affEv || {}; s.folk = s.folk || {}; s.cured = s.cured || {}; } // chapter 3's days: affection with each colleague, the last scene with each, and the affection events seen
     if (!s || s.v !== SAVE_V || !s.base || !s.eq) return null;
     if (s.known) Object.keys(s.known).forEach((id) => { if (D.ENEMIES[id] && !D.infernal(D.ENEMIES[id])) delete s.known[id]; }); // people take every damage type the same now: forget what older saves noted
     delete s.justice; // the old street rank, gone
@@ -369,6 +375,7 @@ function saveFrom(raw) { // the same for the text of one, wherever it comes from
     if (!DIFFS[s.diff]) s.diff = 'normal'; // older saves: the game as it was
     if (s.cem === undefined) s.cem = null; // chapter 3, the old cemetery: what's left to find (story-ch3.js)
     s.sch = s.sch || null; // St. Cassian's College (story-ch3.js)
+    s.rites = Object.assign(noRites(), s.rites); // the rites (rites.js: riteKnown() goes by how far along he is, for saves from before them)
     s.fin = s.fin || null; // the end of act 1
     if (s.fin && s.seen && (s.fin.n > 4 || (s.fin.seen || {})[4])) s.seen.sayuIn = 1; // (saves from before Sayu joined in on the fourth day)
     s.r2 = s.r2 || (s.chStep === 'roam2' ? 14 : 0); // the first free day after the revenant: day 14, unless noted

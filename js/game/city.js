@@ -74,7 +74,7 @@ function newDay(n, t = 0) {
   if (Math.random() < 0.35) { const j = pick(offers); j.urgent = n; j.reward = Math.round(j.reward * 1.4); }
   const r = Math.random(), w = r < 0.45 ? 'rain' : r < 0.78 ? 'cloud' : 'sun';
   const folk = rollFolk(spots[1], S.day && S.day.folk && S.day.folk.id, [spots[0], old && OLDMAN_SPOT]); // the townsfolk (townsfolk.js)
-  return { n, t, home: 0, w, old, folk, mate: who ? { who, spot: spots[0], done: 0, x2 } : null, offers };
+  return { n, t, home: 0, w, old, folk, patient: rollPatient(n), mate: who ? { who, spot: spots[0], done: 0, x2 } : null, offers };
 }
 // spend k periods of the day, then back to the map (or, once the night's gone, home to sleep)
 async function spend(k, msg) {
@@ -345,10 +345,12 @@ async function visitShop3(who) {
   const d = await blackIn(1000); mapOff();
   if (who === 'blanche') {
     clearStage('clinic', { art: null }); setArt('blanche', 1);
-    log(pick([`Blanche looks up from a stack of files. "${esc(S.name)}! Come in, come in. Sit. Are you hurt? Show me."`, `The office smells of coffee and antiseptic. "There's my favourite neophyte," Blanche says.`, `"Sweetheart! You look tired. Are you eating?"`]), true);
+    const pat = patientNow();
+    log(pat && S.seen.patient ? pick(P.patients.hello) : pick([`Blanche looks up from a stack of files. "${esc(S.name)}! Come in, come in. Sit. Are you hurt? Show me."`, `The office smells of coffee and antiseptic. "There's my favourite neophyte," Blanche says.`, `"Sweetheart! You look tired. Are you eating?"`]), true);
     blackOut(d, 1200, false);
     if (blancheHurt()) { await sleep(900); if (view.art !== 'blanche') return; blancheHeal(); } // she doesn't wait to be asked
-    blancheShop(() => spend(cost));
+    if (pat && !S.seen.patient) { await sleep(900); if (view.art !== 'blanche') return; await patientFirst(); }
+    blancheShop(() => spend(cost), true);
   } else {
     clearStage('parlour', { art: null }); setArt('purrshop', 1);
     log(pick([`Purrsec doesn't look up. "You again. Browse."`, `The keyboard clatter stops for exactly one second. "Hi. Don't drip on anything."`, `"Look who swore an oath. Prices are the same. Browse."`]), true);
@@ -582,7 +584,7 @@ function drawMap() {
   const t = S.day.t, night = t === 2, m = S.day.mate, j = S.task, sleepy = night;
   const pins = [
     mapPin('home', MAP_FIXED.home, 'Home', '#7ddc6a'),
-    mapPin('blanche', MAP_FIXED.blanche, awayNow().includes('blanche') ? 'Closed' : 'Blanche\'s', '#6fb4ff', awayNow().includes('blanche') ? ' off' : ''),
+    mapPin('blanche', MAP_FIXED.blanche, awayNow().includes('blanche') ? 'Closed' : 'Blanche\'s', '#6fb4ff', awayNow().includes('blanche') ? ' off' : patientNow() ? ' pat' : ''),
     mapPin('purrsec', MAP_FIXED.purrsec, 'Purrsec\'s', '#b48cff'),
     mapPin('grenkov', MAP_FIXED.grenkov, sleepy ? 'Asleep' : 'Grenkov\'s', '#f2c14e', sleepy ? ' off' : ''),
   ];
@@ -636,7 +638,7 @@ async function mapGo(k) {
     return visitGren3();
   }
   if (k === 'blanche' && awayNow().includes('blanche')) return popup({ kicker: '14 Stillwater Lane', title: 'Closed', body: 'There\'s a card in the window, in very neat handwriting. "Back tomorrow. If you\'re bleeding, go home, lie down and put your feet up. B."' });
-  if (k === 'blanche') return ask('Blanche\'s office', `14 Stillwater Lane. Supplies, holy water, and free patching up. Takes the ${per}.`, () => visitShop3('blanche'));
+  if (k === 'blanche') return ask('Blanche\'s office', `14 Stillwater Lane. Supplies, holy water, and free patching up.${patientNow() ? ' She has a patient today who could use you: it\'s quick, and it pays.' : ''} Takes the ${per}.`, () => visitShop3('blanche'));
   if (k === 'purrsec') return ask('Purrsec\'s', `Downtown, next to the bus stop. Weapons and gear, no questions. Takes the ${per}.`, () => visitShop3('purrsec'));
   if (k === 'job') return ask(S.task.name, `${JOB_PLACES[S.task.pl].where}. ${S.task.txt} ${S.task.n ? `${S.task.n}/${S.task.goal} done. ` : ''}Takes ${jobCost()}. Once you're there, no leaving until it's done.${S.task.pl === 'bar' && S.ilm ? ' No cards there until it\'s quiet again.' : ''}`, goJob3, 'Take the job', `⏱ Takes ${jobCost()}, ${afterK(2)}.   💰 Pays $${S.task.reward} and ${S.task.xp} XP.${S.task.urgent ? '   ⚠ Today only.' : ''}`);
   if (k === 'folk') return folkGo();

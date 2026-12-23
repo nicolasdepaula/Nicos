@@ -295,7 +295,7 @@ function daemonTrueFight() {
   const snap = fightSnap();
   const numb = S.oath ? {} : P.mvdNumb();
   const go = () => { view.miasma = null; view.fightMiasma = !S.oath; battle(['mv_true'], { after: shaken(numb), scene: 'bar', story: true, boss: true, bossSub: 'Boss · Her true form', allySpent: true,
-    oath: !S.oath, floor: !S.oath, protect: !S.oath, foePr: S.oath ? D.BEATS[S.oath][0] : null,
+    oath: !S.oath, floor: !S.oath, protect: !S.oath, foePr: S.oath ? D.BEATS[S.oath][0] : null, rite: { keep: true }, // (she has a few words left after the seal: P.mvdEnd)
     onWin: barEnd,
     onLose: () => retryMenu(P.mvdFallen(), snap, go),
   }); };

@@ -52,11 +52,11 @@ function titleCast(last) {
 // where to centre each splash in that panel
 const CAST_POS = { isabella: '34% 50%', kazsplash: '38% 50%', grenkovsplash: '40% 50%', blanchesplash: '50% 50%', winniesplash: '50% 50%', johnsplash: '50% 50%', splash: '45% 50%', splash_kratos: '62% 50%', splash_metanoia: '55% 50%', splash_genesis: '45% 50%', splash_apeiron: '60% 50%', grenkovfull: '38% 50%', blanchefull: '45% 50%' };
 // ------------------------------------------------------------------ credits
-const MAKER = ''; // whoever made the game, as they'd like to be called: their line stays out until there's a name in here
+const MAKER = ''; // whoever made the game, as they'd like to be called: until there's a name in here, their line says "the author of the game"
 function credits() {
   const row = (what, who) => `<span><small>${what}</small><b>${who}</b></span>`;
-  popup({ kicker: SLOGAN, title: 'Downtown Exorcist', html: `<span class="creds">${MAKER ? row('Story, characters and art', esc(MAKER)) : ''}
-    ${row('Programming and music, and a hand with the writing', 'Claude, an AI by Anthropic')}
+  popup({ kicker: SLOGAN, title: 'Downtown Exorcist', html: `<span class="creds">${row('Story, characters and writing', MAKER ? esc(MAKER) : 'The author of the game')}
+    ${row('Programming and music', 'Claude, an AI by Anthropic')}
     ${row('Instruments', 'MuseScore General by S. Christian Collins, from Fluid (R3) by Frank Wen and Michael Cowgill')}
     ${row('Lettering', 'Cinzel by The Cinzel Project Authors<br>Crimson Pro by The Crimson Pro Project Authors<br>Marcellus by Brian J. Bonislawsky (Astigmatic)')}</span>
     <span class="credl">The lettering is used under the SIL Open Font License. <a href="assets/fonts/LICENSES.txt" target="_blank" rel="noopener">Read the licences</a></span>`,
@@ -97,6 +97,7 @@ const ACH = [
   ['friend', 'Five hearts', 'Reach five hearts with someone.', (s) => Object.values(s.aff || {}).some((n) => n >= 5)],
   ['ilmwin', 'House rules', 'Win your first game of Ilmondo at the Drowned Rat.', (s) => !!(s.ilm && s.ilm.w > 0)],
   ['ilmall', 'King of the back table', 'Beat everyone at the Drowned Rat at Ilmondo.', (s) => !!s.ilm && Object.keys(ILM_FOES).every((f) => s.ilm.beat[f] > 0)],
+  ['rites', 'Rest in peace', 'Do all four rites cleanly: the seal, the bell, the pull and the stakes.', (s) => !!s.rites && ['seal', 'bell', 'pull', 'stakes'].every((k) => (s.rites.clean || {})[k] > 0)],
   ['sparring', 'Sparring partner', 'Win a free battle.'],
   ['refund', 'No refunds', 'Ask Sayu if you can return your ticket.', null, { hidden: 1 }],
   ['maam', 'Don\'t call me that', 'Call Isabella "ma\'am".', null, { hidden: 1 }],

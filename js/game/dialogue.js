@@ -171,7 +171,7 @@ const P = {
   ],
   tips2: { 1: [['sayu', 'smile', `Hit him with everything you've got. He hits like a lorry, so when he hurts you, I'll put you back together. All the way. Promise.`]] },
   after: () => [
-    ['narr', '', 'He drops to his knees. Something tears loose from his back: pale, screaming without a sound. It claws at the air, rises over the rooftops, and then it is gone.', () => { setArt('ghosts'); sfx('aura'); quake(700); }],
+    ['narr', '', riteDone ? 'It comes out of him all at once: pale, screaming without a sound. It claws at the air, rises over the rooftops, and then it is gone.' : 'He drops to his knees. Something tears loose from his back: pale, screaming without a sound. It claws at the air, rises over the rooftops, and then it is gone.', () => { setArt('ghosts'); sfx('aura'); quake(700); }],
     ['e:possessed2:The Big One', '', `...Wh-where am I? Why am I wet? My head...`],
     ['sayu', 'smile', `Go home, big guy. Drink some water. Call your mum.`],
     ['narr', '', 'He stares at her, then at you, then stumbles off into the rain without a word.'],
@@ -548,7 +548,7 @@ const P = {
   ],
   // after: the picture of the two of them on the scaffold
   meet: () => [
-    ['narr', '', `The red thing tears loose and thins into nothing. What's left on the boards is just a man in a hard hat, finally still.`],
+    ['narr', '', `${riteDone ? 'The red thing thins into nothing over the scaffolds.' : 'The red thing tears loose and thins into nothing.'} What's left on the boards is just a man in a hard hat, finally still.`],
     ['isabella', 'calm', `...Rest now.`],
     ['narr', '', `She sheathes Colada. The second sword winks out of the air like a blown-out candle. Then she turns and looks at you properly for the first time: arms crossed, eyes narrowed, like someone checking a receipt.`],
     ['isabella', 'stern', `So. Grenkov's new apprentice.`],
@@ -1377,7 +1377,7 @@ const P = {
   ],
   // ---- the end of chapter 2: she's gone, and the two of them are on the floor
   mvdEnd: () => [
-    ['narr', '', `She staggers. All four arms go slack, and she folds, shrinking as she falls, until it's only a woman lying face down on the boards.`],
+    ['narr', '', riteDone && riteDone.k === 'seal' ? `The seal sinks into the boards under her. All four arms go slack, and she shrinks, and shrinks, until it's only a woman lying there face down.` : `She staggers. All four arms go slack, and she folds, shrinking as she falls, until it's only a woman lying face down on the boards.`],
     ['daemon', 'fury', `No. No, no, no. Not to a pair of BOYS. Not in a place like THIS.`],
     ['daemon', 'fury', `You think this is over? They'll do it again tomorrow. And the day after. They don't need me. I just make it... prettier.`],
     ['narr', '', `She starts to come apart from the feet up: red ash, drifting, sinking into the floorboards. Then her voice goes too, and she's gone.`],
@@ -2448,6 +2448,176 @@ const P = {
         : ['narr', '', pick([`Rain on the window, cereal in your lap. Another day in Raincourt.`, `Cereal for breakfast. Again. Blanche would have things to say.`])],
     ['hero', pick(['stern', 'smile', 'grin']), pick([`(Okay. What's today, then.)`, `(Missions, Blanche, Purrsec... or maybe somebody's free.)`, `(Up. Come on. Up.)`, `(Another day, another dollar. Hopefully more than one.)`])],
   ],
+  // the rites (rites.js): each is taught once, by whoever's there. after: what they say about how it went (got.grade: clean, good, rough, or left if he let them do it)
+  rites: {
+    // Sayu, in the alley: the first pull, and she does most of it
+    sayu: () => [
+      ['sayu', 'stern', `Oh no you don't. It's still in there! Look!`, () => sfx('aura')],
+      ['narr', '', `Something pale is tangled round his shoulders, hanging on like a cat that's seen the bath.`],
+      ['sayu', 'grin', `Okay! Fun part! You grab it, I grab you, and we PULL! Just not too hard. There's a person in there. If he goes all stiff, stop, wait, pull again.`],
+      ['hero', 'shock', `Grab it? Grab WHAT? I can see through it!`],
+      ['sayu', 'smile', `You're blessed, silly. You can grab it. Go, go, go!`],
+    ],
+    // Isabella, over the Foreman: the first one he does himself. Nobody left in there to hurt
+    foreman: () => [
+      ['isabella', 'stern', `Don't relax. He's down. What's in him isn't.`, () => sfx('aura')],
+      ['narr', '', `The red glow is still there, crawling over his shoulders, holding on with everything it has.`],
+      ['isabella', 'calm', `It won't leave by itself. Take hold of it, and pull it out.`],
+      S.rites.know.pull ? ['hero', 'stern', `(Like in the alley. Except Sayu did most of it.)`] : ['hero', 'shock', `Take hold of it? With my HANDS?`],
+      ['isabella', 'stern', `The knife is blessed. While you're holding it, so are you. When he strains, ease off, and wait. Pull through that, and you tear him along with it.`],
+      ['hero', 'hurt', `...He's dead, though.`],
+      ['isabella', 'calm', `Yes. You can't hurt him. The next one will be alive. So learn it here.`],
+    ],
+    // Isabella, on the site: the bell
+    bell: () => [
+      ['isabella', 'calm', `Wait. It isn't gone.`],
+      ['narr', '', `She's right. There's a shape still hanging over the boards, thin as breath on glass, turning its head as if it's lost something.`],
+      ['isabella', 'calm', `You've beaten it. Nobody's told it that it can leave.`],
+      ['narr', '', `She takes a small silver bell out of her jacket and puts it in your hand. It's heavier than it looks.`],
+      ['isabella', 'calm', `Three tolls. Wait for each one. It has to hear that you're not in a hurry.`],
+      ['hero', 'stern', `That's it? I ring a bell?`],
+      ['isabella', 'stern', `It's the kindest thing you'll do all day. Do it properly.`],
+    ],
+    // Mr. Grenkov, back at Lantern Row: the other two, on one of his own drawings
+    seal: () => [
+      ['grenkov', 'calm', `So. We make you look like one. Eidolons, you have seen today. That leaves daemons and terans.`],
+      ['narr', '', `He feels about in his jacket, and takes out a sheet of paper you've seen before.`, must(() => { view.focus = null; setArt('lesson', 900); })],
+      ['hero', 'grin', `You kept the drawings.`],
+      ['grenkov', 'calm', `Of course I kept the drawings.`],
+      ['grenkov', 'stern', `A daemon is not finished because you have beaten it. It lies there and waits for you to leave. So you shut the door on it. With a seal.`],
+      ['grenkov', 'calm', `It burns in the air for a moment when the daemon falls. You look, you remember, and you draw it again. Then it holds.`],
+      ['hero', 'stern', `What if I draw it wrong?`],
+      ['grenkov', 'grin', `Then it holds badly. Go on. The little one with the fork.`],
+    ],
+    stakes: () => [
+      ['grenkov', 'calm', `Now, terans. You do not ring a bell at a teran, and you do not draw it a picture.`],
+      ['hero', 'grin', `You drew a picture of one.`],
+      ['grenkov', 'stern', `For you. Not for it.`],
+      ['grenkov', 'calm', `When a teran falls, it is only resting. It will get up, and it will be hungry. So you nail it down, wherever its hide splits open. Quickly.`],
+      ['narr', '', `He puts a handful of short iron stakes on the table, and holds the drawing up again by one corner.`],
+      ['hero', 'shock', `You want me to stab the drawing?`],
+      ['grenkov', 'calm', `I can make another. The spiky one. Mind my hand.`],
+    ],
+    after: {
+      foreman: { clean: () => [['isabella', 'calm', `Good. Slow hands. Remember that.`]], good: () => [['isabella', 'calm', `It's out. Slower, next time. The next one will feel it.`]],
+        rough: () => [['isabella', 'stern', `It's out. If he'd been alive, he'd be in a hospital now. Slower.`]],
+        left: () => [['narr', '', `She reaches past you, takes hold of the thing in one fist, and draws it out like a splinter.`], ['isabella', 'calm', `Like that.`]] },
+      bell: { clean: () => [['isabella', 'calm', `It heard you. Keep the bell. I have another.`]], good: () => [['isabella', 'calm', `It heard you, in the end. Keep the bell. I have another.`]],
+        rough: () => [['isabella', 'squint', `You were in a hurry, and it could tell. Keep the bell. Practise.`]],
+        left: () => [['narr', '', `She rings it herself, three times, and doesn't look away until it's gone. Then she gives it back to you.`], ['isabella', 'calm', `Keep it. I have another.`]] },
+      seal: { clean: () => [['grenkov', 'grin', `Hm. You may be wasted on knives.`]], good: () => [['grenkov', 'calm', `It leans. So do I. It will hold.`]],
+        rough: () => [['grenkov', 'squint', `That is a potato. It will hold a small one. For an afternoon.`]],
+        left: () => [['grenkov', 'calm', `Very well. You will remember it when one is looking at you. Everybody does.`]] },
+      stakes: { clean: () => [['grenkov', 'grin', `All of them, and I still have five fingers. Good.`], ['isabella', 'calm', `The real ones move.`]], good: () => [['grenkov', 'calm', `It would have stayed down. Complaining.`], ['isabella', 'calm', `The real ones move.`]],
+        rough: () => [['grenkov', 'squint', `It would have got up and eaten the table. And you. I am fond of the table.`]],
+        left: () => [['grenkov', 'squint', `As you like. It is your leg it will eat, not mine.`]] },
+    },
+  },
+  // Blanche's patients (patients.js): people who've been to three doctors, and only need a good old exorcism. One short rite, no fight, and it pays
+  patients: {
+    // the first time: what half her waiting room has wrong with it
+    first: () => [
+      ['blanche', 'calm', `Before you buy anything, sweetheart. Do you know what's wrong with half my waiting room?`],
+      ['hero', 'stern', `The flu?`],
+      ['blanche', 'happy', `Nothing! Nothing at all. Lovely blood pressure. They've seen three doctors, they've had the scan, they've had the tablets and the other tablets, and they still feel dreadful. Do you know why?`],
+      ['hero', 'stern', `I've got a feeling I do.`],
+      ['blanche', 'stern', `Because something's sitting on them, darling. You can't shift that with a tablet. What they need is some good old exorcism.`],
+      ['blanche', 'smile', `I've only got two hands, and you've got two more. Ten minutes, cash, and nobody hits anybody. Come through whenever there's someone in. There's someone in now.`],
+    ],
+    // what she says as you come in, when there's somebody behind the screen
+    hello: [
+      `"Vitamins!" Blanche is telling somebody behind the screen. "They gave you <b>vitamins</b>!" Then she sees you, and her face lights up. "Sweetheart. Have you got ten minutes?"`,
+      `Blanche lowers her voice. "There's a patient in, darling. Not a thing wrong that a good old exorcism won't fix. Lend a hand?"`,
+      `"Three doctors, two scans," says Blanche, "and not one of them looked behind the poor thing." She nods at the screen in the corner. "Ten minutes, sweetheart. It pays."`,
+      `Blanche has somebody behind the screen. "Not ill," she whispers. "Haunted. People always mix those up."`,
+    ],
+    rosa: { before: () => [
+      ['n:rosa', 'sad', `I'm not sick. I told your doctor, I'm not sick. I'm tired.`],
+      ['blanche', 'stern', `She's polished every door handle on her street, sweetheart. At four in the morning. Asleep.`],
+      ['n:rosa', 'sad', `I wake up with a cloth in my hand, saying "Good evening, madam" to the bins.`],
+      ['blanche', 'calm', `Three doctors said stress. I say it's a night porter. Dead forty years, and he still clocks on at midnight, poor man. He's just borrowing her to do it.`],
+      ['blanche', 'smile', `Out he comes, darling. Gently. She's had a long night.`],
+    ], ok: () => [['n:rosa', 'happy', `...Huh. My shoulders came down. I didn't know they were up.`], ['n:rosa', 'happy', `You come by the diner, you hear me? The door handles, I'm leaving. They look great.`]],
+    rough: () => [['n:rosa', 'sad', `Ow. OW. Okay. He's out, and I think he took a rib with him.`], ['blanche', 'stern', `Slower, darling. She isn't a carpet.`]] },
+    marco: { before: () => [
+      ['n:marco', 'sad', `It's my hands, friend. Watch.`],
+      ['narr', '', `He holds them still. They don't stay still. They play something slow along the edge of the desk, a waltz, over and over.`],
+      ['n:marco', 'sad', `It's beautiful. I didn't write it. I haven't been able to play anything else since Sunday.`],
+      ['blanche', 'calm', `A pianist, I think. She never got to finish it, so she's finishing it on him.`],
+      ['hero', 'stern', `What if we let her finish?`],
+      ['blanche', 'stern', `Then she'll start another one, sweetheart. They always do.`],
+    ], ok: () => [['narr', '', `His hands lie still on the desk. He looks at them like somebody who's just got his dogs back.`], ['n:marco', 'happy', `Mine again! Both of them! ...I'm keeping the waltz, though. I'll say it's by a friend.`]],
+    rough: () => [['n:marco', 'sad', `Ow. Both thumbs. She's gone, but, ow. No song tonight, I think.`], ['blanche', 'stern', `Ice on those. And you, darling: less arm.`]] },
+    lena: { before: () => [
+      ['n:lena', 'sad', `It's my left leg. It's freezing. It's been freezing for two weeks. I've had it scanned, I've had it taped, and a man in Old Town put needles in it.`],
+      ['blanche', 'smile', `Lovely leg. Nothing wrong with it. There's just a little old man holding on to the ankle.`],
+      ['n:lena', 'sad', `There's a WHAT?`],
+      ['blanche', 'calm', `He only wants to go home, darling. He's been standing by that path for years, and you were the first one going fast enough.`],
+      ['hero', 'smile', `(She's been giving him a lift.)`],
+      ['blanche', 'smile', `Ring him off, sweetheart. Nice and slow. I think he's a bit deaf.`],
+    ], ok: () => [['narr', '', `Somewhere near the floor, somebody says thank you, very politely, and lets go.`], ['n:lena', 'happy', `It's warm! It's WARM! ...Is it bad that I'll miss him a bit? I was getting really good at hills.`]],
+    rough: () => [['n:lena', 'sad', `Okay. It's warmer. I think he stamped on my foot on the way out.`], ['blanche', 'calm', `He was in a hurry, because you were. Never mind. He'll find his way.`]] },
+    sal: { before: () => [
+      ['n:sal', 'happy', `It's the lad from Chainer Street! Tell her I'm fine. I'm fine, doctor.`],
+      ['blanche', 'stern', `He's clocked on at five every morning for nine days. Including Sunday. Including the day he was here having his chest listened to.`],
+      ['n:sal', 'sad', `I hear the whistle. Nobody else does. There hasn't been a whistle on that site since my dad's day.`],
+      ['blanche', 'calm', `Well, somebody's still blowing it, sweetheart. He's stuck to you like cement dust.`],
+      ['hero', 'stern', `(Six, Isabella said. We counted six.)`],
+      ['blanche', 'smile', `They don't all stand up to be counted. Go on, darling. Tell him it's knocking-off time.`],
+    ], ok: () => [['narr', '', `Very far away, a whistle blows: the long one, for the end of the day.`], ['n:sal', 'happy', `...That's it. That's the one! I'm going home. I'm going home, and I'm having a LIE-IN.`]],
+    rough: () => [['n:sal', 'sad', `It's stopped. My ears are ringing like a dropped bucket, but it's stopped.`], ['blanche', 'calm', `That'll pass by supper. A bit less elbow next time, darling.`]] },
+    jess: { before: () => [
+      ['n:jess', 'happy', `Okay, so FIRST of all, this is amazing, can I film this?`],
+      ['blanche', 'stern', `No.`],
+      ['n:jess', 'sad', `...Fine. It's my headphones. There's a voice in them. It tells me where to film next, and it's always right! I've got forty thousand subscribers! Last month I had eleven!`],
+      ['hero', 'stern', `Where's it sending you tonight?`],
+      ['n:jess', 'sad', `The old gasworks. On my own. It said not to tell anybody, actually. ...Oh.`],
+      ['blanche', 'stern', `Oh. That's not a ghost, sweetheart. Ghosts don't care about numbers. That's a daemon, a small one, and very pleased with itself. Shut the door on it before it thinks of something else to say.`],
+    ], ok: () => [['n:jess', 'sad', `It's quiet. It's just... music. I forgot I had music on.`], ['n:jess', 'happy', `And I'm still at forty thousand! ...Thirty-nine. Thirty-eight. Oh. I think a lot of them were him.`]],
+    rough: () => [['n:jess', 'sad', `It said a REALLY rude word, and then it stopped.`], ['blanche', 'calm', `It's shut. It isn't pretty, but it's shut. Buy new headphones, darling. Burn those.`]] },
+    ollie: { before: () => [
+      ['n:ollie', 'sad', `I took a coin out of a man's ear on Thursday.`],
+      ['hero', 'grin', `Isn't that the trick?`],
+      ['n:ollie', 'sad', `I hadn't put it there. Then there was another one. And ANOTHER one. He asked me to stop, and I said I was trying to!`],
+      ['blanche', 'calm', `Four hundred and twelve of them, all very old. I had to give the poor man a cup of tea.`],
+      ['blanche', 'stern', `Something's doing his tricks for him, sweetheart. Daemons love a show-off. First it's coins. Then it wants something back.`],
+      ['n:ollie', 'sad', `It wants WHAT back?`],
+      ['blanche', 'stern', `Hold still, darling.`],
+    ], ok: () => [['n:ollie', 'happy', `Right. Okay. Think of a card. Is it... the nine of clubs?`], ['narr', '', `It isn't. It isn't even close.`], ['n:ollie', 'happy', `YES! I'm rubbish again!`]],
+    rough: () => [['narr', '', `One last coin drops out of his sleeve and rolls under the desk. Nobody goes after it.`], ['n:ollie', 'sad', `Is it gone? It feels gone. It feels like it slammed the door.`]] },
+    abe: { before: () => [
+      ['narr', '', `An old man in a flat cap is glaring at a chessboard on Blanche's desk as if it's insulted his mother.`],
+      ['n:abe', 'sad', `Forty years I've played at those tables in the park. This morning, I couldn't remember how the horse goes.`],
+      ['blanche', 'calm', `The hospital says it's his age. His age! He did my crossword while he was waiting.`],
+      ['n:abe', 'sad', `In pen.`],
+      ['blanche', 'stern', `There's a teran on him, sweetheart. A little one, just behind the ear. It's eating him one memory at a time, and it starts with the ones he likes best. So no ceremony. Nail the horrid thing down.`],
+    ], ok: () => [['n:abe', 'happy', `Two up, one across! Two up, one across, and it JUMPS! Ha!`], ['n:abe', 'happy', `You. With the face. The tables in the park, five dollars a game. I'll go easy on you.`], ['narr', '', `He won't.`]],
+    rough: () => [['n:abe', 'sad', `The horse, yes. I've got the horse. ...What does the pointy one do?`], ['blanche', 'calm', `It'll come back, Abe. Give it a week. You got it, sweetheart. It just bit him on the way out.`]] },
+    edith: { before: () => [
+      ['n:edith', 'happy', `Oh, it's the lovely boy from the bus shelter. Hello, dear.`],
+      ['n:edith', 'sad', `I'm being silly again. I have all his letters, I know them by heart. But I can't hear him any more. I can't remember what his voice was like.`],
+      ['blanche', 'calm', `She thought it was just time, darling. People put up with the most dreadful things because they think it's just time.`],
+      ['blanche', 'stern', `Time hasn't got teeth. This has. It's sitting on her shoulder, full as an egg.`],
+      ['hero', 'stern', `Where do I hit it?`],
+    ], ok: () => [['narr', '', `She sits very still. Then she puts a hand over her mouth.`], ['n:edith', 'happy', `"Mind the step, Edie." That's what he always said. Every single night. And there was never a step.`], ['narr', '', `Blanche has found something very interesting to look at out of the window.`]],
+    rough: () => [['n:edith', 'sad', `There's... something. Somebody laughing, in another room.`], ['blanche', 'calm', `That's him, sweetheart. That's him on his way back. Leave the door open.`]] },
+    walt: { before: () => [
+      ['n:walt', 'sad', `I'm not here. You never saw me here.`],
+      ['blanche', 'stern', `Walter hasn't complained about anything for six days, sweetheart.`],
+      ['hero', 'shock', `Not even the kettle?`],
+      ['n:walt', 'sad', `What kettle?`],
+      ['hero', 'hurt', `(Oh, that's bad.)`],
+      ['blanche', 'stern', `There's a teran on him. A small one. It eats whatever makes a person happy, or cross, or anything at all, and it's just about licked the plate clean.`],
+    ], ok: () => [['narr', '', `The colour comes up out of his collar. He breathes in. He turns round, and looks you up and down.`], ['n:walt', 'happy', `What are YOU grinning at? Look at the state of those boots! On her clean floor! And another thing: SEVEN in the morning! That KETTLE!`], ['blanche', 'happy', `There he is.`]],
+    rough: () => [['n:walt', 'sad', `...That kettle is a bit loud, I suppose.`], ['blanche', 'smile', `It's a start, Walter. Come back on Friday, and we'll see if we can get you properly angry.`]] },
+    // somebody who's been before
+    again: (id) => [
+      ['n:' + id, 'sad', pick([`It's back. Or its brother is. I haven't slept.`, `Hi. Me again. Sorry.`, `Same thing. Well, a different thing. You know what I mean.`])],
+      ['blanche', 'calm', pick([`It isn't the same one, darling, that one's long gone. Some people are just comfortable to sit on.`, `They mean well, sweetheart, but they will stop and talk to strange noises.`, `Early nights, hot dinners, and no answering anything that knows your name. I've said it a hundred times.`])],
+    ],
+    againOk: (id) => [['n:' + id, 'happy', pick([`Oh, that's better. That's SO much better. Thank you.`, `Gone! Just like that. I'm going to sleep for a week.`])]],
+    againRough: (id) => [['n:' + id, 'sad', pick([`Ow. Thank you. Ow.`, `It's gone. I think I'll just sit here for a minute.`])]],
+  },
   // time off with a colleague: a few scenes each (the "You find X at Y" line comes before)
   // the first affection event with each of them: the time together that brings you to 5 hearts.
   // A list of parts: an array is lines to play; {ask, opts} a choice (as in ask()); {search} the

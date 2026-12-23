@@ -457,7 +457,7 @@ DX.data = (() => {
     // Chapter 2, the dive bar: a daemon who sets people on each other. Something blocks the view of her principle
     mv_daemon: E('Mindless Violence Daemon', 300, 15, 3, 10, 0, [0, 0], [['Backhand', 1.1, 90], ['Bottle smash', 1.4, 78, 'stun', 0.7], ['Dread whisper', 0, 95, 'fear', 0.6], ['Bored sneer', 0.8, 92, 'weaken', 0.6]], { boss: true, small: true, hidePr: true, res: { pierce: 1.25, blunt: 0.8 } }),
     mv_true: E('Mindless Violence Daemon', 480, 26, 6, 12, 320, [120, 160], [['Raking claws', 1.25, 88, 'bleed'], ['Tail lash', 1.1, 86, 'stun', 0.8], ['Four hands', 0.8, 88, 'double'], ['Worst fear', 0, 100, 'fear', 0.5], ['Bloodlust', 0, 100, 'heal', 0.25], ['Miasma', 0, 100, 'charge', 0.6]],
-      { boss: true, hidePr: true, miasma: true, size: 1.08, res: { pierce: 1.25, blunt: 0.8 }, big: ['Frenzy', 2.6, 97] }),
+      { boss: true, hidePr: true, miasma: true, size: 1.08, seal: 'square_diamond', res: { pierce: 1.25, blunt: 0.8 }, big: ['Frenzy', 2.6, 97] }),
     // Chapter 3, the old cemetery: witches. People who took up black magic: no principle of their own, but every
     // one carries a consecrated weapon of some principle (arms: a random one each fight), and it follows the ring
     witch_velvet: E('Velvet Witch', 88, 12, 3, 6, 34, [14, 24], [['Cane-sword', 1.15, 86], ['Hex of rot', 0, 90, 'weaken', 0.6], ['Grave rite', 0, 100, 'heal', 0.4]], { arms: true, kind: 'witch' }),

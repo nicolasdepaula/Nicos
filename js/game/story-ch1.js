@@ -171,6 +171,7 @@ function foremanFight() {
   if (!allyIn()) joinAlly();
   fullHeal(); drawHud();
   battle(['possessed_worker'], { scene: 'site', story: true, boss: true, bossSub: 'Boss · Chainer Street', tips: P.tipsC, hold: true, focusAlly: true, // the eidolon in him goes for the sworn exorcist first
+    rite: { lesson: () => talk(P.rites.foreman()), then: (got) => talk(P.rites.after.foreman[got.grade]()), keep: true }, // the first eidolon he pulls out himself (rites.js)
     onWin: afterForeman, onLose: () => fallen(foremanFight) });
 }
 // down: she shouts, and you get to try again
@@ -241,6 +242,7 @@ async function explore() {
   log(pick([`The air turns cold around a stack of pallets. Shapes in caps rise out of the puddles.`, `In the old building's archway, something shuffles out of the dark to meet you.`, `Up on the scaffold, the boards creak under feet that aren't there.`]));
   await sleep(700);
   battle(Array(n).fill('restless_worker'), { scene: 'site',
+    rite: S.rites.know.bell ? undefined : { lesson: () => talk(P.rites.bell()), then: (got) => talk(P.rites.after.bell[got.grade]()) }, // the first of them: Isabella hands him the bell (rites.js)
     onWin: () => {
       S.mission = Math.min(MISSION, (S.mission || 0) + n);
       // no resting on the job, so the site is generous with bandages (this part of the game only)
@@ -269,7 +271,9 @@ async function backToGrenkov(dark) {
   clearStage('parlour', { art: null, focus: null });
   log('9 Lantern Row, late afternoon.', true);
   await sleep(600); blackOut(dark, 2400, false); await sleep(1400);
-  await talk(P.oaths());
+  const words = P.oaths(); await talk(words.slice(0, -3));
+  await riteCourse();
+  await talk(words.slice(-3));
   vnHide();
   const out = await blackIn(2000);
   Object.assign(view, { scene: 'lantern' }); setArt('farewell', 1);
@@ -281,6 +285,20 @@ async function backToGrenkov(dark) {
   S.chStep = 'call'; save();
   await sleep(1200);
   phoneCall(d);
+}
+
+// two rites Isabella hasn't shown him: the seal and the stakes, on Mr. Grenkov's own drawing (rites.js). It's his picture of the three of them, close up on the paper
+async function riteCourse() {
+  if (OPT.rites === 'off') return;
+  await talk(P.rites.seal()); vnHide(); if (view.art !== 'lesson') setArt('lesson', 500);
+  const close = async (x, y, z) => { focusArt(x, y, z, 1100); await sleep(1200); };
+  await close(0.64, 0.66, 2.1);
+  let got = await rite('seal', { lesson: true, seal: 'triangle', at: [0.5, 0.52, 0.42] }); S.rites.know.seal = 1;
+  await close(0.5, 0.5, 1); await talk(P.rites.after.seal[got.grade]()); await talk(P.rites.stakes()); vnHide();
+  await close(0.72, 0.5, 2.1);
+  got = await rite('stakes', { lesson: true, at: [0.5, 0.52, 0.9] }); S.rites.know.stakes = 1; save();
+  await close(0.5, 0.5, 1); await talk(P.rites.after.stakes[got.grade]());
+  setArt(null, 900); await sleep(900); view.focus = null;
 }
 
 // ------------------------------------------------------------------ Chapter 1, a few days later
@@ -343,15 +361,16 @@ function blancheHeal() { // on the house, with a soft green light
   fullHeal(); glow(1900, 'green'); drawHud(); save();
   log(pick([`Blanche's hands glow, warm and green. Every ache you had is simply gone.`, `"Hold still." A soft green light, a smell like clean linen, and you feel brand new.`, `Blanche hums while she works. It takes ten seconds. You feel better than you have in years.`]) + ' <b>Full HP and SP.</b>');
 }
-function blancheShop(done) {
+function blancheShop(done, free) { // free: one of the free days, when there may be a patient (patients.js)
   if (view.art !== 'blanche') setArt('blanche', 700);
   const hurt = blancheHurt();
   const all = SHOP.concat(S.ch >= 3 ? Object.keys(D.ITEMS).filter((k) => D.ITEMS[k].late) : [], newStock() ? Object.keys(D.ITEMS).filter((k) => D.ITEMS[k].rev) : []);
   const list = all.filter((k) => blTabOf(k) === blTab).sort((x, y) => D.ITEMS[x].price - D.ITEMS[y].price).map((k) => { const it = D.ITEMS[k], price = priceAt('blanche', it.price); return { label: (it.rev ? '★ ' : '') + it.name, sub: `$${price} · have ${S.items[k] || 0}`, disabled: S.cash < price, help: (it.rev ? 'New stock. ' : '') + it.txt + (price < it.price ? ` (Your price: $${price}, down from $${it.price}.)` : ''),
-    on: () => { S.cash -= price; S.items[k] = (S.items[k] || 0) + 1; sfx('up'); save(); log(`Bought: <b>${esc(it.name)}</b>. $${S.cash} left.`); blancheShop(done); } }; });
+    on: () => { S.cash -= price; S.items[k] = (S.items[k] || 0) + 1; sfx('up'); save(); log(`Bought: <b>${esc(it.name)}</b>. $${S.cash} left.`); blancheShop(done, free); } }; });
   list.unshift({ label: 'Get patched up', sub: hurt ? 'free' : 'all good', disabled: !hurt, help: `Blanche puts you right: full HP and SP${allyIn() ? ' for everyone' : ''}. On the house.`,
-    on: () => { blancheHeal(); blancheShop(done); } });
-  list.unshift(...BL_TABS.map(([k, n, h]) => ({ label: n, sub: String(all.filter((i) => blTabOf(i) === k).length), tab: 1, sel: blTab === k, help: h, on: () => { blTab = k; blancheShop(done); } })));
+    on: () => { blancheHeal(); blancheShop(done, free); } });
+  if (free && patientNow()) list.unshift({ label: 'See a patient', sub: `up to $${patientPay('clean')}`, help: `${folkName(patientNow())} is behind the screen, and it isn't the flu. One short rite, no fight, and Blanche pays you.`, brief: 'One short rite, and she pays you', on: () => patientGo(() => blancheShop(done, true)) });
+  list.unshift(...BL_TABS.map(([k, n, h]) => ({ label: n, sub: String(all.filter((i) => blTabOf(i) === k).length), tab: 1, sel: blTab === k, help: h, on: () => { blTab = k; blancheShop(done, free); } })));
   list.push({ label: 'Done', back: true, help: 'Leave the shop.', on: done });
   menu(`Blanche's · $${S.cash}`, list);
   const el = $('.menu'); el.classList.add('list', 'left');

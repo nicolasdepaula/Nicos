@@ -470,6 +470,7 @@ function personCard(det, id) {
 const MUSIC = [[0, 'Off'], [0.35, 'Low'], [0.6, 'Medium'], [1, 'High']];
 const SPEEDS = [[1, 'Normal'], [1.5, 'Fast'], [2.5, 'Fastest']], TEXTS = [[1, 'Normal'], [2, 'Fast'], [3, 'Instant']];
 const FXS = [['auto', 'Auto'], ['full', 'Full'], ['light', 'Light'], ['off', 'Off']]; // fog, light, sparks (ambience.js)
+const RITE_OPTS = [['on', 'Always'], ['boss', 'Bosses only'], ['off', 'Off']]; // (rites.js)
 const cyc = (list, v) => list[(list.findIndex(([x]) => x === v) + 1) % list.length][0];
 const optName = (list, v) => (list.find(([x]) => x === v) || list[0])[1];
 const optRows = () => [
@@ -479,6 +480,7 @@ const optRows = () => [
   ['text', 'Text speed', optName(TEXTS, OPT.text), () => (OPT.text = cyc(TEXTS, OPT.text))],
   ['speed', 'Battle speed', optName(SPEEDS, OPT.speed), () => (OPT.speed = cyc(SPEEDS, OPT.speed))],
   ['fx', 'Effects', optName(FXS, OPT.fx), () => { OPT.fx = cyc(FXS, OPT.fx); airReset(); }],
+  ['rites', 'Rites after a fight', optName(RITE_OPTS, OPT.rites), () => (OPT.rites = cyc(RITE_OPTS, OPT.rites))],
   ['full', 'Fullscreen', isFull() ? 'On' : 'Off', toggleFull, !canFull()],
   ['diff', 'Difficulty', diff().name, () => { const ks = Object.keys(DIFFS); S.diff = ks[(ks.indexOf(S.diff) + 1) % ks.length]; save(); }, !S || FREE],
 ];
@@ -508,7 +510,7 @@ const noteQ = []; let noteT = 0;
 function note(html, ms, go2, snd) { noteQ.push([html, ms, go2, snd, performance.now()]); if (!noteT) noteStep(); }
 function noteStep() {
   noteT = 0; if (!noteQ.length) return;
-  const busy = !!B || ((talking || $('.popup') || dreadNow() > 0.25 || $('.titlecard:not(.gone)')) && performance.now() - noteQ[0][4] < 45000);
+  const busy = !!B || !!RT || ((talking || $('.popup') || dreadNow() > 0.25 || $('.titlecard:not(.gone)')) && performance.now() - noteQ[0][4] < 45000);
   if (!busy) { const n = noteQ.shift(), [html, ms, go2, snd] = n; if (snd) sfx(snd); const t = toast(html, ms, go2); t.note = n; t.up = performance.now(); }
   if (noteQ.length) noteT = setTimeout(noteStep, busy ? 500 : 900);
 }

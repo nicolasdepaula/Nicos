@@ -32,6 +32,7 @@ Run `sh tools/build_itch.sh`, upload `downtown-exorcist-itch.zip`, and tick "Thi
 >
 > - **Fight as a team.** Marshall and up to two others, picked from seven exorcists with their own weapons, tempers and oath skills.
 > - **Read your enemy.** You see what they're about to do. Block it, break it, or hit them where it hurts: six principles, and each one beats two of the others.
+> - **Finish the job.** Winning isn't the end of it. Draw the seal, toll the bell, pull the thing out of a man without hurting him, or just nail it down.
 > - **Swear an oath.** Choose your principle and it changes your skills, your coat and the thing that answers when you call.
 > - **Live in the city.** Take jobs, chase clues, spend an evening with a friend, play cards, or let the most bored arms dealer in town sell you a better sword.
 > - **At your own pace.** Story, Normal and Hard, twelve save slots, and a free battle mode for when you just want to hit something.

@@ -73,6 +73,8 @@ profile (`JOBS=1` for one at a time). A failed test saves a screenshot to `tests
 | `js/game/townsfolk.js` | The townsfolk you run into on the city map (one a day at most, no time spent): who they are, what they give, and the encounters (their lines are `P.folk`; faces from `tools/build_npcs.py`, speaker `'n:<id>'`) |
 | `js/game/ilmondo.js` | Ilmondo, the card game at the Drowned Rat (after chapter 2, at night): the cards, the rules engine and its AI, the table, the deck builder and the regulars you play (their lines are `P.ilm`) |
 | `js/game/combat.js` | Fights: setup (every `battle()` option is listed above it), turns, moves, damage, rewards |
+| `js/game/rites.js` | The rites: a few seconds of hands-on work on the last creature in a fight, one for each kind (the seal, the bell, the pull, the stakes). The top of the file says how to add pictures for them |
+| `js/game/patients.js` | Blanche's patients: on some free days, somebody who only needs one of the rites, for cash (their lines are `P.patients`) |
 | `js/game/menu.js` | The ☰ menu: options, party, gear, abilities, items, journal, codex |
 | `js/game/boot.js` | The music's clock, phone comforts, and the start-up. Loads last |
 | `css/style.css` | All the styling |

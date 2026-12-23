@@ -123,6 +123,7 @@ function fightBack() {
   S.hp = stat('maxHp');
   battle(['possessed2'], {
     story: true, boss: true, allyAuto: true, blessed: true, tips: P.tips2, focusHero: true, opener: true,
+    rite: { lesson: () => talk(P.rites.sayu()), easy: true, by: 'Sayu', tip: 'Take hold of it and drag, away from him. When the line turns red, let go until it passes.' }, // (the pull: rites.js)
     onWin: exorcised,
     onLose: async () => {
       glow(1600, 'gold');

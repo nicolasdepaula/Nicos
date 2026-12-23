@@ -64,6 +64,7 @@ const newFoe = (id, x, { hpMul = 1, atkMul = 1, scale = false, eidPr = null } = 
 //               live (what's said in `tips` is said on the stage: no portraits in front of anybody)
 //               onBare() (a foe with e.stock has just found out there's nothing left on its table)
 //               onKnit(f), onRenew(f) (a foe with e.renew starts to mend itself, the first time; and each time it's as good as new)
+//   the rite    rite: false (none after this one), or { lesson, then, by, easy, keep, seal, tolls, how, tip, say } (rites.js: lesson and then are talks before and after it; keep: the body stays)
 //   losing      again (losing offers Fight again: the same fight, from the same HP, SP and items; also when there's no onLose)
 function battle(ids, opt) {
   A.ready(ids); // are their pictures really there? (art.js)
@@ -496,12 +497,10 @@ function damage(f, amt, crit, col = '255,225,180') {
   floatAt(f.x, 70, (crit ? amt + '!' : amt), crit ? 'crit' : 'hurt');
   const im = A.enemy(f.id); if (im) spark(f.x, footY(f) - im.height * scaleOf(im, foeSc(f)) * 0.55, crit ? 26 : 12, col, crit ? 1.5 : 1);
   if (crit && !f.fallAt) quake(220);
-  if (f.hp <= 0 && f.aura) { // the thing inside him tears loose
-    f.aura = false;
-    view.spirits = (view.spirits || []).concat([{ im: A.enemy(f.id), x: f.x, base: footY(f), t0: Math.max(t + 250, f.fallAt || 0), dur: 10000 }]);
-    sfx('crit');
-  }
+  if (f.hp <= 0) B.lastDown = f; // (the rite is for the last one down: rites.js)
+  if (f.hp <= 0 && f.aura) { f.aura = false; if (riteAfter() === f && !alive().length) f.loose = true; else tearLoose(f, Math.max(t + 250, f.fallAt || 0)); } // the thing inside him tears loose (loose: it's still holding on, and has to be pulled out)
 }
+function tearLoose(f, t0 = clock()) { view.spirits = (view.spirits || []).concat([{ im: A.enemy(f.id), x: f.x, base: footY(f), t0, dur: 10000 }]); sfx('crit'); }
 // ---- how a blow feels. nudge(): whoever it lands on goes back half a step, and whoever it misses steps out of its way (dx, dy: which way; drawn in stage.js, nudged()).
 // bite(): the instant a big one lands, everything catches. jolt(): one that lands on one of you shakes the picture, the more it hurt the more (a boss shakes it anyway: bossBlow())
 const nudge = (fx, dx, dy, ms = 300) => { if (!CALM.matches) fx.nudge = { t0: clock(), dx, dy, ms }; };
@@ -529,7 +528,7 @@ function bossFall(f) {
   if (CALM.matches || f.gentle) { f.fallAt = t; f.fallMs = 1; if (f.gentle) f.fadeAt = t + 4000; return; } // (a child who's worn himself out: nothing crashes)
   const ms = 2400 / OPT.speed, im = A.enemy(f.id), h = im ? im.height * scaleOf(im, foeSc(f)) : 120;
   slowMo(ms, 0.17); sfx('slowmo'); DX.music.slow(ms * 0.8);
-  f.fallMs = ms * 0.15; f.fallAt = t + f.fallMs; f.fadeAt = f.fallAt + (f.spirit ? 2300 : 4000); // (0.15: about four fifths of the way through)
+  f.fallMs = ms * 0.15; f.fallAt = t + f.fallMs; f.fadeAt = riteAfter() === f ? Infinity : f.fallAt + (f.spirit ? 2300 : 4000); // (0.15: about four fifths of the way through)
   f.fx.flash = t + 30; f.fx.shake = t + 70;
   view.last = { x: f.x, y: footY(f) - h * 0.55, ms };
   const w = stage.wrap; w.classList.add('lastblow'); setTimeout(() => w.classList.remove('lastblow'), ms); // the names and the turn order step aside
@@ -1033,7 +1032,10 @@ async function allDown() {
   if (alive().length) return false;
   if (B.opt.phase2 && !B.phase2Done) { B.phase2Done = true; await B.opt.phase2(); return false; }
   for (let i = 0; i < 60 && B.foes.some((f) => f.fallAt && !f.landed); i++) await new Promise((ok) => setTimeout(ok, 50)); // a boss still falling: he hits the floor first, however slow the device (3 seconds at most)
-  await sleep(B.foes.some((f) => f.landed && f.fadeAt > clock()) ? 1700 : 900); endBattle('win'); return true; // (a boss: time to see him lie there)
+  riteDone = null; const last = riteAfter(), boss = B.foes.some((f) => f.landed && f.fadeAt > clock()); if (last) last.fadeAt = Infinity; // what's left to do about it (rites.js): it stays there until that's done
+  if (last) { menu('', []); await sleep(boss ? 1200 : 750); if (!B) return true; B.rite = await riteFight(last); if (!B) return true; await sleep(300); }
+  else await sleep(boss ? 1700 : 900);
+  endBattle('win'); return true; // (a boss: time to see him lie there)
 }
 async function princCheck() {
   if (!B || !B.princTalk || S.seen.principles) return;
@@ -1538,7 +1540,7 @@ function loot(opt, beaten) {
 }
 async function endBattle(res) {
   if (!B) return;
-  const opt = B.opt, fs = B.foes, snap = B.snap, took = B.stolen || 0; // (what a pickpocket lifted: yours again if you win)
+  const opt = B.opt, fs = B.foes, snap = B.snap, done = B.rite, took = B.stolen || 0; // (what a pickpocket lifted: yours again if you win)
   // hold: the fight stays on screen after a win (the beaten lie where they fell)
   view.hold = !!opt.hold && res === 'win';
   if (view.hold) fs.forEach((f) => (f.fadeAt = Infinity)); else view.enemies = [];
@@ -1554,8 +1556,9 @@ async function endBattle(res) {
     let cash = beaten.reduce((s, f) => s + rnd(...f.cash), 0);
     if (perk('isabella')) xp = Math.round(xp * 1.15); // the bond perks (city.js)
     if (perk('kaz')) cash = Math.round(cash * 1.15);
+    const more = done && RITE_XP[done.grade] ? Math.max(1, Math.round(xp * RITE_XP[done.grade])) : 0; xp += more; // a rite well done (rites.js)
     S.cash += cash + took; S.kos += beaten.length; S.wins++; beaten.forEach((f) => (metFoe(f.id).won += 1));
-    log(`<b>Victory.</b> +${xp} XP${cash ? `, +$${cash}` : ''}.${took ? ` And your $${took} back.` : ''}`);
+    log(`<b>Victory.</b> +${xp} XP${cash ? `, +$${cash}` : ''}.${took ? ` And your $${took} back.` : ''}${more ? ` <u>${RITES[done.k].name}: +${more} of that XP.</u>` : ''}`);
     matesIn().filter((w) => S[w].hp <= 0).forEach((w) => { S[w].hp = Math.ceil(aStat('maxHp', w) * 0.1); log(`${esc(AL(w).name)} gets back up, just about.`); }); mood = { name: 'happy', until: clock() + 2500 };
     gainXp(xp);
     // some of whatever they were carrying and didn't use (each one a coin flip, so it doesn't replace the shop)

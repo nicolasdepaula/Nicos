@@ -1,6 +1,6 @@
 // Smoke tests: the game played by a bot in a headless browser, looking for errors and dead ends.
 //   npm test              every test (the long ones take a few minutes each)
-//   npm test quick        just the fast ones (boot, steps, storage, saves, free, boss, table, knit, sayu, full, loop, skills, oaths, john, arc, shop, music, alive, sheets)
+//   npm test quick        just the fast ones (boot, steps, storage, saves, free, boss, rites, table, knit, sayu, full, loop, skills, oaths, john, arc, shop, music, alive, sheets)
 //   npm test bar steps    only the tests named (folk: every townsfolk encounter on the city map)
 //   SHOTS=1 npm test ...  also save screenshots to tests/out/
 //   JOBS=1 npm test ...   one at a time (four run side by side otherwise, each in its own browser profile)
@@ -62,6 +62,7 @@ async function step(bot, policy = async () => false) {
   const { p } = bot;
   await wait(70);
   if (await p.$('.popup')) { await p.click('.popup button', { force: true, timeout: 2000 }).catch(() => {}); return ''; }
+  if (await p.$('.rite:not(.off)')) { if (!(await p.evaluate(() => window.RITING))) await p.click('.rt-skip', { force: true, timeout: 1000 }).catch(() => {}); return ''; } // a rite after a fight: somebody else does it (unless the test is doing it: rites)
   if (await p.$('.talk')) { await p.click('.talk', { force: true, timeout: 2000 }).catch(() => {}); return ''; }
   if (await p.$('.cmap .pin')) return 'Map'; // chapter 3's city map: places to tap, no menu
   const h3 = await bot.heading(), bs = await bot.buttons();
@@ -528,7 +529,7 @@ const TESTS = {
     for (const id of ids) {
       const r = await bot.p.evaluate(async (k) => {
         fullHeal(); let won = false, falls = 0; const land = bossLand; bossLand = (f) => { falls++; land(f); };
-        battle([k], { scene: 'alley', practice: true, onWin() { won = true; }, onLose() {} }); await sleep(3000); vnHide(); menu('', []);
+        battle([k], { scene: 'alley', practice: true, rite: false, onWin() { won = true; }, onLose() {} }); await sleep(3000); vnHide(); menu('', []);
         const f = B.foes[0], c0 = clock(); if (f.stock) f.stock.cup = 0; f.hp = 1; damage(f, 50, false); if (!(f.fallAt >= c0) || (!f.gentle && f.fallAt === c0)) return 'no slow fall';
         const n = performance.now(), slowed = (gameTime(n + 300) - gameTime(n)) / 300; await allDown();
         await sleep(1500); bossLand = land; const c1 = clock(), r1 = performance.now(); await sleep(500); const back = (clock() - c1) / (performance.now() - r1);
@@ -537,6 +538,61 @@ const TESTS = {
       }, id);
       if (r) throw new Error(`${id}: ${r}`);
     }
+  },
+  // the rites after a fight (rites.js): which creature gets which, each of them done well, badly and left to somebody else, the options, and Blanche's patients (patients.js)
+  async rites(bot, [part, parts] = [0, 1]) { // in three parts: two of the rites, the other two, and the rest
+    const { p } = bot, mine = (n) => n % parts === part, bad = (m) => { throw new Error(m); };
+    await p.setViewportSize({ width: 640, height: 360 }); // (small: it's drawn faster, and what's tested is how it goes, not how it looks)
+    await bot.seed((s) => Object.assign(s, { ch: 3, chStep: 'roam2', lvl: 9, seen: { map: 1 } })); await p.waitForFunction(() => typeof S !== 'undefined' && !!S);
+    const err = await p.evaluate(() => {
+      const want = { possessed2: 'pull', possessed_worker: 'pull', restless_worker: 'bell', child_spirit: 'bell', infant_revenant: 'bell', bloated_mass: 'stakes', mv_true: 'seal', street_thug: null, witch_lace: null, stitched_girl: null, showman: null, birthday_boy: null, will: null, patriarch: null };
+      for (const [id, k] of Object.entries(want)) if (riteOf(id) !== k) return `${id} gets ${riteOf(id)}, not ${k}`;
+      for (const [k, s] of Object.entries(SEALS)) { const line = sealLine(s); if (s.shapes.length > 2) return `the seal ${k} is more than two shapes`; if (line.some((q) => Math.hypot(q.x, q.y) > 0.95)) return `the seal ${k} doesn't fit its ring`; if (line.filter((q) => q.br).length !== s.shapes.length) return `the seal ${k} is broken up wrongly`; }
+      for (const [k, t] of Object.entries(PATIENTS)) { if (!RITES[t.rite] || !P.patients[k] || !FOLK[k] || !A.face('sad', 'npc_' + k).width) return `the patient ${k} isn't all there`; }
+      // plays whatever rite is up: 'well', 'badly' (does nothing, or everything wrong) or 'leave'
+      window.RITEBOT = (how) => setInterval(() => {
+        if (!RT) return; if (RT.phase === 'wait') { rtBegin(); return; } if (RT.phase !== 'play') return; const K = RT.K, q = (n) => Object.assign(RT.ptr = RT.ptr || { id: 1 }, n);
+        if (how === 'leave') return void document.querySelector('.rt-skip').click();
+        if (RT.k === 'seal') { if (K.since < 0 && RT.t < 1200) return; if (how === 'badly') { if (!K.pen) K.down(q({ x: 5, y: 5 })); return; } const i = Math.min(K.at || 0, K.line.length - 1), a = K.aim(i); if (!K.pen || K.line[i].br) { q(a); K.down(RT.ptr); K.at = i + 1; } else { q(a); K.move(RT.ptr); let j = i; while (j < K.line.length - 1 && j < i + 4 && !K.line[j + 1].br) j++; K.at = Math.max(i + 1, j); } }
+        if (RT.k === 'bell' && K.toMeet() !== null) { if (how === 'badly' ? K.toMeet() < 500 : K.toMeet() < 25) K.key('go'); }
+        if (RT.k === 'pull') { if (how !== 'badly' && K.straining()) RT.keys.delete('go'); else RT.keys.add('go'); }
+        if (RT.k === 'stakes' && how !== 'badly' && K.spots[0] && K.spots[0].t > 200) K.key(K.spots[0].way);
+      }, 25);
+      return '';
+    });
+    if (err) bad(err);
+    // one fight, won at once, and what comes after it. how: null expects no rite at all
+    const fight = async (id, how, opt = {}) => {
+      await p.evaluate(([id, opt]) => { FREE = null; gameLayout(); vnHide(); S.hp = stat('maxHp'); window.WON = null; OPT.rites = opt.rites || 'on'; battle([id], { scene: 'site', story: true, order: () => ['hero'], ...(opt.battle || {}), onWin: () => { window.WON = { got: riteDone, log: document.querySelector('.log').innerText.slice(-140) }; }, onLose() {} }); }, [id, opt]);
+      await p.waitForFunction(() => B && document.querySelector('.menu button') || document.querySelector('.talk'), null, { timeout: 15000 });
+      for (let i = 0; i < 30 && (await p.$('.talk')); i++) { await p.click('.talk', { force: true, timeout: 1000 }).catch(() => {}); await wait(60); }
+      await p.evaluate((how) => { clearInterval(window.RITING); if (how) window.RITING = RITEBOT(how); menu('', []); damage(B.foes[0], 99999, true); allDown(); }, how);
+      await p.waitForFunction(() => window.WON, null, { timeout: 45000 }); const w = await p.evaluate(() => { clearInterval(window.RITING); window.RITING = 0; return window.WON; });
+      if (await p.$('.rite:not(.off)')) bad(`${id}: the rite's still up after it's over`); return w;
+    };
+    const KINDS = { seal: 'mv_true', bell: 'wailing_woman', pull: 'possessed_worker', stakes: 'bloated_mass' };
+    for (const [k, id] of Object.entries(KINDS).filter((_, i) => mine(i >> 1))) {
+      const w = await fight(id, 'well'); if (!w.got || w.got.k !== k || w.got.grade !== 'clean') bad(`${k}, done well: ${JSON.stringify(w.got)}`); if (!/of that XP/.test(w.log)) bad(`${k}, done well, and nothing extra: ${w.log}`);
+      const b = await fight(id, 'badly'); if (!b.got || b.got.grade === 'clean') bad(`${k}, done badly: ${JSON.stringify(b.got)}`);
+      const l = await fight(id, 'leave'); if (!l.got || l.got.grade !== 'left' || /of that XP/.test(l.log)) bad(`${k}, left to somebody else: ${JSON.stringify(l)}`);
+      await bot.shot(k);
+    }
+    if (mine(0) && !(await p.evaluate(() => S.rites.clean.seal > 0 && S.rites.clean.bell > 0 && S.rites.n.bell >= 2))) bad('they aren\'t counted');
+    if (!mine(2)) return;
+    for (const [id, opt, any] of [['wailing_woman', { rites: 'off' }], ['wailing_woman', { rites: 'boss' }], ['bloated_mass', { rites: 'boss' }, 1], ['wailing_woman', { battle: { rite: false } }], ['street_thug', {}]]) {
+      const w = await fight(id, any ? 'well' : null, opt); if (!!w.got !== !!any) bad(`${id} with ${JSON.stringify(opt)}: ${JSON.stringify(w.got)}`);
+    }
+    // before the lesson there isn't one
+    if (await p.evaluate(() => { const o = [S.ch, S.chStep, S.rites]; Object.assign(S, { ch: 1, chStep: 'site', rites: noRites() }); const k = riteKnown('bell'); S.chStep = 'mission'; const m = riteKnown('bell'); S.chStep = 'night'; const n = riteKnown('stakes'); [S.ch, S.chStep, S.rites] = o; return k || m || !n; })) bad('he knows rites nobody has taught him, or not the ones they have');
+    // Blanche's patients: the first is Rosa; each pays once a day, whichever way it goes
+    const days = await p.evaluate(() => { OPT.rites = 'on'; S.folk = {}; const first = newDay(5).patient; S.seen.patient = 1; let n = 0; const who = new Set(); for (let i = 0; i < 600; i++) { const k = newDay(9).patient; if (k) { n++; who.add(k); } } S.folk = { jess: 1 }; for (let i = 0; i < 600; i++) who.add(newDay(9).patient); return { first, n, who: [...who].filter(Boolean).sort().join() }; });
+    if (days.first !== 'rosa' || days.n < 140 || days.n > 300 || days.who !== 'abe,jess,rosa') bad(`who comes to Blanche's: ${JSON.stringify(days)}`);
+    for (const [id, how] of [['rosa', 'well'], ['jess', 'leave'], ['walt', 'badly'], ['lena', 'well'], ['rosa', 'well']]) {
+      const was = await p.evaluate(([id, how]) => { S.day = newDay(9); S.day.patient = id; S.day.seen1 = 0; S.day.w = 'rain'; clearStage('clinic', { art: null }); window.BACK = 0; clearInterval(window.RITING); window.RITING = RITEBOT(how); const c = S.cash; patientGo(() => { window.BACK = 1; }); return c; }, [id, how]);
+      if (!(await playUntil(bot, async () => p.evaluate(() => window.BACK), { ms: 40000 }))) bad(`the patient ${id} never ends`);
+      const now = await p.evaluate(() => { clearInterval(window.RITING); window.RITING = 0; return { cash: S.cash, left: patientNow() }; }); if (now.cash <= was) bad(`${id}, ${how}: she didn't pay`); if (now.left) bad(`${id} can be treated twice`);
+    }
+    if (bot.errors.length) bad(bot.errors[0]);
   },
   // the Showman's table: two things a turn, in order, until there's nothing left; a cup gets him up again; a good hit costs him one; empty, he's wide open
   async table(bot) {
@@ -789,7 +845,7 @@ const TESTS = {
     await p.unroute(F); for (let i = errors.length; i--;) if (/ERR_FAILED|missing image/.test(errors[i])) errors.splice(i, 1); // (the ones this test made)
   },
 };
-const QUICK = ['boot', 'steps', 'storage', 'saves', 'free', 'boss', 'table', 'knit', 'sayu', 'full', 'loop', 'skills', 'oaths', 'john', 'arc', 'shop', 'music', 'alive', 'sheets'];
+const QUICK = ['boot', 'steps', 'storage', 'saves', 'free', 'boss', 'rites', 'table', 'knit', 'sayu', 'full', 'loop', 'skills', 'oaths', 'john', 'arc', 'shop', 'music', 'alive', 'sheets'];
 
 // ------------------------------------------------------------------ run them
 (async () => {
@@ -798,9 +854,9 @@ const QUICK = ['boot', 'steps', 'storage', 'saves', 'free', 'boss', 'table', 'kn
   const bad = names.filter((n) => !TESTS[n]); if (bad.length) { console.error('No such test: ' + bad.join(', ') + '. Tests: ' + Object.keys(TESTS).join(', ')); process.exit(2); }
   const server = await start(), base = `http://127.0.0.1:${server.address().port}/`;
   const browser = await playwright().chromium.launch();
-  // the jobs, a few at a time: every test is one, and steps is five. Each has its own page and its own storage
-  const JOBS = Math.max(1, +process.env.JOBS || 4);
-  const jobs = names.flatMap((n) => (n === 'steps' ? [0, 1, 2, 3, 4].map((k) => ({ n, label: `steps ${k + 1}/5`, arg: [k, 5] })) : [{ n, label: n }]));
+  // the jobs, a few at a time: every test is one, except these, which come in parts. Each has its own page and its own storage
+  const PARTS = { steps: 5, rites: 3 }, JOBS = Math.max(1, +process.env.JOBS || 4);
+  const jobs = names.flatMap((n) => (PARTS[n] ? Array.from({ length: PARTS[n] }, (_, k) => ({ n, label: `${n} ${k + 1}/${PARTS[n]}`, arg: [k, PARTS[n]] })) : [{ n, label: n }]));
   const LONG = ['witches', 'bar', 'prologue', 'folk', 'school']; // the longest first, so nothing long is left to run on its own at the end
   jobs.sort((x, y) => (LONG.indexOf(x.n) + 1 || 99) - (LONG.indexOf(y.n) + 1 || 99));
   let failed = 0;

@@ -247,6 +247,9 @@ const TESTS = {
     need(!calls.bad.length && !calls.twice && calls.all === 7, 'calls: ' + JSON.stringify(calls));
     // his strength
     need(await p.evaluate(() => { const at = (n) => { S.fin.n = n; return arcPower(); }; const a = [at(5), at(6), at(20)]; S.fin.n = 5; return a[0] === 1 && a[1] > 1 && Math.abs(a[2] - 2.2) < 1e-9; }), 'he isn\'t getting stronger');
+    // (a fresh page first: the sixth day is still going on behind this one, and would play on into what comes next)
+    await p.reload(); await p.waitForSelector('.menu button', { timeout: 20000 });
+    await p.evaluate(() => { const b0 = battle; battle = (ids, opt) => { b0(ids, opt); if (B) B.foes.forEach((f) => { f.hp = 1; }); }; SLOT = 'wip'; S = loadSave('wip'); gameLayout(); });
     // too late: day 20 without an answer, and the way back
     // (noted as it opens: the bot may click it away before the test has had a look)
     await p.evaluate(() => { document.querySelectorAll('.popup').forEach((x) => x.remove()); menu('', []); const pop = popup; popup = (o) => { if (o.title === 'Too late') window.sawEnd = true; return pop(o); }; S.fin.n = 20; S.fin.seen[20] = 1; S.fin.day = S.day.n; S.day.t = 3; endDay(); });

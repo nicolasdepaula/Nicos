@@ -35,15 +35,15 @@ Five at a time, in story order. When a batch is in, its scenes get built, and th
 ## Batch 5: days 5 to 14 (in, and built)
 - [x] Ten on two sheets, five to a sheet, standing, hit and defeated, on a transparent background: the Vicar, the Pair, the Racer, the Tamer, the Hiker, the Spinner, the Headmistress, the Acrobat, the Constable, the Sommelier. They cut perfectly like that (`art/enemies/loop/`, `tools/build_enemies_loop.py`)
 
-## Now: the last six (the user is drawing them)
-The same kind of sheet: standing, hit, defeated, transparent, no places and no portraits. White skin, the girl's stitches, no numbers. The words get rewritten to match whatever the picture shows. When they arrive: a line in `SHEETS` (tools/build_enemies_loop.py), an enemy in js/data.js and js/codex.js, `foe:` on its day in `ARC` (story-act1.js) and a place in `FREE_BOSSES` (screens.js), and its "To come" card goes. In the order they turn up:
+## Batch 6: days 15 to 20 (in, and built)
+- [x] Six on one sheet, the same way: the Landlord, the Stoker, the Swimmer, the Dog Walker, the Birthday Boy, the Bugler
 
-- [ ] Day 15, **the Devil** ("The landlord"). Something with horns, squatting on a workbench in a cellar. Two people chained to it, by the neck. The chains were loose. They could have left. *The cellar on Hollin Road*
-- [ ] Day 16, **the Tower** ("The falling ones"). Lightning, hitting the clock tower over and over. Two people falling from it. Then climbing back up, to fall again. *The Town Hall*
-- [ ] Day 17, **the Star** ("The girl with the jugs"). A young woman kneeling on wet stones, pouring one jug into a puddle and one on dry ground. One big light above her, and seven little ones. *The square outside the Vellgate*
-- [ ] Day 18, **the Moon** ("The howling"). A dog and a wolf howling side by side, and something with claws coming up out of a drain. All looking up at the same thing. *The back alleys, by the old arch*
-- [ ] Day 19, **the Sun** ("The child on the horse"). A small child on a white horse, waving a red flag over a wall of sunflowers. It was four in the morning, and it was noon. *The market, downtown*
-- [ ] Day 20, **Judgement** ("The trumpet"). Somebody with wings, blowing a horn over the old cemetery, and every opened grave getting up to answer. *The opened graves, in the old cemetery*
+## Now: the game over, and the last night
+- [ ] **1. The World** (day 21, the game over). The river at dawn with everyone in Raincourt standing round it in a ring, holding hands, eyes shut, and the rain hanging still in the air. One gap in the ring, right in front of us
+- [ ] **2. The mausoleum, lit by one lamp.** A table, thread, a coat folded on the only clean stone, and a man sitting with his back to us, sewing. *(The empty mausoleum we have is where the fight happens)*
+- [ ] **3. The same man, turned round,** close: older, calm, tired, not cruel. The girl's stitches start at his collar and go all the way up
+- [ ] **4. His sheet:** a portrait, then standing, hit and defeated
+- [ ] **5. Blanche and Mr. Grenkov side by side,** not holding back any more. His coat is off
 
 ## After that (it can change)
-- The game over picture (day 21), and the last night: the villain, Mr. Grenkov and Blanche at full power
+- The girl opening her eyes in Blanche's office (if that scene stays); John by the green door in the morning

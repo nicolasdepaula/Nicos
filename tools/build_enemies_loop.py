@@ -1,5 +1,5 @@
 """Cut the people of days 5 to 20 (the end of act 1) out of their sheets: art/enemies/loop/<first>-<last>.png, five
-to a sheet, transparent, one column each: standing, hit, beaten.
+or six to a sheet, transparent, one column each: standing, hit, beaten.
 
 Like the finer sheets (build_enemies_hd.py) they keep their own resolution and get a .res in assets/enemies/hd.js.
 The orange "hit" marks and the see-through floor shadows are dropped. They're mirrored to face the party, unless
@@ -33,6 +33,13 @@ SHEETS = {
         ("acrobat", (800, 1262), {"head": (1030, 168, 1146, 276)}),
         ("constable", (1262, 1712), {"head": (1412, 0, 1510, 98), "text": {"": (1452, 54, 1488, 74), "_hit": (1426, 330, 1464, 352)}}),
         ("sommelier", (1712, 2172), {"head": (1880, 0, 1996, 116)})]},
+    "15-20": {"rows": [(0, 296), (296, 550), (550, 724)], "res": 4.3, "who": [  # (the last sheet has six)
+        ("landlord", (0, 395), {"head": (118, 0, 234, 116)}),
+        ("stoker", (395, 762), {"head": (478, 0, 604, 126)}),
+        ("swimmer", (762, 1030), {"head": (866, 0, 952, 86)}),
+        ("dogwalker", (1030, 1474), {"head": (1206, 46, 1322, 162)}),
+        ("birthday_boy", (1474, 1784), {"head": (1540, 88, 1660, 208)}),
+        ("bugler", (1784, 2172), {"head": (1914, 0, 2034, 120)})]},
 }
 
 

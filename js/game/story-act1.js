@@ -2,7 +2,7 @@
 // The end of act 1 (chapter 4, once the ranks have been explained): the stitched-up people who turn up one a day. It plugs itself
 // into the free days through NEXT (core.js). The script it follows is ACT1-FINALE.md; what's really going on is in LORE.md.
 // Its rule: until it's solved, nothing on screen may say what they are, or call one by its real name.
-// Still being written: the ones without a picture yet have a note where their fight goes (arcToCome), and it stops at the right answer.
+// Still being written: it stops at the right answer.
 'use strict';
 
 // S.fin: null until it starts. n: how many have turned up (1 to 21), day: the day the last one did, seen: {n: 1} the ones you've been to,
@@ -152,81 +152,79 @@ const ARC = {
       ...w('isabella', 'calm', `I am too young to drink, and he is too dead to pour.`), ...w('winnie', 'calm', `Is he ever going to DRINK it?`), ...w('grenkov', 'calm', `That is how one cools tea.`), ...w('blanche', 'smile', `Oh, he IS handsome. Most of him.`)],
     next: () => [['narr', '', `The radio: "...and the Drowned Rat is open again. Regulars say that every single drink in the house is now exactly the right strength. They want it stopped."`]],
     clue: 'One cup\'s full of wine. The other one\'s full of water. There\'s a line scratched on the inside of both, so that it\'s always exactly half and half. Nobody would ever have looked in there. It wasn\'t for us. It had to be RIGHT.' },
-  15: { real: 'the Devil', name: 'The landlord', art: 'shed', scene: 'cellar', where: 'The cellar on Hollin Road',
-    note: 'Something with horns, squatting on a workbench in a cellar. Two people chained to it, by the neck. The chains were loose. They could have left.',
-    lead: 'Two people went down to the cellar on Hollin Road on Friday, and they haven\'t come up. Not because they can\'t. They keep saying one more minute.',
+  15: { real: 'the Devil', name: 'The Landlord', foe: 'landlord', art: 'shed', scene: 'cellar', where: 'The cellar on Hollin Road',
+    note: 'A big, cheerful man in a fur coat, in a cellar, holding two people on gold chains. The collars were so loose that they could have slipped out of them. They didn\'t.',
+    lead: 'Somebody has moved into the cellar on Hollin Road. The neighbours can hear him laughing. They say the worst part is that it makes you want to go down and see.',
     look: () => [
       ['narr', '', `You know these steps. It's hot down here now, and it smells of matches. Somewhere, a radio is playing the same song again and again.`],
-      ['narr', '', `It squats on the workbench as if it had grown there: goat's horns, bat's wings, somebody's nice hands. One of them is raised. Hello.`],
-      ['narr', '', `Two people stand in front, on long chains. The loops round their necks are so loose they could lift them off with one finger.`],
+      ['narr', '', `A man in a long red coat with a fur collar, enormous, smiling at you as if you were late for the party. He's got a gold chain in each hand.`],
+      ['narr', '', `There's somebody on the end of each one, on their hands and knees, white as paper, stitched at the elbows. Three of them, this time. The collars hang so loose that they could lift them off with one finger.`],
       ['hero', 'stern', `Take it off! It's not even tight! Just take it off!`],
-      ['narr', '', `"I know," says the girl. "I will. In a minute."`],
+      ['narr', '', `They look at you. They look up at him. One of them shuffles a little closer to his boots.`],
       ...w('john', 'stern', `It is not a daemon. It is somebody's idea of one.`), ...w('kaz', 'calm', `Mm. This one's the saddest, I think.`), ...w('sayu', 'stern', `Hey. HEY. You two. Look at me. It's home time.`)],
-    next: () => [['wrentext', 'sheepish', `The two from that awful cellar finally walked out, blinking. I asked one why he'd stayed so long and he said "nobody was making me". Off the record, I didn't sleep great.`]],
-    clue: 'One hand up, the other one pointing down. The Showman stood like that, too. And you\'ve seen a real daemon. They don\'t look like this. They look like this in PICTURES.',
-    fight: 'He gets into your head: you may lose your nerve.' },
-  16: { real: 'the Tower', name: 'The falling ones', art: 'townhall', scene: 'townhall', dark: 1, where: 'The Town Hall',
-    note: 'Lightning, hitting the clock tower over and over. Two people falling from it. Then climbing back up, to fall again.',
-    lead: 'Lightning has hit the Town Hall clock eleven times since this morning. Always the clock. Always on the hour, whatever the hour is.',
+    next: () => [['wrentext', 'sheepish', `Nobody's laughing on Hollin Road any more. I asked a neighbour if she was relieved and she said "of course". Then she said she'd bought a coat just like his. Off the record, I didn't sleep great.`]],
+    clue: 'The collars were made too big on purpose. You can see where somebody let them out, link by link, until they were loose enough to leave. It wouldn\'t have meant the same thing if they were tight. It has to MEAN something.' },
+  16: { real: 'the Tower', name: 'The Stoker', foe: 'stoker', art: 'townhall', scene: 'townhall', dark: 1, where: 'The Town Hall',
+    note: 'A man as big as a building, not moving, holding somebody up in the air at arm\'s length. The one he was holding was on fire, and never burned down.',
+    lead: 'The Town Hall clock\'s been struck by lightning eleven times since this morning. There\'s a fire in the square, too. It doesn\'t spread. It doesn\'t go out, either.',
     look: () => [
-      ['narr', '', `The square's empty, and the top of the clock tower is on fire. It doesn't seem to be burning down. It just burns.`],
-      ['narr', '', `A crack, and everything goes white. Two people come off the top of the tower, arms out, upside down, one of them wearing a crown.`],
-      ['hero', 'shock', `No, no, no...!`],
-      ['narr', '', `They hit the ground. They get up. They straighten the crown, walk back in through the door, and start up the stairs.`],
-      ...w('isabella', 'stern', `The building will not take many more of those.`), ...w('winnie', 'shout', `Somebody STOP them! It's a lot of STAIRS!`), ...w('sayu', 'shock', `That's MY trick! I fell off that way better!`)],
+      ['narr', '', `The square's empty. The rain's coming down in ropes, and in the middle of it there's a fire that doesn't mind.`],
+      ['narr', '', `He's the biggest one so far. Boots like flowerpots, black marks up both his arms, like cracks in a wall. He stands there as if somebody had built him.`],
+      ['narr', '', `He's holding somebody up by the collar, right out in front of him, with their feet off the ground and their arms flung out. They're burning, all over, like a match. It never gets any lower.`],
+      ['hero', 'shock', `Let them down! LET THEM DOWN!`],
+      ['narr', '', `There's a crack, and everything goes white. When you can see again, he's looking at you.`],
+      ...w('isabella', 'stern', `When something that size comes down, it comes down on everybody. Stay apart.`), ...w('winnie', 'shout', `Okay! That's a LOT of man! I'm fine! This is fine!`), ...w('sayu', 'stern', `Catch them if they fall. I'll get him.`)],
     next: () => [['narr', '', `The radio: "...the Town Hall is shut until further notice. The architect said, quote, it had to happen sooner or later. He then asked us not to print that."`]],
-    clue: 'The crown fell off eleven times, and they put it back on eleven times. They could have left it. But it has to fall. The crown FALLING is part of it.',
-    fight: 'He hits everybody at once.' },
-  17: { real: 'the Star', name: 'The girl with the jugs', art: 'vellgate', scene: 'vellgate', dark: 1, where: 'The square outside the Vellgate',
-    note: 'A young woman kneeling on wet stones, pouring one jug into a puddle and one on dry ground. One big light above her, and seven little ones.',
+    clue: 'He didn\'t hate them. He wasn\'t even looking at them. It was only his job to be very tall, and for somebody to be coming down off the top of him, on fire. One of them was the person. The other one was the BUILDING.' },
+  17: { real: 'the Star', name: 'The Swimmer', foe: 'swimmer', art: 'vellgate', scene: 'vellgate', dark: 1, where: 'The square outside the Vellgate',
+    note: 'A woman with long fair hair and a black swimsuit covered in stars, standing in the puddles outside the station at night. Everybody who saw her felt better.',
     lead: 'People have been going to the square outside the Vellgate since before dawn. They come back looking rested. Nobody can say what they went for.',
     look: () => [
-      ['narr', '', `The last train's gone, and the square is yours. It's a lovely night. It's been a lovely night here since yesterday, people say, without a morning in it.`],
-      ['narr', '', `She's kneeling in the middle in a long pale dress, a jug in each hand. One pours into a puddle as big as a pond. The other pours out on the stones, and the stones drink it.`],
-      ['narr', '', `Above her there's one big light, and seven small ones round it. You count them twice.`],
+      ['narr', '', `The last train's gone, and the square is yours. It's raining, and it's a lovely night anyway. It's been a lovely night here since yesterday, people say, without a morning in it.`],
+      ['narr', '', `She's standing in the biggest puddle, one hand in her hair, dressed for the seaside. There are stars on her swimsuit: a big gold one, and little white ones all round it.`],
+      ['narr', '', `She isn't cold. You aren't, either, all of a sudden.`],
       ['hero', 'smile', `(...My shoulder's stopped hurting.)`],
-      ['narr', '', `She looks up. She doesn't want to fight. You're not sure she knows what it is.`],
-      ...w('kaz', 'smile', `Can we just... stay for a minute? Before?`), ...w('john', 'calm', `One minute.`), ...w('sayu', 'smile', `...She's pretty.`)],
+      ['narr', '', `She smiles at you. She doesn't want to fight. You're not sure she knows what it is.`],
+      ...w('kaz', 'smile', `Can we just... stay for a minute? Before?`), ...w('john', 'calm', `One minute.`), ...w('sayu', 'smile', `...She looks like a holiday.`)],
     next: () => [['blaphone', 'smile', `I went by the Vellgate the other night, sweetheart. I know, I know. But I'd heard about it, and I was so tired. ...I'm not tired now. That's what frightens me.`]],
-    clue: 'The eight stars are lanterns, on wires, and each has eight points. You\'d need a very long ladder and a whole night. And you\'d need to know beforehand that it\'s one big one, and SEVEN small.',
-    fight: 'She heals. She barely fights back.' },
-  18: { real: 'the Moon', name: 'The howling', art: 'fight', scene: 'alley', dark: 1, where: 'The back alleys, by the old arch',
-    note: 'A dog and a wolf howling side by side, and something with claws coming up out of a drain. All looking up at the same thing.',
-    lead: 'All the dogs in Raincourt started howling at four, all at the same spot in the sky. They\'re loudest by the old arch.',
+    clue: 'The swimsuit came from a shop. The stars didn\'t. Somebody sewed on one big one with eight points, and then small ones, and then unpicked a few and moved them. They were counting. They weren\'t decorating. There\'s a right NUMBER of stars.' },
+  18: { real: 'the Moon', name: 'The Dog Walker', foe: 'dogwalker', art: 'fight', scene: 'alley', dark: 1, where: 'The back alleys, by the old arch',
+    note: 'A round-faced man in a flat cap, grinning in the dark between a black dog and a white one. You could never be sure he was standing where you saw him.',
+    lead: 'All the dogs in Raincourt started howling at four, all at the same spot. They\'re loudest by the old arch.',
     look: () => [
-      ['narr', '', `The alley runs down between two old towers you've never noticed before. You've lived here your whole life.`],
-      ['narr', '', `On one side there's a dog, on the other a wolf. You're not sure which is which. Between them, something with a shell and claws is pulling itself up out of a drain, very slowly.`],
-      ['narr', '', `They're all looking up. There's a face in the moon. Its eyes are closed.`],
+      ['narr', '', `You've walked down this alley all your life. Tonight it's longer.`],
+      ['narr', '', `There's a man at the end of it, short, in a flat cap, with a big, round, pale face, grinning from ear to ear. He's got a dog on each side, one dark, one light. They're howling. They're howling at HIM.`],
+      ['narr', '', `You blink, and he's a little to the left. You blink, and he isn't.`],
       ['hero', 'stern', `Who's there? Behind me?`],
       ['narr', '', `${partyNow().length ? 'It\'s only your friend. No, it isn\'t. Yes. It is. ...Is it?' : 'Nobody. You came alone. ...Didn\'t you?'}`],
       ...w('winnie', 'calm', `I'm Winnie. If I say I'm not Winnie, don't listen to her.`), ...w('isabella', 'stern', `Trust nothing you see here. Count us. Count us again.`), ...w('sayu', 'smile', `I'm the real one! Ask me something only I'd know! ...Not THAT!`)],
     next: () => [['narr', '', `Nobody slept. On the radio they keep playing the same song, and you can't tell if they know. A man rings in to say his house is on the wrong side of the street.`]],
-    clue: 'The two towers were painted boards. From the front, a whole landscape. From the side, as flat as a plate. Somebody\'s making PICTURES, with people in them.',
-    fight: 'Hard to hit: is it there, or is it there?' },
-  19: { real: 'the Sun', name: 'The child on the horse', art: 'market', scene: 'market', where: 'The market, downtown',
-    note: 'A small child on a white horse, waving a red flag over a wall of sunflowers. It was four in the morning, and it was noon.',
+    clue: 'They powdered his face until it shone, and padded his cheeks to make it rounder. The dark dog\'s teeth have been filed, so that it looks a bit more like a wolf. He isn\'t meant to be a man out with his dogs at all. He\'s meant to be the thing they\'re howling AT.' },
+  19: { real: 'the Sun', name: 'The Birthday Boy', foe: 'birthday_boy', art: 'market', scene: 'market', where: 'The market, downtown',
+    note: 'A small boy on a tricycle, waving a red flag twice his size, having the best day of his life. It was four in the morning, and it was noon.',
     lead: 'It\'s four in the morning and the sun is up. Only over the market. The birds are very confused.',
     look: () => [
-      ['narr', '', `Nobody's opened a stall. Along the far side there's a wall that wasn't there before, and over the wall, sunflowers. They've got their backs to the sky. They're looking at him.`],
-      ['narr', '', `He's about five, in a white shirt with sunflowers in his hair, riding a big white horse with no saddle and waving a red flag twice his size.`],
+      ['narr', '', `Nobody's opened a stall. It's as bright as the middle of July. You can hear a bicycle bell.`],
+      ['narr', '', `He's about five, with yellow curls, pedalling a tricycle round and round the empty square. There's a red flag over his shoulder twice his size.`],
       ['hero', 'shock', `He's just a kid.`],
-      ['narr', '', `He sees you, and he's so happy about it that you have to shade your eyes. His stitches are the smallest you've seen.`],
+      ['narr', '', `He sees you, and he's so happy about it that you have to shade your eyes. His stitches are the smallest you've seen. It's getting hot.`],
       ['hero', 'hurt', `(No. No, we're not doing this one like the others.)`],
-      ...w('kaz', 'calm', `Mm. Let me talk to the horse. You talk to him.`), ...w('john', 'calm', `Put the weapons down. All of you.`), ...w('sayu', 'smile', `Hiii! I like your flag! Can I see your flag?`)],
+      ['hero', 'smile', `Hey, mate. ...Want to play? Bet you can't catch us.`],
+      ['narr', '', `He rings his bell. He does. He REALLY does.`],
+      ...w('kaz', 'calm', `Mm. He only needs tiring out. It worked on Sayu.`), ...w('john', 'calm', `Nobody hurts him. We play until he sleeps.`), ...w('sayu', 'smile', `Hiii! I like your flag! Can I see your flag?`)],
     next: () => [['narr', '', `The radio: "...and it did set, in the end. A lot of people clapped. If you've lost a small red flag, it's at the front desk."`]],
-    clue: 'The wall is six feet long, and it doesn\'t go round anything. It\'s got a front, and no back. You only need the front, if it\'s only ever going to be looked at from ONE side.',
-    fight: 'Not a fight: he has to be talked down from the horse, while it gets hotter.' },
-  20: { real: 'Judgement', name: 'The trumpet', art: 'tombs', scene: 'cemetery', dark: 1, where: 'The opened graves, in the old cemetery',
-    note: 'Somebody with wings, blowing a horn over the old cemetery, and every opened grave getting up to answer.',
+    clue: 'There\'s a wooden horse in the gutter, white, with one ear missing. They\'d wanted him on a HORSE. He must have kept falling off, so they went and found something he could ride. It was that one thing they couldn\'t get right, and they hid it.' },
+  20: { real: 'Judgement', name: 'The Bugler', foe: 'bugler', art: 'tombs', scene: 'cemetery', dark: 1, where: 'The opened graves, in the old cemetery',
+    note: 'A soldier in a red parade uniform, with a white flag with a red cross on his back, playing one long note over the old cemetery. Every opened grave was getting up to answer.',
     lead: 'One long note, just after midnight. You heard it with your teeth. So did everybody else, and some of them aren\'t alive.',
     look: () => [
       ['narr', '', `You don't need the address. You just follow the sound, to where all the opened graves are.`],
-      ['narr', '', `Wings, as wide as the chapel. A horn as long as a car, with a little white flag hanging from it. And under it, from every grave that somebody opened, they're standing up, arms out, looking so relieved.`],
+      ['narr', '', `He's standing to attention in the middle of them, in a red coat with gold braid and a feather in his hat. There's a flag on his back: white, with a red cross. He hasn't stopped to breathe since midnight.`],
+      ['narr', '', `And round him, in every grave that somebody opened, something's moving. Hands on the edges. They look so relieved.`],
       ['hero', 'stern', `They think it's for them. They think somebody's come to get them.`],
-      ['narr', '', `The horn comes down. There's room for one more breath. You have the feeling that after this one, there's only one thing left.`],
+      ['narr', '', `The bugle comes down. He takes a breath. You have the feeling that after this one, there's only one thing left.`],
       ...w('john', 'stern', `Nobody else gets up tonight.`), ...w('isabella', 'stern', `After this, I think we are out of time.`), ...w('sayu', 'stern', `Then let's not be late.`)],
-    clue: 'You\'ve got twenty little drawings now, and the girl. You lay them out on the ground, in the order they came. They look like a set. They look like a set with ONE missing.',
-    fight: 'The last one, and the strongest.' },
+    clue: 'You\'ve got twenty little drawings now, and the girl. You lay them out on the ground, in the order they came. They look like a set. They look like a set with ONE missing.' },
 };
 
 // ---- things people have said, that he only makes sense of once he's thinking along the right lines (a near miss: ARC_NEAR)
@@ -266,7 +264,7 @@ async function arcPlace(art, title) {
   blackOut(d, 1400, false); await sleep(1100);
 }
 // ---- the fights: the ones whose pictures are in. foe: in js/data.js; face: the picture of them close up, and where their face is in it
-// (shares of the picture). The rest get a note in its place (arcToCome), and nobody gets a stand-in
+// (shares of the picture). (the third day hasn't got one)
 const ARC_FIGHTS = { ...Object.fromEntries(Object.entries(ARC).filter(([, a]) => a.foe).map(([n, a]) => [n, { foe: a.foe }])), 1: { foe: 'showman', scene: 'market', sub: 'The street fair', face: ['showman', 0.48, 0.24] }, 2: { foe: 'lady', scene: 'stacks', sub: 'The library', face: ['irene', 0.56, 0.33] }, 4: { foe: 'patriarch', scene: 'townhall', sub: 'The Town Hall' } };
 // the fight itself: done once it's won. Losing it: another go, from how you were, with other people if you like (it always offers to change them). (T.fight: the story's
 // part of it. What's said the first time isn't said again)
@@ -275,14 +273,13 @@ const arcFight = (n) => (ARC_FIGHTS[n] ? new Promise((won) => {
   const go = () => battle([F.foe], { scene: F.scene, story: true, scale: true, hold: true, bossSub: F.sub, intro: T.intro, live: true, ...said, onWin: won, onLose: fell });
   const fell = () => { said = { ...said, tips: null, onKnit: null }; return retryMenu(T.fell ? T.fell() : [['narr', '', `You're on your back, looking at the ${n === 2 || ['mausoleum', 'house', 'vellhall', 'gryphon', 'bar', 'cellar'].includes(ARC[n].scene) ? 'ceiling' : 'sky'}. Somebody has you under the arms, and is pulling.`], ['hero', 'hurt', `...Again. Let me go again.`]], snap, go, T.fixed ? null : T.party || true); };
   go();
-}) : arcToCome(n));
+}) : null);
 // the white light they all have (ambience.js): round their face and into the fight, or, with no picture of them yet, only the light
 async function arcLight(n) {
   const f = ARC_FIGHTS[n] && ARC_FIGHTS[n].face; if (!f) { view.pale = { t0: clock(), at: [0.5, 0.45] }; sfx('mirror'); return sleep(2600); }
   if (view.art !== f[0]) { setArt(f[0], 800); await sleep(900); }
   return paleIn([f[1], f[2]]);
 }
-const arcToCome = (n) => popup({ kicker: 'To come: a fight', title: cap(S.fin.solved ? ARC[n].real : ARC[n].name), body: ARC[n].fight, foot: 'It needs its picture first. For now, you win.' });
 
 // ---- the first four: they happen by themselves, one a day (the fourth takes all day, and most of the night)
 const ARC_STORY = {

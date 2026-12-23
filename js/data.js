@@ -472,6 +472,22 @@ DX.data = (() => {
     // mends: this share of his HP, at the end of every round (unless he's silenced)
     sommelier: E('The Sommelier', 680, 39, 5, 11, 210, [0, 0], [['One cup', 1, 90], ['And the other', 0.65, 90, 'double'], ['Throws it in your face', 0, 92, 'blind', 0.5], ['A strong one', 0, 92, 'weaken', 0.5]],
       { boss: true, stitched: true, kind: 'unknown', hidePr: true, lv: 10, mends: 0.02, res: { slash: 1.25, blunt: 0.9 }, madLog: 'He stops pouring. A single drop falls. He looks at it as if it were your fault.' }),
+    landlord: E('The Landlord', 760, 39, 6, 9, 220, [0, 0], [['Both chains', 0.72, 88, 'double'], ['The rings', 1.25, 88], ['One more minute', 0, 94, 'fear', 0.6], ['What\'s the hurry?', 0, 94, 'weaken', 0.6]],
+      { boss: true, stitched: true, kind: 'unknown', hidePr: true, lv: 10, res: { slash: 1.25, pierce: 0.9 }, madLog: 'He laughs so hard that he has to hold on to the wall.' }),
+    // all: this blow lands on everybody (combat.js)
+    stoker: E('The Stoker', 820, 38, 8, 4, 220, [0, 0], [['It all comes down', 0.8, 88, 'all', 1.4], ['A hand like a door', 1.3, 84, 'stun']],
+      { boss: true, stitched: true, kind: 'unknown', hidePr: true, lv: 10, res: { blunt: 1.25, slash: 0.9 }, madLog: 'The fire gets brighter. The marks on his arms are getting longer.' }),
+    // shine: she heals everybody: you by this share of your HP (healBy), herself by half of it
+    swimmer: E('The Swimmer', 600, 36, 4, 12, 220, [0, 0], [['Shines', 0, 100, 'shine', 0.8], ['Splash', 0.6, 88], ['A cold wave', 1.05, 86]],
+      { boss: true, stitched: true, kind: 'unknown', hidePr: true, lv: 10, healBy: 0.1, res: { pierce: 1.25, blunt: 0.9 }, madLog: 'For a second, she looks as if she might cry. All the stars come out.' }),
+    // haze: how much harder he is to hit than he looks (unless he's dazed)
+    dogwalker: E('The Dog Walker', 660, 39, 4, 13, 220, [0, 0], [['Black dog, white dog', 0.7, 88, 'double', 1.4], ['The end of the chain', 1.15, 88], ['Grins', 0, 92, 'blind', 0.5]],
+      { boss: true, stitched: true, kind: 'unknown', hidePr: true, lv: 10, haze: 22, res: { blunt: 1.25, slash: 0.9 }, madLog: 'Now there are two of him. No, there aren\'t.' }),
+    // gentle: he's a child. Nobody hurts him, they tire him out, and the words say so. heat: everybody loses this much of their HP a round, and more each time
+    birthday_boy: E('The Birthday Boy', 620, 33, 3, 14, 220, [0, 0], [['Over your foot', 0.85, 88], ['Round and round', 0.5, 90, 'double'], ['The flag, in your eyes', 0, 90, 'blind', 0.4]],
+      { boss: true, stitched: true, kind: 'unknown', hidePr: true, lv: 10, gentle: true, heat: 0.012, res: {}, intro: '<b>He wants to play.</b> Nobody\'s going to hurt him: keep him busy until he\'s worn out. <u>But it\'s getting hotter, so don\'t take all day.</u>', madLog: 'He yawns, and then says he didn\'t. He pedals twice as fast.' }),
+    bugler: E('The Bugler', 860, 39, 7, 10, 260, [0, 0], [['The boot', 1.1, 90], ['The flagpole', 1.35, 84, 'stun'], ['Left, right', 0.7, 90, 'double'], ['Takes a deep breath', 0, 100, 'charge', 1.1]],
+      { boss: true, stitched: true, kind: 'unknown', hidePr: true, lv: 10, big: ['One long note', 1.2, 96, 'all'], res: { slash: 1.25, pierce: 0.9 }, madLog: 'All round him, the ground is moving.' }),
     patriarch: E('The Patriarch', 1000, 50, 8, 9, 300, [0, 0], [['The axe', 1.15, 88], ['The haft', 0.9, 92, 'stun'], ['The iron fist', 1.05, 90], ['Straight down', 1.6, 80]],
       { boss: true, stitched: true, kind: 'unknown', hidePr: true, lv: 10, big: ['The axe comes down', 2.3, 94], res: { blunt: 1.25, slash: 0.9 }, madLog: 'He takes the axe in both hands. He hadn\'t been, before.' }),
     masked_boss: E('The Kingpin', 230, 15, 6, 9, 400, [300, 400], [['Crushing blow', 1.6, 80, 'stun'], ['Chain lash', 0.8, 95, 'blind'], ['Rally', 0, 100, 'summon:assassin', 0.4], ['Slow stare', 0, 100, 'fear', 0.4]], { boss: true }),
@@ -484,7 +500,7 @@ DX.data = (() => {
   // coming, hitting weak spots) and not just the attack button. The prologue's two are left as they are: they teach the game
   const TOUGH = { hp: 1.15, boss: 1.22, witch: 1.8, atk: 1.08 };
   Object.entries(ENEMIES).forEach(([id, e]) => {
-    if (['possessed', 'possessed2', 'showman', 'lady', 'patriarch', 'vicar', 'pair', 'racer', 'tamer', 'hiker', 'spinner', 'headmistress', 'acrobat', 'constable', 'sommelier'].includes(id)) return; // (and the stitched ones were weighed as they are)
+    if (['possessed', 'possessed2', 'showman', 'lady', 'patriarch', 'vicar', 'pair', 'racer', 'tamer', 'hiker', 'spinner', 'headmistress', 'acrobat', 'constable', 'sommelier', 'landlord', 'stoker', 'swimmer', 'dogwalker', 'birthday_boy', 'bugler'].includes(id)) return; // (and the stitched ones were weighed as they are)
     e.hp = Math.round(e.hp * (e.kind === 'witch' ? TOUGH.witch : e.boss ? TOUGH.boss : TOUGH.hp));
     if (e.atk >= 9) e.atk = Math.round(e.atk * TOUGH.atk + (e.kind === 'witch' ? 3 : 0));
   });
@@ -493,7 +509,7 @@ DX.data = (() => {
   // cemetery) they grow with you from there: GROW, per level past it (hp and xp: a share of what they have; the rest: points)
   const LV = { rioter: 2, madman: 3, gang_leader: 4, club_brawler: 4, debt_collector: 5, informant: 4, hacker: 4, yakuza_enforcer: 7, private_security: 6, fanatic_cultist: 6, hitman: 7, chemist: 8, corrupt_cop: 8, assassin: 8, sniper: 8,
     serial_killer: 10, executive: 10, masked_boss: 13, restless_worker: 2, child_spirit: 4, wailing_woman: 4, hanged_man: 4, possessed_worker: 3, bloated_mass: 5, mv_daemon: 7, mv_true: 7,
-    witch_velvet: 8, witch_lace: 8, witch_leather: 8, witch_goth: 8, witch_fang: 8, infant_revenant: 9, showman: 10, lady: 10, patriarch: 10, vicar: 10, pair: 10, racer: 10, tamer: 10, hiker: 10, spinner: 10, headmistress: 10, acrobat: 10, constable: 10, sommelier: 10 };
+    witch_velvet: 8, witch_lace: 8, witch_leather: 8, witch_goth: 8, witch_fang: 8, infant_revenant: 9, showman: 10, lady: 10, patriarch: 10, vicar: 10, pair: 10, racer: 10, tamer: 10, hiker: 10, spinner: 10, headmistress: 10, acrobat: 10, constable: 10, sommelier: 10, landlord: 10, stoker: 10, swimmer: 10, dogwalker: 10, birthday_boy: 10, bugler: 10 };
   Object.entries(ENEMIES).forEach(([id, e]) => (e.lv = LV[id] || 1));
   const GROW = { hp: 0.36, xp: 0.12, atk: 2.3, def: 0.6, agi: 1.3 };
 
@@ -503,7 +519,7 @@ DX.data = (() => {
     'Knife slash': 'slash', 'Tanto slash': 'slash', 'Iai strike': 'slash', 'Ritual dagger': 'pierce', 'Meat cleaver': 'slash',
     'Knife flick': 'slash', 'Box cutter': 'slash', 'Aimed shot': 'pierce', 'Quick shot': 'pierce', 'Cleaver': 'slash',
     'Hack and hack': 'slash', 'Clawing grief': 'slash', 'Bile': 'pierce', 'Broken bottle': 'slash', 'Spiked fist': 'pierce', 'Acid flask': 'slash', 'Taser': 'pierce', 'Grab and bite': 'pierce',
-    'Her turn': 'slash', 'The lion bites': 'pierce', 'The golden sword': 'slash',
+    'Black dog, white dog': 'pierce', 'Her turn': 'slash', 'The lion bites': 'pierce', 'The golden sword': 'slash',
     'Cane-sword': 'slash', 'Hatpin': 'pierce', 'Athame': 'pierce', 'Iron stake': 'pierce',
   };
 

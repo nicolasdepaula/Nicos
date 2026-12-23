@@ -80,7 +80,7 @@ function battle(ids, opt) {
   if (view.dread) dread(Math.min(view.dread.to, 0.7), 1500); // whatever he was afraid of comes into the fight with him, for a couple of rounds
   paleFight(); // the white light round anyone stitched up (ambience.js)
   B.foes.forEach((f) => { f.tag = foeTag(f); stage.ov.append(f.tag); });
-  log(opt.intro || `<em>${B.foes.map((f) => esc(f.label)).join(', ')} ${B.foes.length > 1 ? 'block' : 'blocks'} your way.</em>`);
+  log(opt.intro || B.foes[0].intro || `<em>${B.foes.map((f) => esc(f.label)).join(', ')} ${B.foes.length > 1 ? 'block' : 'blocks'} your way.</em>`);
   armsNote(B.foes);
   if (!S.seen.tapFoe) { S.seen.tapFoe = 1; log(`<u>Tip:</u> tap an enemy (or its name) to read your notes on it.`); }
   const boss = B.foes.find((f) => f.boss);
@@ -262,12 +262,14 @@ function turnOrder() {
   if (party.length > 2) alive().filter((f) => f.boss).forEach((f) => all.push({ w: f, r: f.agi - 9 + Math.random() * 3 }));
   return all.sort((a, b) => b.r - a.r).map((x) => x.w);
 }
-// somebody's head, for the turn order: a companion's painted face, or the top of an enemy's sprite, square
+// somebody's head, for the turn order: a companion's painted face, a close-up if there's a square one (days 5 to 20), or the top of an enemy's sprite, square
 const headPics = {};
 function headOf(u) {
   if (u === 'hero') return A.face(S.hp < stat('maxHp') * 0.35 ? 'hurt' : 'stern');
   if (typeof u === 'string') return A.face(AL(u).faces[1], AL(u).sheet);
   if (headPics[u.id]) return headPics[u.id];
+  const por = A.portrait(u.id);
+  if (por && por.width === por.height && u.stitched) { const c = document.createElement('canvas'); c.width = c.height = 72; c.res = 2; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(por, 0, 0, 72, 72); return (headPics[u.id] = c); }
   const im = A.enemy(u.id), w = im.width, h = im.height, c = document.createElement('canvas'), n = Math.round(Math.min(w, h * (bigFoe(u) ? 0.5 : 0.34)));
   const t = document.createElement('canvas'); t.width = w; t.height = h; const tx = t.getContext('2d', { willReadFrequently: true }); tx.drawImage(im, 0, 0);
   const d = tx.getImageData(0, 0, w, h).data; let y0 = 0, sx = 0, k = 0; // the first solid row, and the middle of what's just under it
@@ -397,6 +399,7 @@ const fighter = (who) => ({ who, agi: statOf(who, 'agi'), str: statOf(who, 'str'
 function hitChance(m, f, F) {
   let c = m.acc + F.acc + (F.agi - f.agi) * 2;
   if (F.ps.blind > 0) c -= 30; if (F.ps.fear > 0) c -= 15; if (f.st.stunned > 0 || f.st.down > 0) c += 25;
+  if (f.haze && !(f.st.stunned > 0 || f.st.down > 0)) c -= f.haze; // the Dog Walker isn't quite where you see him
   if (F.who === 'hero' && abTop('witch') && D.kindOf(f) === 'witch') c += 10; // Bonk to the Head
   return clamp(Math.round(c), 5, 98);
 }
@@ -599,13 +602,13 @@ async function strike(m, t, F, prefix) {
   if (t.hp > 0) {
     if (m.burn) { t.st.burn = m.burn; line += ' <b>Burning!</b>'; }
     if (m.poison) { t.st.poison = Math.min(3, (t.st.poison || 0) + 1); t.poisonT = 4; line += t.st.poison > 1 ? ` Poisoned (×${t.st.poison})!` : ' Poisoned!'; }
-    if (!raw && type === 'slash' && Math.random() * 100 < 30 + passive('bleed', F.who)) { t.st.bleed = 3; line += ' Bleeding!'; }
+    if (!raw && !t.gentle && type === 'slash' && Math.random() * 100 < 30 + passive('bleed', F.who)) { t.st.bleed = 3; line += ' Bleeding!'; }
     const daze = (!raw && type === 'blunt' ? 12 + passive('daze', F.who) + (hero && abTop('blunt') ? 25 : 0) + (m.armed && F.w ? F.w.stun || 0 : 0) : 0) + (m.stun || 0); // Skull Breaker
     if (daze && Math.random() * 100 < daze * (t.knit != null ? KNIT_DAZE : 1)) { t.st.stunned = Math.max(t.st.stunned || 0, 1); line += ' Dazed!'; }
     if (m.knock && Math.random() * 100 < m.knock) { t.st.down = 1; line += ' Knocked down!'; }
     if (m.flat && !t.boss && !(t.st.down > 0)) { t.st.down = 1; line += ' <b>Flattened!</b>'; }
     if (t.knit != null && (t.st.stunned > 0 || t.st.down > 0) && !t.lost) line += knitLost(t);
-  } else line += ` <b>${esc(t.label)} goes down.</b>`;
+  } else line += ` <b>${esc(t.label)} ${t.gentle ? 'puts his head down on the handlebars, just for a minute. He\'s asleep.' : 'goes down.'}</b>`;
   if (B.insight) { line += ` <em>You notice how it would take ${B.insight}: ${kn[B.insight] > 1.05 ? 'badly' : kn[B.insight] < 0.95 ? 'well' : 'normally'}.</em>`; B.insight = null; }
   log(line);
 }
@@ -942,7 +945,7 @@ async function foeTurn(f) {
     log(`${esc(f.label)} panics and runs off!`); f.hp = 0; f.fled = true; f.fadeAt = clock() + 500; return sleep(400);
   }
   // a boss pushed below half its HP gets angry, once: harder blows from here on (its tag says so)
-  if (f.boss && !f.mad && !B.opt.script && f.hp < f.maxHp * diff().enrage) { f.mad = true; f.st.rage = (f.st.rage || 0) + 2; floatAt(f.x, 60, 'ENRAGED', 'crit'); sfx('aura'); quake(600, 11); log(`<b>${esc(f.label)} is enraged.</b> Every blow lands harder from here on.`); if (f.madLog) log(f.madLog); jit('enrage'); await sleep(400); }
+  if (f.boss && !f.mad && !B.opt.script && f.hp < f.maxHp * diff().enrage) { f.mad = true; f.st.rage = (f.st.rage || 0) + 2; floatAt(f.x, 60, f.gentle ? 'OVEREXCITED' : 'ENRAGED', 'crit'); sfx('aura'); quake(600, 11); log(`<b>${esc(f.label)} is ${f.gentle ? 'overexcited' : 'enraged'}.</b> Every blow lands harder from here on.`); if (f.madLog) log(f.madLog); jit('enrage'); await sleep(400); }
   await foeAttack(f);
   await sleep(250);
 }
@@ -978,9 +981,10 @@ function intentOf(f) {
   if (f.bare) return `<span class="it">${f.looked ? `⚔ ${esc(name.toLowerCase())}` : '… looking for something'}</span>`;
   if (f.sleight && f.mad) return '<span class="it hex">? hidden</span>'; // an angry conjurer hides what's next
   if (f.stock) return `<span class="it${pow >= 1.4 ? ' big' : ''}">${f.next.map((k) => `${PROPS[k][0]} ${PROPS[k][1]}`).join(' + ')}</span>`;
-  if (a === f.big) return `<span class="it big">‼ ${esc(name)}</span>`;
+  if (a === f.big) return `<span class="it big">‼ ${esc(name)}${fx === 'all' ? ' (everyone)' : ''}</span>`;
   if (fx === 'still') return '<span class="it">…</span>';
   if (fx === 'charge') return '<span class="it big">⚠ winding up</span>';
+  if (fx === 'shine') return '<span class="it">✚ heals everybody</span>';
   if (fx === 'spin') return '<span class="it hex">? the wheel decides</span>';
   if (fx === 'judge') { const p = judged(f); return `<span class="it${p >= 1.4 ? ' big' : ''}">${p >= 1.4 ? '▲' : '⚔'} gives it back</span>`; }
   if (fx === 'heal') return `<span class="it">✚ heals</span>`;
@@ -989,7 +993,7 @@ function intentOf(f) {
   if (fx.startsWith('summon')) return '<span class="it">☎ calls for help</span>';
   if (fx === 'rage') return '<span class="it">▲ works up a rage</span>';
   if (!pow) return `<span class="it hex">✦ ${esc({ blind: 'blinds', weaken: 'weakens', fear: 'scares', steal: 'steals' }[fx] || name)}</span>`;
-  return `<span class="it${pow >= 1.4 ? ' big' : ''}">${pow >= 1.4 ? '▲' : '⚔'} ${esc(name)}${fx === 'double' ? ' ×2' : ''}</span>`; // ▲: a heavy blow
+  return `<span class="it${pow >= 1.4 ? ' big' : ''}">${pow >= 1.4 ? '▲' : '⚔'} ${esc(name)}${fx === 'double' ? ' ×2' : fx === 'all' ? ' (everyone)' : ''}</span>`; // ▲: a heavy blow
 }
 // days 10 and 11 of act 1. The Headmistress gives back what she's been given since her last turn (f.took, damage())
 const judged = (f) => Math.min(2.1, 0.6 + 6 * ((f.took || 0) / f.maxHp));
@@ -1106,6 +1110,10 @@ async function endRound() {
       if (--f.poisonT <= 0) f.st.poison = 0;
       log(`${esc(f.label)} takes ${p} from the poison.${f.hp <= 0 ? ` <b>${esc(f.label)} goes down.</b>` : ''}`);
     }
+    if (f.heat && f.hp > 0) { // the Birthday Boy: it's always noon round him, and it gets hotter
+      const k = f.heat * Math.min(8, B.round); for (const u of ['hero'].concat(matesUp())) { const me = mate(u), n = Math.max(1, Math.round(statOf(u, 'maxHp') * k)); if (me.hp > 0) { me.hp = Math.max(B.opt.solo ? 1 : 0, me.hp - n); floatAt(posX(u), 120, n, 'hurt'); } }
+      log(`<em>It's getting hotter.</em> Everybody loses ${Math.round(k * 100)}% of their HP.`);
+    }
     if (f.mends && f.hp > 0 && f.hp < f.maxHp && !(f.st.silent > 0)) { // the Sommelier: a sip at the end of every round
       const h = Math.min(Math.round(f.maxHp * f.mends), f.maxHp - f.hp); f.hp += h; floatAt(f.x, 70, '+' + h, 'heal'); log(`${esc(f.label)} takes a sip, and mends a little (${h}).`);
     }
@@ -1135,6 +1143,7 @@ const FOE_HIT = 1.55; // enemies hit hard: this is meant to be a tough game
 // who an enemy goes for: whoever is taunting, the companion fighting alone, the hero when the
 // story says so; otherwise anyone standing. The hero draws a bit more of it
 function foeTarget() {
+  if (B.onto) return B.onto; // a blow that lands on everybody, one at a time (foeAttack: 'all')
   const up = matesUp();
   if (!up.length) return 'hero';
   if (B.opt.solo) return 'ally';
@@ -1181,7 +1190,16 @@ async function foeAttack(f, given) { // given: this move, whatever was planned
     }
     return sleep(300);
   }
+  if (fx === 'all') { // the Stoker, and the Bugler's long note: everybody still standing
+    for (const u of ['hero'].concat(matesUp())) { if (!B || f.hp <= 0) return; if (hpOf(u) <= 0) continue; B.onto = u; await foeAttack(f, [name, pow, acc]); if (B) B.onto = null; }
+    return;
+  }
   // support moves
+  if (fx === 'shine') { // the Swimmer: she can't help it, it's for everybody
+    const h = Math.min(Math.round(f.maxHp * f.healBy * 0.5), f.maxHp - f.hp); f.hp += h; if (h) floatAt(f.x, 70, '+' + h, 'heal'); glow(700, 'gold'); sfx('heal');
+    for (const u of ['hero'].concat(matesUp())) { const me = mate(u), amt = Math.min(statOf(u, 'maxHp') - me.hp, Math.round(statOf(u, 'maxHp') * f.healBy)); if (me.hp > 0 && amt > 0) { me.hp += amt; floatAt(posX(u), 110, '+' + amt, 'heal'); } }
+    drawHud(); log(`${esc(f.label)}: <i>${esc(name)}</i>. Everybody feels better. <b>So does she.</b>`); return sleep(500);
+  }
   if (fx === 'heal') { const h = Math.min(Math.round(f.maxHp * (f.healBy || 0.15)), f.maxHp - f.hp); f.hp += h; if (h) floatAt(f.x, 70, '+' + h, 'heal'); log(`${esc(f.label)}: <i>${esc(name)}</i>. ${h ? `Recovers ${h}.` : f.healSay || 'He isn\'t hurt. He drinks it anyway.'}`); return sleep(400); }
   if (fx === 'shield') { f.st.shield = 1; sfx('aura'); spark(f.x, 110, 22, '255,170,70'); log(`${esc(f.label)}: <i>${esc(name)}</i>. <b>It takes half of every blow, until his next turn.</b>`); return sleep(450); }
   if (fx.startsWith('summon')) { const id = fx.split(':')[1]; if (addFoe(id)) log(`${esc(f.label)}: <i>${esc(name)}</i>! A ${esc(D.ENEMIES[id].name)} joins in.`); else log(`${esc(f.label)} shouts, but nobody else comes.`); return sleep(500); }

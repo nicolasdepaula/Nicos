@@ -118,19 +118,19 @@ The place suits the card, out of the ones we already have.
 | 12 | the Hanged Man | The Acrobat | The Chainer Street site | A man in striped trousers, hanging upside down from the scaffolding on a rope, with his arms out. He was having a lovely time. | He swings back, and next round he lands it: Block. |
 | 13 | Death | The Constable | The old cemetery | A mounted policeman in black riot gear, on a white horse, riding round and round the graves. There was only a skull under the visor. Every clock nearby had stopped. | Slow, and every blow is a big one. |
 | 14 | Temperance | The Sommelier | The Drowned Rat | A handsome blond man in a gold and black coat, behind the bar, pouring from one golden cup into another and back again. He never spilled a drop. | Mends himself a little, every round, unless he's silenced. |
-| 15 | the Devil | The landlord | The cellar on Hollin Road | Something with horns, squatting on a workbench in a cellar. Two people chained to it, by the neck. The chains were loose. They could have left. | He gets into your head: you may lose your nerve. |
-| 16 | the Tower | The falling ones | The Town Hall | Lightning, hitting the clock tower over and over. Two people falling from it. Then climbing back up, to fall again. | He hits everybody at once. |
-| 17 | the Star | The girl with the jugs | The square outside the Vellgate | A young woman kneeling on wet stones, pouring one jug into a puddle and one on dry ground. One big light above her, and seven little ones. | She heals. She barely fights back. |
-| 18 | the Moon | The howling | The back alleys, by the old arch | A dog and a wolf howling side by side, and something with claws coming up out of a drain. All looking up at the same thing. | Hard to hit: is it there, or is it there? |
-| 19 | the Sun | The child on the horse | The market, downtown | A small child on a white horse, waving a red flag over a wall of sunflowers. It was four in the morning, and it was noon. | Not a fight: he has to be talked down from the horse, while it gets hotter. |
-| 20 | Judgement | The trumpet | The opened graves, in the old cemetery | Somebody with wings, blowing a horn over the old cemetery, and every opened grave getting up to answer. | The last one, and the strongest. |
+| 15 | the Devil | The Landlord | The cellar on Hollin Road | A big, cheerful man in a fur coat, in a cellar, holding two people on gold chains. The collars were so loose that they could have slipped out of them. They didn't. | He gets into your head: your hands shake, and your blows go soft. |
+| 16 | the Tower | The Stoker | The Town Hall | A man as big as a building, not moving, holding somebody up in the air at arm's length. The one he was holding was on fire, and never burned down. | He hits everybody at once. |
+| 17 | the Star | The Swimmer | The square outside the Vellgate | A woman with long fair hair and a black swimsuit covered in stars, standing in the puddles outside the station at night. Everybody who saw her felt better. | She heals everybody, herself and you. She barely fights back. |
+| 18 | the Moon | The Dog Walker | The back alleys, by the old arch | A round-faced man in a flat cap, grinning in the dark between a black dog and a white one. You could never be sure he was standing where you saw him. | Hard to hit, unless he's dazed. |
+| 19 | the Sun | The Birthday Boy | The market, downtown | A small boy on a tricycle, waving a red flag twice his size, having the best day of his life. It was four in the morning, and it was noon. | **Nobody hurts him:** you play until he falls asleep. It gets hotter every round. |
+| 20 | Judgement | The Bugler | The opened graves, in the old cemetery | A soldier in a red parade uniform, with a white flag with a red cross on his back, playing one long note over the old cemetery. Every opened grave was getting up to answer. | He takes a breath, and the next note hits everybody. The strongest since the Patriarch. |
 | **21** | **the World** | | **Everywhere** | | **Game over** |
 
-**From V on they're much simpler [N].** One figure each and one trick each. Nobody knows them. **V to XIV are in, from the user's two sheets of ten**, with their fights: the words were rewritten to match the pictures. XV to XX are still "To come" cards. The Drowned Rat went to the Sommelier, so XV moved to the cellar.
+**From V on they're much simpler [N].** One figure each and one trick each. Nobody knows them. **All sixteen are in, from the user's three sheets**, with their fights; the words match the pictures.
 
 **Two notes**
 - There's already an enemy called **Hanged Man** (the eidolon on Hollin Road). A cheeky red herring: the new one is "The Acrobat" until it's solved.
-- The Sun is a child, so that one is *not* a fight: you talk him down from the horse **[?]**.
+- The Sun is a child, so nobody hurts him: the fight is a game, and at the end he's asleep on the handlebars (`gentle` in his data) **[?]**.
 
 The morning after each of them, the radio, Wren or Blanche has something to say about it (`next` in `ARC`).
 
@@ -273,4 +273,4 @@ Five at a time, in story order: ART-REQUESTS.md.
 ## 10. What's built
 Everything up to the right answer can be played (`js/game/story-act1.js`; the title screen's "Preview: end of act 1" jumps into it): the four scripted days, the morning to get ready, and days 5 to 20 one after the other, with the World and its way back.
 
-Days 1 to 4 are complete, with their pictures and fights (day 3 has none). Days 5 to 14 too, one simple fight each. Not built yet: the fights of days 15 to 20 (each shows a card with its idea, and you win), the last night, the ending, the game over picture, and the real names in the Codex. They wait for the art.
+Days 1 to 20 are complete, with their pictures and fights (day 3 has none). Not built yet: the last night, the ending, the game over picture, and the real names in the Codex. They wait for the art.

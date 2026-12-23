@@ -9,7 +9,7 @@ own whites are warm (laces, socks, a shirt) or compact (an eye's shine), so they
 
 The grey floor slab some sheets drew between the feet goes too: the game draws its own shadow.
 
-Face sheets (faces.png) only lose fringe: the whites inside a face are eyes and teeth. Each face's bottom rows
+Face sheets (faces.webp) only lose fringe: the whites inside a face are eyes and teeth. Each face's bottom rows
 are kept too: the portraits are cut off there on purpose.
 
 usage: python3 tools/clean_strays.py [--dry] [files...]   (no files: every sprite in FOLDERS)
@@ -42,7 +42,7 @@ BY_HAND = re.compile(r"infant_revenant")
 # Paper trapped inside a special move's ring: too big for the rules above, so named here (x, y seeds).
 TRAPPED = {"blanche/c_special.png": [(126, 57), (56, 57), (117, 126)]}
 # Bigger paper specks in a close-up's outline, named by hand: {file: {face box (x, y): [(x, y) in it]}}
-SPECKS = {"kaz/faces.png": {(0, 0): [(129, 37)]}}
+SPECKS = {"kaz/faces.webp": {(0, 0): [(129, 37)]}}
 # Paper caught between an arm and the body, or under the hair, too grey or too thin for the rules: (x, y) seeds.
 PAPER = {"aoife/c_punch.png": [(51, 49)], "aoife/c_back.png": [(58, 48), (47, 57)], "aoife/back.png": [(59, 16), (60, 17)],
          "enemies/sniper.png": [(47, 76)], "enemies/executive.png": [(59, 74)], "isabella/standard.png": [(29, 99)],
@@ -101,7 +101,7 @@ def residue(a, rounds=2):
 
 
 def face_cells(path, named=False):
-    """The [x, y, w, h] boxes of the faces in a faces.png (named: by face), from the manifest next to it."""
+    """The [x, y, w, h] boxes of the faces in a faces.webp (named: by face), from the manifest next to it."""
     folder = os.path.dirname(path)
     mf = os.path.join(folder, "manifest.js")
     if os.path.exists(mf):
@@ -235,7 +235,7 @@ def pockets(a, near=4, seeds=()):
 def paint_pockets(a, key):
     """Faces and portraits: specks in the outline painted over in the outline's colour. Not in the bottom
     quarter (clothes: buttons, zips, glints) nor at the edges of the box (hair cut off there)."""
-    cells = face_cells(key) if key.endswith("faces.png") else [(0, 0, a.shape[1], a.shape[0])]
+    cells = face_cells(key) if key.endswith("faces.webp") else [(0, 0, a.shape[1], a.shape[0])]
     n = 0
     for x, y, w, h in cells:
         cell = a[y:y + h, x:x + w]
@@ -467,7 +467,7 @@ def by_hand(a, name):
 def one_pass(a, path):
     if GHOSTS.search(os.path.basename(path)):
         return ghost_specks(a)
-    if path.endswith("faces.png"):
+    if path.endswith("faces.webp"):
         kill = np.zeros(a.shape[:2], bool)
         for x, y, w, h in face_cells(path):
             cell = a[y:y + h, x:x + w]
@@ -493,7 +493,7 @@ def one_pass(a, path):
 def clean(a, key):
     """Clean one sprite (an RGBA array, changed in place). key: its path, which picks the rules. Returns how many pixels changed."""
     before = a.copy()
-    if key.endswith("faces.png") or key.endswith("portrait.png"):
+    if key.endswith("faces.webp") or key.endswith("portrait.png"):
         paint_pockets(a, key)
     keep = np.zeros(a.shape[:2], bool)  # the art around a painted-back hole: the rules took it for paper once already
     for x, y, *_ in HOLES.get("/".join(key.replace(os.sep, "/")[:-4].split("/")[-2:]), ()):
@@ -506,7 +506,7 @@ def clean(a, key):
         a[kill] = 0
     if not BY_HAND.search(key) and not GHOSTS.search(key):
         ink_edge(a)
-        if not key.endswith("faces.png") and "special" not in key:
+        if not key.endswith("faces.webp") and "special" not in key:
             portrait = "portrait" in key
             edge_dots(a, 45 if portrait else 6, 0.25 if portrait else 0.12)
             if "bloated_mass" in key:
@@ -514,7 +514,7 @@ def clean(a, key):
             loose(a)
             if portrait:
                 portrait_frame(a)
-    if key.endswith("faces.png"):
+    if key.endswith("faces.webp"):
         for face, (x, y, w, h) in face_cells(key, True).items():
             by_hand(a[y:y + h, x:x + w], os.path.basename(os.path.dirname(key)) + "/" + face)
     else:
@@ -522,11 +522,16 @@ def clean(a, key):
     return int(((a != before).any(2) & ((a[..., 3] > 0) | (before[..., 3] > 0))).sum())
 
 
+def store(a, path):
+    """Save a sprite, or a sheet of them (those are lossless WebP, tools/pack_sheets.py)."""
+    Image.fromarray(a).save(path, **({"lossless": True, "quality": 100, "method": 6} if path.endswith(".webp") else {"optimize": True}))
+
+
 def clean_file(path, dry=False):
     a = np.array(Image.open(path).convert("RGBA"))
     n = clean(a, path)
     if n and not dry:
-        Image.fromarray(a).save(path, optimize=True)
+        store(a, path)
     return n
 
 
@@ -542,7 +547,7 @@ def clean_sheet(job):
             arr[y:y + h, x:x + w] = part
             found.append((n, key))
     if found and not dry:
-        Image.fromarray(arr).save(path, optimize=True)
+        store(arr, path)
     return found, len(parts)
 
 
@@ -567,8 +572,8 @@ def packed(dry=False):
 
 def targets():
     for d in FOLDERS:
-        for f in sorted(glob.glob(os.path.join(ROOT, d, "*.png"))):
-            if not SKIP.search(os.path.basename(f)) and not re.search(r"(^|_)sheet\d*\.png$", os.path.basename(f)):
+        for f in sorted(glob.glob(os.path.join(ROOT, d, "*.png")) + glob.glob(os.path.join(ROOT, d, "faces.webp"))):
+            if not SKIP.search(os.path.basename(f)) and not re.search(r"(^|_)sheet\d*\.(png|webp)$", os.path.basename(f)):
                 yield f
 
 

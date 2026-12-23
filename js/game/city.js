@@ -538,9 +538,9 @@ function mapPin(key, [x, y], label, c, extra = '') {
 // what each pin shows: [picture key, x, y (the point to centre, as a share), zoom] or a face
 const PIN_CROP = { vellgate: ['nightcity', 0.5, 0.55, 1.6], grenkov: ['missions', 0.82, 0.15, 3.4], blanche: ['blanche', 0.81, 0.16, 3.4], purrsec: ['purrshop', 0.66, 0.29, 3.2], home: ['morning', 0.25, 0.42, 3], homeN: ['home', 0.28, 0.38, 3], rat: ['barbg', 0.325, 0.38, 2.1] };
 // the weather over the map: rain streaks, a sun flare (a moon glow at night), or cloud shadows drifting by
-function mapWeather(cv) { // drawn like a story picture, in stage units over the map itself (weather.js, living.js): cars on the bridges, birds, clouds' shadows, the day's rain
+function mapWeather(cv) { // drawn like a story picture, in stage units over the map itself (weather.js): the day's rain, the clouds' shadows, the sun
   if (!cv) return;
-  const w = wx(), night = S.day.t === 2, key = night ? 'map_night' : 'map_day', dpr = Math.min(2, window.devicePixelRatio || 1); let bolt = -1e9, next = clock() + 5000 + Math.random() * 12000;
+  const w = wx(), night = S.day.t === 2, dpr = Math.min(2, window.devicePixelRatio || 1); let bolt = -1e9, next = clock() + 5000 + Math.random() * 12000;
   const paint = () => {
     if (!cv.isConnected) return; requestAnimationFrame(paint);
     const cw = cv.clientWidth, ch = cv.clientHeight; if (!cw || !ch) return;
@@ -548,7 +548,7 @@ function mapWeather(cv) { // drawn like a story picture, in stage units over the
     const x = cv.getContext('2d'), t = clock(), H = 216, u = (ch * dpr) / H, W = (cw * dpr) / u, k = airLevel(), stageMap = airMap;
     x.setTransform(u, 0, 0, u, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, W, H); windTick(t);
     airMap = { iw: 1, ih: 1, sx: 0, sy: 0, sw: 1, sh: 1, kx: W, ky: H, dx: 0, dy: 0, dw: W, dh: H };
-    if (k) { lifeBack(x, W, H, t, key, null, k === 2 ? 1 : 0.5); if (w !== 'sun') drawShade(x, W, H, t, night ? 0.45 : 0.62, null); }
+    if (k && w !== 'sun') drawShade(x, W, H, t, night ? 0.45 : 0.62, null);
     airMap = stageMap; x.globalAlpha = 1;
     if (w === 'rain') { drawRain(x, W, H, t, 0.86 + 0.24 * wob(t / 6300), night ? COLD_RAIN : DAY_RAIN, night ? 'rgba(20,30,60,0.25)' : 'rgba(55,70,100,0.28)');
       if (k && t > next && !CALM.matches) { bolt = t; next = t + 14000 + Math.random() * 20000; setTimeout(() => { if (cv.isConnected) sfx('thunder'); }, 900 + Math.random() * 900); }

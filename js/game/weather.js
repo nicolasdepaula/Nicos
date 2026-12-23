@@ -123,9 +123,9 @@ function drawBolt(x, W, H, t) {
 function windowFlash(x, W, H, t, key) {
   const f = boltAt(t - (view.bolt || -1e9), 1), e = AIR[key]; if (f <= 0.01 || !e || !e.pane || !airMap) return;
   x.save(); soft(x); x.fillStyle = `rgba(170,190,240,${0.12 * f})`; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'lighter';
-  airList(e.pane).forEach(([x0, y0, x1, y1]) => { const [ax, ay] = airAt(x0, y0), [bx, by] = airAt(x1, y1), w = bx - ax, h = by - ay; if (w < 4) return;
-    x.globalCompositeOperation = 'color-dodge'; x.globalAlpha = 0.72 * f; x.fillStyle = '#9da1ae'; x.fillRect(ax, ay, w, h); x.globalCompositeOperation = 'lighter'; dab(x, 'puff', '170,195,255', ax + w / 2, ay + h / 2, Math.max(w, h) * 1.3, 0.34 * f);
-    const px = ax + w / 2 + (ax + w / 2 < W / 2 ? 1 : -1) * H * 0.42; x.save(); x.translate(px, H * 0.9); x.scale(2.4, 0.7); dab(x, 'puff', '150,175,250', 0, 0, H * 0.3, 0.4 * f); x.restore(); }); // a patch of it on the floor
+  x.globalCompositeOperation = 'color-dodge'; x.globalAlpha = 0.72 * f; x.fillStyle = '#9da1ae'; const [ax, ay, w, h] = glassPath(x, e.pane); x.fill(); // the glass itself, not its frame
+  x.globalCompositeOperation = 'lighter'; dab(x, 'puff', '170,195,255', ax + w / 2, ay + h / 2, Math.max(w, h) * 0.95, 0.34 * f);
+  const px = ax + w / 2 + (ax + w / 2 < W / 2 ? 1 : -1) * H * 0.42; x.save(); x.translate(px, H * 0.9); x.scale(2.4, 0.7); dab(x, 'puff', '150,175,250', 0, 0, H * 0.3, 0.4 * f); x.restore(); // a patch of it on the floor
   x.restore(); x.globalAlpha = 1;
 }
 // when the next one is due: outdoors in proper rain, under a sky that isn't happy, or beyond a window with a storm outside
@@ -136,35 +136,19 @@ function stormTick(key, t, lv, rooms) {
   if (t > view.nextBolt) { view.bolt = t; view.nextBolt = t + (9000 + Math.random() * 15000) * (lv > 0.85 ? 0.7 : 1); setTimeout(() => { sfx('thunder'); soundWord('thunder'); }, (rooms ? 1100 : 450) + Math.random() * 900); }
 }
 
-// ---- what goes by, from LIFE (living.js). cars [[y, how bright, x0, x1]]: headlights sweep past, every so often, and what they pass lights up
-function drawCars(x, W, H, t, list, key) {
-  list.forEach(([fy, a, x0 = -0.15, x1 = 1.15], i) => {
-    const T = 15000 + 9000 * hsh(i + key.length), u = t / T + hsh(i * 3 + key.length), c = Math.floor(u), p = ((u - c) * T) / 2900; if (p > 1) return;
-    const back = hsh(c * 7 + i) > 0.5, k = back ? 1 - p : p, [px, py] = airAt(x0 + (x1 - x0) * k, fy), s = Math.sin(p * Math.PI), far = (x1 - x0) * airMap.iw * airMap.kx;
-    x.globalAlpha = 1; dab(x, 'puff', '255,236,196', px, py, far * 0.13, 0.62 * a * s); dab(x, 'puff', '255,226,170', px + (back ? -1 : 1) * far * 0.12, py, far * 0.2, 0.3 * a * s);
-    dab(x, 'dot', '255,246,222', px, py, far * 0.02 + 1.4, 0.8 * a * s); dab(x, 'dot', '255,246,222', px + far * 0.022, py, far * 0.02 + 1.4, 0.8 * a * s);
-    x.save(); x.translate(px, py + far * 0.12); x.scale(0.3, 1.5); dab(x, 'puff', '255,220,160', 0, 0, far * 0.1, 0.42 * a * s); x.restore(); // on the wet road
-  });
-}
-// sweep [[y, how bright]]: a car somewhere behind you: its light goes over the walls
-function drawSweep(x, W, H, t, list, key) {
-  list.forEach(([fy, a], i) => {
-    const T = 16000 + 9000 * hsh(i + key.length), u = t / T + hsh(i * 3 + key.length), c = Math.floor(u), p = ((u - c) * T) / 3400; if (p > 1) return;
-    const k = hsh(c * 7 + i) > 0.5 ? 1 - p : p, py = airAt(0, fy)[1]; x.save(); x.translate(W * (1.5 * k - 0.25), py); x.scale(1, 0.8); dab(x, 'puff', '255,232,190', 0, 0, H * 0.7, a * Math.sin(p * Math.PI)); x.restore();
-  });
-}
+// ---- what goes by, from LIFE (living.js)
 // traffic [[x0, y0, x1, y1, how many, how long it takes (ms)]]: a long way off, lights following each other along a road or a bridge, white one way and red the other
 function drawTraffic(x, t, list) {
   list.forEach(([x0, y0, x1, y1, n, T], r) => { for (let i = 0; i < n; i++) { const red = i % 2, u = (t / (T * (0.85 + 0.3 * hsh(i + r))) + hsh(i * 5 + r)) % 1, k = red ? 1 - u : u, [px, py] = airAt(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k); dab(x, 'dot', red ? '255,70,50' : '255,240,205', px, py + (red ? 0.7 : 0), 1.5, 0.95 * Math.min(1, u * 9, (1 - u) * 9)); } });
 }
-// birds [[x0, y0, x1, y1, how many, size, 'bat']]: a few of them cross a piece of sky every now and then. Bats don't fly straight
+// birds [[x0, y0, x1, y1, how many, size]]: a few of them cross a piece of sky every now and then
 function drawBirds(x, t, list) {
-  list.forEach(([x0, y0, x1, y1, n, size, bat], r) => {
-    const T = bat ? 17000 : 23000, u = t / T + hsh(r + n), c = Math.floor(u), p = ((u - c) * T) / (bat ? 7000 : 13000); if (p > 1.15) return;
+  list.forEach(([x0, y0, x1, y1, n, size], r) => {
+    const T = 23000, u = t / T + hsh(r + n), c = Math.floor(u), p = ((u - c) * T) / 13000; if (p > 1.15) return;
     const left = hsh(c * 3 + r) > 0.5, [ax, ay] = airAt(x0, y0), [bx, by] = airAt(x1, y1), w = bx - ax, h = by - ay, up = 0.2 + 0.5 * hsh(c + 9);
-    x.save(); x.beginPath(); x.rect(ax, ay, w, h); x.clip(); x.strokeStyle = bat ? '#0a0912' : '#333a50'; x.lineCap = 'round'; x.lineWidth = size * 0.34; x.globalAlpha = bat ? 0.92 : 0.78;
+    x.save(); x.beginPath(); x.rect(ax, ay, w, h); x.clip(); x.strokeStyle = '#333a50'; x.lineCap = 'round'; x.lineWidth = size * 0.34; x.globalAlpha = 0.78;
     for (let i = 0; i < n; i++) {
-      const q = p - 0.13 * hsh(i * 7 + c) - i * 0.012, k = left ? 1 - q : q, px = ax + k * w + (bat ? Math.sin(t / 310 + i * 9) * 7 : 0), py = ay + h * (up + 0.26 * (hsh(i * 3 + c) - 0.5)) + Math.sin(t / 900 + i) * 1.4 + (bat ? Math.sin(t / 190 + i * 4) * 6 : -k * h * 0.12), f = Math.sin(t / (bat ? 48 : 105) + i * 2.1), s = size * (0.7 + 0.5 * hsh(i + 1));
+      const q = p - 0.13 * hsh(i * 7 + c) - i * 0.012, k = left ? 1 - q : q, px = ax + k * w, py = ay + h * (up + 0.26 * (hsh(i * 3 + c) - 0.5)) + Math.sin(t / 900 + i) * 1.4 - k * h * 0.12, f = Math.sin(t / 105 + i * 2.1), s = size * (0.7 + 0.5 * hsh(i + 1));
       if (q < 0 || q > 1) continue; x.beginPath(); x.moveTo(px - s, py - s * 0.7 * f); x.quadraticCurveTo(px - s * 0.4, py - s * 0.34, px, py); x.quadraticCurveTo(px + s * 0.4, py - s * 0.34, px + s, py - s * 0.7 * f); x.stroke();
     }
     x.restore();

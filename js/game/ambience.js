@@ -28,7 +28,7 @@ const wob = (t) => { const i = Math.floor(t), f = t - i, a = hsh(i), b = hsh(i +
 let airMap = null;
 function airPut(x, im, sx, sy, sw, sh, dx, dy, dw, dh, push = 0) {
   if (push > 0) { // the camera (living.js)
-    const z = 1 + push, w = sw / z, h = sh / z, [cx, cy] = camAim(im.width, im.height, sx, sy, sw, sh, w, h, clock()); sx += (sw - w) * cx; sy += (sh - h) * cy; sw = w; sh = h;
+    const z = 1 + push, w = sw / z, h = sh / z; sx += (sw - w) / 2; sy += (sh - h) * 0.42; sw = w; sh = h;
   }
   airMap = { iw: im.width, ih: im.height, sx, sy, sw, sh, kx: dw / sw, ky: dh / sh, dx, dy, dw, dh };
   x.drawImage(im, sx, sy, sw, sh, dx, dy, dw, dh);
@@ -128,12 +128,16 @@ const flick = (kind, t) => (CALM.matches ? 0.95 : FLICKER[kind || 'lamp'](t));
 //   spots [[x, y, radius in stage units, colour, strength, kind]]: a light of its own     blink [[x, y, radius, colour, period ms]]
 //   beams [[x0, y0, x1, y1, dx, dy, colour, strength]]: light through a window: its edge (x0, y0 to x1, y1), swept by (dx, dy)
 //   fog (one or a list, see fog())   dust, embers [how many, colour]   leaves [how many, [colours]]   steam [[x, y, height]]
-//   water [[x0, y0, x1, y1, how many, colour]]: glints      pane [[x0, y0, x1, y1]]: rain on a window
+//   water [[x0, y0, x1, y1, how many, colour]]: glints
+//   pane [glass(...) or [x, y, x, y, ...]]: the glass of a window with rain running down it, each pane traced round, so nothing falls on the frame, a
+//     curtain or anybody's head. Only a window you can see out of: not one that's boarded up, curtained, frosted or too dark to tell.  wet: 1: no such window, but the rain on the roof can be heard
 //   ground: how far down the wet ground starts: raindrops land there (when it's raining)
 //   peek [[x, y, gap between the eyes, size, colour, period s]]: eyes that open in the dark for a moment
 //   ride: the picture is on wheels (handheld(), dread.js)
 //   vig: darker edges       snd: what you hear (airSound): wind, fire, drip, drone, birds
 const WARM = '255,196,120', SUN = '255,226,170', COLD = '150,190,235', MOON = '165,190,255', AUTUMN = ['#c8662a', '#d98a35', '#a8472a', '#e0a94a'], LEAF = ['#7f9a3c', '#b8a83e', '#c98a35'];
+// a pane of glass with upright sides: its left and right, its top at the left and at the right, its bottom at the left and at the right
+const glass = (x0, x1, a, b, c, d) => [x0, a, x1, b, x1, d, x0, c];
 const AIR = {
   // the city
   city: { glow: [0.5, 'lamp', 2], fog: [{ a: 0.2, y0: 0.42, y1: 0.8, col: '120,135,190', v: 0.6 }, { a: 0.18, y0: -0.1, y1: 0.4, col: '60,70,115', v: 1.4, s: 1.7 }], water: [[0.36, 0.7, 0.86, 0.94, 26, '255,190,110']], blink: [[0.867, 0.18, 5, '255,60,60', 2600], [0.448, 0.2, 4, '255,60,60', 3400], [0.254, 0.25, 4, '255,60,60', 2900]] },
@@ -148,19 +152,25 @@ const AIR = {
   avenue: { glow: [0.35, 'lamp', 3], leaves: [5, AUTUMN], water: [[0.3, 0.66, 0.85, 0.97, 24, '255,215,160']], ground: 0.66 },
   busstop: { glow: [0.3, 'lamp', 3], leaves: [4, AUTUMN], water: [[0.55, 0.7, 0.98, 0.97, 16, '255,215,160']] },
   vellgate: { glow: [0.45, 'lamp', 2], leaves: [9, AUTUMN], water: [[0.18, 0.74, 0.98, 0.97, 30, '255,195,110']], fog: { a: 0.16, y0: 0.6, y1: 1, col: '150,150,190' }, ground: 0.76 },
-  vellhall: { glow: [0.42, 'lamp', 2], dust: [26, WARM], fog: { a: 0.13, y0: 0.35, y1: 1, col: '210,190,170', v: 0.5 }, water: [[0.2, 0.7, 0.95, 0.97, 26, '255,200,120']] },
-  winniesign: { glow: [0.35, 'lamp', 2], dust: [18, WARM] },
-  kazmeals: { glow: [0.35, 'lamp', 2], fog: { a: 0.12, y0: 0.6, y1: 1, col: '170,160,190' }, steam: [[0.13, 0.55, 30], [0.86, 0.57, 30]] },
+  vellhall: { glow: [0.42, 'lamp', 2], dust: [16, WARM] },
+  winniesign: { glow: [0.35, 'lamp', 2], dust: [12, WARM] },
+  kazmeals: { glow: [0.35, 'lamp', 2], fog: { a: 0.12, y0: 0.6, y1: 1, col: '170,160,190' } },
   map_day: { fog: [{ a: 0.22, y0: -0.4, y1: 1.6, col: '30,45,70', v: 1.5, s: 2.6 }, { a: 0.3, y0: -0.4, y1: 1.6, col: '255,255,255', v: 1.7, s: 2.3 }] },
   map_night: { glow: [0.4, 'lamp', 1], fog: { a: 0.34, y0: -0.4, y1: 1.6, col: '50,62,110', v: 1.4, s: 2.4 }, vig: 0.3 },
   // home
   morning: { beams: [[0.695, -0.05, 0.695, 0.42, -0.62, 0.55, '255,205,130', 0.34], [0.695, 0.08, 0.695, 0.3, -0.5, 0.72, '255,205,130', 0.2]], dust: [34, SUN], snd: ['birds'] },
-  home: { spots: [[0.365, 0.44, 62, '90,190,255', 0.3, 'candle']], pane: [[0.7, 0, 0.97, 0.485]], vig: 0.35 },
-  cereal: { spots: [[0.365, 0.53, 34, '150,190,235', 0.2, 'candle']], pane: [[0.7, 0, 0.95, 0.44]], dust: [10, '190,200,215'], steam: [[0.275, 0.82, 26]], vig: 0.25 },
+  home: { spots: [[0.365, 0.44, 62, '90,190,255', 0.3, 'candle']], vig: 0.35,
+    pane: [glass(0.696, 0.718, 0, 0, 0.123, 0.114), glass(0.735, 0.8, 0, 0, 0.108, 0.082), glass(0.816, 0.896, 0, 0, 0.071, 0.046), glass(0.906, 0.943, 0, 0, 0.036, 0.022),
+      glass(0.696, 0.718, 0.15, 0.143, 0.358, 0.355), glass(0.735, 0.8, 0.136, 0.112, 0.352, 0.342), glass(0.816, 0.896, 0.1, 0.075, 0.336, 0.325), glass(0.906, 0.943, 0.066, 0.056, 0.322, 0.317),
+      glass(0.696, 0.718, 0.385, 0.381, 0.44, 0.44), glass(0.735, 0.8, 0.377, 0.366, 0.49, 0.485), glass(0.816, 0.896, 0.362, 0.352, 0.48, 0.471), glass(0.906, 0.932, 0.348, 0.346, 0.47, 0.467)] },
+  cereal: { spots: [[0.365, 0.53, 34, '150,190,235', 0.2, 'candle']], dust: [10, '190,200,215'],
+    pane: [glass(0.696, 0.718, 0, 0, 0.123, 0.114), glass(0.732, 0.799, 0, 0, 0.108, 0.08), glass(0.813, 0.893, 0, 0, 0.073, 0.045), glass(0.906, 0.95, 0, 0, 0.036, 0.02),
+      glass(0.696, 0.718, 0.15, 0.143, 0.357, 0.354), glass(0.732, 0.799, 0.136, 0.112, 0.351, 0.341), glass(0.813, 0.893, 0.1, 0.075, 0.338, 0.326), glass(0.906, 0.95, 0.064, 0.053, 0.321, 0.312),
+      glass(0.696, 0.718, 0.385, 0.381, 0.44, 0.44), glass(0.732, 0.799, 0.376, 0.364, 0.488, 0.483), glass(0.813, 0.893, 0.362, 0.351, 0.483, 0.475), glass(0.906, 0.945, 0.346, 0.34, 0.472, 0.467)], steam: [[0.275, 0.82, 26]], vig: 0.25 },
   // 9 Lantern Row
   lantern: { leaves: [8, LEAF], beams: [[0.1, 0, 0.5, 0, 0.4, 0.9, SUN, 0.08]], water: [[0.03, 0.78, 0.5, 0.96, 12, '255,240,210']], ground: 0.86 },
-  lantern_wet: { leaves: [8, LEAF], beams: [[0.1, 0, 0.5, 0, 0.4, 0.9, SUN, 0.09]], water: [[0.03, 0.78, 0.5, 0.96, 12, '255,240,210']], snd: ['birds'] },
-  john_door: { leaves: [6, LEAF], beams: [[0.1, 0, 0.5, 0, 0.4, 0.9, SUN, 0.08]], fog: { a: 0.14, y0: 0.6, y1: 1, col: '200,205,215', v: 0.5 }, water: [[0.03, 0.78, 0.5, 0.96, 12, '255,240,210']] },
+  lantern_wet: { leaves: [8, LEAF], beams: [[0.1, 0, 0.5, 0, 0.4, 0.9, SUN, 0.09]], snd: ['birds'] },
+  john_door: { leaves: [6, LEAF], beams: [[0.1, 0, 0.5, 0, 0.4, 0.9, SUN, 0.08]], fog: { a: 0.14, y0: 0.6, y1: 1, col: '200,205,215', v: 0.5 } },
   john_look: { leaves: [6, LEAF], vig: 0.35 },
   door: { leaves: [4, LEAF], beams: [[0, 0, 0.4, 0, 0.4, 1, SUN, 0.09]] },
   farewell: { leaves: [5, AUTUMN], dust: [14, SUN], beams: [[0, 0, 0.35, 0, 0.4, 1, SUN, 0.1]] },
@@ -168,11 +178,11 @@ const AIR = {
   ranks: { glow: [0.5, 'candle', 2], spots: [[0.908, 0.59, 84, '255,165,80', 0.36, 'candle']], dust: [14, '255,190,120'], snd: ['fire'], vig: 0.25 },
   lesson: { glow: [0.5, 'candle', 2], spots: [[0.905, 0.6, 90, '255,165,80', 0.4, 'candle']], dust: [14, '255,190,120'], snd: ['fire'], vig: 0.25 },
   kaz: { glow: [0.55, 'candle', 2], spots: [[0.46, 0.5, 46, '255,165,80', 0.3, 'candle'], [0.125, 0.4, 34, '255,165,80', 0.24, 'candle'], [0.985, 0.55, 40, '255,165,80', 0.26, 'candle']], steam: [[0.655, 0.46, 34]], dust: [10, '255,190,120'], snd: ['fire'] },
-  laundry: { glow: [0.4, 'lamp', 2], spots: [[0.98, 0.54, 44, '255,170,80', 0.28, 'candle'], [0.803, 0.42, 26, '255,170,80', 0.22, 'candle']], steam: [[0.63, 0.45, 46], [0.7, 0.42, 40]] },
+  laundry: { glow: [0.4, 'lamp', 2], spots: [[0.98, 0.54, 44, '255,170,80', 0.28, 'candle'], [0.803, 0.42, 26, '255,170,80', 0.22, 'candle']] },
   library: { glow: [0.5, 'candle', 2], beams: [[0.755, 0.17, 0.83, 0.17, -0.2, 0.62, '190,205,255', 0.13]], dust: [36, WARM], snd: ['fire'] },
   library_gren: { glow: [0.45, 'candle', 2], beams: [[0.755, 0.17, 0.83, 0.17, -0.2, 0.62, '190,205,255', 0.12]], dust: [30, WARM], snd: ['fire'] },
   // Chainer Street
-  site: { leaves: [6, LEAF], beams: [[0, 0, 0.3, 0, 0.45, 0.95, SUN, 0.1]], dust: [22, SUN], water: [[0.22, 0.72, 0.75, 0.92, 14, '255,250,235']], snd: ['wind', 'birds'] },
+  site: { leaves: [6, LEAF], beams: [[0, 0, 0.3, 0, 0.45, 0.95, SUN, 0.1]], dust: [22, SUN], snd: ['wind', 'birds'] },
   meet: { leaves: [7, AUTUMN], beams: [[0, 0, 0.35, 0, 0.45, 0.95, SUN, 0.1]], dust: [16, SUN], snd: ['wind'] },
   scaffold: { leaves: [5, AUTUMN], embers: [14, '255,80,80'], fog: { a: 0.16, y0: 0.55, y1: 1, col: '215,215,205', v: 1.4 }, snd: ['wind'] },
   // Blanche's
@@ -182,7 +192,7 @@ const AIR = {
   // Hollin Road
   hhouse: { glow: [0.5, 'lamp', 2], spots: [[0.9, 0.1, 56, '255,170,80', 0.26, 'bad']], fog: { a: 0.36, y0: 0.42, y1: 0.95, col: '100,120,165', v: 0.8 }, water: [[0.45, 0.72, 0.93, 0.97, 18, '255,180,90']], ground: 0.74, blink: [[0.53, 0.28, 12, '140,190,255', 13000]], vig: 0.35, snd: ['wind'] },
   leave: { glow: [0.45, 'lamp', 2], fog: { a: 0.28, y0: 0.42, y1: 0.95, col: '100,120,165', v: 0.7 }, water: [[0.38, 0.75, 0.95, 0.97, 16, '255,180,90']], ground: 0.76, vig: 0.25, snd: ['wind'] },
-  hinside: { glow: [0.6, 'bad', 1], dark: 0.5, spots: [[0.545, 0.19, 70, '255,185,105', 0.26, 'bad']], dust: [26, '235,205,160'], fog: { a: 0.22, y0: 0.5, y1: 1, col: '130,125,130', v: 0.5 }, pane: [[0.925, 0.13, 0.99, 0.5]], peek: [[0.545, 0.4, 0.011, 1.5, '190,225,255', 16], [0.09, 0.14, 0.01, 1.3, '190,225,255', 23]], vig: 0.4, snd: ['wind', 'creak'] },
+  hinside: { glow: [0.6, 'bad', 1], dark: 0.5, spots: [[0.545, 0.19, 70, '255,185,105', 0.26, 'bad']], dust: [26, '235,205,160'], fog: { a: 0.22, y0: 0.5, y1: 1, col: '130,125,130', v: 0.5 }, wet: 1, peek: [[0.545, 0.4, 0.011, 1.5, '190,225,255', 16], [0.09, 0.14, 0.01, 1.3, '190,225,255', 23]], vig: 0.4, snd: ['wind', 'creak'] },
   photo: { dust: [22, '255,215,160'], vig: 0.45, snd: ['wind'] },
   yard: { glow: [0.5, 'candle', 2], spots: [[0.15, 0.22, 60, '255,180,90', 0.26, 'candle']], fog: { a: 0.36, y0: 0.42, y1: 1, col: '110,135,150', v: 1 }, ground: 0.66, water: [[0.33, 0.84, 0.52, 0.95, 6, '220,230,255']], peek: [[0.42, 0.3, 0.01, 1.3, '200,230,255', 19], [0.63, 0.27, 0.009, 1.2, '200,230,255', 27]], vig: 0.35, snd: ['wind', 'creak'] },
   trapdoor: { glow: [0.5, 'candle', 2], spots: [[0.093, 0.32, 46, '255,180,90', 0.26, 'candle']], water: [[0.2, 0.76, 0.38, 0.95, 7, '220,230,255']], snd: ['wind', 'creak'] },
@@ -190,12 +200,22 @@ const AIR = {
   cellar_dark: { beams: [[0.565, 0.09, 0.63, 0.09, -0.02, 0.5, '120,135,200', 0.1]], fog: { a: 0.2, y0: 0.3, y1: 1, col: '60,55,80', v: 0.6 }, peek: [[0.3, 0.36, 0.013, 1.7, '255,90,60', 7], [0.7, 0.42, 0, 2.2, '255,120,60', 9], [0.52, 0.27, 0.01, 1.3, '255,90,60', 11], [0.62, 0.33, 0, 1.7, '255,150,70', 8], [0.41, 0.42, 0.012, 1.6, '255,80,60', 13], [0.8, 0.3, 0, 1.4, '255,120,60', 10]], vig: 0.5, snd: ['drip', 'drone'] },
   shed: { dust: [12, '200,170,150'], fog: { a: 0.3, y0: 0.4, y1: 1, col: '95,60,70', v: 0.7 }, vig: 0.45, snd: ['drip', 'drone'] },
   // the Drowned Rat
-  bar: { glow: [0.4, 'lamp', 2], fog: { a: 0.17, y0: 0, y1: 0.75, col: '220,170,130', v: 0.5 }, steam: [[0.585, 0.93, 60]], pane: [[0, 0, 0.17, 0.12]] },
+  bar: { glow: [0.4, 'lamp', 2], fog: { a: 0.17, y0: 0, y1: 0.75, col: '220,170,130', v: 0.5 }, steam: [[0.585, 0.93, 60]],
+    pane: [glass(0, 0.029, 0, 0, 0.022, 0.037), glass(0.047, 0.09, 0, 0, 0.047, 0.067), glass(0.094, 0.121, 0, 0, 0.071, 0.086), glass(0, 0.029, 0.052, 0.063, 0.2, 0.2), glass(0.047, 0.089, 0.061, 0.079, 0.165, 0.16), [0.094, 0.085, 0.12, 0.096, 0.12, 0.112, 0.108, 0.13, 0.104, 0.155, 0.094, 0.16],
+      glass(0.166, 0.197, 0, 0, 0.022, 0.044), glass(0.166, 0.196, 0.039, 0.054, 0.117, 0.13), glass(0.166, 0.192, 0.13, 0.142, 0.19, 0.19), glass(0.201, 0.218, 0, 0, 0.046, 0.055), glass(0.201, 0.218, 0.062, 0.071, 0.128, 0.128), glass(0.223, 0.244, 0, 0, 0.058, 0.071), glass(0.223, 0.24, 0.076, 0.086, 0.13, 0.135), glass(0.25, 0.272, 0, 0, 0.076, 0.088), glass(0.25, 0.272, 0.097, 0.11, 0.156, 0.164)] },
   barmad: { glow: [0.5, 'bad', 2], dark: 0.4, fog: [{ a: 0.4, y0: 0, y1: 0.8, col: '120,40,120', v: 1.2 }, { a: 0.3, y0: 0.5, y1: 1, col: '110,15,45', v: -1.4 }], embers: [14, '255,70,90'], vig: 0.5, snd: ['drone'] },
-  barbg: { glow: [0.6, 'bad', 1], dark: 0.35, spots: [[0.345, 0.36, 44, '255,140,60', 0.3, 'neon']], dust: [18, '235,205,150'], fog: { a: 0.2, y0: 0.4, y1: 1, col: '135,115,95', v: 0.5 }, pane: [[0.018, 0, 0.205, 0.4]], vig: 0.3 },
-  jukebox: { pane: [[0, 0, 0.16, 0.93]], fog: { a: 0.26, y0: 0.4, y1: 1, col: '95,30,85', v: 0.8 }, embers: [8, '200,80,200'], vig: 0.45, snd: ['drone'] },
-  truedaemon: { glow: [0.45, 'bad', 2], dark: 0.35, embers: [26, '255,60,90'], pane: [[0, 0.02, 0.21, 0.42]], snd: ['drone'] },
-  aftermath: { fog: [{ a: 0.42, y0: 0, y1: 0.8, col: '120,15,30', v: 0.8, s: 1.3 }, { a: 0.3, y0: 0.5, y1: 1, col: '60,5,20', v: -0.6 }], embers: [28, '255,90,70'], spots: [[0.355, 0.14, 48, '255,120,60', 0.36, 'candle'], [0.935, 0.11, 44, '255,120,60', 0.3, 'candle']], pane: [[0.05, 0.02, 0.2, 0.25]], vig: 0.4, snd: ['wind'] },
+  barbg: { glow: [0.6, 'bad', 1], dark: 0.35, spots: [[0.345, 0.36, 44, '255,140,60', 0.3, 'neon']], dust: [18, '235,205,150'], fog: { a: 0.2, y0: 0.4, y1: 1, col: '135,115,95', v: 0.5 }, vig: 0.3,
+    pane: [glass(0.022, 0.071, 0, 0, 0.143, 0.166), glass(0.079, 0.116, 0, 0.018, 0.17, 0.185), glass(0.022, 0.071, 0.16, 0.181, 0.311, 0.322), glass(0.079, 0.116, 0.186, 0.2, 0.324, 0.33), glass(0.022, 0.071, 0.329, 0.337, 0.388, 0.398), glass(0.079, 0.116, 0.341, 0.346, 0.4, 0.4),
+      glass(0.14, 0.161, 0, 0, 0.016, 0.034), glass(0.14, 0.161, 0.046, 0.064, 0.196, 0.207), glass(0.14, 0.161, 0.213, 0.221, 0.332, 0.336), glass(0.14, 0.161, 0.35, 0.353, 0.402, 0.402), glass(0.169, 0.194, 0, 0, 0.042, 0.066), glass(0.169, 0.194, 0.074, 0.094, 0.211, 0.223), glass(0.169, 0.194, 0.226, 0.236, 0.338, 0.342), glass(0.169, 0.194, 0.355, 0.358, 0.402, 0.402),
+      glass(0.201, 0.217, 0, 0, 0.074, 0.087), glass(0.201, 0.217, 0.1, 0.113, 0.227, 0.234), glass(0.201, 0.217, 0.24, 0.247, 0.343, 0.346), glass(0.201, 0.217, 0.36, 0.361, 0.402, 0.402)] },
+  jukebox: { pane: [glass(0, 0.042, 0, 0, 0.114, 0.134), glass(0.063, 0.121, 0, 0, 0.144, 0.168), glass(0, 0.042, 0.156, 0.174, 0.584, 0.596), glass(0.063, 0.121, 0.186, 0.206, 0.6, 0.611), [0, 0.622, 0.04, 0.631, 0.034, 0.932, 0, 0.932], glass(0.063, 0.121, 0.641, 0.652, 0.938, 0.938)],
+    fog: { a: 0.26, y0: 0.4, y1: 1, col: '95,30,85', v: 0.8 }, embers: [8, '200,80,200'], vig: 0.45, snd: ['drone'] },
+  truedaemon: { glow: [0.45, 'bad', 2], dark: 0.35, embers: [26, '255,60,90'], snd: ['drone'],
+    pane: [glass(0.018, 0.073, 0, 0, 0.142, 0.168), glass(0.079, 0.115, 0, 0.026, 0.172, 0.188), glass(0.018, 0.073, 0.162, 0.186, 0.31, 0.322), glass(0.079, 0.115, 0.191, 0.205, 0.324, 0.33), glass(0.018, 0.073, 0.329, 0.337, 0.418, 0.418), glass(0.079, 0.115, 0.341, 0.346, 0.418, 0.418),
+      glass(0.139, 0.162, 0, 0, 0.012, 0.032), glass(0.139, 0.162, 0.048, 0.066, 0.196, 0.207), glass(0.139, 0.162, 0.215, 0.223, 0.336, 0.341), glass(0.139, 0.162, 0.352, 0.355, 0.422, 0.422), glass(0.169, 0.192, 0, 0, 0.042, 0.062), glass(0.169, 0.192, 0.076, 0.092, 0.212, 0.223), glass(0.169, 0.192, 0.229, 0.238, 0.343, 0.347), glass(0.169, 0.192, 0.357, 0.36, 0.422, 0.422),
+      glass(0.2, 0.214, 0, 0, 0.072, 0.082), glass(0.2, 0.214, 0.1, 0.11, 0.227, 0.233), glass(0.2, 0.214, 0.243, 0.249, 0.349, 0.352), glass(0.2, 0.214, 0.363, 0.365, 0.422, 0.422)] },
+  aftermath: { fog: [{ a: 0.42, y0: 0, y1: 0.8, col: '120,15,30', v: 0.8, s: 1.3 }, { a: 0.3, y0: 0.5, y1: 1, col: '60,5,20', v: -0.6 }], embers: [18, '255,90,70'], vig: 0.4, snd: ['wind'],
+    pane: [glass(0.068, 0.119, 0, 0, 0.123, 0.154), [0.126, 0, 0.142, 0, 0.16, 0.022, 0.16, 0.168, 0.126, 0.155], [0.068, 0.142, 0.119, 0.17, 0.119, 0.24, 0.092, 0.255, 0.068, 0.262], [0.126, 0.174, 0.16, 0.183, 0.16, 0.228, 0.14, 0.224, 0.126, 0.232], glass(0.182, 0.205, 0, 0, 0.02, 0.043), glass(0.182, 0.205, 0.046, 0.064, 0.184, 0.194), glass(0.211, 0.246, 0, 0, 0.048, 0.077), glass(0.211, 0.246, 0.07, 0.098, 0.196, 0.21)] },
   // the old cemetery
   cemetery: { glow: [0.5, 'moon', 2], spots: [[0.84, 0.1, 46, MOON, 0.3, 'moon']], fog: [{ a: 0.5, y0: 0.45, y1: 1, col: '115,130,185', v: 0.9 }, { a: 0.2, y0: 0.3, y1: 0.7, col: '90,100,150', v: -0.6 }], embers: [7, '130,220,255'], leaves: [4, AUTUMN], ground: 0.7, peek: [[0.695, 0.42, 0.009, 1.3, '150,215,255', 15]], vig: 0.35, snd: ['wind', 'owl'] },
   tombs: { glow: [0.5, 'moon', 2], spots: [[0.645, 0.055, 40, MOON, 0.3, 'moon']], fog: { a: 0.44, y0: 0.45, y1: 1, col: '115,130,185', v: 0.9 }, embers: [6, '130,220,255'], peek: [[0.23, 0.37, 0.011, 1.5, '150,215,255', 11], [0.895, 0.4, 0.011, 1.5, '150,215,255', 14]], vig: 0.4, snd: ['wind', 'owl'] },
@@ -207,18 +227,17 @@ const AIR = {
   cassian: { leaves: [12, ['#b79be0', '#9a7fd0', '#cdb4ee', '#d9b545']], beams: [[0, 0, 0.35, 0, 0.45, 0.95, SUN, 0.09]], dust: [12, SUN], snd: ['birds'] },
   cassian_hall: { beams: [[0.08, 0.06, 0.2, 0.52, 0.36, 0.46, SUN, 0.22], [0.31, 0.12, 0.345, 0.46, 0.22, 0.42, SUN, 0.18]], dust: [34, SUN], snd: ['birds'] },
   gryphon: { beams: [[0.07, 0.06, 0.18, 0.56, 0.38, 0.42, SUN, 0.22], [0.34, 0.16, 0.4, 0.5, 0.24, 0.4, SUN, 0.18]], dust: [34, SUN], glow: [0.2, 'candle', 3], chill: true },
-  drama1: { dust: [26, SUN], beams: [[0.1, 0, 0.1, 0.4, 0.28, 0.6, '255,214,140', 0.24]] }, drama2: { dust: [26, SUN], beams: [[0.1, 0, 0.1, 0.4, 0.28, 0.6, '255,214,140', 0.2], [0.605, 0.1, 0.605, 0.42, 0.24, 0.62, '255,214,140', 0.2]] },
-  ilm_table: { spots: [[0.5, 0.4, 170, '255,170,90', 0.2, 'candle']], dust: [14, WARM] },
+  drama1: { dust: [10, SUN] }, drama2: { dust: [10, SUN] },
   // the end of act 1 (story-act1.js)
-  market: { glow: [0.3, 'lamp', 3], leaves: [7, AUTUMN], beams: [[0, 0, 0.35, 0, 0.45, 0.95, SUN, 0.07]], water: [[0.22, 0.56, 0.8, 0.95, 26, '255,235,205']], snd: ['birds', 'wind'] },
+  market: { glow: [0.3, 'lamp', 3], leaves: [7, AUTUMN], beams: [[0, 0, 0.35, 0, 0.45, 0.95, SUN, 0.07]], snd: ['birds', 'wind'] },
   market_crowd: { glow: [0.3, 'lamp', 3], leaves: [8, AUTUMN], beams: [[0, 0, 0.35, 0, 0.45, 0.95, SUN, 0.07]], snd: ['birds', 'wind'] },
   purr_wave: { glow: [0.3, 'lamp', 3], leaves: [6, AUTUMN], snd: ['birds', 'wind'] },
-  market_show: { glow: [0.3, 'lamp', 3], leaves: [6, AUTUMN], water: [[0.44, 0.7, 0.6, 0.95, 8, '255,235,205']] },
+  market_show: { glow: [0.3, 'lamp', 3], leaves: [6, AUTUMN] },
   showman: { glow: [0.2, 'eyes', 3], leaves: [4, AUTUMN], vig: 0.3 },
   stacks: { glow: [0.35, 'candle', 2], beams: [[0.02, 0.1, 0.1, 0.1, 0.2, 0.72, SUN, 0.12], [0.185, 0.08, 0.232, 0.08, 0.17, 0.62, SUN, 0.11], [0.272, 0.12, 0.3, 0.12, 0.15, 0.46, SUN, 0.09]], dust: [34, SUN], snd: ['creak'] },
   stacks_blanche: { glow: [0.3, 'lamp', 2], beams: [[0.03, 0.02, 0.12, 0.02, 0.22, 0.9, SUN, 0.1], [0.215, 0.04, 0.27, 0.04, 0.12, 0.78, SUN, 0.08]], dust: [22, SUN], snd: ['creak'] },
   stacks_lady: { glow: [0.35, 'candle', 2], beams: [[0.02, 0.1, 0.1, 0.1, 0.2, 0.72, SUN, 0.1], [0.185, 0.08, 0.232, 0.08, 0.17, 0.62, SUN, 0.09]], dust: [26, SUN], vig: 0.35, snd: ['creak'] },
-  irene: { glow: [0.2, 'eyes', 3], spots: [[0.03, 0.1, 80, '255,130,70', 0.3, 'candle'], [0.97, 0.12, 80, '255,130,70', 0.3, 'candle']], dust: [16, '200,215,235'], vig: 0.35 },
+  irene: { glow: [0.2, 'eyes', 3], dust: [10, '200,215,235'], vig: 0.35 },
   park_crowd: { glow: [0.2, 'lamp', 3], leaves: [12, AUTUMN] },
   park_lady: { glow: [0.2, 'lamp', 3], leaves: [10, AUTUMN], vig: 0.3 },
   grenkov_tells: { glow: [0.5, 'candle', 1], spots: [[0.155, 0.2, 90, '255,165,80', 0.34, 'candle']], dust: [14, '255,190,120'], snd: ['fire'] },
@@ -227,12 +246,12 @@ const AIR = {
   // the girls' toilet, and who is in it (the white light round her is view.pale, below)
   toilet_girl: { glow: [0.3, 'lamp', 2], beams: [[0.13, 0.02, 0.22, 0.42, 0.42, 0.5, '255,190,110', 0.2]], dust: [20, '255,205,140'], vig: 0.3, snd: ['drip'] },
   stitches: { glow: [0.25, 'eyes', 3], dust: [10, '200,215,235'], vig: 0.3, snd: ['drip', 'drone'] },
-  toilet: { glow: [0.5, 'bad', 2], dark: 0.35, pane: [[0.11, 0, 0.2, 0.4]], dust: [12, '205,210,200'], fog: { a: 0.2, y0: 0.55, y1: 1, col: '130,140,140', v: 0.5 }, vig: 0.4, snd: ['drip', 'drone'] },
+  toilet: { glow: [0.5, 'bad', 2], dark: 0.35, dust: [12, '205,210,200'], fog: { a: 0.2, y0: 0.55, y1: 1, col: '130,140,140', v: 0.5 }, vig: 0.4, snd: ['drip', 'drone'] },
   // Purrsec's
   purrsec: { glow: [0.4, 'neon', 2], spots: [[0.86, 0.11, 60, '190,70,255', 0.3, 'neon'], [0.39, 0.07, 46, '255,190,110', 0.2, 'lamp']], steam: [[0.3, 0.71, 34]], blink: [[0.93, 0.37, 4, '80,170,255', 700], [0.96, 0.42, 4, '80,170,255', 1130], [0.93, 0.45, 4, '90,255,170', 1900]], dust: [8, '200,160,255'] },
   aff_purrsec: { glow: [0.35, 'neon', 2], spots: [[0.79, 0.07, 56, '190,70,255', 0.28, 'neon']], steam: [[0.1, 0.67, 34]], dust: [8, '200,160,255'] },
   // time with the others
-  kazbus: { ride: 1, pane: [[0.06, 0, 0.31, 0.12], [0.06, 0.12, 0.15, 0.6]], glow: [0.2, 'neon', 3] },
+  kazbus: { ride: 1, pane: [[0.067, 0, 0.178, 0, 0.292, 0.1, 0.25, 0.104, 0.212, 0.11, 0.183, 0.15, 0.175, 0.185, 0.15, 0.2, 0.139, 0.27, 0.139, 0.34, 0.15, 0.385, 0.165, 0.42, 0.158, 0.44, 0.128, 0.485, 0.118, 0.53, 0.096, 0.585, 0.059, 0.61]], glow: [0.2, 'neon', 3] },
   billy_cafe: { glow: [0.25, 'lamp', 3], steam: [[0.425, 0.73, 40]], dust: [14, SUN] },
   aff_billy: { glow: [0.35, 'neon', 2], dust: [18, '235,225,205'] },
   aff_blanche: { glow: [0.25, 'lamp', 3], steam: [[0.235, 0.75, 34]], dust: [18, SUN] },
@@ -259,8 +278,9 @@ const AIR = {
   world_sky: { glow: [0.4, 'lamp', 2], spots: [[0.486, 0.122, 13, '120,215,255', 0.4, 'eyes']], water: [[0.37, 0.82, 0.86, 0.97, 24, '255,190,110']], blink: [[0.932, 0.235, 5, '255,60,60', 2600], [0.836, 0.306, 4, '255,60,60', 3400], [0.187, 0.396, 4, '255,60,60', 3000]], vig: 0.25, snd: ['wind', 'drone'] },
   townhall_walk1: { vig: 0.2, snd: ['wind'] }, townhall_walk2: { vig: 0.2, snd: ['wind'] }, townhall_walk3: { vig: 0.2, snd: ['wind'] },
   sayu_kick: { embers: [20, '255,214,120'], glow: [0.3, 'lamp', 2] },
-  sayu_wink: { glow: [0.35, 'lamp', 2], embers: [10, '255,214,120'], vig: 0.2 },
-  aff_winnie: { glow: [0.35, 'candle', 2], spots: [[0.03, 0.35, 60, '255,170,80', 0.3, 'candle']], pane: [[0.7, 0.05, 0.86, 0.19], [0.805, 0.19, 0.86, 0.36]], dust: [10, WARM] },
+  sayu_wink: { glow: [0.35, 'lamp', 2], vig: 0.2 },
+  aff_winnie: { glow: [0.35, 'candle', 2], spots: [[0.03, 0.35, 60, '255,170,80', 0.3, 'candle']], dust: [10, WARM],
+    pane: [glass(0.768, 0.847, 0, 0, 0.034, 0.025), glass(0.857, 0.935, 0, 0, 0.021, 0.013), glass(0.768, 0.847, 0.058, 0.048, 0.172, 0.168), glass(0.857, 0.935, 0.046, 0.037, 0.167, 0.163), [0.786, 0.19, 0.847, 0.186, 0.847, 0.315, 0.804, 0.32, 0.804, 0.262, 0.792, 0.218], [0.857, 0.184, 0.935, 0.181, 0.935, 0.2, 0.895, 0.208, 0.889, 0.24, 0.889, 0.305, 0.857, 0.31]] },
 };
 // the splash arts: sparks in the colour of the principle
 Object.entries({ splash: '150,225,205', splash_kratos: '255,80,80', splash_metanoia: '255,160,70', splash_harmonia: '255,215,110', splash_genesis: '150,235,110', splash_gnosis: '190,100,255', splash_apeiron: '90,170,255', isabella: '255,80,90', kazsplash: '90,190,255', grenkovsplash: '220,235,255', grenkovfull: '255,214,120', blanchefull: '150,235,120', blanchesplash: '150,235,120', johnsplash: '255,160,70', sayusplash: '255,214,110', winniesplash: '200,100,255' })
@@ -276,9 +296,14 @@ function drawBeam(x, W, H, t, [x0, y0, x1, y1, dx, dy, col, a], i) {
     x.beginPath(); x.moveTo(px, py); x.lineTo(rx, ry); x.lineTo(rx + vx * sp, ry + vy * sp); x.lineTo(px + vx, py + vy); x.closePath(); x.fill();
   });
 }
-function drawPane(x, t, [x0, y0, x1, y1], n) { // rain outside a window, and drops running down the glass
-  const [ax, ay] = airAt(x0, y0), [bx, by] = airAt(x1, y1), w = bx - ax, h = by - ay; if (w < 2 || h < 2) return;
-  x.save(); x.beginPath(); x.rect(ax, ay, w, h); x.clip();
+// the glass of a picture's windows as one shape, to fill or to clip to, and the box round all of it on the stage: [left, top, width, height]
+function glassPath(x, list) {
+  let l = 1e9, u = 1e9, r = -1e9, d = -1e9; x.beginPath();
+  list.forEach((p) => { for (let i = 0; i < p.length; i += 2) { const [px, py] = airAt(p[i], p[i + 1]); if (i) x.lineTo(px, py); else x.moveTo(px, py); l = Math.min(l, px); r = Math.max(r, px); u = Math.min(u, py); d = Math.max(d, py); } x.closePath(); });
+  return [l, u, r - l, d - u];
+}
+function drawPanes(x, t, list, n) { // rain outside a window, and drops running down the glass
+  x.save(); const [ax, ay, w, h] = glassPath(x, list); if (w < 2 || h < 2) return x.restore(); x.clip();
   x.globalAlpha = 1; x.strokeStyle = 'rgba(190,212,245,0.3)'; x.lineWidth = 0.6; x.beginPath();
   for (let i = 0; i < n; i++) { const p = (t / (330 + 160 * hsh(i)) + hsh(i + 40)) % 1.3, px = ax + hsh(i + 80 + Math.floor(t / (330 + 160 * hsh(i)) + hsh(i + 40)) * 0.13) * w * 1.1, py = ay + (p - 0.15) * h; x.moveTo(px, py); x.lineTo(px - 1.6, py + 9); }
   x.stroke();
@@ -333,20 +358,19 @@ function airBack(x, W, H, t, key, fight) {
   airList(e.water).forEach(([x0, y0, x1, y1, n, col]) => { const [ax, ay] = airAt(x0, y0), [bx, by] = airAt(x1, y1); x.fillStyle = `rgb(${col})`;
     for (let i = 0; i < n * k; i++) { const T = 1500 + 1700 * hsh(i + 2), u = t / T + hsh(i), c = Math.floor(u), d = hsh(c * 3 + i * 9); x.globalAlpha = 0.4 * Math.sin((u - c) * Math.PI); x.fillRect(ax + hsh(c * 11 + i) * (bx - ax), ay + d * (by - ay), 3 + 8 * d, 0.5 + 0.6 * d); } });
   x.globalCompositeOperation = 'source-over';
-  airList(e.pane).forEach((p) => drawPane(x, t, p, 40 * k * paneRain(key)));
+  if (e.pane && paneRain(key)) drawPanes(x, t, e.pane, 46 * k * paneRain(key));
   fog(x, W, H, t, airList(e.fog), e.vig ? [['2,2,10', e.vig]] : []);
   airList(e.peek).forEach((p, i) => drawPeek(x, t, p, i));
   airList(e.steam).forEach((s) => drawSteam(x, t, s));
-  if (!fight) airMotes(x, W, H, t, e, k, key);
+  if (!fight) airMotes(x, W, H, t, e, k);
   x.restore();
 }
-function airMotes(x, W, H, t, e, k, key) {
+function airMotes(x, W, H, t, e, k) {
   x.globalCompositeOperation = 'lighter';
   if (e.dust) drawDust(x, W, H, t, e.dust, k);
   if (e.embers) drawEmbers(x, W, H, t, e.embers, k);
   x.globalCompositeOperation = 'source-over';
   if (e.leaves) drawLeaves(x, W, H, t, e.leaves);
-  lifeFront(x, W, H, t, key, k);
 }
 // raindrops landing: little rings on the wet ground. lv: how hard it's raining (weather.js)
 function airRain(x, W, H, t, key, lv) {
@@ -442,7 +466,7 @@ function airFront(x, W, H, t, key) {
   if (wind) edges.push(['0,0,0', 0.5, 0.2]);
   if (S.hp > 0 && hp < 0.3 && !B.opt.solo) { const p = (t % 1000) / 1000, b = Math.max(0, 1 - p * 5) + 0.7 * Math.max(0, 1 - Math.abs(p - 0.28) * 7); edges.push(['190,8,20', (CALM.matches ? 0.3 : 0.16 + 0.26 * b) * (1.2 - hp), 0.52]); } // nearly down: you can feel your own pulse
   fog(x, W, H, t + 7000, f && q === 2 ? [f.front] : [], edges);
-  if (e) airMotes(x, W, H, t, e, k, key);
+  if (e) airMotes(x, W, H, t, e, k);
   x.restore();
 }
 

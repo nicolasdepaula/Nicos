@@ -1,164 +1,123 @@
 // Downtown Exorcist · js/game/living.js
-// The pictures, alive: water that ripples, cloth, hair and leaves in the wind, smoke that curls, flames, chests that rise and fall; and a camera that
-// never quite stops, and leans towards whoever is talking.
+// What moves in a picture, where the painting itself shows something that would: rain on wet ground, a river, leaves and cloth in the wind, smoke, flames. And the camera, closing in slowly.
 // The game's scripts share one global scope, loaded in order by index.html (see README).
 'use strict';
 
-// ---- what moves in each picture. Places are fractions of the picture. (Light, fog and dust: AIR, ambience.js. The weather: weather.js)
+// ---- what moves in each picture. Most have nothing here, on purpose: a room where people are talking stands still. Nothing is made to move just so that something does: no
+// breathing, no hair stirring indoors, no lamps swinging, no glitter. Places are fractions of the picture. (Light, fog and dust: AIR, ambience.js. The weather: weather.js)
 //   warp [[x0, y0, x1, y1, kind, how far (stage units)]]: that part of the painting itself moves. Nothing at its edges does, so it always joins up with the rest. Kinds:
-//     water (ripples) leaf (foliage, anything light: with the wind) cloth (hangs from the top) hair (slower, from the top) smoke (curls upwards) flame breath (up and down, slowly) tape (a wave running along it) swing (to and fro, by itself) shiver (a tremble that comes and goes: nerves, cold, the giggles)
-//   who { speaker: [x, y] }: where their face is: the camera leans that way when they talk (cam, below)
+//     water (a river; wet ground, only while it rains) leaf (foliage outdoors, with the wind) cloth (hangs from the top, outdoors) hair (only when the picture has the wind in it) smoke (curls upwards) flame tape (a wave running along it) swing (to and fro)
 //   storm: the weather outside its windows (pane in AIR) can flash     windy: 0, for a place with no wind (indoors)
-//   cars, sweep, traffic, birds, clouds, dapple: weather.js     shown: how much of a strip has been drawn so far, from the left (the rest is black)
-//   twinkle [[x0, y0, x1, y1, how many, colour, size]]: small lights, coming and going     stars [[x, y, size, colour]]: sparkles that catch the light, one after the other
-//   flies [how many, colour, y0, y1]: fireflies     moths [[x, y, r, how many]]: round a lamp     rings [[x0, y0, x1, y1, how many]]: drips landing in a puddle     drops [[x, y0, y1, period ms]]: one drip, falling
-//   rise [what, how many, colour, x0, x1]: signs floating up (what: a string, one of its letters each)     sheen: a band of light crossing it every so often     scan [[x0, y0, x1, y1, colour, period ms]]: a bright line sweeping across a screen
-//   spin [[x, y, r (share of the width), ms a turn]]: a disc of the picture turning     spray [[x, y, height, how many]]: a fountain     bubbles [[x0, y0, x1, y1, how many]]     rush [[x0, y0, x1, y1]]: the world going past a window
-//   shake: the picture lands with a jolt (how hard)     say { sound: [x, y] }: where a small sound is written (words.js)
-//   film: an old photograph's scratches     glitch [[x0, y0, x1, y1]]: a picture that jumps for an instant     snd: more sounds (as in AIR)
-const LIGHTS = '255,206,130', PETALS = ['#c21f33', '#a5162b', '#d8404e', '#8f1022'];
+//   traffic, birds, clouds, dapple: weather.js     shown: how much of a strip has been drawn so far, from the left (the rest is black)
+//   rings [[x0, y0, x1, y1, how many]]: drips landing in a puddle     drops [[x, y0, y1, period ms]]: one drip, falling     scan [[x0, y0, x1, y1, colour, period ms]]: the line on a heart monitor
+//   spray [[x, y, height, how many]]: a fountain     rush [[x0, y0, x1, y1]]: the world going past a window     shake: the picture lands with a jolt (how hard)
+//   say { sound: [x, y] }: where a sound that breaks the silence is written (words.js)     snd: more sounds (as in AIR)
 const LIFE = {
   // the city
-  city: { say: { thunder: [0.5, 0.18] }, warp: [[0.36, 0.69, 0.8, 0.87, 'water', 1], [0.8, 0.685, 1, 0.76, 'water', 0.8]], traffic: [[0.3, 0.668, 0.92, 0.664, 9, 21000]], twinkle: [[0.2, 0.34, 0.33, 0.5, 8, LIGHTS, 1.1], [0.54, 0.44, 0.98, 0.62, 16, LIGHTS, 1.1]] },
-  nightcity: { say: { thunder: [0.5, 0.18] }, warp: [[0.36, 0.69, 0.8, 0.87, 'water', 1], [0.8, 0.685, 1, 0.76, 'water', 0.8]], traffic: [[0.3, 0.668, 0.92, 0.664, 9, 21000]], twinkle: [[0.2, 0.34, 0.33, 0.5, 8, LIGHTS, 1.1], [0.54, 0.44, 0.98, 0.62, 16, LIGHTS, 1.1]] },
-  cityday: { say: { birds: [0.62, 0.14] }, warp: [[0.37, 0.65, 0.8, 0.87, 'water', 0.9], [0, 0.68, 0.11, 1, 'leaf', 0.9], [0.2, 0.86, 0.35, 1, 'leaf', 0.6]], birds: [[0.12, 0.02, 0.95, 0.3, 9, 2.6], [0.3, 0.3, 0.75, 0.6, 5, 1.8]], clouds: 0.3, snd: ['birds'] },
-  street: { warp: [[0.5, 0.7, 0.68, 0.98, 'water', 0.7], [0.78, 0.72, 0.9, 1, 'water', 0.7], [0, 0, 0.12, 0.5, 'leaf', 0.6]], sweep: [[0.55, 0.24]], moths: [[0.82, 0.2, 13, 4]], twinkle: [[0.51, 0.12, 0.68, 0.26, 6, LIGHTS, 1]] },
-  walk: { warp: [[0.55, 0.7, 0.68, 0.98, 'water', 0.7], [0.78, 0.72, 0.9, 1, 'water', 0.7], [0, 0, 0.12, 0.5, 'leaf', 0.6]], sweep: [[0.55, 0.24]], moths: [[0.82, 0.2, 13, 4]], who: { hero: [0.51, 0.5] }, twinkle: [[0.51, 0.12, 0.68, 0.26, 6, LIGHTS, 1]] },
-  fight: { warp: [[0.03, 0.62, 0.98, 1, 'water', 0.55]], moths: [[0.92, 0.12, 12, 4]], sweep: [[0.42, 0.24]] },
-  wren_tail: { warp: [[0, 0.62, 0.62, 1, 'water', 0.7], [0.92, 0.55, 1, 1, 'leaf', 0.8], [0.69, 0.36, 0.83, 0.6, 'breath', 0.6]], who: { wren: [0.77, 0.22] }, sweep: [[0.42, 0.22]] },
-  reach: { warp: [[0.3, 0, 0.5, 0.28, 'hair', 1.6], [0.3, 0.52, 0.78, 0.8, 'breath', 0.8]], who: { sayu: [0.56, 0.34] }, moths: [[0.78, 0.12, 15, 4]] },
-  sit: { warp: [[0.72, 0.02, 0.87, 0.22, 'hair', 1.4], [0.5, 0.6, 0.61, 1, 'water', 0.8], [0.56, 0.4, 0.88, 0.62, 'breath', 0.6], [0.06, 0.4, 0.36, 0.7, 'breath', 0.6]], who: { hero: [0.28, 0.3], sayu: [0.7, 0.23] }, moths: [[0.84, 0.12, 13, 4]] },
-  avenue: { warp: [[0.4, 0, 0.72, 0.3, 'leaf', 1.3], [0.74, 0.02, 0.9, 0.14, 'leaf', 1], [0.762, 0.08, 0.82, 0.31, 'cloth', 1.4], [0.2, 0.72, 0.98, 1, 'water', 0.7]], cars: [[0.66, 0.6, 0.55, 1.1]], twinkle: [[0.62, 0.3, 1, 0.6, 9, LIGHTS, 1.4]] },
-  busstop: { warp: [[0.6, 0, 0.78, 0.3, 'leaf', 1.2], [0.845, 0.08, 0.9, 0.29, 'cloth', 1.2], [0.2, 0.26, 0.29, 0.44, 'hair', 0.9], [0.39, 0.24, 0.46, 0.42, 'hair', 0.9], [0.6, 0.62, 1, 1, 'water', 0.8], [0.2, 0.42, 0.46, 0.62, 'breath', 0.6]], who: { isabella: [0.37, 0.26] }, twinkle: [[0.62, 0.15, 1, 0.45, 9, LIGHTS, 1.6]] },
-  vellgate: { warp: [[0, 0, 0.32, 0.32, 'leaf', 1.4], [0.1, 0.35, 0.15, 0.6, 'cloth', 1.2], [0.12, 0.76, 1, 1, 'water', 0.8]], cars: [[0.74, 0.55, -0.1, 1.1]], moths: [[0.1, 0.27, 11, 4]], twinkle: [[0.76, 0.2, 1, 0.42, 14, LIGHTS, 1.1], [0.36, 0.3, 0.74, 0.55, 10, LIGHTS, 1.2]] },
-  vellhall: { windy: 0, warp: [[0.2, 0.28, 0.26, 0.56, 'cloth', 0.7], [0.36, 0.47, 0.4, 0.62, 'cloth', 0.6], [0.18, 0.72, 0.96, 1, 'water', 0.6]], scan: [[0.622, 0.49, 0.702, 0.575, '255,214,140', 5200]], moths: [[0.36, 0.03, 9, 3], [0.94, 0.25, 9, 3]], twinkle: [[0.4, 0.62, 0.9, 0.7, 10, LIGHTS, 1.4]] },
-  winniesign: { windy: 0, warp: [[0.2, 0.06, 0.32, 0.46, 'hair', 1.3], [0.62, 0.64, 1, 1, 'water', 0.7], [0.3, 0.42, 0.68, 0.8, 'swing', 0.5]], who: { winnie: [0.44, 0.19] }, scan: [[0.9, 0.34, 0.995, 0.42, '150,190,255', 4600]], twinkle: [[0.62, 0.28, 1, 0.55, 9, LIGHTS, 1.5]] },
-  kazmeals: { warp: [[0.76, 0.6, 1, 1, 'water', 0.7], [0.3, 0.32, 0.68, 0.6, 'breath', 0.7], [0.1, 0.62, 0.4, 1, 'swing', 0.6], [0.6, 0.62, 0.84, 1, 'swing', 0.6]], who: { kaz: [0.46, 0.2] }, moths: [[0.78, 0.18, 11, 4]], twinkle: [[0.8, 0.3, 1, 0.55, 8, LIGHTS, 1.6]] },
-  map_day: { traffic: [[0.13, 0.55, 0.2, 0.76, 3, 26000], [0.53, 0.57, 0.63, 0.75, 4, 24000], [0.77, 0.45, 0.8, 0.68, 4, 26000]], birds: [[0.1, 0.3, 0.9, 0.95, 7, 2]], steam: [[0.836, 0.8, 26], [0.851, 0.79, 24]] },
-  map_night: { traffic: [[0.13, 0.55, 0.2, 0.76, 6, 26000], [0.53, 0.57, 0.63, 0.75, 8, 24000], [0.77, 0.45, 0.8, 0.68, 8, 26000], [0.02, 0.36, 0.33, 0.46, 9, 42000], [0.33, 0.09, 0.62, 0.02, 7, 36000], [0.62, 0.84, 0.98, 0.62, 9, 44000]], twinkle: [[0.02, 0.08, 0.98, 0.94, 40, LIGHTS, 1.2]], steam: [[0.836, 0.8, 26], [0.851, 0.79, 24]] },
+  city: { say: { thunder: [0.5, 0.18] }, warp: [[0.36, 0.69, 0.8, 0.87, 'water', 1], [0.8, 0.685, 1, 0.76, 'water', 0.8]], traffic: [[0.3, 0.668, 0.92, 0.664, 9, 21000]] },
+  nightcity: { say: { thunder: [0.5, 0.18] }, warp: [[0.36, 0.69, 0.8, 0.87, 'water', 1], [0.8, 0.685, 1, 0.76, 'water', 0.8]], traffic: [[0.3, 0.668, 0.92, 0.664, 9, 21000]] },
+  cityday: { warp: [[0.37, 0.65, 0.8, 0.87, 'water', 0.9], [0, 0.68, 0.11, 1, 'leaf', 0.9], [0.2, 0.86, 0.35, 1, 'leaf', 0.6]], birds: [[0.12, 0.02, 0.95, 0.3, 9, 2.6]], clouds: 0.3, snd: ['birds'] },
+  street: { warp: [[0.5, 0.7, 0.68, 0.98, 'water', 0.7], [0.78, 0.72, 0.9, 1, 'water', 0.7], [0, 0, 0.12, 0.5, 'leaf', 0.6]] },
+  walk: { warp: [[0.55, 0.7, 0.68, 0.98, 'water', 0.7], [0.78, 0.72, 0.9, 1, 'water', 0.7], [0, 0, 0.12, 0.5, 'leaf', 0.6]] },
+  wren_tail: { warp: [[0, 0.62, 0.62, 1, 'water', 0.7], [0.92, 0.55, 1, 1, 'leaf', 0.8]] },
+  avenue: { warp: [[0.4, 0, 0.72, 0.3, 'leaf', 1.3], [0.74, 0.02, 0.9, 0.14, 'leaf', 1], [0.762, 0.08, 0.82, 0.31, 'cloth', 1.4], [0.2, 0.72, 0.98, 1, 'water', 0.7]] },
+  busstop: { warp: [[0.6, 0, 0.78, 0.3, 'leaf', 1.2], [0.845, 0.08, 0.9, 0.29, 'cloth', 1.2], [0.6, 0.62, 1, 1, 'water', 0.8]] },
+  vellgate: { warp: [[0, 0, 0.32, 0.32, 'leaf', 1.4], [0.1, 0.35, 0.15, 0.6, 'cloth', 1.2], [0.12, 0.76, 1, 1, 'water', 0.8]] },
+  kazmeals: { warp: [[0.86, 0.62, 1, 1, 'water', 0.7]] },
   // home
-  morning: { say: { birds: [0.84, 0.2] }, windy: 0.5, warp: [[0.57, 0, 0.72, 0.42, 'leaf', 1.2], [0.94, 0.05, 1, 0.75, 'cloth', 1.1], [0.2, 0.46, 0.52, 0.86, 'breath', 0.7]], who: { hero: [0.25, 0.42] }, birds: [[0.71, 0.08, 0.92, 0.4, 4, 2]] },
-  home: { storm: 1, windy: 0.15, warp: [[0.56, 0, 0.67, 0.4, 'leaf', 0.8], [0.14, 0.46, 0.44, 0.72, 'breath', 0.7]], who: { hero: [0.27, 0.4] }, sweep: [[0.12, 0.16]] },
-  cereal: { windy: 0.15, warp: [[0.55, 0, 0.66, 0.42, 'leaf', 0.8], [0.12, 0.48, 0.36, 0.68, 'breath', 0.7]], who: { hero: [0.3, 0.4] }, birds: [[0.7, 0.04, 0.94, 0.3, 3, 2]] },
+  home: { storm: 1 },
   // 9 Lantern Row
-  lantern: { warp: [[0, 0, 0.36, 0.16, 'leaf', 1.5], [0, 0.36, 0.11, 0.56, 'leaf', 1], [0.42, 0.54, 0.56, 0.72, 'leaf', 0.8], [0, 0.76, 0.6, 1, 'water', 0.7]], dapple: [[0.18, 0, 0.82, 0.86, 0.3]], cars: [[0.66, 0.4, -0.1, 0.2]], twinkle: [[0.8, 0.06, 0.88, 0.2, 2, LIGHTS, 3]] },
-  lantern_wet: { say: { birds: [0.12, 0.24] }, warp: [[0, 0, 0.36, 0.16, 'leaf', 1.5], [0, 0.36, 0.11, 0.56, 'leaf', 1], [0.42, 0.54, 0.56, 0.72, 'leaf', 0.8], [0, 0.76, 0.6, 1, 'water', 0.7]], dapple: [[0.18, 0, 0.82, 0.86, 0.34]], birds: [[0.02, 0.1, 0.2, 0.36, 3, 1.7]], cars: [[0.66, 0.3, -0.1, 0.2]] },
-  john_door: { warp: [[0, 0, 0.36, 0.16, 'leaf', 1.5], [0, 0.36, 0.11, 0.56, 'leaf', 1], [0.49, 0.6, 0.62, 0.86, 'cloth', 1.3], [0, 0.76, 0.5, 1, 'water', 0.7]], who: { john: [0.57, 0.36], n: [0.57, 0.36] }, dapple: [[0.18, 0, 0.48, 0.86, 0.32], [0.63, 0, 0.84, 0.86, 0.32]], birds: [[0.02, 0.1, 0.2, 0.36, 3, 1.7]] },
-  john_look: { warp: [[0, 0, 0.26, 0.36, 'leaf', 1.6], [0.26, 0.04, 0.42, 0.34, 'hair', 1.2], [0.06, 0.6, 0.62, 0.9, 'breath', 0.7]], who: { john: [0.5, 0.33] }, dapple: [[0.62, 0, 1, 1, 0.3]], twinkle: [[0.02, 0.4, 0.18, 0.85, 7, LIGHTS, 2.4]] },
-  door: { warp: [[0, 0.34, 0.14, 0.86, 'leaf', 1.2]], who: { door: [0.635, 0.38], grenkov: [0.635, 0.38] }, dapple: [[0.13, 0, 0.52, 1, 0.34], [0.73, 0, 1, 1, 0.34]] },
-  farewell: { warp: [[0.24, 0.26, 0.34, 0.56, 'hair', 1.4], [0.6, 0.24, 0.66, 0.5, 'hair', 1], [0.32, 0.55, 0.64, 0.82, 'breath', 0.7]], who: { isabella: [0.51, 0.33] }, dapple: [[0.68, 0, 1, 1, 0.3]], twinkle: [[0, 0.1, 0.2, 0.7, 8, LIGHTS, 3]] },
-  parlour: { say: { fire: [0.9, 0.38], tick: [0.64, 0.14] }, windy: 0, warp: [[0.473, 0.545, 0.493, 0.592, 'flame', 0.8], [0.58, 0.02, 0.7, 0.21, 'swing', 0.6], [0.5, 0.56, 0.6, 0.82, 'cloth', 0.4]], flies: [5, '255,190,120', 0.2, 0.9], snd: ['tick'] },
-  ranks: { say: { tick: [0.9, 0.2] }, windy: 0, warp: [[0.886, 0.51, 0.934, 0.63, 'flame', 1.5], [0.52, 0.28, 0.83, 0.86, 'swing', 0.8], [0.14, 0.52, 0.5, 0.84, 'breath', 0.8]], who: { grenkov: [0.35, 0.33] }, snd: ['tick'] },
-  lesson: { say: { tick: [0.9, 0.2] }, windy: 0, warp: [[0.886, 0.51, 0.934, 0.63, 'flame', 1.5], [0.52, 0.28, 0.83, 0.86, 'swing', 0.8], [0.14, 0.52, 0.5, 0.84, 'breath', 0.8]], who: { grenkov: [0.35, 0.33] }, snd: ['tick'] },
-  kaz: { windy: 0, warp: [[0.452, 0.485, 0.47, 0.54, 'flame', 0.9], [0.118, 0.375, 0.134, 0.43, 'flame', 0.8], [0.974, 0.53, 0.994, 0.585, 'flame', 0.8], [0.55, 0.05, 0.67, 0.18, 'flame', 0.6], [0.59, 0.3, 0.68, 0.47, 'smoke', 1.8], [0.66, 0.3, 0.92, 0.6, 'breath', 0.7], [0.14, 0.5, 0.34, 0.7, 'breath', 0.6]], who: { kaz: [0.735, 0.24], grenkov: [0.205, 0.43] } },
-  laundry: { windy: 0.2, warp: [[0.965, 0.5, 0.995, 0.58, 'flame', 1], [0.795, 0.41, 0.812, 0.45, 'flame', 0.8], [0.72, 0.1, 0.81, 0.3, 'cloth', 1], [0.925, 0, 0.995, 0.31, 'cloth', 1], [0.55, 0, 0.68, 0.14, 'swing', 0.8]], spin: [[0.568, 0.695, 0.042, 2600]], who: { grenkov: [0.4, 0.2] }, storm: 1 },
-  library: { say: { page: [0.3, 0.52], tick: [0.5, 0.3] }, windy: 0, warp: [[0.62, 0.02, 0.76, 0.2, 'swing', 0.5], [0.505, 0.36, 0.54, 0.52, 'cloth', 0.6], [0.33, 0.2, 0.4, 0.4, 'leaf', 1.4]], twinkle: [[0.02, 0.3, 0.45, 0.6, 7, LIGHTS, 2.6], [0.6, 0.06, 0.78, 0.16, 6, LIGHTS, 2.6], [0.88, 0.35, 1, 0.6, 5, LIGHTS, 2.4]], birds: [[0.67, 0.15, 0.84, 0.38, 3, 1.6]], snd: ['tick', 'page'] },
-  library_gren: { say: { page: [0.72, 0.5], tick: [0.5, 0.3] }, windy: 0, warp: [[0.62, 0.02, 0.76, 0.2, 'swing', 0.5], [0.505, 0.36, 0.54, 0.52, 'cloth', 0.6], [0.02, 0.5, 0.34, 0.82, 'breath', 0.8]], who: { grenkov: [0.2, 0.25] }, twinkle: [[0.36, 0.3, 0.5, 0.6, 5, LIGHTS, 2.6], [0.6, 0.06, 0.78, 0.16, 6, LIGHTS, 2.6]], snd: ['tick', 'page'] },
+  lantern: { warp: [[0, 0, 0.36, 0.16, 'leaf', 1.5], [0, 0.36, 0.11, 0.56, 'leaf', 1], [0.42, 0.54, 0.56, 0.72, 'leaf', 0.8], [0, 0.76, 0.6, 1, 'water', 0.7]] },
+  lantern_wet: { warp: [[0, 0, 0.36, 0.16, 'leaf', 1.5], [0, 0.36, 0.11, 0.56, 'leaf', 1], [0.42, 0.54, 0.56, 0.72, 'leaf', 0.8]], dapple: [[0.18, 0, 0.82, 0.86, 0.3]] },
+  john_door: { warp: [[0, 0, 0.36, 0.16, 'leaf', 1.5], [0, 0.36, 0.11, 0.56, 'leaf', 1]], dapple: [[0.18, 0, 0.48, 0.86, 0.3], [0.63, 0, 0.84, 0.86, 0.3]] },
+  john_look: { warp: [[0, 0, 0.26, 0.36, 'leaf', 1.6]], dapple: [[0.62, 0, 1, 1, 0.28]] },
+  door: { warp: [[0, 0.34, 0.14, 0.86, 'leaf', 1.2]] },
+  parlour: { windy: 0, warp: [[0.473, 0.545, 0.493, 0.592, 'flame', 0.8]], snd: ['tick'] },
+  ranks: { windy: 0, warp: [[0.886, 0.51, 0.934, 0.63, 'flame', 1.5]], snd: ['tick'] },
+  lesson: { windy: 0, warp: [[0.886, 0.51, 0.934, 0.63, 'flame', 1.5]], snd: ['tick'] },
+  kaz: { windy: 0, warp: [[0.452, 0.485, 0.47, 0.54, 'flame', 0.9], [0.118, 0.375, 0.134, 0.43, 'flame', 0.8], [0.974, 0.53, 0.994, 0.585, 'flame', 0.8], [0.59, 0.3, 0.68, 0.47, 'smoke', 1.8]] },
+  laundry: { windy: 0, warp: [[0.965, 0.5, 0.995, 0.58, 'flame', 1], [0.795, 0.41, 0.812, 0.45, 'flame', 0.8]] },
+  library: { snd: ['tick', 'page'] },
+  library_gren: { snd: ['tick', 'page'] },
   // Chainer Street
-  site: { warp: [[0, 0, 0.4, 0.3, 'leaf', 1.7], [0.87, 0.28, 1, 0.58, 'cloth', 2], [0.66, 0, 0.78, 0.42, 'leaf', 0.8], [0.2, 0.74, 0.78, 0.95, 'water', 0.8], [0.8, 0.78, 1, 1, 'leaf', 0.9]], birds: [[0.05, 0.02, 0.44, 0.34, 8, 2.4]], clouds: 0.34 },
-  meet: { warp: [[0, 0, 0.26, 0.17, 'leaf', 1.6], [0.81, 0.02, 0.94, 0.42, 'cloth', 2], [0.21, 0.18, 0.285, 0.34, 'hair', 1], [0.31, 0.18, 0.35, 0.34, 'hair', 0.8], [0.42, 0.79, 0.58, 0.95, 'water', 0.7], [0.23, 0.38, 0.38, 0.52, 'breath', 0.5], [0.52, 0.3, 0.7, 0.5, 'breath', 0.5]], who: { isabella: [0.285, 0.25], hero: [0.53, 0.15] }, birds: [[0.13, 0.04, 0.42, 0.32, 6, 2]], clouds: 0.22, dapple: [[0.35, 0.6, 1, 1, 0.18]] },
-  scaffold: { warp: [[0, 0, 0.26, 0.17, 'leaf', 1.6], [0.81, 0.02, 0.94, 0.42, 'cloth', 2.2], [0.21, 0.18, 0.285, 0.34, 'hair', 1], [0.31, 0.18, 0.36, 0.34, 'hair', 0.8], [0.54, 0.22, 0.83, 0.82, 'smoke', 1.5]], who: { isabella: [0.285, 0.25] }, birds: [[0.13, 0.04, 0.42, 0.32, 6, 2]], stars: [[0.445, 0.41, 5, '255,120,120'], [0.56, 0.7, 5, '255,120,120']] },
+  site: { warp: [[0, 0, 0.4, 0.3, 'leaf', 1.7], [0.87, 0.28, 1, 0.58, 'cloth', 2], [0.8, 0.78, 1, 1, 'leaf', 0.9]], clouds: 0.34 },
+  meet: { warp: [[0, 0, 0.26, 0.17, 'leaf', 1.6], [0.81, 0.02, 0.94, 0.42, 'cloth', 2]], clouds: 0.22 },
+  scaffold: { warp: [[0, 0, 0.26, 0.17, 'leaf', 1.6], [0.81, 0.02, 0.94, 0.42, 'cloth', 2.2], [0.54, 0.22, 0.83, 0.82, 'smoke', 1.5]] },
   // Blanche's
-  clinic: { say: { tick: [0.62, 0.24] }, windy: 0.12, warp: [[0.27, 0.14, 0.44, 0.84, 'cloth', 0.8], [0.09, 0, 0.27, 0.42, 'leaf', 1]], drops: [[0.043, 0.62, 0.66, 2600]], scan: [[0.012, 0.18, 0.095, 0.43, '190,225,255', 6400]], snd: ['tick'] },
-  hug: { windy: 0.12, warp: [[0.09, 0, 0.27, 0.42, 'leaf', 1], [0.5, 0.26, 0.72, 0.5, 'breath', 0.8], [0.33, 0.44, 0.48, 0.62, 'breath', 0.6]], who: { isabella: [0.45, 0.31], blanche: [0.535, 0.2] }, scan: [[0.012, 0.18, 0.095, 0.43, '190,225,255', 6400]] },
-  recovery: { say: { beep: [0.215, 0.24] }, windy: 0.12, warp: [[0.06, 0, 0.27, 0.22, 'leaf', 0.9], [0.12, 0.38, 0.46, 0.62, 'breath', 0.8], [0.7, 0.4, 0.92, 0.6, 'breath', 0.7]], who: { kaz: [0.34, 0.31], blanche: [0.76, 0.34] }, scan: [[0.115, 0.222, 0.19, 0.318, '110,255,190', 1900]], drops: [[0.048, 0.225, 0.3, 1300]], snd: ['beep'] },
+  clinic: { snd: ['tick'] },
+  recovery: { windy: 0, scan: [[0.115, 0.222, 0.19, 0.318, '110,255,190', 1900]], snd: ['beep'] },
   // Hollin Road
-  hhouse: { say: { thunder: [0.7, 0.18] }, warp: [[0, 0, 0.26, 0.3, 'leaf', 1.8], [0.05, 0.53, 0.84, 0.64, 'tape', 1.2], [0, 0.78, 1, 1, 'water', 0.8], [0.64, 0.12, 0.8, 0.42, 'leaf', 0.7], [0, 0.85, 0.14, 1, 'leaf', 1]], cars: [[0.72, 0.7]], moths: [[0.9, 0.1, 14, 5]] },
-  leave: { warp: [[0, 0, 0.24, 0.24, 'leaf', 1.8], [0.05, 0.53, 0.59, 0.65, 'tape', 1.2], [0, 0.82, 0.58, 1, 'water', 0.8], [0.88, 0.8, 1, 1, 'water', 0.8], [0.6, 0.45, 0.72, 0.6, 'breath', 0.7]], who: { hero: [0.7, 0.27], isabella: [0.79, 0.37] }, cars: [[0.68, 0.45]], moths: [[0.94, 0.06, 13, 5]] },
-  hinside: { say: { creak: [0.16, 0.36] }, storm: 1, windy: 0.3, warp: [[0.5, 0.01, 0.59, 0.19, 'swing', 1.4], [0, 0.48, 0.1, 0.7, 'cloth', 0.6]], drops: [[0.33, 0.02, 0.8, 5200]], flies: [6, '200,170,130', 0.3, 0.9] },
-  photo: { film: 1 },
-  yard: { say: { creak: [0.78, 0.24] }, warp: [[0.712, 0.24, 0.872, 0.56, 'swing', 1.6], [0.35, 0.02, 0.66, 0.3, 'leaf', 1], [0, 0.55, 0.17, 0.78, 'leaf', 0.8], [0.2, 0.6, 1, 0.84, 'leaf', 0.6], [0.3, 0.84, 0.56, 0.98, 'water', 0.9]], flies: [7, '170,220,150', 0.35, 0.8], twinkle: [[0.105, 0.06, 0.2, 0.38, 2, LIGHTS, 3]] },
-  trapdoor: { say: { creak: [0.5, 0.24] }, warp: [[0.6, 0.02, 1, 0.42, 'leaf', 0.9], [0.6, 0.6, 1, 0.98, 'leaf', 0.8], [0.18, 0.76, 0.4, 0.96, 'water', 0.8]], flies: [5, '170,220,150', 0.3, 0.8] },
-  cellar: { say: { drip: [0.62, 0.42] }, windy: 0.2, warp: [[0.14, 0.04, 0.27, 0.2, 'cloth', 0.9], [0.78, 0.05, 0.9, 0.22, 'cloth', 0.9]], rings: [[0.56, 0.4, 0.66, 0.66, 2]], drops: [[0.612, 0.1, 0.6, 3400]], storm: 1 },
-  cellar_dark: { say: { drip: [0.62, 0.42] }, rings: [[0.56, 0.5, 0.66, 0.66, 2]], drops: [[0.612, 0.1, 0.6, 3400]] },
-  shed: { say: { drip: [0.45, 0.35] }, windy: 0.15, warp: [[0.66, 0, 0.8, 0.19, 'swing', 1.3], [0.12, 0.31, 0.21, 0.55, 'cloth', 0.7]], rings: [[0.2, 0.62, 0.85, 0.9, 3]], drops: [[0.42, 0.02, 0.72, 4100]], flies: [6, '190,120,110', 0.3, 0.9] },
+  hhouse: { say: { thunder: [0.7, 0.18] }, warp: [[0, 0, 0.26, 0.3, 'leaf', 1.8], [0.05, 0.53, 0.84, 0.64, 'tape', 1.2], [0, 0.78, 1, 1, 'water', 0.8], [0, 0.85, 0.14, 1, 'leaf', 1]] },
+  leave: { warp: [[0, 0, 0.24, 0.24, 'leaf', 1.8], [0.05, 0.53, 0.59, 0.65, 'tape', 1.2], [0, 0.82, 0.58, 1, 'water', 0.8], [0.88, 0.8, 1, 1, 'water', 0.8]] },
+  yard: { warp: [[0.712, 0.24, 0.872, 0.56, 'swing', 1.6], [0.35, 0.02, 0.66, 0.3, 'leaf', 1], [0.3, 0.84, 0.56, 0.98, 'water', 0.9]] },
+  trapdoor: { warp: [[0.6, 0.02, 1, 0.42, 'leaf', 0.9], [0.6, 0.6, 1, 0.98, 'leaf', 0.8], [0.18, 0.76, 0.4, 0.96, 'water', 0.8]] },
+  cellar: { say: { drip: [0.62, 0.42] }, rings: [[0.56, 0.5, 0.66, 0.66, 1]], drops: [[0.612, 0.1, 0.6, 3400]] },
+  cellar_dark: { say: { drip: [0.62, 0.42] }, rings: [[0.56, 0.5, 0.66, 0.66, 1]], drops: [[0.612, 0.1, 0.6, 3400]] },
+  shed: { say: { drip: [0.45, 0.35] }, rings: [[0.36, 0.66, 0.48, 0.78, 1]], drops: [[0.42, 0.02, 0.72, 4100]] },
   // the Drowned Rat
-  bar: { say: { clink: [0.72, 0.45], thunder: [0.12, 0.1] }, storm: 1, windy: 0, warp: [[0.32, 0.36, 0.72, 0.64, 'breath', 0.8], [0, 0.5, 0.22, 0.74, 'breath', 0.6], [0.55, 0.82, 0.6, 0.96, 'smoke', 1.6]], bubbles: [[0.305, 0.84, 0.37, 0.955, 7], [0.65, 0.83, 0.715, 0.95, 7]], twinkle: [[0.82, 0.02, 1, 0.3, 8, LIGHTS, 1.6], [0, 0.02, 0.17, 0.2, 5, LIGHTS, 1.5]], scan: [[0.464, 0.205, 0.498, 0.305, '255,170,80', 3000]], snd: ['clink'] },
-  barmad: { storm: 1, windy: 0, shake: 0.6, warp: [[0.32, 0.36, 0.72, 0.64, 'breath', 1.6], [0, 0.5, 0.22, 0.74, 'breath', 1.4], [0, 0.04, 1, 0.34, 'smoke', 0.8]], bubbles: [[0.305, 0.84, 0.37, 0.955, 7], [0.65, 0.83, 0.715, 0.95, 7]] },
-  barbg: { storm: 1, windy: 0.15, warp: [[0.28, 0, 0.36, 0.14, 'swing', 1], [0.7, 0, 0.78, 0.18, 'swing', 1.1], [0.85, 0, 0.93, 0.15, 'swing', 0.9], [0.9, 0.32, 0.95, 0.5, 'cloth', 0.6]], scan: [[0.315, 0.258, 0.356, 0.445, '255,150,60', 3400]], flies: [5, '235,205,150', 0.3, 0.9] },
-  jukebox: { storm: 1, windy: 0.1, warp: [[0.25, 0.12, 0.34, 0.6, 'hair', 0.9], [0.52, 0.14, 0.6, 0.56, 'hair', 0.9], [0.22, 0.6, 0.62, 0.86, 'breath', 0.8], [0.62, 0, 1, 1, 'smoke', 0.7]], who: { daemon: [0.47, 0.3] }, twinkle: [[0, 0.1, 0.15, 0.7, 4, LIGHTS, 2]] },
-  truedaemon: { storm: 1, windy: 0.1, warp: [[0.325, 0.58, 0.46, 0.92, 'smoke', 2], [0.42, 0.24, 0.62, 0.4, 'breath', 0.6], [0.7, 0, 0.78, 0.2, 'swing', 1], [0.28, 0, 0.36, 0.16, 'swing', 1]], who: { daemon: [0.51, 0.13] }, scan: [[0.281, 0.3, 0.323, 0.479, '255,150,60', 3400]] },
-  aftermath: { storm: 1, warp: [[0.28, 0, 1, 0.36, 'smoke', 2.2], [0.04, 0.5, 0.36, 0.78, 'breath', 0.9], [0.62, 0.5, 0.98, 0.8, 'breath', 0.9]], who: { hero: [0.23, 0.45], kaz: [0.72, 0.36] } },
+  bar: { storm: 1, windy: 0, warp: [[0.55, 0.82, 0.6, 0.96, 'smoke', 1.6]], snd: ['clink'] },
+  barmad: { windy: 0, warp: [[0.55, 0.82, 0.6, 0.96, 'smoke', 1.6]] },
+  barbg: { storm: 1 }, jukebox: { storm: 1 }, truedaemon: { storm: 1 },
+  aftermath: { storm: 1, warp: [[0.4, 0, 0.62, 0.33, 'smoke', 2.2]] },
   // the old cemetery
-  cemetery: { say: { owl: [0.36, 0.2] }, warp: [[0.24, 0, 0.8, 0.12, 'leaf', 1.4], [0.84, 0, 1, 0.3, 'leaf', 0.8], [0.12, 0.74, 0.32, 1, 'leaf', 1], [0.24, 0.24, 0.31, 0.6, 'leaf', 0.8], [0.6, 0.16, 0.76, 0.4, 'leaf', 0.5]], birds: [[0.3, 0.02, 0.98, 0.34, 6, 3, 'bat']], clouds: 0.4, flies: [9, '150,215,255', 0.4, 0.95] },
-  tombs: { say: { owl: [0.42, 0.22] }, warp: [[0.3, 0, 0.62, 0.12, 'leaf', 1.3], [0.08, 0.2, 0.18, 0.6, 'leaf', 0.8], [0.47, 0.8, 0.7, 1, 'leaf', 0.9], [0.9, 0.7, 1, 1, 'leaf', 1]], birds: [[0.3, 0.02, 0.9, 0.3, 5, 3, 'bat']], clouds: 0.4, flies: [9, '150,215,255', 0.4, 0.95] },
-  cemparty: { say: { owl: [0.3, 0.2] }, warp: [[0.67, 0.12, 0.78, 0.5, 'hair', 1.7], [0.1, 0, 0.6, 0.1, 'leaf', 1.3], [0.76, 0.32, 0.96, 0.52, 'breath', 0.7], [0.33, 0.58, 0.55, 0.76, 'breath', 0.5]], who: { kaz: [0.21, 0.41], hero: [0.43, 0.5], winnie: [0.89, 0.2] }, birds: [[0.2, 0.02, 0.62, 0.26, 4, 2.6, 'bat']], flies: [7, '150,215,255', 0.4, 0.95], clouds: 0.3 },
-  cemhurt: { warp: [[0.6, 0.12, 0.68, 0.36, 'hair', 1.4], [0.8, 0.12, 0.85, 0.36, 'hair', 1.2], [0, 0, 0.2, 0.34, 'leaf', 1.3], [0.62, 0.34, 0.83, 0.56, 'breath', 1.1], [0.42, 0.36, 0.58, 0.56, 'breath', 1]], who: { kaz: [0.34, 0.38], hero: [0.49, 0.34], winnie: [0.73, 0.3] }, drops: [[0.33, 0.42, 0.56, 1900], [0.49, 0.4, 0.55, 2300], [0.735, 0.38, 0.52, 1700]] },
-  mausoleum: { windy: 0.25, warp: [[0.22, 0.08, 0.31, 0.42, 'leaf', 0.8], [0.64, 0.02, 0.72, 0.2, 'leaf', 0.7]], rings: [[0.4, 0.72, 0.7, 0.95, 3]], drops: [[0.44, 0.02, 0.8, 4300], [0.63, 0.02, 0.86, 5600]], flies: [8, '140,215,255', 0.3, 0.95] },
-  revenant: { warp: [[0.1, 0.36, 0.56, 0.72, 'smoke', 2.4], [0.3, 0.08, 0.72, 0.36, 'smoke', 2.2], [0.02, 0.62, 0.5, 1, 'smoke', 1.6], [0.72, 0.28, 0.82, 0.52, 'swing', 1.4], [0.38, 0.38, 0.5, 0.56, 'swing', 1.2], [0.04, 0.12, 0.2, 0.55, 'leaf', 0.8]] },
+  cemetery: { warp: [[0.24, 0, 0.8, 0.12, 'leaf', 1.4]], clouds: 0.4 },
+  tombs: { warp: [[0.3, 0, 0.62, 0.12, 'leaf', 1.3]], clouds: 0.4 },
+  cemparty: { warp: [[0.1, 0, 0.6, 0.1, 'leaf', 1.3]], clouds: 0.3 },
+  revenant: { warp: [[0.1, 0.36, 0.56, 0.72, 'smoke', 2.4], [0.3, 0.08, 0.72, 0.36, 'smoke', 2.2], [0.02, 0.62, 0.5, 1, 'smoke', 1.6]] },
   // St. Cassian's
-  cassian: { warp: [[0, 0, 0.56, 0.2, 'leaf', 1.6], [0, 0.1, 0.07, 0.42, 'leaf', 1.2], [0.415, 0.32, 0.442, 0.48, 'cloth', 0.9], [0.686, 0.32, 0.712, 0.48, 'cloth', 0.9]], spray: [[0.557, 0.585, 15, 34]], birds: [[0.24, 0.01, 0.9, 0.14, 7, 2.2]], clouds: 0.26, dapple: [[0, 0.72, 1, 1, 0.2]] },
-  cassian_hall: { windy: 0.3, warp: [[0.262, 0, 0.33, 0.4, 'cloth', 1], [0.385, 0.14, 0.41, 0.46, 'cloth', 0.6], [0.1, 0.48, 0.2, 0.74, 'leaf', 0.8], [0.04, 0.1, 0.12, 0.3, 'leaf', 0.6]], dapple: [[0.24, 0.7, 0.9, 1, 0.2]], twinkle: [[0.52, 0.03, 0.58, 0.18, 2, LIGHTS, 3.4]], snd: ['murmur'] },
-  gryphon: { windy: 0.3, warp: [[0.262, 0, 0.335, 0.5, 'cloth', 1], [0.38, 0.14, 0.415, 0.46, 'cloth', 0.6], [0, 0.38, 0.11, 0.6, 'leaf', 0.8], [0.5, 0.02, 0.6, 0.26, 'swing', 0.6]], dapple: [[0.24, 0.68, 0.9, 1, 0.22]], twinkle: [[0.02, 0.2, 0.08, 0.3, 2, LIGHTS, 3], [0.5, 0.14, 0.6, 0.22, 4, LIGHTS, 2.4]] },
-  drama1: { shown: 0.5, windy: 0.3, warp: [[0.22, 0, 0.345, 0.34, 'cloth', 1], [0.135, 0.2, 0.185, 0.46, 'hair', 1.4], [0.18, 0.38, 0.31, 0.6, 'breath', 0.9], [0, 0.55, 0.13, 1, 'breath', 0.8], [0.35, 0.54, 0.495, 1, 'breath', 0.7]], dapple: [[0.115, 0, 0.23, 0.24, 0.34]], twinkle: [[0.01, 0.08, 0.1, 0.5, 5, '255,240,180', 3]], stars: [[0.388, 0.2, 7, '255,250,225']], snd: ['murmur'] },
-  drama2: { windy: 0.3, warp: [[0.22, 0, 0.345, 0.34, 'cloth', 1], [0.72, 0, 0.845, 0.19, 'cloth', 0.7], [0.66, 0.19, 0.84, 0.76, 'shiver', 1.1], [0.855, 0.5, 0.998, 1, 'shiver', 0.9], [0.505, 0.52, 0.63, 1, 'shiver', 0.6], [0.135, 0.2, 0.185, 0.46, 'hair', 1.2], [0.18, 0.38, 0.31, 0.6, 'breath', 0.8]], dapple: [[0.115, 0, 0.23, 0.24, 0.34], [0.62, 0, 0.72, 0.24, 0.34]], twinkle: [[0.01, 0.08, 0.1, 0.5, 5, '255,240,180', 3], [0.51, 0.08, 0.6, 0.5, 5, '255,240,180', 3]], shake: 0.25, snd: ['murmur'] },
+  cassian: { warp: [[0, 0, 0.56, 0.2, 'leaf', 1.6], [0, 0.1, 0.07, 0.42, 'leaf', 1.2], [0.415, 0.32, 0.442, 0.48, 'cloth', 0.9], [0.686, 0.32, 0.712, 0.48, 'cloth', 0.9]], spray: [[0.557, 0.585, 15, 34]], clouds: 0.26, dapple: [[0, 0.72, 1, 1, 0.2]] },
+  cassian_hall: { snd: ['murmur'] },
+  drama1: { shown: 0.5, snd: ['murmur'] },
+  drama2: { snd: ['murmur'] },
   // the end of act 1
-  market: { warp: [[0, 0.24, 0.225, 0.36, 'cloth', 1.1], [0.22, 0.38, 0.38, 0.47, 'cloth', 0.8], [0.81, 0.2, 1, 0.33, 'cloth', 1.1], [0, 0.02, 0.18, 0.26, 'leaf', 1.4], [0.15, 0.36, 0.32, 0.54, 'leaf', 0.8], [0.4, 0.26, 0.44, 0.37, 'cloth', 0.9], [0.18, 0.62, 0.9, 1, 'water', 0.7]], birds: [[0.18, 0.02, 0.9, 0.24, 7, 2.2]], clouds: 0.3 },
-  market_crowd: { warp: [[0, 0.18, 0.24, 0.32, 'cloth', 1.1], [0.81, 0.14, 1, 0.3, 'cloth', 1.1], [0, 0, 0.16, 0.18, 'leaf', 1.4], [0.42, 0.46, 0.5, 0.74, 'cloth', 0.7], [0.62, 0.2, 0.66, 0.34, 'cloth', 0.8]], birds: [[0.18, 0.02, 0.92, 0.2, 7, 2.2]], clouds: 0.26, snd: ['murmur'] },
-  purr_wave: { warp: [[0.25, 0.34, 0.4, 0.62, 'hair', 1.6], [0.62, 0.36, 0.69, 0.58, 'hair', 1.1], [0, 0.1, 0.23, 0.22, 'cloth', 0.9], [0.28, 0.02, 0.38, 0.2, 'leaf', 1.2], [0.36, 0.5, 0.62, 0.74, 'breath', 0.9]], who: { purrsec: [0.56, 0.32] }, birds: [[0.1, 0, 0.8, 0.1, 5, 2]], snd: ['murmur'] },
-  market_show: { warp: [[0, 0.22, 0.22, 0.36, 'cloth', 1], [0.82, 0.2, 1, 0.34, 'cloth', 1], [0.47, 0.42, 0.56, 0.7, 'cloth', 1], [0, 0, 0.17, 0.2, 'leaf', 1.3]], stars: [[0.545, 0.26, 7, '255,236,170'], [0.42, 0.53, 5, '255,236,170'], [0.6, 0.55, 5, '255,236,170']], birds: [[0.15, 0.02, 0.9, 0.2, 6, 2.2]], clouds: 0.24, snd: ['murmur'] },
-  showman: { warp: [[0.75, 0, 0.97, 0.5, 'swing', 1.6], [0.34, 0.24, 0.4, 0.42, 'hair', 1], [0.6, 0.24, 0.64, 0.42, 'hair', 1], [0.2, 0.46, 0.76, 0.72, 'breath', 0.9]], who: { e: [0.5, 0.33] }, stars: [[0.8, 0.14, 7, '255,236,170'], [0.442, 0.277, 4, '190,225,255'], [0.54, 0.215, 4, '190,225,255']], dapple: [[0, 0, 0.3, 1, 0.16]] },
-  stacks: { say: { creak: [0.88, 0.34], page: [0.33, 0.4], tick: [0.47, 0.3] }, windy: 0, warp: [[0.53, 0, 0.62, 0.12, 'swing', 0.7], [0.155, 0.22, 0.17, 0.27, 'flame', 0.6], [0.255, 0.23, 0.268, 0.28, 'flame', 0.6]], clouds: 0.16, twinkle: [[0.04, 0.4, 0.5, 0.5, 4, '190,255,170', 2.4], [0.8, 0.4, 1, 0.5, 4, '190,255,170', 2.4]], flies: [8, '255,214,150', 0.2, 0.95], snd: ['tick', 'page'] },
-  stacks_blanche: { windy: 0.15, warp: [[0.31, 0.62, 0.45, 0.92, 'cloth', 1.6], [0.56, 0.6, 0.64, 0.94, 'cloth', 1.2], [0.42, 0.26, 0.6, 0.44, 'breath', 0.8]], who: { blanche: [0.49, 0.18] }, twinkle: [[0.08, 0.4, 0.14, 0.46, 2, '190,255,170', 3], [0.8, 0.4, 0.96, 0.46, 2, '190,255,170', 3]] },
-  stacks_lady: { say: { creak: [0.88, 0.34] }, windy: 0.1, warp: [[0.5, 0.42, 0.65, 0.54, 'smoke', 0.8], [0.53, 0, 0.62, 0.12, 'swing', 0.7]], clouds: 0.3, twinkle: [[0.04, 0.4, 0.5, 0.5, 4, '190,255,170', 2.4], [0.8, 0.4, 1, 0.5, 4, '190,255,170', 2.4]], snd: ['tick'] },
-  irene: { windy: 0.35, warp: [[0.06, 0.2, 0.36, 1, 'hair', 1.8], [0.74, 0.16, 0.98, 1, 'hair', 1.8], [0.44, 0.02, 0.56, 0.42, 'hair', 0.7], [0.36, 0.72, 0.76, 0.96, 'breath', 0.8]], who: { e: [0.55, 0.34] }, stars: [[0.425, 0.345, 5, '190,225,255'], [0.622, 0.245, 5, '190,225,255']] },
-  park_crowd: { petals: [9, PETALS], warp: [[0.24, 0, 1, 0.16, 'leaf', 1.5], [0.3, 0.7, 0.55, 0.96, 'cloth', 0.6], [0.29, 0.3, 0.36, 0.5, 'hair', 1], [0.02, 0.16, 0.16, 0.4, 'leaf', 0.8]], who: { e: [0.24, 0.29] }, birds: [[0.6, 0.02, 0.92, 0.22, 4, 2]], dapple: [[0, 0.6, 1, 1, 0.2]], clouds: 0.22 },
-  park_lady: { petals: [10, PETALS], warp: [[0.4, 0, 0.94, 0.24, 'leaf', 1.6], [0.3, 0.16, 0.42, 0.42, 'hair', 1.4], [0.24, 0.4, 0.34, 0.72, 'hair', 1.1], [0.34, 0.66, 0.9, 1, 'cloth', 0.6], [0.32, 0.34, 0.5, 0.5, 'breath', 0.7]], who: { e: [0.27, 0.19] }, birds: [[0.72, 0.04, 0.9, 0.24, 3, 2]], dapple: [[0.44, 0.44, 1, 0.96, 0.22]] },
-  grenkov_tells: { windy: 0, warp: [[0.137, 0.13, 0.172, 0.22, 'flame', 1.6], [0.27, 0.02, 0.36, 0.3, 'hair', 0.7], [0.12, 0.44, 0.62, 0.74, 'breath', 1]], who: { grenkov: [0.49, 0.28] }, snd: ['tick'] },
-  council: { say: { tick: [0.2, 0.2] }, windy: 0, warp: [[0.523, 0.535, 0.54, 0.6, 'flame', 1], [0.132, 0.4, 0.146, 0.45, 'flame', 0.8], [0.585, 0.06, 0.69, 0.18, 'flame', 0.7], [0.585, 0.34, 0.612, 0.5, 'hair', 0.8], [0.16, 0.52, 0.3, 0.68, 'breath', 0.6], [0.73, 0.52, 0.88, 0.68, 'breath', 0.6]], who: { grenkov: [0.255, 0.47], kaz: [0.465, 0.31], winnie: [0.635, 0.38], blanche: [0.785, 0.46] }, snd: ['tick'] },
-  burial: { warp: [[0.375, 0.5, 0.52, 0.86, 'cloth', 2], [0.575, 0.5, 0.63, 0.82, 'cloth', 1.2], [0.355, 0.2, 0.465, 0.62, 'hair', 1.4], [0.62, 0.36, 0.74, 0.72, 'cloth', 1.3], [0.56, 0, 1, 0.14, 'leaf', 1.4], [0, 0.26, 0.09, 0.9, 'leaf', 0.8]], who: { blanche: [0.56, 0.12] } },
-  toilet_girl: { say: { drip: [0.22, 0.48] }, windy: 0, warp: [[0.565, 0, 0.62, 0.1, 'swing', 0.6], [0.3, 0.02, 0.36, 0.28, 'cloth', 0.6], [0.15, 0.36, 0.26, 0.48, 'leaf', 0.6]], drops: [[0.045, 0.56, 0.62, 2300], [0.155, 0.51, 0.57, 3100]], who: { n: [0.54, 0.52], e: [0.54, 0.52] }, dapple: [[0.3, 0.7, 0.8, 1, 0.22]] },
-  stitches: { windy: 0.12, warp: [[0.27, 0.34, 0.42, 1, 'hair', 1.1], [0.4, 0.02, 0.48, 0.3, 'hair', 0.6], [0.36, 0.4, 0.66, 0.62, 'breath', 0.7]], who: { e: [0.51, 0.22], n: [0.51, 0.22] }, dapple: [[0, 0, 0.12, 1, 0.24]] },
-  toilet: { say: { drip: [0.12, 0.46] }, storm: 1, windy: 0, warp: [[0.575, 0, 0.64, 0.12, 'swing', 0.8], [0.26, 0.02, 0.34, 0.28, 'cloth', 0.7]], drops: [[0.07, 0.5, 0.57, 2300], [0.155, 0.48, 0.54, 3100]], rings: [[0.4, 0.7, 0.8, 0.95, 3]] },
+  market: { warp: [[0, 0.24, 0.225, 0.36, 'cloth', 1.1], [0.81, 0.2, 1, 0.33, 'cloth', 1.1], [0, 0.02, 0.18, 0.26, 'leaf', 1.4]], clouds: 0.3 },
+  market_crowd: { warp: [[0, 0.18, 0.24, 0.32, 'cloth', 1.1], [0.81, 0.14, 1, 0.3, 'cloth', 1.1], [0, 0, 0.16, 0.18, 'leaf', 1.4]], clouds: 0.26, snd: ['murmur'] },
+  purr_wave: { warp: [[0, 0.1, 0.23, 0.22, 'cloth', 0.9]], snd: ['murmur'] },
+  market_show: { warp: [[0, 0.22, 0.22, 0.36, 'cloth', 1], [0.82, 0.2, 1, 0.34, 'cloth', 1], [0, 0, 0.17, 0.2, 'leaf', 1.3]], clouds: 0.24, snd: ['murmur'] },
+  stacks: { windy: 0, warp: [[0.155, 0.22, 0.17, 0.27, 'flame', 0.6], [0.255, 0.23, 0.268, 0.28, 'flame', 0.6]], snd: ['tick', 'page'] },
+  stacks_lady: { snd: ['tick'] },
+  park_crowd: { warp: [[0.24, 0, 0.47, 0.13, 'leaf', 1.5], [0.58, 0, 0.88, 0.1, 'leaf', 1.3]], dapple: [[0, 0.6, 1, 1, 0.2]], clouds: 0.22 },
+  park_lady: { warp: [[0.4, 0, 0.58, 0.2, 'leaf', 1.6]] },
+  grenkov_tells: { windy: 0, warp: [[0.137, 0.13, 0.172, 0.22, 'flame', 1.6]], snd: ['tick'] },
+  council: { windy: 0, warp: [[0.523, 0.535, 0.54, 0.6, 'flame', 1], [0.132, 0.4, 0.146, 0.45, 'flame', 0.8]], snd: ['tick'] },
+  burial: { warp: [[0.375, 0.5, 0.52, 0.86, 'cloth', 1.6], [0.56, 0, 1, 0.14, 'leaf', 1.4], [0, 0.26, 0.09, 0.9, 'leaf', 0.8]] },
   // Purrsec's
-  purrsec: { windy: 0.08, warp: [[0.36, 0.36, 0.48, 0.56, 'hair', 0.8], [0.66, 0.26, 0.72, 0.5, 'hair', 0.8], [0.93, 0.76, 0.966, 0.87, 'swing', 1.5], [0.26, 0.56, 0.33, 0.72, 'smoke', 1.8], [0.4, 0.48, 0.66, 0.66, 'breath', 0.6]], rise: ['01<>/{};', 12, '190,120,255', 0.7, 1], who: { purrsec: [0.575, 0.33] }, snd: ['keys'] },
-  aff_purrsec: { windy: 0.08, warp: [[0.29, 0.28, 0.42, 0.5, 'hair', 1], [0.93, 0.78, 0.975, 0.9, 'swing', 1.4], [0.06, 0.54, 0.13, 0.68, 'smoke', 1.8], [0.32, 0.4, 0.62, 0.62, 'breath', 0.8]], rise: ['01<>/{};', 9, '190,120,255', 0.72, 1], who: { purrsec: [0.55, 0.3] } },
+  purrsec: { windy: 0, warp: [[0.26, 0.56, 0.33, 0.72, 'smoke', 1.8]], snd: ['keys'] },
+  aff_purrsec: { windy: 0, warp: [[0.06, 0.54, 0.13, 0.68, 'smoke', 1.8]] },
   // time with the others
-  kazbus: { warp: [[0.12, 0.44, 0.42, 0.68, 'breath', 0.6], [0.56, 0.32, 0.88, 0.6, 'breath', 0.7]], rush: [[0.06, 0.02, 0.31, 0.12], [0.02, 0.12, 0.155, 0.62]], who: { hero: [0.28, 0.34], kaz: [0.64, 0.2] } },
-  billy_cafe: { windy: 0.3, warp: [[0.38, 0.2, 0.47, 0.36, 'cloth', 1.2], [0.05, 0.16, 0.24, 0.32, 'cloth', 0.7], [0.12, 0.08, 0.26, 0.4, 'leaf', 0.8], [0.34, 0.34, 0.66, 0.6, 'breath', 0.8], [0.4, 0.62, 0.45, 0.74, 'smoke', 1.4], [0.64, 0.02, 0.78, 0.17, 'swing', 0.6]], who: { billy: [0.56, 0.2] }, birds: [[0.12, 0.02, 0.3, 0.2, 3, 1.8]] },
-  aff_billy: { windy: 0.1, warp: [[0.35, 0.22, 0.46, 0.34, 'cloth', 1.2], [0.88, 0.02, 1, 0.78, 'swing', 1.5], [0.02, 0, 0.16, 0.3, 'leaf', 0.8], [0.36, 0.36, 0.7, 0.64, 'breath', 1.1], [0.23, 0, 0.35, 0.46, 'cloth', 0.6]], who: { billy: [0.55, 0.23] }, twinkle: [[0.64, 0.3, 0.88, 0.55, 8, LIGHTS, 1.6]] },
-  aff_blanche: { say: { clink: [0.66, 0.55] }, windy: 0.1, warp: [[0.26, 0.56, 0.58, 0.8, 'breath', 0.7], [0.53, 0.22, 0.57, 0.44, 'hair', 0.7], [0.2, 0.62, 0.25, 0.78, 'smoke', 1.2], [0.8, 0, 0.95, 0.3, 'leaf', 0.7], [0.03, 0.58, 0.15, 0.86, 'leaf', 0.5]], who: { blanche: [0.47, 0.25] }, twinkle: [[0, 0.02, 0.3, 0.4, 10, LIGHTS, 2.6]], snd: ['clink'] },
-  aff_wren: { say: { clink: [0.63, 0.55] }, warp: [[0.3, 0, 0.47, 0.6, 'leaf', 1.2], [0.6, 0, 0.72, 0.34, 'leaf', 1.2], [0, 0, 0.3, 0.12, 'cloth', 0.9], [0.32, 0.46, 0.66, 0.7, 'breath', 0.7], [0.89, 0.44, 1, 0.68, 'leaf', 0.7], [0.36, 0.22, 0.41, 0.46, 'hair', 0.8]], who: { wren: [0.55, 0.28] }, dapple: [[0.72, 0, 1, 0.62, 0.24]], birds: [[0.02, 0.06, 0.32, 0.24, 3, 1.8]], snd: ['clink'] },
-  aff_grenkov: { say: { clink: [0.62, 0.35] }, windy: 0, warp: [[0.14, 0.46, 0.44, 0.7, 'breath', 0.8]], who: { grenkov: [0.3, 0.21] }, stars: [[0.735, 0.44, 5, '255,255,255'], [0.87, 0.52, 4, '255,255,255'], [0.68, 0.6, 4, '255,255,255'], [0.93, 0.8, 4, '255,255,255'], [0.88, 0.16, 4, '255,255,255']], twinkle: [[0, 0.05, 0.3, 0.4, 7, LIGHTS, 2.4]], snd: ['tick', 'clink'] },
-  aff_isabella: { say: { birds: [0.2, 0.16] }, warp: [[0, 0, 0.64, 0.12, 'leaf', 1.4], [0.64, 0, 1, 0.12, 'leaf', 1.4], [0.45, 0.14, 0.53, 0.34, 'hair', 1.3], [0.62, 0.14, 0.68, 0.34, 'hair', 1.2], [0.46, 0.38, 0.6, 0.54, 'breath', 0.7], [0, 0.36, 0.36, 0.5, 'leaf', 0.5]], who: { isabella: [0.57, 0.24] }, dapple: [[0.68, 0.42, 1, 1, 0.3], [0, 0.4, 0.34, 0.6, 0.2]], birds: [[0.66, 0.02, 0.96, 0.2, 4, 2]] },
-  aff_john: { warp: [[0.03, 0.66, 0.4, 1, 'cloth', 2.4], [0, 0, 0.18, 0.78, 'leaf', 1.2], [0.36, 0.02, 0.47, 0.26, 'hair', 1.2], [0.36, 0.34, 0.62, 0.56, 'breath', 0.7]], who: { john: [0.52, 0.18] }, dapple: [[0.18, 0, 1, 1, 0.34]] },
-  aff_kaz: { warp: [[0, 0, 0.3, 0.42, 'leaf', 1], [0.2, 0.5, 0.52, 0.76, 'breath', 1]], who: { kaz: [0.41, 0.25] }, cars: [[0.55, 0.6, -0.1, 0.24]], twinkle: [[0.72, 0.02, 1, 0.16, 7, LIGHTS, 3], [0, 0.2, 0.22, 0.5, 9, LIGHTS, 2.4]], snd: ['murmur'] },
-  aff_winnie: { storm: 1, windy: 0.2, warp: [[0.24, 0.06, 0.4, 0.42, 'hair', 1.4], [0.14, 0.46, 0.33, 0.94, 'swing', 1.4], [0.65, 0.46, 0.87, 0.92, 'swing', 1.4], [0.005, 0.28, 0.045, 0.42, 'flame', 1], [0.38, 0.4, 0.62, 0.66, 'breath', 0.8]], who: { winnie: [0.53, 0.21] } },
+  kazbus: { rush: [[0.06, 0.02, 0.31, 0.12], [0.02, 0.12, 0.155, 0.62]] },
+  billy_cafe: { windy: 0, warp: [[0.4, 0.62, 0.45, 0.74, 'smoke', 1.4]] },
+  aff_blanche: { windy: 0, warp: [[0.2, 0.62, 0.25, 0.78, 'smoke', 1.2]], snd: ['clink'] },
+  aff_wren: { warp: [[0.64, 0, 0.73, 0.36, 'leaf', 1.2]], snd: ['clink'] },
+  aff_grenkov: { snd: ['tick', 'clink'] },
+  aff_isabella: { warp: [[0, 0, 0.64, 0.12, 'leaf', 1.4], [0.64, 0, 1, 0.12, 'leaf', 1.4]], dapple: [[0.68, 0.42, 1, 1, 0.28]] },
+  aff_john: { warp: [[0.03, 0.66, 0.4, 1, 'cloth', 2.4], [0, 0, 0.18, 0.78, 'leaf', 1.2], [0.36, 0.02, 0.47, 0.26, 'hair', 1.2]], dapple: [[0.18, 0, 1, 1, 0.3]] },
+  aff_kaz: { warp: [[0, 0, 0.22, 0.26, 'leaf', 1]], snd: ['murmur'] },
+  aff_winnie: { storm: 1, windy: 0, warp: [[0.005, 0.28, 0.045, 0.42, 'flame', 1]] },
   // the Town Hall, in the rain
-  townhall: { say: { thunder: [0.7, 0.14] }, warp: [[0.35, 0.44, 0.375, 0.58, 'cloth', 0.9], [0.44, 0.44, 0.468, 0.56, 'cloth', 0.9], [0.655, 0.44, 0.685, 0.56, 'cloth', 0.9], [0, 0, 0.12, 0.3, 'leaf', 1.4], [0.9, 0, 1, 0.3, 'leaf', 1.4], [0, 0.82, 0.16, 1, 'leaf', 0.8], [0.08, 0.68, 0.94, 1, 'water', 0.8]], sweep: [[0.6, 0.2]], birds: [[0.2, 0.02, 0.95, 0.22, 5, 2.8, 'bat']], moths: [[0.14, 0.42, 9, 3], [0.955, 0.42, 9, 3]], twinkle: [[0.02, 0.3, 0.17, 0.42, 6, LIGHTS, 1.1], [0.84, 0.2, 0.96, 0.36, 7, LIGHTS, 1.1]] },
-  townhall_turn: { warp: [[0.35, 0.44, 0.375, 0.58, 'cloth', 0.9], [0.655, 0.44, 0.685, 0.56, 'cloth', 0.9], [0, 0, 0.12, 0.3, 'leaf', 1.4], [0.9, 0, 1, 0.3, 'leaf', 1.4], [0.36, 0.68, 0.94, 1, 'water', 0.8], [0.22, 0.36, 0.36, 0.52, 'breath', 0.5]], who: { hero: [0.29, 0.29] }, moths: [[0.14, 0.42, 9, 3], [0.955, 0.42, 9, 3]] },
-  townhall_walk1: { shown: 0.324, warp: [[0.02, 0.62, 0.32, 0.98, 'water', 0.7]] },
-  townhall_walk2: { shown: 0.663, warp: [[0.02, 0.62, 0.08, 0.98, 'water', 0.7], [0.48, 0.42, 0.65, 0.76, 'cloth', 1.4], [0.5, 0.26, 0.58, 0.42, 'hair', 1.2]] },
-  townhall_walk3: { warp: [[0.48, 0.42, 0.65, 0.76, 'cloth', 1.4], [0.68, 0.3, 0.8, 0.64, 'cloth', 1.6], [0.9, 0.2, 0.99, 0.62, 'hair', 2]] },
-  sayu_kick: { shake: 1, warp: [[0.16, 0.02, 0.34, 0.2, 'hair', 2.2], [0.86, 0.06, 1, 0.6, 'hair', 2.2], [0.4, 0.62, 0.66, 1, 'cloth', 1.6], [0.8, 0.66, 1, 1, 'cloth', 1.6]], who: { hero: [0.23, 0.63], sayu: [0.37, 0.17] }, stars: [[0.77, 0.2, 9, '255,240,190'], [0.71, 0.12, 6, '255,240,190']] },
-  sayu_wink: { warp: [[0.02, 0.12, 0.3, 0.84, 'hair', 1.8], [0.62, 0.2, 0.7, 0.6, 'hair', 1.1], [0.36, 0.66, 0.84, 0.92, 'breath', 0.9]], who: { sayu: [0.48, 0.34] }, stars: [[0.695, 0.295, 10, '255,220,110']], twinkle: [[0.62, 0.35, 1, 0.6, 9, LIGHTS, 3.4]] },
-  stuck: { say: { tick: [0.3, 0.2], page: [0.24, 0.42] }, windy: 0, warp: [[0.488, 0.53, 0.506, 0.595, 'flame', 1], [0.13, 0.41, 0.146, 0.455, 'flame', 0.8], [0.57, 0.06, 0.7, 0.18, 'swing', 0.5], [0.24, 0.52, 0.42, 0.66, 'breath', 0.6]], who: { grenkov: [0.35, 0.48], blanche: [0.555, 0.41] }, flies: [5, '255,190,120', 0.2, 0.9], snd: ['tick', 'page'] },
-  river: { warp: [[0.08, 0, 0.5, 0.26, 'leaf', 1.7], [0, 0.4, 0.21, 0.64, 'leaf', 0.8], [0.58, 0.7, 1, 0.86, 'water', 1], [0.58, 0.7, 0.7, 0.86, 'leaf', 0.7], [0, 0.74, 0.1, 1, 'leaf', 0.8]], birds: [[0.42, 0.02, 1, 0.24, 8, 2.4], [0.7, 0.62, 1, 0.8, 4, 2]], clouds: 0.28, dapple: [[0, 0.7, 0.6, 1, 0.26]] },
-  river_man: { warp: [[0.08, 0, 0.5, 0.26, 'leaf', 1.7], [0.58, 0.7, 1, 0.86, 'water', 1], [0.195, 0.6, 0.245, 0.82, 'swing', 0.5], [0, 0.74, 0.1, 1, 'leaf', 0.8]], birds: [[0.42, 0.02, 1, 0.24, 8, 2.4]], clouds: 0.4, dapple: [[0, 0.7, 0.6, 1, 0.26]] },
-  river_dark: { warp: [[0.12, 0, 0.56, 0.22, 'leaf', 2], [0.56, 0.4, 1, 0.62, 'water', 1], [0, 0.4, 0.09, 1, 'leaf', 1], [0.74, 0.52, 0.86, 0.66, 'leaf', 1]], clouds: 0.5, moths: [] },
-  will_face: { warp: [[0.6, 0.14, 0.73, 0.8, 'hair', 1.6], [0.12, 0, 0.42, 0.26, 'leaf', 1.6], [0.44, 0.1, 0.5, 0.6, 'hair', 0.9], [0.72, 0.76, 0.98, 0.98, 'water', 0.8], [0.88, 0.66, 1, 0.92, 'leaf', 0.8]], who: { e: [0.54, 0.38], n: [0.54, 0.38] }, clouds: 0.36 },
-  will_down: { warp: [[0.44, 0.04, 0.62, 0.34, 'hair', 1.4], [0.7, 0.1, 0.8, 0.5, 'hair', 1.6], [0.28, 0.2, 0.76, 0.52, 'breath', 1.6], [0.26, 0.4, 0.34, 0.76, 'cloth', 1]], clouds: 0.4 },
-  will_eyes: { warp: [[0.14, 0.2, 0.44, 0.48, 'smoke', 2.6], [0.76, 0.18, 1, 0.48, 'smoke', 2.6], [0.02, 0.05, 0.3, 0.95, 'hair', 1.6], [0.82, 0.5, 1, 1, 'hair', 1.6]] },
-  full_pair: { warp: [[0.6, 0.28, 0.7, 0.82, 'hair', 1.6], [0.83, 0.26, 0.94, 0.66, 'hair', 1.6], [0.17, 0.06, 0.24, 0.3, 'hair', 0.9], [0.1, 0.34, 0.34, 0.58, 'breath', 0.8], [0.66, 0.46, 0.88, 0.68, 'breath', 0.8], [0.3, 0, 0.56, 0.14, 'leaf', 1.6]], who: { grenkov: [0.28, 0.24], blanche: [0.745, 0.28] }, stars: [[0.485, 0.575, 9, '255,240,180']], clouds: 0.3 },
-  will_dead: { warp: [[0.14, 0, 0.58, 0.18, 'leaf', 1.4], [0.6, 0.42, 1, 0.56, 'water', 0.8]], clouds: 0.3 },
-  john_street: { warp: [[0.42, 0, 0.76, 0.32, 'leaf', 1.3], [0.79, 0.07, 0.845, 0.31, 'cloth', 1.3], [0.115, 0.5, 0.21, 0.88, 'cloth', 1], [0.33, 0.7, 1, 1, 'water', 0.8]], who: { john: [0.19, 0.11] }, cars: [[0.66, 0.6, 0.55, 1.1]], twinkle: [[0.62, 0.3, 1, 0.6, 10, LIGHTS, 1.6]], moths: [[0.75, 0.05, 12, 4]] },
-  john_rain1: { warp: [[0.08, 0.06, 0.3, 0.56, 'hair', 1], [0.16, 0.64, 0.84, 0.9, 'breath', 1]], twinkle: [[0.75, 0.2, 1, 0.98, 16, LIGHTS, 4]], drops: [[0.32, 0.5, 0.78, 2100], [0.62, 0.52, 0.8, 2900]] },
-  john_rain2: { warp: [[0.08, 0.06, 0.3, 0.56, 'hair', 1], [0.16, 0.64, 0.84, 0.9, 'breath', 1.2]], twinkle: [[0.75, 0.2, 1, 0.98, 16, LIGHTS, 4]], drops: [[0.505, 0.46, 0.56, 3600], [0.32, 0.5, 0.78, 2100], [0.62, 0.52, 0.8, 2900]] },
-  john_photo: { twinkle: [[0, 0, 0.16, 0.6, 8, LIGHTS, 4], [0.86, 0, 1, 0.5, 9, LIGHTS, 4]], stars: [[0.82, 0.69, 6, '255,250,230']] },
-  john_smile: { warp: [[0.13, 0.04, 0.3, 0.5, 'hair', 1], [0.16, 0.64, 0.84, 0.92, 'breath', 0.9]], twinkle: [[0.75, 0.12, 1, 0.9, 18, LIGHTS, 4.4]] },
-  world_rise: { windy: 1, warp: [[0, 0, 0.7, 0.14, 'smoke', 3], [0.7, 0.04, 1, 0.3, 'smoke', 3], [0, 0.54, 0.3, 0.96, 'smoke', 3], [0.6, 0.52, 1, 0.9, 'smoke', 3], [0, 0.16, 0.24, 0.6, 'swing', 2], [0.78, 0.14, 1, 0.56, 'swing', 2], [0.08, 0.6, 0.5, 0.94, 'cloth', 2.4], [0.3, 0.16, 0.44, 0.42, 'hair', 1.8]] },
-  world_sky: { windy: 1, warp: [[0.08, 0.14, 0.5, 0.5, 'smoke', 2], [0.52, 0.04, 0.98, 0.42, 'smoke', 2], [0.34, 0.78, 0.86, 0.96, 'water', 0.9]], traffic: [[0.33, 0.752, 0.86, 0.75, 6, 26000]], twinkle: [[0.1, 0.46, 0.98, 0.66, 14, LIGHTS, 1.1]] },
-  // the shops: signs floating up, a gleam across the card, and the doodles come alive
-  blanche: { windy: 0.2, sheen: 1, rise: ['++✚', 12, '255,255,255', 0.02, 0.6], stars: [[0.165, 0.07, 6, '255,255,255'], [0.4, 0.09, 8, '255,255,255'], [0.055, 0.35, 5, '255,255,255'], [0.285, 0.52, 7, '255,255,255'], [0.06, 0.865, 7, '255,255,255'], [0.28, 0.86, 7, '255,255,255'], [0.945, 0.13, 7, '255,255,255'], [0.21, 0.3, 4, '255,255,255']], warp: [[0.22, 0.05, 0.33, 0.2, 'swing', 1], [0.07, 0.14, 0.15, 0.27, 'swing', 0.9], [0.31, 0.22, 0.4, 0.38, 'swing', 0.9], [0.12, 0.35, 0.2, 0.52, 'swing', 1], [0.39, 0.45, 0.47, 0.62, 'swing', 1], [0.17, 0.64, 0.25, 0.83, 'swing', 1], [0.04, 0.56, 0.13, 0.7, 'swing', 0.9], [0.31, 0.66, 0.38, 0.8, 'swing', 0.9], [0.76, 0.3, 0.92, 0.5, 'breath', 0.8], [0.62, 0.76, 0.9, 0.93, 'cloth', 0.6]] },
-  missions: { windy: 0.1, sheen: 1, rise: ['✦✧', 12, '255,244,205', 0.02, 0.62], stars: [[0.053, 0.32, 8, '255,255,235'], [0.314, 0.07, 6, '255,255,235'], [0.66, 0.095, 8, '255,255,235'], [0.632, 0.2, 5, '255,255,235'], [0.478, 0.49, 7, '255,255,235'], [0.09, 0.585, 8, '255,255,235'], [0.143, 0.69, 6, '255,255,235'], [0.07, 0.81, 8, '255,255,235'], [0.95, 0.14, 6, '255,255,235']], warp: [[0.08, 0.05, 0.3, 0.49, 'smoke', 1.8], [0.31, 0.05, 0.62, 0.43, 'swing', 1.6], [0.17, 0.44, 0.44, 0.83, 'swing', 1.3], [0.735, 0.1, 0.765, 0.22, 'smoke', 1.6], [0.72, 0.28, 0.93, 0.5, 'breath', 0.8]], steam: [[0.75, 0.2, 22]] },
-  purrshop: { windy: 0.1, sheen: 1, rise: ['01<>/{};#', 16, '232,205,255', 0.02, 0.56], glitch: [[0.12, 0.08, 0.36, 0.4], [0.32, 0.36, 0.48, 0.58], [0.18, 0.52, 0.32, 0.8]], stars: [[0.355, 0.08, 8, '255,240,255'], [0.065, 0.26, 7, '255,240,255'], [0.645, 0.085, 7, '255,240,255'], [0.865, 0.14, 7, '255,240,255'], [0.272, 0.45, 6, '255,240,255'], [0.51, 0.42, 5, '255,240,255'], [0.07, 0.72, 7, '255,240,255'], [0.315, 0.865, 6, '255,240,255'], [0.487, 0.84, 6, '255,240,255']], warp: [[0.41, 0.05, 0.59, 0.35, 'breath', 1.2], [0.04, 0.37, 0.2, 0.62, 'swing', 1.2], [0.33, 0.6, 0.49, 0.75, 'swing', 1], [0.6, 0.24, 0.67, 0.44, 'hair', 0.9], [0.68, 0.3, 0.86, 0.5, 'breath', 0.8]] },
-  ilm_table: { windy: 0, flies: [6, '255,180,90', 0.05, 0.95] },
-  // the first oath skills
-  oath_kaz: { windy: 1, warp: [[0, 0, 1, 1, 'smoke', 0.5]] }, oath_isabella: { windy: 1 }, oath_winnie: { windy: 1 }, oath_john: { windy: 1 }, oath_sayu: { windy: 1 },
+  townhall: { say: { thunder: [0.7, 0.14] }, warp: [[0.35, 0.44, 0.375, 0.58, 'cloth', 0.9], [0.44, 0.44, 0.468, 0.56, 'cloth', 0.9], [0.655, 0.44, 0.685, 0.56, 'cloth', 0.9], [0, 0, 0.12, 0.3, 'leaf', 1.4], [0.9, 0, 1, 0.3, 'leaf', 1.4], [0, 0.82, 0.16, 1, 'leaf', 0.8], [0.08, 0.68, 0.94, 1, 'water', 0.8]] },
+  townhall_turn: { warp: [[0.35, 0.44, 0.375, 0.58, 'cloth', 0.9], [0.655, 0.44, 0.685, 0.56, 'cloth', 0.9], [0, 0, 0.12, 0.3, 'leaf', 1.4], [0.9, 0, 1, 0.3, 'leaf', 1.4], [0.36, 0.68, 0.94, 1, 'water', 0.8]] },
+  townhall_walk1: { shown: 0.324 },
+  townhall_walk2: { shown: 0.663, warp: [[0.48, 0.42, 0.65, 0.76, 'cloth', 1.4]] },
+  townhall_walk3: { warp: [[0.48, 0.42, 0.65, 0.76, 'cloth', 1.4], [0.68, 0.3, 0.8, 0.64, 'cloth', 1.6]] },
+  sayu_kick: { shake: 1, warp: [[0.16, 0.02, 0.34, 0.2, 'hair', 2.2], [0.86, 0.06, 1, 0.6, 'hair', 2.2], [0.4, 0.62, 0.66, 1, 'cloth', 1.6], [0.8, 0.66, 1, 1, 'cloth', 1.6]] },
+  stuck: { windy: 0, warp: [[0.488, 0.53, 0.506, 0.595, 'flame', 1], [0.13, 0.41, 0.146, 0.455, 'flame', 0.8]], snd: ['tick', 'page'] },
+  river: { warp: [[0.08, 0, 0.5, 0.26, 'leaf', 1.7], [0.7, 0.69, 1, 0.81, 'water', 1], [0, 0.74, 0.1, 1, 'leaf', 0.8]], birds: [[0.42, 0.02, 1, 0.24, 8, 2.4]], clouds: 0.28, dapple: [[0, 0.7, 0.6, 1, 0.26]] },
+  river_man: { warp: [[0.08, 0, 0.5, 0.26, 'leaf', 1.7], [0.7, 0.69, 1, 0.81, 'water', 1], [0, 0.74, 0.1, 1, 'leaf', 0.8]], clouds: 0.4, dapple: [[0, 0.7, 0.6, 1, 0.26]] },
+  river_dark: { warp: [[0.12, 0, 0.56, 0.22, 'leaf', 2], [0.6, 0.47, 1, 0.56, 'water', 1]], clouds: 0.5 },
+  will_face: { clouds: 0.36 },
+  will_down: { clouds: 0.4 },
+  will_eyes: { warp: [[0.14, 0.2, 0.44, 0.48, 'smoke', 2.6], [0.76, 0.18, 1, 0.48, 'smoke', 2.6]] },
+  full_pair: { warp: [[0.38, 0, 0.56, 0.13, 'leaf', 1.6]], clouds: 0.3 },
+  will_dead: { warp: [[0.14, 0, 0.58, 0.18, 'leaf', 1.4], [0.6, 0.46, 1, 0.54, 'water', 0.8]], clouds: 0.3 },
+  john_street: { warp: [[0.42, 0, 0.76, 0.32, 'leaf', 1.3], [0.79, 0.07, 0.845, 0.31, 'cloth', 1.3], [0.33, 0.7, 1, 1, 'water', 0.8]] },
+  john_rain2: { drops: [[0.505, 0.46, 0.56, 3600]] },
+  world_rise: { windy: 1, warp: [[0, 0, 0.7, 0.14, 'smoke', 3], [0.7, 0.04, 1, 0.3, 'smoke', 3], [0, 0.54, 0.3, 0.96, 'smoke', 3], [0.6, 0.52, 1, 0.9, 'smoke', 3], [0.08, 0.6, 0.5, 0.94, 'cloth', 2.4], [0.3, 0.16, 0.44, 0.42, 'hair', 1.8]] },
+  world_sky: { windy: 1, warp: [[0.08, 0.14, 0.5, 0.5, 'smoke', 2], [0.52, 0.04, 0.98, 0.42, 'smoke', 2], [0.34, 0.78, 0.86, 0.96, 'water', 0.9]], traffic: [[0.33, 0.752, 0.86, 0.75, 6, 26000]] },
 };
 
 // ---- the painting itself, moving. The part that moves is laid over itself a sliver at a time, each sliver bent by a wave that dies away to nothing at the
-// edges: in rows pushed sideways (most kinds), or in columns pushed up and down (breath, tape)
+// edges: in rows pushed sideways (most kinds), or in columns pushed up and down (tape)
 const WARP = { // u, v: where in the patch (0 to 1); t: ms; g: the wind here; n: which patch. How far it goes, -1 to 1
   water: (u, v, t, g, n) => (0.35 + 0.65 * v) * (0.62 * Math.sin(v * 46 + u * 5 - t / 330 + n) + 0.38 * Math.sin(v * 83 - u * 9 + t / 230)),
   leaf: (u, v, t, g, n) => (0.3 + 0.9 * g) * (0.7 * Math.sin(t / 1050 + v * 2.6 + u * 3.4 + n * 2) + 0.42 * g * Math.sin(t / 290 + v * 6 + u * 7 + n)) - 0.35 * g,
@@ -167,8 +126,6 @@ const WARP = { // u, v: where in the patch (0 to 1); t: ms; g: the wind here; n:
   smoke: (u, v, t, g, n) => 0.7 * Math.sin(v * 7 + t / 720 + n * 2 + u * 2) + 0.4 * Math.sin(v * 13 + t / 410 + u * 4 + n),
   flame: (u, v, t, g, n) => (1 - v) * (0.8 * (wob(t / 95 + n * 13) - 0.5) * 2 + 0.5 * Math.sin(v * 5 + t / 85)),
   swing: (u, v, t, g, n) => Math.sin(t / 1150 + n * 1.7) + 0.2 * Math.sin(t / 470 + n),
-  breath: (u, v, t, g, n) => -0.5 - 0.5 * Math.sin(t / 1050 + n * 1.3),
-  shiver: (u, v, t, g, n) => (0.3 + 0.7 * Math.max(0, Math.sin(t / 900 + n * 2.1))) * (0.7 * Math.sin(t / 34 + n) + 0.3 * Math.sin(t / 21 + v * 5)),
   tape: (u, v, t, g, n) => (0.3 + g) * (0.7 * Math.sin(u * 22 - t / 260 + n) + 0.4 * Math.sin(u * 37 - t / 170)),
 };
 const edge0 = (k, a) => ease01(Math.min(1, k / a)) * ease01(Math.min(1, (1 - k) / a)); // 0 at both ends, 1 in between; a: how soon
@@ -177,11 +134,11 @@ function warpAll(x, W, H, t, im, list, windy) {
   x.save(); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = q === 2 ? 'high' : 'low';
   list.forEach(([x0, y0, x1, y1, kind, amp], n) => {
     const [ax, ay] = airAt(x0, y0), [bx, by] = airAt(x1, y1), w = bx - ax, h = by - ay, f = WARP[kind]; if (w < 1 || h < 1 || bx < 0 || ax > W || by < 0 || ay > H) return;
-    if (kind === 'breath' || kind === 'tape') { // columns: the top and the bottom of each stay where they are, what's between is pushed up or down
+    if (kind === 'tape') { // columns: the top and the bottom of each stay where they are, what's between is pushed up or down
       const step = Math.max(q === 2 ? 2.4 : 5, w / 90), N = Math.ceil(w / step);
       for (let i = 0; i < N; i++) {
         const u0 = i / N, u = (i + 0.5) / N, px = ax + u0 * w, pw = w / N; if (px + pw < 0 || px > W) continue;
-        const d = amp * f(u, 0.5, t, g, n) * edge0(u, kind === 'tape' ? 0.1 : 0.32), sx = (x0 + (x1 - x0) * u0) * m.iw, sw = ((x1 - x0) * m.iw) / N, K = 4;
+        const d = amp * f(u, 0.5, t, g, n) * edge0(u, 0.1), sx = (x0 + (x1 - x0) * u0) * m.iw, sw = ((x1 - x0) * m.iw) / N, K = 4;
         for (let j = 0; j < K; j++) { const v0 = j / K, v1 = (j + 1) / K, d0 = d * Math.sin(v0 * Math.PI), d1 = d * Math.sin(v1 * Math.PI), sy = (y0 + (y1 - y0) * v0) * m.ih, sh = ((y1 - y0) * m.ih) / K; x.drawImage(im, sx, sy, sw, sh, px, ay + v0 * h + d0, pw + 0.02, h / K + d1 - d0); }
       }
       return;
@@ -201,105 +158,40 @@ function warpAll(x, W, H, t, im, list, windy) {
   x.restore();
 }
 
-// ---- the camera, over a story picture. It closes in slowly when the picture comes up, then never quite stops wandering; when somebody in the picture talks, it leans towards
-// them, and a shock makes it start. Not on the maps, the shops' cards and the strips (STILL, ambience.js)
-const cam = { key: null, t0: 0, last: 0, x: 0.5, y: 0.42, z: 0, who: null, hot: 0, start: -1e9, now: 0 }; // t0: counted from when the picture first came up, not from setArt: talking in front of the same one doesn't start it over
+// ---- the camera, over a story picture: it closes in, very slowly, for as long as it takes to look at it, and then it's still. A shock makes it start. Not on the maps, the
+// shops' cards and the strips (STILL, ambience.js)
+const cam = { key: null, t0: 0, start: -1e9 }; // t0: counted from when the picture first came up, not from setArt: talking in front of the same one doesn't start it over
 const JUMPY = new Set(['shock', 'gasp', 'yell', 'shout', 'fury']);
-function camSpeaks(who, mood) { // a line starts (talk(), ui.js)
-  cam.who = who ? who.split(':')[0] : null; cam.hot = mood === 'hurt' || mood === 'cry' || mood === 'angry' || mood === 'glare' ? 0.02 : 0;
-  if (who && JUMPY.has(mood)) cam.start = clock();
-}
+function camSpeaks(who, mood) { if (who && JUMPY.has(mood)) cam.start = clock(); } // a line starts (talk(), ui.js)
 function camPush(key, t) { // how much closer than the whole picture
-  const dt = clamp(t - cam.last, 0, 120), fresh = cam.key !== key; cam.last = t;
-  if (fresh) { cam.key = key; cam.t0 = t; }
+  if (cam.key !== key) { cam.key = key; cam.t0 = t; }
   if (STILL.has(key) || CALM.matches || !airLevel()) return 0;
-  const face = cam.who && ((LIFE[key] || {}).who || {})[cam.who], k = clamp((t - cam.t0) / 26000, 0, 1), rest = 0.05 * (1 - (1 - k) * (1 - k));
-  const to = face ? 0.055 + cam.hot : 0; if (fresh) cam.z = 0; cam.z += (to - cam.z) * (1 - Math.exp(-dt / 1100)); cam.face = face || null; cam.dt = dt; cam.fresh = fresh;
-  const s = t - cam.start, jump = s < 1600 ? 0.03 * ease01(s / 90) * Math.exp(-s / 330) : 0;
-  return rest + cam.z + jump;
-}
-// where in the slack that leaves the camera stands: x and y, 0 to 1. fx, fy: where it would like to be (0.5: the middle); px, py: how much slack there is for the asking
-function camAim(iw, ih, sx, sy, sw, sh, w, h, t) {
-  const f = cam.face, drift = (n) => 0.5 + 0.5 * Math.sin(t / (n ? 9100 : 12300) + hsh((cam.key || '').length * 7 + n) * 6.28);
-  const tx = f ? clamp((f[0] * iw - sx - w / 2) / (sw - w), 0, 1) : 0.1 + 0.8 * drift(0), ty = f ? clamp((f[1] * ih - sy - h * 0.4) / (sh - h), 0, 1) : 0.16 + 0.56 * drift(1), k = cam.fresh ? 1 : 1 - Math.exp(-(cam.dt || 16) / 1300);
-  cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; cam.fresh = false; return [cam.x, cam.y];
+  const k = clamp((t - cam.t0) / 26000, 0, 1), s = t - cam.start;
+  return 0.045 * (1 - (1 - k) * (1 - k)) + (s < 1600 ? 0.03 * ease01(s / 90) * Math.exp(-s / 330) : 0);
 }
 
-// ---- the small things. Behind the people (lifeBack: the painting moving, what goes by) and over it all (lifeFront: what floats, falls and glitters)
+// ---- the rest of it, under the people and the weather
 function lifeBack(x, W, H, t, key, im, k) {
   const e = LIFE[key]; if (!e) return;
   if (e.warp && !CALM.matches) warpAll(x, W, H, t, im, e.warp, e.windy ?? 1);
-  if (e.glitch && !CALM.matches) e.glitch.forEach((r, i) => drawGlitch(x, t, im, r, i));
-  if (e.spin && !CALM.matches) e.spin.forEach(([fx, fy, r, ms]) => { const [px, py] = airAt(fx, fy), R = r * airMap.iw * airMap.kx, s = r * airMap.iw; x.save(); x.beginPath(); x.arc(px, py, R, 0, 7); x.clip(); x.translate(px, py); x.rotate((t / ms) * 6.283 + 0.5 * Math.sin(t / 900)); x.globalAlpha = 1; x.drawImage(im, fx * im.width - s, fy * im.height - s, s * 2, s * 2, -R, -R, R * 2, R * 2); x.restore(); });
   soft(x);
   if (e.clouds || e.dapple) drawShade(x, W, H, t, e.clouds, k === 1 ? e.dapple : null);
   if (e.birds) drawBirds(x, t, e.birds);
   x.globalCompositeOperation = 'lighter';
   if (e.rush) drawRush(x, t, e.rush);
-  if (e.cars) drawCars(x, W, H, t, e.cars, key);
-  if (e.sweep) drawSweep(x, W, H, t, e.sweep, key);
   if (e.traffic) drawTraffic(x, t, e.traffic);
-  airList(e.twinkle).forEach(([x0, y0, x1, y1, n, col, r = 1.4], j) => { for (let i = 0; i < n * k; i++) { const T = 2600 + 3800 * hsh(i + j * 31), u = t / T + hsh(i * 3 + j), c = Math.floor(u), [px, py] = airAt(x0 + (x1 - x0) * hsh(c * 7 + i * 13 + j), y0 + (y1 - y0) * hsh(c * 11 + i * 5 + j)); dab(x, r > 2 ? 'puff' : 'dot', col, px, py, r * (r > 2 ? 1.5 : 1), (r > 2 ? 0.34 : 0.85) * Math.pow(Math.sin((u - c) * Math.PI), 2)); } });
   airList(e.scan).forEach(([x0, y0, x1, y1, col, ms]) => { const [ax, ay] = airAt(x0, y0), [bx, by] = airAt(x1, y1), p = (t % ms) / ms, px = ax + (bx - ax) * p, tail = (bx - ax) * 0.4; x.save(); x.beginPath(); x.rect(ax, ay, bx - ax, by - ay); x.clip(); const g = x.createLinearGradient(px - tail, 0, px, 0); g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(1, `rgba(${col},0.42)`); x.globalAlpha = 1; x.fillStyle = g; x.fillRect(px - tail, ay, tail, by - ay); x.fillStyle = `rgba(${col},0.8)`; x.fillRect(px, ay, 0.7, by - ay); x.restore(); });
-  airList(e.moths).forEach(([fx, fy, r, n], j) => { const [px, py] = airAt(fx, fy); for (let i = 0; i < n; i++) { const a = t / (420 + 160 * hsh(i + j)) + i * 2.1, d = r * (0.55 + 0.5 * wob(t / 700 + i * 9)); dab(x, 'dot', '255,228,180', px + Math.cos(a) * d * 1.2, py + Math.sin(a * 1.31) * d * 0.7, 1.15, 0.5 + 0.4 * Math.abs(Math.sin(t / 60 + i))); } });
   x.globalCompositeOperation = 'source-over';
   airList(e.rings).forEach(([x0, y0, x1, y1, n], j) => { for (let i = 0; i < n; i++) { const T = 2300 + 1900 * hsh(i + j), u = t / T + hsh(i * 5 + j), c = Math.floor(u), p = Math.min(1, (u - c) * 1.6), [px, py] = airAt(x0 + (x1 - x0) * hsh(c * 3 + i), y0 + (y1 - y0) * hsh(c * 5 + i + j)); ripple(x, px, py, 9, p, 0.4); } });
   airList(e.drops).forEach(([fx, y0, y1, ms]) => { const [px, ay] = airAt(fx, y0), [, by] = airAt(fx, y1), p = (t % ms) / ms, f = clamp((p - 0.5) / 0.22, 0, 1), hang = p < 0.5 ? p * 2 : 1; x.globalAlpha = 0.85; x.fillStyle = 'rgba(214,230,255,0.9)'; if (f < 1) { const py = ay + (by - ay) * f * f; x.beginPath(); x.ellipse(px, py, 0.7 * hang, (0.8 + 1.6 * f) * hang, 0, 0, 7); x.fill(); } else if (by - ay > 30) ripple(x, px, by, 8, (p - 0.72) / 0.28, 0.55); });
-  airList(e.steam).forEach((s) => drawSteam(x, t, s));
   if (e.spray) e.spray.forEach(([fx, fy, h, n]) => { const [px, py] = airAt(fx, fy); for (let i = 0; i < n * k; i++) { const p = (t / 1150 + hsh(i)) % 1, d = (hsh(i + 5) - 0.5) * 2; dab(x, 'dot', '235,246,255', px + d * h * 0.85 * p + wind(t) * 4 * p, py - h * 4 * p * (1 - p) * (0.65 + 0.35 * hsh(i + 9)), 0.9, 0.8 * (1 - p * 0.6)); } });
   x.globalAlpha = 1;
 }
 const ripple = (x, px, py, r, p, a) => { if (p <= 0 || p >= 1) return; x.globalAlpha = a * (1 - p); x.strokeStyle = '#d3e2ff'; x.lineWidth = 0.6; [p, p - 0.28].forEach((q) => { if (q > 0) { x.beginPath(); x.ellipse(px, py, r * q, r * q * 0.32, 0, 0, 7); x.stroke(); } }); };
-function lifeFront(x, W, H, t, key, k) {
-  const e = LIFE[key]; if (!e) return;
-  soft(x);
-  if (e.petals) drawLeaves(x, W, H, t * 0.8 + 5000, [Math.ceil(e.petals[0] * k), e.petals[1]]);
-  airList(e.bubbles).forEach(([x0, y0, x1, y1, n], j) => { const [ax, ay] = airAt(x0, y0), [bx, by] = airAt(x1, y1); for (let i = 0; i < n; i++) { const p = (t / (1700 + 1500 * hsh(i + j)) + hsh(i * 3 + j)) % 1; x.globalAlpha = 0.75 * Math.sin(p * Math.PI); x.fillStyle = '#ffe9b0'; x.beginPath(); x.arc(ax + (bx - ax) * hsh(i * 7 + j) + Math.sin(t / 260 + i) * 0.5, by - (by - ay) * p, 0.5 + 0.35 * hsh(i), 0, 7); x.fill(); } });
-  x.globalCompositeOperation = 'lighter';
-  if (e.flies) { const [n, col, y0, y1] = e.flies; for (let i = 0; i < n * k; i++) { const px = W * (0.5 + 0.52 * Math.sin(t / (9000 + 5000 * hsh(i)) + i * 2.4) * Math.cos(t / 15000 + i)), py = H * (y0 + (y1 - y0) * (0.5 + 0.5 * Math.sin(t / (5200 + 3000 * hsh(i + 3)) + i * 1.7))), a = Math.pow(Math.max(0, Math.sin(t / (900 + 700 * hsh(i + 8)) + i * 2)), 2); dab(x, 'puff', col, px, py, 6, 0.24 * a); dab(x, 'dot', col, px, py, 1.7, a); } }
-  airList(e.stars).forEach(([fx, fy, r, col], i, all) => { const T = 900 + all.length * 620, p = ((t + i * (T / all.length)) % T) / 900; if (p > 1) return; const [px, py] = airAt(fx, fy); sparkle(x, px, py, r * Math.sin(p * Math.PI), col, p * 0.7); });
-  x.globalCompositeOperation = 'source-over';
-  if (e.rise) drawRise(x, W, H, t, e.rise, k);
-  if (e.sheen) { const T = 7200, p = (t % T) / 1500; if (p < 1) { const px = -W * 0.3 + W * 1.6 * ease01(p), g = x.createLinearGradient(px - 34, 0, px + 34, 22); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,0.2)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.globalAlpha = 1; x.fillStyle = g; x.fillRect(0, 0, W, H); } }
-  if (e.film) drawFilm(x, W, H, t);
-  x.globalAlpha = 1;
-}
-function sparkle(x, px, py, r, col, turn = 0) { // four points of light
-  if (r <= 0.1) return; dab(x, 'puff', col, px, py, r * 1.3, 0.5); x.globalAlpha = 1; x.fillStyle = `rgb(${col})`; x.save(); x.translate(px, py); x.rotate(turn * 0.5);
-  x.beginPath(); for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283, d = i % 2 ? r * 0.16 : r; x[i ? 'lineTo' : 'moveTo'](Math.cos(a) * d, Math.sin(a) * d); } x.closePath(); x.fill(); x.restore();
-}
-const signs = {}; // each letter, drawn once
-function signPic(ch, col) {
-  const k = ch + col; if (signs[k]) return signs[k];
-  const c = document.createElement('canvas'), y = c.getContext('2d'); c.width = c.height = 48; y.fillStyle = `rgb(${col})`; y.textAlign = 'center'; y.textBaseline = 'middle';
-  if (ch === '+' || ch === '✚') { const a = ch === '+' ? 5 : 8; y.beginPath(); y.roundRect ? y.roundRect(24 - a, 8, a * 2, 32, 3) : y.rect(24 - a, 8, a * 2, 32); y.roundRect ? y.roundRect(8, 24 - a, 32, a * 2, 3) : y.rect(8, 24 - a, 32, a * 2); y.fill(); }
-  else if (ch === '✦' || ch === '✧') { y.beginPath(); for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283, d = i % 2 ? 5 : 21; y[i ? 'lineTo' : 'moveTo'](24 + Math.cos(a) * d, 24 + Math.sin(a) * d); } y.closePath(); if (ch === '✦') y.fill(); else { y.strokeStyle = y.fillStyle; y.lineWidth = 2.6; y.stroke(); } }
-  else { y.font = '700 34px ui-monospace,Menlo,Consolas,monospace'; y.fillText(ch, 24, 26); }
-  return (signs[k] = c);
-}
-function drawRise(x, W, H, t, [what, n, col, x0, x1], k) {
-  const [ax] = airAt(x0, 0), [bx] = airAt(x1, 0), set = [...what];
-  for (let i = 0; i < n * k; i++) {
-    const T = 9000 + 8000 * hsh(i + 2), u = t / T + hsh(i * 3), c = Math.floor(u), p = u - c, s = 5 + 7 * hsh(i + c * 3), px = ax + (bx - ax) * hsh(c * 5 + i * 1.3) + Math.sin(t / 1500 + i * 2) * 5, py = H * (1.05 - 1.12 * p);
-    x.save(); x.globalAlpha = 0.5 * Math.sin(p * Math.PI); x.translate(px, py); x.rotate(0.24 * Math.sin(t / 1300 + i)); x.drawImage(signPic(set[(i + c) % set.length], col), -s / 2, -s / 2, s, s); x.restore();
-  }
-}
-function drawGlitch(x, t, im, [x0, y0, x1, y1], i) { // a tenth of a second of bad signal, every few seconds
-  const T = 4300 + i * 900, u = t / T + i * 0.37, c = Math.floor(u), p = (u - c) * T; if (p > 260 || (p > 110 && p < 170)) return;
-  const [ax, ay] = airAt(x0, y0), [bx, by] = airAt(x1, y1), N = 7; x.globalAlpha = 1;
-  for (let j = 0; j < N; j++) { const d = (hsh(c * 3 + j + Math.floor(p / 60)) - 0.5) * 11; x.drawImage(im, x0 * im.width, (y0 + ((y1 - y0) * j) / N) * im.height, (x1 - x0) * im.width, ((y1 - y0) / N) * im.height, ax + d, ay + ((by - ay) * j) / N, bx - ax, (by - ay) / N); }
-}
 function drawRush(x, t, list) { // rain, lamps and shopfronts streaking past a bus window
   list.forEach(([x0, y0, x1, y1], r) => {
     const [ax, ay] = airAt(x0, y0), [bx, by] = airAt(x1, y1), w = bx - ax, h = by - ay; x.save(); x.beginPath(); x.rect(ax, ay, w, h); x.clip();
     for (let i = 0; i < 7; i++) { const T = 900 + 1500 * hsh(i + r), u = t / T + hsh(i * 3 + r), c = Math.floor(u), p = u - c, py = ay + h * hsh(c * 7 + i), px = bx + w * 0.4 - p * w * 1.8, a = 0.5 * hsh(c + i * 5); x.save(); x.translate(px, py); x.scale(2.6, 0.5); dab(x, 'puff', i % 3 ? '255,206,140' : '170,200,255', 0, 0, 7 + 8 * hsh(c + i), a); x.restore(); }
     x.restore();
   });
-}
-function drawFilm(x, W, H, t) { // it's old: it flickers, and there are scratches and hairs on it
-  const c = Math.floor(t / 90), m = airMap; x.save(); x.beginPath(); x.rect(m.dx, m.dy, m.dw, m.dh); x.clip();
-  x.globalAlpha = 0.05 + 0.07 * hsh(c); x.fillStyle = hsh(c + 5) > 0.5 ? '#ffe9c0' : '#1c0e04'; x.fillRect(0, 0, W, H);
-  for (let i = 0; i < 3; i++) { const s = Math.floor(t / (700 + 500 * i)); if (hsh(s * 3 + i) < 0.45) continue; x.globalAlpha = 0.16 + 0.12 * hsh(c + i); x.fillStyle = '#ffeccb'; x.fillRect(W * hsh(s * 7 + i) + (hsh(c + i) - 0.5) * 1.2, 0, 0.5, H); }
-  for (let i = 0; i < 5; i++) { if (hsh(c * 3 + i) < 0.6) continue; x.globalAlpha = 0.5; x.fillStyle = hsh(c + i) > 0.5 ? '#2a1608' : '#fff0d2'; x.beginPath(); x.ellipse(W * hsh(c * 11 + i), H * hsh(c * 13 + i), 0.5 + 1.1 * hsh(c + i * 3), 0.6, hsh(c) * 3, 0, 7); x.fill(); }
-  x.restore();
 }

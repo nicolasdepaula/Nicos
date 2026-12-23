@@ -38,8 +38,11 @@ Read README.md first (how to run, lint and test; where everything is). This file
   on the stage (`view.rest`) until a picture or a talk takes over; people who talk before a fight can stand on it (`view.live: true`). The one hard cut is the end of the dream. A tall picture goes in `TILT` (stage.js): the camera travels up it. `body.bare` hides the health bars and the log for a scene (the game over, `arcWorld()`; `view.azure` is its blue miasma). `view.still` is a scene with the rain but no music. A square picture goes in `SQUARE` (shown whole, blurred at the sides), one whose subject is at the very bottom in `LIFT`; `view.drain` takes the colour out slowly.
 - Horror (js/game/dread.js): `dread(k)` closes the dark in and starts the heartbeat (0 to 1; it eases off by itself after two rounds of a fight), `loom(id)` puts a creature's own sprite in
   the dark, `shudder()` jolts. When blows do nothing, `after: shaken(lines)` has him say so, more scared each time. A tinge: no gore, and be gentle with the children.
-- Every scene is alive, not just the first ones. A new picture gets a line in `LIFE` (js/game/living.js, explained at the top: what in the painting moves, `who` is where each speaker's face is so the camera leans
-  that way, what goes by), in `RAIN` (js/game/weather.js) if it isn't an ordinary rainy night, and in `PLACE_NAMES` (js/game/words.js) if it's a place you arrive at. Dry places go in `DRY`, indoor ones in `INDOOR` (stage.js); a room with a `pane` in `AIR` has the rain on its window. The `alive` test checks them.
+- Movement only where a scene calls for it. The user asked for this: "if the scene requires no movement, please don't find things to add movement". A new picture gets a line in `LIFE`
+  (js/game/living.js, explained at the top) only if the painting itself shows something that would move: rain on wet ground, a river, leaves and cloth outdoors, a flame, smoke, a bus going along. Most have none.
+  No breathing, no hair stirring indoors, no lamps swinging, no glints, glitter or things floating up, on pictures, portraits, menus or shops; keep every zone off stone, people and lampposts (look at it on the painting first).
+  It also gets one in `RAIN` (js/game/weather.js) if it isn't an ordinary rainy night, and in `PLACE_NAMES` (js/game/words.js) if it's a place you arrive at. Dry places go in `DRY`, indoor ones in `INDOOR` (stage.js).
+- Rain on a window: only one you can see out of, never boarded up, curtained or frosted. `pane` in `AIR` is its glass, each pane traced (`glass()`, or a list of points), clear of the frame and of anybody in front of it. `wet: 1` is a room with no such window where the rain on the roof is heard. The `alive` test checks all of this.
 - When the words say the rain changes, it changes: `rainTo(level, ms)` in the line's cue. Free days follow the day's weather (`BY_DAY`, `wx()`). The wind (`wind(t)`) is one for everything: rain, leaves, cloth, smoke.
 - Talk moves by itself (`sayWords()`, words.js): CAPITALS shake, laughs bounce, "!" pops, angels glow, daemons flicker, a line in (brackets) is a thought. Capitals that aren't shouting go in `CAPS_OK`. Nothing is needed in the line itself; never type out effects.
 - A new picture gets a line in `AIR` (js/game/ambience.js): flickering lights, fog, dust, steam, rain on its windows, sounds. Places
@@ -87,6 +90,11 @@ Read README.md first (how to run, lint and test; where everything is). This file
 - Fights outside the story pass `scale: true`, so enemies grow with the player's level (`D.GROW`, each enemy's `lv`).
 - Ranks: `RANKS`, `starsOf(id)`, `foeStars(id)` (story-ch4.js). Stars show only after Mr. Grenkov explains them (`S.seen.rank`), a creature's only once it's beaten. A new exorcist needs a line in `RANKS`.
 - A mission's place and its pin on the map are in `JOB_PLACES` (city.js). Pins must not cover each other on a phone.
+
+## Pictures that don't come
+- js/art.js asks again for a file that fails (`TRIES`), and never keeps an empty sprite. `A.img[key]` cuts a sprite from its sheet the moment it's asked for; `A.missing()` is how many files still aren't here. If any are missing when the game
+  starts, the loading screen says so (`needPictures()`, boot.js). A fight asks for its enemies' sheets first (`A.ready(ids)`).
+- A phone short of memory can empty every canvas. Anything new that's painted once and kept in a canvas gets its name in the `A.lost.push()` at the end of boot.js, which throws them all away to be made again. The `sheets` test covers all of it.
 
 ## Code style
 - Plain browser JavaScript, no build step. Strict mode, shared global scope across `js/game/*.js`.

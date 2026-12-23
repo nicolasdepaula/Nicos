@@ -66,6 +66,7 @@ const newFoe = (id, x, { hpMul = 1, atkMul = 1, scale = false, eidPr = null } = 
 //               onKnit(f), onRenew(f) (a foe with e.renew starts to mend itself, the first time; and each time it's as good as new)
 //   losing      again (losing offers Fight again: the same fight, from the same HP, SP and items; also when there's no onLose)
 function battle(ids, opt) {
+  A.ready(ids); // are their pictures really there? (art.js)
   const xs = slots()[ids.length];
   const snap = { ids, ...fightSnap() }; // for Fight again
   B = { opt, snap, round: 0, guard: {}, wing: {}, ps: {}, foes: ids.map((id, k) => newFoe(id, xs[k], opt)) };
@@ -104,7 +105,7 @@ function addFoe(id) {
   if (B.foes.filter((f) => f.hp > 0).length >= 3) return false;
   const used = B.foes.filter((f) => f.hp > 0).map((f) => f.x);
   const x = slots()[3].find((p) => !used.some((u) => Math.abs(u - p) < 50)) ?? slots()[3][2];
-  const f = newFoe(id, x, { ...B.opt, hpMul: 1 }); metFoe(id);
+  A.ready([id]); const f = newFoe(id, x, { ...B.opt, hpMul: 1 }); metFoe(id);
   B.foes = B.foes.filter((g) => g.hp > 0 || g.fadeAt > clock()); B.foes.push(f); view.enemies = B.foes;
   f.tag = foeTag(f); stage.ov.append(f.tag);
   nameFoes(); armsNote([f]);

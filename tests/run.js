@@ -1,6 +1,6 @@
 // Smoke tests: the game played by a bot in a headless browser, looking for errors and dead ends.
 //   npm test              every test (the long ones take a few minutes each)
-//   npm test quick        just the fast ones (boot, steps, storage, free, boss, table, knit, sayu, full, loop, skills, oaths, john, arc, shop, music, alive)
+//   npm test quick        just the fast ones (boot, steps, storage, free, boss, table, knit, sayu, full, loop, skills, oaths, john, arc, shop, music, alive, sheets)
 //   npm test bar steps    only the tests named (folk: every townsfolk encounter on the city map)
 //   SHOTS=1 npm test ...  also save screenshots to tests/out/
 //   JOBS=1 npm test ...   one at a time (four run side by side otherwise, each in its own browser profile)
@@ -685,16 +685,19 @@ const TESTS = {
     if (r.boots || r.brig !== 1 || r.band || r.cash !== r.want || !r.cheap) throw new Error('selling: ' + JSON.stringify(r));
     await bot.click(/^Done/); if (!(await p.evaluate(() => window.left))) throw new Error('no way out of the shop');
   },
-  // the city alive: every picture has its light and its movement, it rains where it should and as hard as it should, the words of a talk are all there however they come in, and the effects come back after a slow patch
+  // the scenes: what moves in a picture is only what would (weather, water, cloth outdoors, flames), it rains where it should and as hard as it should, the words of a talk are all there however they come in, and the effects come back after a slow patch
   async alive(bot) {
     const { p } = bot;
     await bot.seed((s) => { Object.assign(s, { ch: 2, chStep: 'kaz1', tut: 0, lvl: 5 }); }); await p.waitForFunction(() => S && stage, null, { timeout: 20000 });
     const bad = await p.evaluate(async () => {
       const out = [], need = (ok, m) => { if (!ok) out.push(m); }, rest = async (ms) => { await new Promise((r) => setTimeout(r, ms)); for (let i = 0; i < 4; i++) await new Promise((r) => requestAnimationFrame(r)); }, real = (k) => (A.img['art_' + k] || {}).width || k === 'dream';
       const pics = GALLERY.flatMap(([, l]) => l.map(([k]) => k)).filter((k) => !SPLASH.has(k));
-      pics.forEach((k) => { need(AIR[k] || LIFE[k] || STILL.has(k), `${k}: nothing in the air (AIR, ambience.js)`); need(LIFE[k] || STILL.has(k), `${k}: nothing in it moves (LIFE, living.js)`); });
+      pics.forEach((k) => need(AIR[k] || STILL.has(k) || /^oath/.test(k), `${k}: no light of its own (AIR, ambience.js)`));
       [LIFE, RAIN, PLACE_NAMES].forEach((o, i) => Object.keys(o).forEach((k) => need(real(k), `${['LIFE', 'RAIN', 'PLACE_NAMES'][i]}: no such picture as ${k}`)));
-      Object.entries(LIFE).forEach(([k, e]) => { (e.warp || []).forEach((w) => need(w[0] < w[2] && w[1] < w[3] && WARP[w[4]], `${k}: a warp that makes no sense: ${w}`)); Object.keys(e.say || {}).forEach((s) => need(SOUND_WORDS[s], `${k}: no words for ${s}`)); });
+      Object.entries(LIFE).forEach(([k, e]) => { (e.warp || []).forEach((w) => need(w[0] < w[2] && w[1] < w[3] && WARP[w[4]], `${k}: a warp that makes no sense: ${w}`)); Object.keys(e.say || {}).forEach((s) => need(SOUND_WORDS[s], `${k}: no words for ${s}`));
+        const kinds = (e.warp || []).map((w) => w[4]); if (INDOOR.has(k)) need(kinds.every((w) => w === 'flame' || w === 'smoke') && !e.clouds && !e.birds && !e.dapple, `${k}: the wind's blowing indoors: ${kinds}`); else if (kinds.includes('water')) need(RAIN[k] || /river|city/.test(k), `${k}: the ground ripples, and it isn't raining`); });
+      // rain on a window: indoors only, on glass that's been traced, and nowhere the window is boarded up
+      Object.entries(AIR).forEach(([k, e]) => { if (e.pane) need(INDOOR.has(k) || k === 'home' || k === 'aftermath', `${k}: rain on a window, outdoors`); (e.pane || []).forEach((g) => need(g.length >= 6 && g.length % 2 === 0 && g.every((n) => n >= 0 && n <= 1), `${k}: a pane that isn't one: ${g}`)); }); need(!AIR.hinside.pane && !AIR.toilet.pane, 'rain on a window nobody can see out of');
       // the rain, picture by picture, and in a fight
       const lv = async (k) => { clearStage('story', { art: null }); setArt(k, 1); await rest(350); return sky.now; }, wet = {}; for (const k of ['cemetery', 'site', 'river', 'full_pair', 'home', 'walk', 'hhouse', 'cemhurt', 'lantern', 'door']) wet[k] = await lv(k);
       ['cemetery', 'site', 'river', 'full_pair', 'home'].forEach((k) => need(!wet[k], `it's raining in ${k}`)); need(wet.door > 0 && wet.door < wet.lantern + 0.12 && wet.lantern < wet.walk && wet.walk < wet.hhouse && wet.cemhurt > 0.7, 'how hard it rains: ' + JSON.stringify(wet));
@@ -719,10 +722,25 @@ const TESTS = {
     await p.evaluate(() => { document.querySelectorAll('.talk').forEach((e) => e.remove()); OPT.text = 1; clearStage('story', { art: null }); setArt('walk', 1); window.said = 0; talk([['hero', 'stern', `One. Two, three. ${'And so on and so forth, '.repeat(12)}the end.`], ['hero', 'stern', `Four.`]]).then(() => { window.said = 1; }); });
     await wait(300); const lit = await p.evaluate(() => [document.querySelectorAll('.talk .w.in').length, document.querySelectorAll('.talk .w').length]); if (!lit[0] || lit[0] >= lit[1]) throw new Error('typing: ' + lit);
     await p.click('.talk', { force: true }); await wait(80); const all = await p.evaluate(() => [...document.querySelectorAll('.talk')].map((e) => [e.querySelectorAll('.w:not(.in)').length, e.querySelector('p').textContent.slice(0, 40)].join(' of '))); if (all.length !== 1 || !all[0].startsWith('0 of One. Two, three. And')) throw new Error('a tap didn\'t finish the line: ' + all.join(' | '));
-    await p.click('.talk', { force: true }); await wait(400); await p.click('.talk', { force: true }); await wait(400); if (!(await p.evaluate(() => window.said && !document.querySelector('.talk') && !cam.who))) throw new Error('the talk never ended');
+    await p.click('.talk', { force: true }); await wait(400); await p.click('.talk', { force: true }); await wait(400); if (!(await p.evaluate(() => window.said && !document.querySelector('.talk')))) throw new Error('the talk never ended');
+  },
+  // the sprites, on a bad connection: every sheet of enemies fails twice and they still come; if they don't come at all he's told, can play on, and they turn up in the middle of the fight
+  async sheets(bot) {
+    const { p, errors } = bot, F = '**/enemies/sheet*.webp', G = ['restless_worker', 'wailing_woman', 'hanged_man', 'child_spirit'], tries = {}; let come = false;
+    const solid = (ids) => p.evaluate((ids) => ids.map((id) => { const im = A.enemy(id, ''), d = im.getContext('2d').getImageData(0, 0, im.width, im.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; }), ids);
+    await p.route(F, (r) => { const u = r.request().url(); tries[u] = (tries[u] || 0) + 1; return tries[u] <= 2 ? r.abort() : r.continue(); }); await p.reload(); await p.waitForSelector('.menu button', { timeout: 40000 });
+    if (!(Object.keys(tries).length > 5) || await p.evaluate(() => A.missing()) || (await solid(G)).some((n) => n < 500)) throw new Error(`two failures were enough to lose them: ${await solid(G)}`);
+    await p.unroute(F); await p.route(F, (r) => (come ? r.continue() : r.abort())); await p.reload(); await p.waitForSelector('.nopics', { timeout: 40000 }); await p.click('.without'); await p.waitForSelector('.menu button', { timeout: 20000 });
+    await p.evaluate((ids) => { setSlot(1); S = newState('M', true, 'docks'); Object.assign(S, { ch: 1, chStep: 'house', tut: 0, lvl: 4 }); gameLayout(); battle(ids, { scene: 'house', story: true, order: () => ['hero'], onWin() {}, onLose() {} }); }, [G[0], G[3]]); await wait(600);
+    if ((await solid([G[0]]))[0]) throw new Error('the test is broken: they came'); come = true; await p.evaluate(() => A.again()); await p.waitForFunction(() => !A.missing(), null, { timeout: 30000 }); await wait(300); if ((await solid(G)).some((n) => n < 500)) throw new Error('they came, and they\'re still not there');
+    // every sprite there is has something in it
+    const empty = await p.evaluate(() => { const out = [], see = (n, im) => { if (!im || !im.width || im.blank) return out.push(n); const c = document.createElement('canvas'); c.width = c.height = 24; const y = c.getContext('2d'); y.drawImage(im, 0, 0, 24, 24); if (!y.getImageData(0, 0, 24, 24).data.some((v, i) => i % 4 === 3 && v > 20)) out.push(n); };
+      Object.keys(D.ENEMIES).forEach((id) => ['', '_hit', '_down'].forEach((s) => see(id + s, A.enemy(id, s)))); Object.keys(D.WEAPONS).forEach((id) => { const im = A.weapon(id); if (im) see(id, im); }); return out; });
+    if (empty.length) throw new Error('nothing in: ' + empty.slice(0, 12).join(', '));
+    await p.unroute(F); for (let i = errors.length; i--;) if (/ERR_FAILED|missing image/.test(errors[i])) errors.splice(i, 1); // (the ones this test made)
   },
 };
-const QUICK = ['boot', 'steps', 'storage', 'free', 'boss', 'table', 'knit', 'sayu', 'full', 'loop', 'skills', 'oaths', 'john', 'arc', 'shop', 'music', 'alive'];
+const QUICK = ['boot', 'steps', 'storage', 'free', 'boss', 'table', 'knit', 'sayu', 'full', 'loop', 'skills', 'oaths', 'john', 'arc', 'shop', 'music', 'alive', 'sheets'];
 
 // ------------------------------------------------------------------ run them
 (async () => {

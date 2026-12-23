@@ -229,7 +229,7 @@ function talk(lines) {
     const cont = performance.now() - talkEnd < 300 ? ' cont' : '';
     const cv = box.querySelector('canvas'), h = box.querySelector('h4'), p = box.querySelector('p'), pf = box.querySelector('.pf');
     let i = 0, say = null, n = 0, hold = 0, timer = null;
-    const stopped = () => { clearInterval(timer); timer = null; box.classList.remove('typing'); if (vnEl) vnEl.classList.remove('typing'); };
+    const stopped = () => { clearInterval(timer); timer = null; };
     function show() {
       if (i >= lines.length) { box.remove(); talking = null; talkEnd = performance.now(); document.body.classList.remove('talking'); camSpeaks(null); done(); return; }
       const [who, mood, text, cue] = lines[i], parts = who.split(':');
@@ -269,7 +269,6 @@ function talk(lines) {
       say = sayWords(p, typeof text === 'function' ? text() : text, who, mood); n = 0; hold = 0; // (words.js)
       if (say.kind === 'slam') { box.classList.remove('jolted'); void box.offsetWidth; box.classList.add('jolted'); }
       if (OPT.text >= 3) { say.all(); return; }
-      box.classList.add('typing'); if (vnEl && vn) vnEl.classList.add('typing');
       let last = performance.now();
       timer = setInterval(() => { // two letters every 20 ms (four on Fast), and a breath at every comma and full stop. By the clock: a busy phone doesn't talk slower
         const now = performance.now(), ticks = Math.min(12, Math.max(1, Math.round((now - last) / 20))); last = now;

@@ -2,7 +2,7 @@
 grey-framed panels on a transparent background (Wren Calloway's and Billy Keane's sheets share the layout). Each face is its panel's inside, trimmed to what's
 drawn there (the little marks beside some of them, a sparkle, a puff, stay: they're part of the face).
 
-    python3 tools/build_faces.py wren     -> assets/wren/faces.png + manifest.js (also: billy; none = all)
+    python3 tools/build_faces.py wren     -> assets/wren/faces.webp + manifest.js (also: billy; none = all)
 
 The faces go out as one sheet, side by side, with each one's place in the manifest (js/art.js cuts
 them apart when the game loads): the published game may hold only so many files.
@@ -68,9 +68,9 @@ def build(who):
         sheet.paste(face, (x, 0))
         man["face_" + name] = [x, 0, face.width, face.height]
         x += face.width
-    sheet.save(os.path.join(OUT, "faces.png"), optimize=True)
+    sheet.save(os.path.join(OUT, "faces.webp"), lossless=True, quality=100, method=6)
     with open(os.path.join(OUT, "manifest.js"), "w") as f:
-        f.write(f"// {name}'s face close-ups: where each sits in faces.png (from art/{who}_faces.png, by tools/build_faces.py)\n")
+        f.write(f"// {name}'s face close-ups: where each sits in faces.webp (from art/{who}_faces.png, by tools/build_faces.py)\n")
         f.write(f"window.DX_{who.upper()} = " + json.dumps({"sprites": man}) + ";\n")
 
 

@@ -26,6 +26,12 @@ img,canvas{image-rendering:pixelated}
 .loader .tipbox small{display:block;font:14px 'Crimson Pro',Georgia,serif;letter-spacing:.35em;text-transform:uppercase;color:var(--c);margin-bottom:4px;transition:color .4s}
 .loader .tipbox p{margin:0;font:19px/1.35 'Crimson Pro',Georgia,serif;color:#e8e0cc}
 .loader .pct{margin:0;font:15px 'Crimson Pro',Georgia,serif;color:var(--dim,#8a8aa0);letter-spacing:.08em}
+.loader.trouble .tipbox,.loader.trouble .pct{display:none}
+.loader .nopics{max-width:min(560px,90vw)}
+.loader .nopics p{margin:0 0 14px;font:19px/1.35 'Crimson Pro',Georgia,serif;color:#e8e0cc}
+.loader .nopics div{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.loader .nopics button{font:17px 'Crimson Pro',Georgia,serif;color:#f1e8d2;background:#ffffff10;border:1px solid #ffffff30;border-radius:10px;padding:9px 18px;cursor:pointer}
+.loader .nopics button:hover,.loader .nopics button:focus-visible{border-color:var(--c);background:#ffffff1c;outline:none}
 .loadscreen{position:fixed;inset:0;z-index:60;animation:fadein .25s ease}
 .loadscreen.out{opacity:0;transition:opacity .4s ease}
 @keyframes fadein{from{opacity:0}}
@@ -1109,9 +1115,8 @@ button.row2.own[disabled]{opacity:1}button.row2.own .tx small{color:var(--gold)}
 @keyframes whoIn{from{opacity:0;transform:translateX(34px)}}
 .title .logo{position:absolute;z-index:3;left:4%;width:38%;top:3.5%;height:46%;display:flex;flex-direction:column;align-items:center;text-align:center;pointer-events:none}
 .title .logo img{image-rendering:auto;flex:1;min-height:0;max-width:100%;object-fit:contain;filter:drop-shadow(0 6px 14px #000c)}
-.title .logo p{margin:6px 0 0;font:italic clamp(15px,calc(var(--h) * .031),24px)/1.2 'Crimson Pro',Georgia,serif;color:#e9dcc8;text-shadow:0 1px 3px #000,0 0 10px #000}
 /* under the title (load, new game, extras): the wordmark in place of the emblem */
-.title .logo .mark,.title.sub .logo .emblem,.title.sub .logo p{display:none}
+.title .logo .mark,.title.sub .logo .emblem{display:none}
 .title.sub .logo .mark{display:block}
 .title .menu,.title .menu.list{position:absolute;z-index:4;left:4%;width:38%;right:auto;top:51.5%;bottom:auto;transform:none;max-height:47%;display:flex;flex-direction:column;align-items:center;gap:calc(var(--h) * .006);padding:0;overflow:auto;background:none;border:0;box-shadow:none;scrollbar-width:none}
 .title .menu h3{font-size:clamp(13px,calc(var(--h) * .021),17px);color:#cfc4dd;padding:0 0 4px;text-shadow:0 1px 4px #000}
@@ -1136,7 +1141,6 @@ button.row2.own[disabled]{opacity:1}button.row2.own .tx small{color:var(--gold)}
 @media(orientation:landscape) and (max-height:540px){
   .title .logo{top:4%;height:29%}
   .title .logo .emblem{display:none}.title .logo .mark{display:block}
-  .title .logo p{font-size:14px;margin-top:2px}
   .title .menu,.title .menu.list{top:35%;max-height:64%;gap:1px}
   .title.sub .logo{height:26%}.title.sub .menu{top:32%;max-height:67%}
   .title .menu button,.title .menu .help{width:min(100%,calc(var(--h) * .84))}
@@ -1332,7 +1336,7 @@ body.play .menu.choice.two{grid-template-columns:1fr 1fr}
 /* the box jolts when somebody shouts */
 @keyframes talkJolt{0%,100%{translate:0 0}20%{translate:-5px 3px}40%{translate:5px -3px}60%{translate:-3px -2px}80%{translate:2px 2px}}
 .talk.jolted{animation:talkJolt .3s linear}
-/* ---- portraits: how a face takes a line (moodMove(), ui.js), and it moves a little while they talk */
+/* ---- portraits: how a face takes a line (moodMove(), ui.js): once, when the line comes, and then it's still */
 @keyframes fTilt{0%,100%{rotate:0deg}35%,70%{rotate:-2.5deg}}
 @keyframes fLaugh{0%,40%,80%,100%{translate:0 0}20%{translate:0 -9px}60%{translate:0 -6px}90%{translate:0 -3px}}
 @keyframes fRage{0%,100%{translate:0 0;scale:1}10%{translate:-6px 2px;scale:1.05}25%{translate:6px -2px;scale:1.05}40%{translate:-5px -1px}60%{translate:4px 1px}80%{translate:-2px 0}}
@@ -1340,15 +1344,11 @@ body.play .menu.choice.two{grid-template-columns:1fr 1fr}
 @keyframes fHop{0%,100%{translate:0 0}40%{translate:0 -8px}70%{translate:0 1px}}
 @keyframes fShock{0%,100%{translate:0 0;scale:1}25%{translate:0 -10px;scale:1.07}}
 @keyframes fHurt{0%,100%{translate:0 0}20%{translate:-6px 0}40%{translate:5px 0}60%{translate:-4px 0}80%{translate:2px 0}}
-@keyframes fTalk{0%,100%{translate:0 0}50%{translate:0 -1.5px}}
-@keyframes fIdle{0%,100%{scale:1}50%{scale:1.018}}
 .vn .card.tilt,.talk .pf.tilt{animation:fTilt .9s ease-in-out}
 .vn .card.laugh,.talk .pf.laugh{animation:fLaugh .8s ease-in-out}
 .vn .card.rage,.talk .pf.rage{animation:fRage .42s linear}
 .vn .card.sulk,.talk .pf.sulk{animation:fSulk 1s ease-out forwards}
 .talk .pf.hop{animation:fHop .45s ease}.talk .pf.shock{animation:fShock .45s cubic-bezier(.2,1.4,.4,1)}.talk .pf.hurt{animation:fHurt .5s linear}
-.vn .card.speak canvas{transform-origin:50% 100%;animation:fIdle 3.6s ease-in-out infinite}
-.vn.typing .card.speak canvas,.talk.typing .pf canvas{animation:fTalk .24s ease-in-out infinite}
 /* the marks beside them */
 .mk{position:absolute;z-index:3;width:54px;height:43px;pointer-events:none;line-height:0}
 .mk svg{width:100%;height:100%;overflow:visible;fill:none;stroke:#ffd23e;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 1px #000) drop-shadow(0 2px 0 #1a0f08)}
@@ -1386,7 +1386,6 @@ body.play .menu.choice.two{grid-template-columns:1fr 1fr}
 .snd .lt{animation:lWave .7s ease-in-out calc(var(--j)*.06s) 2}
 @keyframes sndGo{0%{opacity:0;scale:.7}14%{opacity:.92;scale:1.04}60%{opacity:.8;scale:1}100%{opacity:0;scale:1.05}}
 @keyframes sndDrop{0%{opacity:0;margin-top:-14px}14%{opacity:.92}30%{margin-top:0}100%{opacity:0;margin-top:9px}}
-@keyframes sndUp{0%{opacity:0;margin-top:8px}20%{opacity:.9}100%{opacity:0;margin-top:-24px}}
-.snd.drip{color:#a9cdf2;animation-name:sndDrop}.snd.owl,.snd.birds{animation-name:sndUp}.snd.birds{color:#fdf0cf}.snd.owl{color:#c5cdea}.snd.fire{color:#ffc48a}.snd.beep{color:#8ff0c0;font-style:normal}.snd.tick{color:#e9d6a8}
+.snd.drip{color:#a9cdf2;animation-name:sndDrop}
 .snd.thunder{font-size:clamp(24px,4vw,52px);font-weight:700;color:#c9d6f5;letter-spacing:.12em}.snd.thunder .lt{animation:lShake .16s linear calc(var(--j)*-.05s) 12}
 @media(prefers-reduced-motion:reduce){.ws .w.in,.ws .w.in .l,.talk.jolted,.vn .card,.vn .card canvas,.talk .pf,.talk .pf canvas,.mk svg,.placename .lt,.placename small,.placename::after,.titlecard.on b .lt{animation:none!important}}

@@ -2,7 +2,7 @@
 
 The build tools (build_protagonist.py, build_purrsec.py, build_daemon.py, build_npcs.py) write one file per
 face, assets/<folder>/face_<mood>.png, and list its size, [w, h], in the folder's manifest.js. This puts them
-side by side in assets/<folder>/faces.png, deletes the single files, and changes each face's manifest entry to
+side by side in assets/<folder>/faces.webp (lossless), deletes the single files, and changes each face's manifest entry to
 its place in the sheet, [x, y, w, h]; js/art.js cuts them apart when they load. The townsfolk's faces
 (assets/npcs/<id>/face_<mood>.jpg) all go in one sheet, assets/npcs/faces.jpg.
 
@@ -43,7 +43,7 @@ def pack(folder, faces):
         sheet.paste(im, (x, 0))
         out[k] = [x, 0, im.width, im.height]
         x += im.width
-    sheet.save(os.path.join(folder, "faces.png"), optimize=True)
+    sheet.save(os.path.join(folder, "faces.webp"), lossless=True, quality=100, method=6)
     for k, _ in ims:
         os.remove(os.path.join(folder, k + ".png"))
     return out

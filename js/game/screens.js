@@ -10,7 +10,7 @@ function title() {
   S = null; drawHud();
   scr.innerHTML = '';
   const st = makeStage('title');
-  st.insertAdjacentHTML('beforeend', `<div class="logo"><img class="emblem" src="assets/logo.webp" alt="Downtown Exorcist"><img class="mark" src="assets/wordmark.webp" alt="Downtown Exorcist"><p>Some of the monsters in this city are real.</p></div><div class="menu"></div>`);
+  st.insertAdjacentHTML('beforeend', `<div class="logo"><img class="emblem" src="assets/logo.webp" alt="Downtown Exorcist"><img class="mark" src="assets/wordmark.webp" alt="Downtown Exorcist"></div><div class="menu"></div>`);
   st.querySelector('.logo').before(titleCast(lastSave()));
   scr.append(st);
   FREE = null;
@@ -64,7 +64,7 @@ function extras() {
 // [id, name, how, check (a save, every time it's saved), extra]. hidden: name and how stay ??? until earned.
 // reward: what it unlocks (gallery: a secret picture's key)
 const ACH = [
-  ['prologue', 'Some of them are real', 'Finish the prologue.', (s) => s.ch >= 1],
+  ['prologue', 'The first night', 'Finish the prologue.', (s) => s.ch >= 1],
   ['apprentice', 'Apprentice', 'Finish the job on Chainer Street.', (s) => s.ch >= 2 || (s.ch === 1 && STEPS[1].indexOf(s.chStep) >= STEPS[1].indexOf('call'))],
   ['ch1', 'Laid to rest', 'Finish Chapter 1.', (s) => s.ch >= 2],
   ['ch2', 'Sworn', 'Finish Chapter 2.', (s) => s.ch >= 3],

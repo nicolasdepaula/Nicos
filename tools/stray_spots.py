@@ -1,5 +1,5 @@
 """Spots tools/clean_strays.py can't tell by rule, found by eye and named by hand: {"folder/sprite": [(x, y), ...]},
-in the sprite's own pixels (for a face, its box in faces.png).
+in the sprite's own pixels (for a face, its box in faces.webp).
 
 FLECKS: sheet paper left in the figure: slivers caught in the hair, a rim beside an arm. Each is a seed: the pale patch
 there comes off. Shoelaces, earrings, studs, zips, glints, teeth and collars look the same to a rule, so they aren't here.

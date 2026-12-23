@@ -561,7 +561,7 @@ function frame(t) {
   // the weather (weather.js): 1 a day's drizzle, 2 rain, 0 dry, or a roof over it. The picture decides; the place behind it only when there isn't one (the last place may well have been indoors)
   const here = artKey || view.scene, kind = !airKey && view.scene !== 'title' ? 0 : DRIZZLE.has(artKey) || SQUARE.has(artKey) ? 1 : here === 'home' || here === 'room' || SPLASH.has(here) || INDOOR.has(here) || dry(here) ? 0 : 2;
   weatherFront(x, W, H, t, airKey, kind, WHOLE.has(artKey));
-  view.wet = sky.now > 0 ? sky.now : airKey && AIR[airKey] && AIR[airKey].pane ? -paneRain(airKey) : 0; // for the rain you hear (boot.js): how hard, or minus how hard it is outside the window
+  view.wet = sky.now > 0 ? sky.now : airKey && AIR[airKey] && (AIR[airKey].pane || AIR[airKey].wet) ? -paneRain(airKey) : 0; // for the rain you hear (boot.js): how hard, or minus how hard it is outside the window
   // the flash that starts and ends a memory, indoors as well as out (outdoors the storm's own flash shows it)
   const mt = t - (view.mflash || -1e9);
   if (mt < 900 && kind !== 2) { const f = boltAt(mt, 0.45); x.fillStyle = `rgba(255,236,236,${Math.max(0, f)})`; x.fillRect(0, 0, W, H); }

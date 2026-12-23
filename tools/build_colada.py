@@ -6,7 +6,7 @@ the picture showing through its ring is taken back out. It is turned to point up
 like the other weapon icons. The game also draws it as the second sword floating beside her in fights.
 
     python3 tools/build_colada.py   -> assets/weapons/colada.png, colada_swing.png
-    (then python3 tools/pack_sheets.py packs them into assets/weapons/sheet.png)
+    (then python3 tools/pack_sheets.py packs them into the weapons' sheets)
 
 Needs opencv-python-headless besides Pillow, NumPy and SciPy.
 """

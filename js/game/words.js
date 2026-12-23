@@ -1,5 +1,5 @@
 // Downtown Exorcist · js/game/words.js
-// Words that move: what people say comes in the way they'd say it, a place gives its name when you get there, and small sounds are written into the picture.
+// Words that move: what people say comes in the way they'd say it, a place gives its name when you get there, and thunder and a drip in the dark are written into the picture.
 // The game's scripts share one global scope, loaded in order by index.html (see README).
 'use strict';
 
@@ -93,9 +93,9 @@ function cardRain(el) {
   const r = document.createElement('i'); r.className = 'cardrain'; r.innerHTML = '<i></i><i></i>'; [...r.children].forEach((c) => { c.style.backgroundImage = `url(${cardTile})`; }); el.prepend(r);
 }
 
-// ---- small sounds, written where they come from, in time with what you hear (airSound(), ambience.js). Where: LIFE[picture].say = { sound: [x, y] }, fractions of the picture, away from faces
-const SOUND_WORDS = { drip: ['drip', 'plip', 'drip...'], creak: ['creeeak', 'crrk'], owl: ['hoo... hoo'], tick: ['tick', 'tock'], page: ['fwip'], beep: ['beep'], clink: ['clink', 'tink'], thunder: ['rrrumble...'], fire: ['crackle', 'pop'], birds: ['chirp chirp', 'tweet'] };
-const SOUND_REST = { tick: 14, beep: 9, fire: 12, birds: 5, clink: 2, drip: 2 }; // the ones that never stop aren't written every time
+// ---- the two sounds that break a silence, written where they come from, in time with what you hear (airSound(), ambience.js). Where: LIFE[picture].say = { sound: [x, y] }, fractions of the picture, away from faces
+const SOUND_WORDS = { drip: ['drip', 'plip', 'drip...'], thunder: ['rrrumble...'] };
+const SOUND_REST = { drip: 2 }; // one that never stops isn't written every time
 let soundTurn = 0; const soundLeft = {};
 function soundWord(kind) {
   const key = view.art, at = ((LIFE[key] || {}).say || {})[kind]; if (!at || !stage || !airMap || airLevel() < 2 || CALM.matches || B || view.hush || view.still || view.dread || $('.popup') || $('.titlecard:not(.gone)')) return;

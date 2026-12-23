@@ -253,10 +253,42 @@ const TESTS = {
     need(await playUntil(bot, () => p.evaluate(() => !!window.sawEnd), { ms: 60000, policy: first }) , 'the last day never came');
     need(await toMap(), 'no way back from the end'); need(await p.evaluate(() => S.fin.n === 4 && S.fin.prep === 1 && !S.fin.open && !S.fin.clues.length), 'back to the wrong morning');
     // the answer
-    await home(); await say('Oh! They\'re the major arcanas'); need(await toMap(), 'no way on from the right answer');
-    need(await p.evaluate(() => S.fin.solved === 5 && !document.querySelector('.arcbtn') && document.querySelectorAll('.pin').length > 3), 'solved, and it doesn\'t know');
+    await home(); await say('Oh! They\'re the major arcanas'); need(await playUntil(bot, async (h3) => h3 === 'Map' && !(await p.$('.popup')), { ms: 170000, policy: first }), 'no way on from the right answer: ' + JSON.stringify(await p.evaluate(() => S.fin)));
+    need(await p.evaluate(() => S.fin.solved === 5 && S.fin.last === 1 && !document.querySelector('.arcbtn') && document.querySelectorAll('.pin').length > 3), 'solved, and it doesn\'t know');
     await p.evaluate(() => { S.day.t = 3; endDay(); }); need(await toMap(), 'no morning after'); need(await p.evaluate(() => S.fin.n === 5), 'they keep coming');
     need((await p.evaluate((k) => localStorage.getItem(k), KEY)) === real && (await p.evaluate(() => localStorage.getItem(STORE.achievements))) === ach0, 'the preview touched a real save');
+  },
+
+  // the day he works it out (story-last.js): every day's version of it, Will's moves, and the whole of it, closed in the middle, lost once and won
+  async last(bot) {
+    const { p } = bot, need = (ok, msg) => { if (!ok) throw new Error(msg); };
+    const start = (stage, n = 9) => p.evaluate(([stage, n]) => { document.querySelectorAll('.popup').forEach((x) => x.remove()); setSlot(1); S = newState('Marshall', true, 'docks'); Object.assign(S, { ch: 4, chStep: 'free', tut: 0, lvl: 14, oath: 'kratos', outfit: 'kratos' }); Object.assign(S.seen, { rank: 22, map: 1, principles: 1, tapFoe: 1, order: 1, john: 1, winnie: 1 });
+      S.day = newDay(30); S.day.t = 0; S.fin = { n, day: 30, seen: { [n - 1]: 1 }, told: n, clues: [], open: 1, guess: '', wrong: [], solved: n, stage }; applyParty(['isabella', 'john']); fullHeal(); gameLayout(); save(); }, [stage, n]);
+    await start(0);
+    // what's said, on every day it can happen: every face is there, every place has a name, and Winnie's sister isn't mentioned
+    const bad = await p.evaluate(() => { const out = [], sh = { hero: 'hero' }; for (let n = 5; n <= 20; n++) { S.fin.solved = S.fin.n = n; if (!LAST_PLACE[n] || !LAST_WHY[n - 1] && n > 5) out.push('day ' + n); Object.values(LAST_TALK).forEach((f) => f().forEach(([w, m, t]) => { if (/undefined|sister|Speyer|Bellarmine/i.test(t)) out.push(t); if (w === 'narr' || w.startsWith('e:')) return; try { if (!A.face(m, sh[w] || w)) throw 0; } catch (e) { out.push(w + ':' + m); } })); } S.fin.solved = S.fin.n = 9; return [...new Set(out)]; });
+    need(!bad.length, 'lines: ' + bad.slice(0, 5).join(' / '));
+    // his moves, one at a time
+    const moves = await p.evaluate(async () => { const out = [], t0 = talk; talk = async () => {}; const hold = nextTurn; applyParty(LAST_TWO); fullHeal(); setTimeout(() => { nextTurn = async () => {}; }, 0); battle(['dead_woman', 'will_two', 'dead_man'], { scene: 'river', story: true, protect: true, untilFull: true, practice: true, onWin() {}, onLose() {} });
+      await sleep(300); menu('', []); const w = B.foes.find((f) => f.boss), [a, c] = B.foes.filter((f) => f.corpse), mv = (fx) => w.a.find((m) => m[3] === fx), hp = () => ['hero', 'ally', 'ally2'].map(hpOf), rnd0 = Math.random; Math.random = () => 0.3; S.hp = S.ally.hp = S.ally2.hp = 900;
+      w.hp = 5; damage(w, 9999, false); if (!(w.hp > 0)) out.push('he can go down before they stop holding back');
+      let h = hp(); await willMove(w, mv('risen')); if (hp().some((x, i) => x >= h[i])) out.push('the ground opens: it should hit everybody'); h = hp(); await willMove(w, mv('beam')); if (hp().filter((x, i) => x < h[i]).length !== 1) out.push('a line of light: it should hit one'); if (w.pose) out.push('stuck in the pose');
+      w.plan = mv('deadwall'); await foeAttack(w); if (!(w.st.shield > 0)) out.push('no wall'); w.st.shield = 0;
+      damage(a, 9999, false); if (a.hp > 0) out.push('the dead woman won\'t fall'); w.raiseAt = 0; planMove(w); if (!w.plan || w.plan[3] !== 'raise') out.push('he doesn\'t raise her'); await raiseDead(w); if (!(a.hp > 0) || a.hp >= a.maxHp) out.push('she didn\'t get up as she should');
+      damage(a, 9999, false); w.st.silent = 2; w.raiseAt = 0; planMove(w); if (w.plan && w.plan[3] === 'raise') out.push('silenced, he still raises'); w.st.silent = 0;
+      S.hp = 10; S.ally.hp = 0; await wideOpen(2); if (!B.full || S.hp !== statOf('hero', 'maxHp') || !(S.ally.hp > 1) || !/★★★★/.test(starsOf('grenkov'))) out.push('they should stop holding back, and everybody be back up: ' + [B.full, S.hp, S.ally.hp, starsOf('grenkov')]);
+      damage(c, 1, false); w.hp = 1; damage(w, 9999, false); if (w.hp > 0 || c.hp > 0) out.push('when he falls, they all fall'); Math.random = rnd0; nextTurn = hold; talk = t0; await sleep(400); if (B) await new Promise((r) => stopFight(r)); return out; });
+    need(!moves.length, 'moves: ' + moves.join(' / '));
+    // the whole day, with the game closed and opened again at every stage; the first fight lost once
+    await p.reload(); await p.waitForSelector('.menu button', { timeout: 20000 }); await start(0);
+    const rig = () => p.evaluate(() => { const b0 = battle; battle = (ids, opt) => { b0(ids, opt); if (!B) return; if (ids[0] === 'will' && !localStorage.getItem('lost')) { window.lose = true; B.foes[0].atk = 9999; B.foes[0].agi = 999; S.hp = 1; S.ally.hp = 1; S.ally2.hp = 1; B.foes[0].hp = B.foes[0].maxHp = 1e6; } else B.foes.forEach((f) => { f.hp = 1; }); }; });
+    const first = async (h3, bs) => { const i = bs.findIndex((b) => !b.d); if (i < 0) return false; if (h3 === 'You fell') await p.evaluate(() => { localStorage.setItem('lost', '1'); window.sawLoss = true; }); await bot.clickNth(i); return true; };
+    const again = async () => { await p.reload(); await p.waitForSelector('.menu button', { timeout: 20000 }); await rig(); await p.evaluate(() => { S = loadSave(1); gameLayout(); hub(); }); };
+    await rig(); await p.evaluate(() => { hub(); });
+    for (const st of [1, 2, 3]) { need(await playUntil(bot, () => p.evaluate((k) => S.fin.stage === k, st), { ms: 90000, policy: first }), `never got to part ${st}: ` + JSON.stringify(await p.evaluate(() => S.fin))); need(await p.evaluate(() => partyNow().join() === 'grenkov,blanche' && S.fin.was.join() === 'isabella,john'), 'the party isn\'t the three of them'); if (st === 3) need(await p.evaluate(() => localStorage.getItem('lost') === '1'), 'the fight was never lost'); await again(); }
+    need(await playUntil(bot, async (h3) => h3 === 'Map' && !(await p.$('.popup')), { ms: 90000, policy: first }), 'it never ended: ' + JSON.stringify(await p.evaluate(() => S.fin)));
+    const end = await p.evaluate(() => { localStorage.removeItem('lost'); return [S.fin.last === 1, !('was' in S.fin) && !('stage' in S.fin), partyNow().join() === 'isabella,john', S.hp === statOf('hero', 'maxHp'), !!S.dex.will_two && !!S.dex.will_two.won, !NEXT.shut(), S.day.t === 0]; });
+    need(end.every(Boolean), 'afterwards, not as it should be: ' + end);
   },
 
   // the dive bar: the night bus, three humane waves, the daemon, the oath, her true form, and the end of the chapter

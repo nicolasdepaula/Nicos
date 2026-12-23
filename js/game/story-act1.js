@@ -2,13 +2,13 @@
 // The end of act 1 (chapter 4, once the ranks have been explained): the stitched-up people who turn up one a day. It plugs itself
 // into the free days through NEXT (core.js). The script it follows is ACT1-FINALE.md; what's really going on is in LORE.md.
 // Its rule: until it's solved, nothing on screen may say what they are, or call one by its real name.
-// Still being written: it stops at the right answer.
+// It ends with the right answer (what comes of it: story-last.js), or without one (arcWorld()).
 'use strict';
 
 // S.fin: null until it starts. n: how many have turned up (1 to 21), day: the day the last one did, seen: {n: 1} the ones you've been to,
 // told: the last one the morning told you about, clues: what his near misses have reminded him of (keys of ARC_CLUES), prep: the morning he gets ready (arcPrep()),
 // open: one a day from here on (arcDay()), guess: the day of the last answer, wrong: what you've said so far, by, called: who's rung, and for which one,
-// solved: how many there were when you got it
+// solved: how many there were when you got it (and stage, was, last: story-last.js)
 const ARC_WAIT = 3; // days after the ranks: two free days, and then the first of them
 const ARC_LAST = 21, ARC_FREE = 5; // the last one, which is the end of everything; and the first of the ones with a day like all the others: arcDay()
 const arcOn = () => !!(S && S.fin && S.fin.open && !S.fin.solved);
@@ -1012,25 +1012,8 @@ function arcAsk() {
 
 // ---- he's got it
 async function arcSolved() {
-  const F = S.fin, n = F.n, next = n + 1 < ARC_LAST ? ARC[n + 1] : null;
-  menu('', []); F.solved = n; save();
-  await talk([
-    ['narr', '', `You ring Blanche. She puts you on speaker.`],
-    ['hero', 'stern', `It's tarot. They're the major arcana. The girl's the Fool. That's why nothing could touch her. She's zero.`],
-    ['narr', '', `Nobody says anything. On the other end, a cup is put down very slowly.`],
-    ['grenkov', 'stern', `The Magician. The High Priestess. The Empress. The Emperor.`],
-    ...(n <= ARC_FREE ? [['blaphone', 'happy', `Oh, you clever, clever thing! Already!`], ['grenkov', 'calm', `...That was quick, apprentice. That was very quick.`]] : n < 15 ? [['blaphone', 'smile', `Oh, you clever thing.`]] : [['blaphone', 'stern', `Then there's hardly any time left.`]]),
-    ['hero', 'stern', `There are twenty-two of them. The last one's the World.`],
-    ['grenkov', 'stern', `Then we know what he is making. And we know what comes next.`],
-    ['hero', 'stern', next ? `${cap(next.real)}. So where would you put ${next.real}?` : `The World. Tomorrow. So it's tonight, isn't it?`],
-    ['grenkov', 'stern', `Where he will be tonight. Come to Blanche's, apprentice. Bring nobody. And say nothing to John.`],
-    ['hero', 'stern', `Why not John?`],
-    ['blaphone', 'calm', `Because if we're wrong, he never needs to know we thought it. And if we're right...`],
-    ['blaphone', 'stern', `This one's ours, sweetheart.`],
-  ]);
-  vnHide(); menu('', []);
-  await popup({ kicker: 'To come: the last night', title: 'The World can wait', stamp: '★', body: `You worked it out on day ${n}. He is at ${Math.round(arcPower() * 100)}% of his strength.`, foot: 'The story isn\'t written past here yet. The days are yours again.' });
-  S.day.home = 0; const d = await blackIn(1200); cityMap(); blackOut(d, 1200, false);
+  S.fin.solved = S.fin.n; menu('', []); save();
+  return lastDay(); // (story-last.js)
 }
 
 // ---- the last one: too late
@@ -1087,14 +1070,13 @@ NEXT.go = (k) => {
 NEXT.goal = () => {
   if (S.ch !== 4 || !S.fin) return null;
   const F = S.fin;
-  if (F.solved) return ['The last night', 'You know what they are, and what comes next. (The story continues soon.) Until then, the days are yours.'];
   if (F.open) return ['What are they?', `A new one every day: ${Object.keys(F.seen).length} so far, and the girl. Work out what they are, before he finishes. You get one answer a day, in the morning, and whoever is making them gets stronger every day.`];
   if (F.prep) return ['Get ready', 'Shops, points, and a copy of your save. Then go home: that\'s where it starts, and there may be no going back for a long time.'];
   return ['Stitches', `More of them are turning up, one a day, made by the same hand as the girl from the school. ${F.seen[2] ? 'Mr. Grenkov is helping with the searches.' : 'Keep your phone on.'}`];
 };
 // from the title screen: straight into it, on a save of its own (it never touches the three real slots)
 NEXT.title = () => { if (SLOT === 'wip') SLOT = 1; return { label: 'Preview: end of act 1', help: 'The part still being written, on a save of its own.', on: () => {
-  const go = (n, late, prep) => async () => {
+  const go = (n, late, prep, last) => async () => {
     await loading(); SLOT = 'wip'; S = newState('Marshall', true, 'docks');
     Object.assign(S, { ch: 4, chStep: 'free', lvl: 12, cash: 900, oath: 'kratos', outfit: 'kratos', metG: 1, metKaz: 1, purr: 1, metPurr: 1, blanche: 1, r2: 14, oldDay: 3 });
     Object.assign(S.seen, { rank: 22, map: 1, wren: 1, billy: 1, oldman3: 1, library: 1, principles: 1, stock: 1, winnie: 1, witches: 1, revenant: 1, john: 1, cassian: 1, drama: 1, girl: 1, johnIn: 1, gren3: 1, tapFoe: 1, order: 1, ...(n > ARC_FREE - 1 || prep ? { sayuIn: 1 } : {}) });
@@ -1103,6 +1085,7 @@ NEXT.title = () => { if (SLOT === 'wip') SLOT = 1; return { label: 'Preview: end
     Object.assign(S.eq.hero, { weapon: 'grim_sabre', head: 'warded_hood', torso: 'warded_coat', legs: 'warded_trousers', hands: 'warded_gloves', feet: 'warded_boots' }); Object.assign(S.items, { bandage: 4, salve: 2, energy: 3 });
     applyParty(['isabella', 'john']); S.day = newDay(24 + n); S.day.home = 1;
     if (n > 1) S.fin = { n: n - 1, day: 23 + n, seen: Object.fromEntries(Array.from({ length: n - 1 }, (_, i) => [i + 1, 1])), told: n - 1, clues: [], open: n > ARC_FREE - 1 && !prep ? 1 : 0, guess: '', wrong: [], solved: 0 };
+    if (last) S.fin.solved = n; // (he's just worked it out)
     if (late) { Object.assign(S.day, { t: 3, home: 0 }); S.fin.day = S.day.n; }
     fullHeal(); save(); if (late) { gameLayout(); clearStage('room', { art: null }); setArt('home', 1); endDay(); } else intro();
   };
@@ -1113,5 +1096,7 @@ NEXT.title = () => { if (SLOT === 'wip') SLOT = 1; return { label: 'Preview: end
     { label: 'The Town Hall', sub: 'day 4', help: 'A long day of looking, and somebody in the rain.', on: go(4) },
     { label: 'Get ready', sub: 'day 5', help: 'The morning after the Town Hall: get ready, and then it starts.', on: go(5, false, true) },
     { label: 'Nearly too late', sub: 'day 19', help: 'Two days before the end.', on: go(19) },
+    { label: 'The answer', sub: 'day 5', help: 'He\'s just worked it out, and he runs to tell them.', on: go(5, false, false, true) },
+    { label: 'The answer, late', sub: 'day 16', help: 'The same, but he took his time, and Will is a lot stronger.', on: go(16, false, false, true) },
     { label: 'Back', back: true, on: title }]);
 } }; };

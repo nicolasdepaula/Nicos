@@ -330,13 +330,13 @@ function comboCut(w, c) {
   return sleep(dur * 1000).then(() => { el.remove(); document.body.classList.remove('cutting'); });
 }
 // a companion's first oath skill: their oath splash sweeps in over the whole stage, with the skill's name
-function oathCut(who, m) {
-  const k = AL(who).oathArt, im = A.img['art_' + k];
+function oathCut(who, m, k = AL(who).oathArt, sub = `${AL(who).name} · Oath Skill`) { // (k, sub: another picture, and other words over the name)
+  const im = A.img['art_' + k];
   if (!stage || !im) return Promise.resolve();
   vnHide(); if (!FREE) artSeen(k);
   const el = document.createElement('div'), dur = 2.6 / OPT.speed;
   el.className = 'combo oathcut'; el.style.setProperty('--d', dur + 's');
-  el.innerHTML = `<div class="op" style="background-image:url(${im.src})"></div><div class="ct"><small>${esc(AL(who).name)} · Oath Skill</small><b>${esc(m.name)}</b></div>`;
+  el.innerHTML = `<div class="op" style="background-image:url(${im.src})${k === 'blanchesplash' ? ';background-position:50% 0' : ''}"></div><div class="ct"><small>${esc(sub)}</small><b>${esc(m.name)}</b></div>`;
   stage.wrap.append(el); document.body.classList.add('cutting');
   sfx('crit');
   return sleep(dur * 1000).then(() => { el.remove(); document.body.classList.remove('cutting'); });

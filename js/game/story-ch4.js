@@ -65,7 +65,7 @@ function rankShow(n, who = '') {
 const RANKS = { hero: '★', isabella: '★★', kaz: '★★', winnie: '★★', sayu: '★★', john: '★★★', grenkov: '★★★+', blanche: '★★★+' };
 const ranked = () => !!(S && S.seen && S.seen.rank);
 const starTag = (s) => (s ? `<span class="stars" title="Rank">${s.replace('+', '<b>+</b>')}</span>` : '');
-const starsOf = (id) => (ranked() ? starTag(RANKS[id]) : '');
+const starsOf = (id) => (ranked() ? starTag(S.seen.full && RANKS[id] === '★★★+' ? '★★★★' : RANKS[id]) : ''); // (seen.full: he's seen what those two can really do)
 // a creature's: nothing for people and witches, one for the weak ones, two for bosses. They show once it's beaten; nobody can place the girl
 function foeStars(id) {
   const e = D.ENEMIES[id], won = (k) => !!(S.dex[k] && S.dex[k].won); if (!ranked()) return '';

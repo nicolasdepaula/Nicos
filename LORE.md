@@ -18,7 +18,7 @@ Ten years ago, a huge number of infernal creatures appeared all over the world a
 | **John** | His mentor, and every (Raincourt) exorcist except Blanche and Mr. Grenkov, died in front of him |
 
 ## The villain of act 1
-- No name yet. A witch who used to be an exorcist, and **John's mentor**.
+- **Will Parris**. A witch who used to be an exorcist, and **John's mentor**.
 - Blanche and Mr. Grenkov thought he died in the Confluence.
 - He is stitched up himself. **Winnie's sister did it.**
 - He is making the twenty-two major arcana. He believes the ritual will make him far more powerful: **powerful enough to destroy every infernal creature in the world**. If he finishes the World, it's over.

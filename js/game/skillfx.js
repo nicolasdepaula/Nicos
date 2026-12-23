@@ -337,12 +337,34 @@ const SKILL_FX = {
     c.us.forEach((p, j) => { [0, 260, 520].forEach((d) => { const r = seg(m, 500 + d + j * 70, 1050 + d + j * 70); if (r > 0 && r < 1) oval(x, d ? GOLD : '255,250,220', p.x, lerp(Math.min(210, p.foot - 4), p.top + 20, r), 36 - 8 * r, 8 - 2 * r, 2.4 * (1 - r) + 0.4, Math.sin(r * Math.PI)); }); dab(x, 'puff', GOLD, p.x, p.y, 54, 0.4 * pulse(m, 500, 900, 1300, 1900)); });
     add(x, false); for (let i = 0; i < 26 * c.q; i++) { const u = seg(m, 260 + hsh(i) * 700, 1200 + hsh(i) * 700); if (u > 0 && u < 1) feather(x, cx + (hsh(i + 2) - 0.5) * (Math.max(...xs) - Math.min(...xs) + 130) + Math.sin(u * 7 + i) * 9, 20 + u * 178, Math.sin(u * 7 + i) * 0.8, 6 + 4 * hsh(i + 5), Math.sin(u * Math.PI)); } } },
   spread: { ms: 1000, front(x, m, c) { const p = c.a; add(x); burst(x, p.x, p.top + p.h * 0.34, 84, 14, m / 620, GOLD, 0.9, 2); add(x, false); feathers(x, p.x, p.top + 40, 96, m, 1000, 18 * c.q, 70); } }, // her wings, the moment they open
+  // his (combat.js willMove(); to: where whoever he's aiming at stands)
+  willbeam: { ms: 950, lead: 430, front(x, m, c) { willLight(x, m, c); } },
+  willbeams: { ms: 1250, lead: 620, shake: 10, front(x, m, c) { willLight(x, m * 0.76, c, 1.5); } },
+  risen: { ms: 1900, lead: 800, front(x, m) { // up out of the ground between you and him, over you, and gone
+    const im = A.img.fx_risen; if (!im || !im.width) return; const w = 250, h = (w * im.height) / im.width, k = ez(seg(m, 0, 520)), go = ez(seg(m, 760, 1150)), a = 1 - seg(m, 1250, 1850), foot = 212;
+    x.save(); x.beginPath(); x.rect(-OX - 40, -40, SW + 80, foot + 40); x.clip(); x.globalAlpha = 0.95 * a; x.drawImage(im, 40 - go * 46, foot - h * k + Math.sin(m / 60) * 1.4, w, h); x.restore();
+    for (let i = 0; i < 9; i++) dab(x, 'puff', '205,208,222', 40 - go * 46 + w * hsh(i + 2), foot - 4 - 26 * hsh(i + 5) * k, 26, 0.5 * a * seg(m, 0, 300)); } },
   combo: { shake: 13, hit: [560, (x, m, f, c) => { add(x); burst(x, f.x, f.y, 92, 18, m / 560, c.col, 1, 8); [0, 80].forEach((d) => oval(x, d ? '255,255,255' : c.col, f.x, f.y, 86 * ezo(seg(m, d, 400 + d)), 66 * ezo(seg(m, d, 400 + d)), 4, 1 - seg(m, d, 400 + d))); add(x, false); }] }, // the two of them together
 };
 // a skill's look, from its name (moves get copied and changed on their way into a fight; the name stays)
 const FX_BY_NAME = Object.fromEntries([D.SKILLS, D.ALLY_SKILLS].flatMap((o) => Object.entries(o).filter(([, s]) => !s.passive).map(([id, s]) => [s.name, id])).concat(Object.values(D.OATH_SKILLS).flat().map((s) => [s.name, s.id])));
 const fxId = (m) => { const id = FX_BY_NAME[m.name]; return id && SKILL_FX[id] ? id : null; };
 
+// a line of it, from his hand to whoever it's for: it gathers, it goes, and it thins out
+function willLight(x, m, c, big = 1) {
+  const f = c.f[0], hx = f.x - f.h * 0.34, hy = f.top + f.h * 0.4, g = pulse(m, 0, 330, 620, 900), on = seg(m, 330, 430), off = 1 - seg(m, 560, 900);
+  dab(x, 'puff', '110,150,215', hx, hy, 34 * big * g, 0.7 * g); dab(x, 'puff', '255,255,255', hx, hy, 22 * big * g, g);
+  for (let i = 0; i < 10; i++) { const u = (m / 330 + hsh(i)) % 1, an = hsh(i + 4) * TAU; if (m < 330) dot(x, '225,238,255', hx + Math.cos(an) * 46 * (1 - u), hy + Math.sin(an) * 46 * (1 - u), 1.6, u); }
+  if (!on || !off) return;
+  c.to.forEach((p) => { const tx = p.x, ty = p.top + p.h * 0.5, dx = tx - hx, dy = ty - hy, l = Math.hypot(dx, dy) || 1, ex = hx + dx * on * 1.5, ey = hy + dy * on * 1.5, nx = -dy / l, ny = dx / l;
+    [[11, '70,105,180', 0.45], [7, '165,200,255', 0.85], [3.6, '255,255,255', 1]].forEach(([r, col, a]) => { const q = r * big * (0.35 + 0.65 * off) * (1 + 0.12 * Math.sin(m / 21)); poly(x, [[hx + nx * q * 0.4, hy + ny * q * 0.4], [ex + nx * q, ey + ny * q], [ex - nx * q, ey - ny * q], [hx - nx * q * 0.4, hy - ny * q * 0.4]], `rgb(${col})`, a * off); });
+    if (on === 1) { dab(x, 'puff', '235,244,255', tx, ty, 40 * big, 0.8 * off); burst(x, tx, ty, 34 * big, 9, seg(m, 430, 900), '215,230,255', 1, 5); } });
+}
+// the ones standing in front of him (combat.js: 'deadwall')
+function deadWall(x, e, t) {
+  const im = A.img.fx_risen; if (!im || !im.width) return; const sw = im.width * 0.54, sx = im.width * 0.265, w = 106, h = (w * im.height) / sw, k = ez((t - e.wallT) * OPT.speed / 700), foot = floorY(e) + 9;
+  x.save(); x.beginPath(); x.rect(e.x - w, 0, w * 2, foot); x.clip(); soft(x); x.globalAlpha = 0.95; x.drawImage(im, sx, 0, sw, im.height, e.x - w * 0.55, foot - h * k, w, h); x.restore(); x.globalAlpha = 1;
+}
 // ---- playing them
 const fxCtx = (who, foes, more = {}) => { const pr = isMate(who) ? AL(who).pr : S.oath; return { a: at(who), foe: foes, f: foes.map(foeAt), us: ['hero'].concat(matesUp()).filter((u) => !view.solo || u !== 'hero').map(at), col: pr ? prRgb(pr) : '255,215,150', q: airLevel() < 2 ? 0.5 : 1, ...more }; };
 // starts a skill's effect, and waits until its first blow should land
@@ -384,6 +406,11 @@ function statusUnder(x, who, p, im, px, py, sc, t) {
   const st = B && bst(who); if (!st || !airLevel()) return;
   if (st.mirage > 0) [-1, 1].forEach((s) => { x.globalAlpha = 0.22; blit(x, im, px + s * (9 + 4 * Math.sin(t / 420)), py + Math.cos(t / 520 + s) * 2, sc); }); // the Scallop Shell: which one is real?
   if (st.aegis > 0) { x.save(); soft(x); add(x); dab(x, 'puff', '255,205,90', p.x, p.y, p.h * 0.5, 0.26 + 0.05 * Math.sin(t / 300)); x.restore(); } // the Angelus: still golden
+  if (fullOn(who)) { // not holding back any more: his in blue-white stone dust, hers in green, rising (story-last.js)
+    const col = prRgb(AL(who).pr); x.save(); soft(x); add(x); dab(x, 'puff', col, p.x, p.y, p.h * 0.62, 0.5 + 0.08 * Math.sin(t / 240));
+    for (let i = 0; i < 12; i++) { const k = (t / (900 + 700 * hsh(i)) + hsh(i + 3)) % 1; streak(x, p.x + (hsh(i + 6) - 0.5) * p.w * 1.25, p.foot - k * p.h, p.x + (hsh(i + 6) - 0.5) * p.w * 1.25, p.foot - k * p.h - 16, 1.5, col, 0.9 * Math.sin(k * Math.PI)); }
+    x.restore();
+  }
   x.globalAlpha = 1;
 }
 function statusOver(x, who, p, im, px, py, sc, t) {

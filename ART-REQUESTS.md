@@ -38,12 +38,15 @@ Five at a time, in story order. When a batch is in, its scenes get built, and th
 ## Batch 6: days 15 to 20 (in, and built)
 - [x] Six on one sheet, the same way: the Landlord, the Stoker, the Swimmer, the Dog Walker, the Birthday Boy, the Bugler
 
-## Now: the game over, and the last night
-- [x] **1. The World** (day 21, the game over): in, and built. Two pictures: him rising in the rain, and him taking up the whole sky over Raincourt
-- [ ] **2. The mausoleum, lit by one lamp.** A table, thread, a coat folded on the only clean stone, and a man sitting with his back to us, sewing. *(The empty mausoleum we have is where the fight happens)*
-- [ ] **3. The same man, turned round,** close: older, calm, tired, not cruel. The girl's stitches start at his collar and go all the way up
-- [ ] **4. His sheet:** a portrait, then standing, hit and defeated
-- [ ] **5. Blanche and Mr. Grenkov side by side,** not holding back any more. His coat is off
+## Batch 7: the game over, and Will Parris (in, and built)
+- [x] The World: two pictures, him rising in the rain, and him taking up the whole sky over Raincourt
+- [x] Mr. Grenkov and Blanche, stuck; the river road, empty, with him on it, and in the dark (the fight); his face; down on his knees, and his eyes; three sheets: Will, Will as the Stitched One, and the two dead who fight for him (`art/enemies/will/`, `tools/build_will.py`)
 
-## After that (it can change)
-- The girl opening her eyes in Blanche's office (if that scene stays); John by the green door in the morning
+## Now: the next five
+- [ ] **1. Blanche and Mr. Grenkov side by side, not holding back any more.** The moment the last fight turns. His light gold, hers green, both of them looking straight at us. *(For now the game shows their two splash pictures, one after the other)*
+- [ ] **2. Will, beaten the second time.** On the ground on the river road, the light going out of his eyes. Close, from above. Tired, not cruel
+- [ ] **3. The river road afterwards.** The same view as the empty one, at sunset: broken stones, a lamp post bent over, nobody there. *(For talking on, once it's over)*
+- [ ] **4. Blanche's office at night, the girl asleep** on the couch, a blanket over her. *(And if the ending goes the way we said: the same picture again, with every seam on her shining white)*
+- [ ] **5. John by the green door of 9 Lantern Row, in the morning.** Collar up. He already knows
+
+These depend on how the story goes on after the fight. If it goes somewhere else, so does the list.

@@ -154,81 +154,41 @@ Each kind of near miss reminds him of one of these (`ARC_NEAR`, `ARC_CLUES`); a 
 
 He types it himself, at home; the wrong and the close answers are his own thoughts (`ARC_NO`, `ARC_NEAR`). When it's right, he rings Blanche.
 
-**Right**
-> **Marshall:** It's tarot. The major arcana. The girl's the Fool. She's zero.
-> *Nobody says anything. On the other end, a cup is put down very slowly.*
-> **Grenkov:** The Magician. The High Priestess. The Empress. The Emperor.
-> **Blanche:** Oh, you clever, clever boy.
-> **Marshall:** There are twenty-two. The last one's the World.
-> **Grenkov:** Then we know what he is making. And we know what comes next.
-> **Marshall:** *(the next card)*. So where would you put *(the next card)*?
-> **Grenkov:** Where he will be tonight. Come to Blanche's, apprentice. Bring nobody. And say nothing to John.
-> **Marshall:** Why not John?
-> **Blanche:** Because if we're wrong, he never needs to know we thought it. And if we're right... This one's ours, sweetheart.
+**Right:** he doesn't ring anybody. He runs to 9 Lantern Row (section 7).
 
-The two bracketed lines change with the day. Solved on day 5, it's a stroke of genius and they say so. Solved on day 20, there's no time left for compliments.
+## 7. The day he works it out (built, to the user's script [N], as far as it goes)
 
-## 7. The last night
+`js/game/story-last.js`. It happens **by day**, the same morning he gets it right. The party is Marshall, Mr. Grenkov and Blanche; whoever was along before is back afterwards.
 
-**Who he is [N]:** an exorcist Blanche and Mr. Grenkov thought had died ten years ago. He was **John's mentor**. He's stitched up too. No name yet: he's **V.** below.
+**Who he is [N]: Will Parris.** An exorcist Blanche and Mr. Grenkov thought had died in the Confluence. (He was John's mentor: nobody says so in this scene.) A witch used him in her ritual; she failed, and he was given this deformed life to do it again. (She's Winnie's sister: he only says "a witch".) He won't explain his plans. He only wanted as many corpses as he needed; now he'll make some more.
 
-**What he wants [N]:** he believes the ritual will make him powerful enough to destroy every infernal creature in the world. He isn't cruel. He watched every exorcist in Raincourt die, and he wants it never to happen again, whatever it costs.
+1. **The news [N].** Mr. Grenkov and Blanche, stuck (`stuck`). Marshall at the door. The empty room, the three of them talking: the four suits, the girl who is zero, and **the latest two he's met** (`LAST_WHY`: it changes with the day). Blanche is impressed; Mr. Grenkov is already thinking how to use it.
+2. **The place [N].** School for a Fool, Town Hall for an Emperor, so: where would today's go? One for each (`LAST_PLACE`):
 
-**No hooks yet [N].** Nothing in act 1 hints at who stitched him, or that the ritual is older than he is (LORE.md).
+| | | | |
+|---|---|---|---|
+| V St. Aldric's, the old seminary | VI the registry office | VII the old racecourse | VIII the lion house |
+| IX the lighthouse | X the fairground pier (the wheel) | XI the courthouse | XII Gallows Green |
+| XIII the crematorium | XIV the old Temperance Hall | XV the Black Goat, a nightclub | XVI the old radio tower |
+| XVII the observatory | XVIII the greyhound track | XIX the Palm House | XX the war memorial |
 
-**Where:** I'd suggest **the mausoleum in the old cemetery [?]**. It's where the graves were opened, and the picture and the fight place already exist.
+3. **The car, the hiding, the count of three [N]** (`cityday`, `river`, `river_man`), and his face, slowly (`will_face`). His eyes. The Confluence, said out loud for the first time, with the red miasma for a second.
+4. **The first half [N]:** beams of the white light. He's **Metanoia**: strong against Mr. Grenkov, neutral against Blanche (no principle beats both of theirs). The easier of the two.
+5. **Enough [N]** (`will_down`), and then his eyes (`will_eyes`).
+6. **The second half [N]:** no principle, two dead who get up again as long as he stands, beams, the ground opening, a wall of the dead. From round 3 (sooner if it goes badly) **Mr. Grenkov and Blanche stop holding back**: "You asked me once how many more than three, apprentice. Count." Both show ★★★★, everybody is healed, their blows are 1.75 times as hard, his do about half, their SP comes back. Until that moment nobody can lose, and he can't go down.
+7. He goes down. **To be continued:** the days are the player's again.
 
-> *A lamp. A table. A coat, folded, on the only clean stone. A man with his back to you, sewing. He doesn't look up.*
-> **V.:** You've let your tea go cold, Grigori.
-> **Grenkov:** I always do.
-> **V.:** And Blanche. You look tired.
-> **Blanche:** We buried you.
-> **V.:** You buried a coat. It was a good coat. I was sorry to lose it.
-> *He turns round. The seams start at his collar and go all the way up. They're the same stitches. They're just older.*
-> **Marshall:** (Him too.)
-> **Grenkov:** Ten years.
-> **V.:** Is it? I stopped counting years. I had other things to count.
-> **Blanche:** John *watched you die*.
-> *For the first time, the needle stops.*
-> **V.:** ...How is he?
-> **Grenkov:** He walks.
-> **V.:** Yes. He would.
-> **Blanche:** Those were *people*.
-> **V.:** They were dead. I never took anybody who wasn't.
-> **Blanche:** That's not a no, is it? That's what you tell yourself.
-> **V.:** How many are there now, Grigori? Down there, in the streets. Every night. You lay one to rest, and two get up.
-> **Grenkov:** I do not count them.
-> **V.:** I do. When this is finished I'll be strong enough to end them. Not here. Not tonight. *Everywhere*. Every last one, all over the world, and nobody will ever have to stand in a room and watch again.
-> *He means it. That's what makes the room so cold.*
-> **Marshall:** And the city? Everybody in the ring?
-> **V.:** ...Twenty-two, boy. And then nobody, ever again. I did the sum. You would, too.
-> **Grenkov:** We taught you that sum. It was wrong then.
-> **Marshall:** You tore the pages out of the book.
-> **V.:** Ah. This one reads. How long has he been sworn, Grigori?
-> *Mr. Grenkov doesn't answer.*
-> **V.:** And still alive. Well done, boy.
+How strong he is grows with every day it took (`arcPower()`, 8% a day). Measured on Normal, somebody who plays well wins both halves nearly every time; somebody who hits whoever's nearest loses the second.
 
-That last line echoes Mr. Grenkov's whisper from the rank scene. It isn't explained, only repeated. The *word* "Confluence" isn't said either: "ten years" is enough for now **[?]**.
-
-**The moment they stop holding back**
-
-> **Grenkov:** Blanche.
-> **Blanche:** I know. I've already sent the neighbours home.
-> **Grenkov:** Apprentice. You once asked me how many more than three.
-> *He takes off his coat, folds it, and puts it down somewhere clean. Exactly the way the other coat is folded.* **[?]**
-> **Grenkov:** Count.
-
-- Both names change to **★★★★ [N]**. It's the only time in act 1 their real rank shows. Mr. Grenkov is applying for his fifth.
-- Their stats and skills get a "full power" version for this fight only.
-- They must not win it for the player. Suggested: Marshall is the one person V. never planned for, so only he can cut the thread that keeps pulling V. back together **[?]**.
+Below: **older suggestions for what comes after, none of it built. [?]**
 
 **He falls**
 
-> *The thread goes, all at once, from the collar down.*
-> **V.:** Not finished.
+> *The light goes out of him, all at once.*
+> **Will:** Not finished.
 > **Grenkov:** No.
 > *He looks almost relieved.*
-> **V.:** Tell John I'm... no. Don't tell him anything.
+> **Will:** Tell John I'm... no. Don't tell him anything.
 
 **Blanche's office, the same moment.** Nobody is there except the girl.
 
@@ -277,4 +237,4 @@ Five at a time, in story order: ART-REQUESTS.md.
 ## 10. What's built
 Everything up to the right answer can be played (`js/game/story-act1.js`; the title screen's "Preview: end of act 1" jumps into it): the four scripted days, the morning to get ready, and days 5 to 20 one after the other, with the World and its way back.
 
-Days 1 to 20 are complete, with their pictures and fights (day 3 has none). Not built yet: the last night, the ending, the game over picture, and the real names in the Codex. They wait for the art.
+Days 1 to 20 are complete, with their pictures and fights (day 3 has none), and so is the day he works it out, up to Will going down the second time (section 7). Not written yet: what happens after that, and the real names in the Codex.

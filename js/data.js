@@ -488,6 +488,15 @@ DX.data = (() => {
       { boss: true, stitched: true, kind: 'unknown', hidePr: true, lv: 10, gentle: true, heat: 0.012, res: {}, intro: '<b>He wants to play.</b> Nobody\'s going to hurt him: keep him busy until he\'s worn out. <u>But it\'s getting hotter, so don\'t take all day.</u>', madLog: 'He yawns, and then says he didn\'t. He pedals twice as fast.' }),
     bugler: E('The Bugler', 860, 39, 7, 10, 260, [0, 0], [['The boot', 1.1, 90], ['The flagpole', 1.35, 84, 'stun'], ['Left, right', 0.7, 90, 'double'], ['Takes a deep breath', 0, 100, 'charge', 1.1]],
       { boss: true, stitched: true, kind: 'unknown', hidePr: true, lv: 10, big: ['One long note', 1.2, 96, 'all'], res: { slash: 1.25, pierce: 0.9 }, madLog: 'All round him, the ground is moving.' }),
+    // the man behind them (story-last.js), twice. shown: he has a principle, and you can see it (it beats Mr. Grenkov's, and does nothing to Blanche's).
+    // beam: his light, at one of you; beams: at everybody (combat.js, willMove())
+    will: E('Will', 560, 34, 6, 12, 300, [0, 0], [['A line of light', 1.05, 90, 'beam', 1.5], ['A needle of it', 0.6, 92, 'beam2'], ['Pulls the light in', 0, 100, 'charge', 0.7]],
+      { boss: true, stitched: true, kind: 'unknown', shown: true, pr: 'metanoia', lv: 10, big: ['All the light there is', 1.15, 92, 'beams'], res: { blunt: 1.25, pierce: 0.9 }, madLog: 'The light in his hands stops shaking.' }),
+    // raises: when one of the dead beside him is down, he gets them up again (every raiseEvery rounds at most). risen: they come up out of the ground, at everybody. deadwall: they stand in front of him
+    will_two: E('Will', 1050, 37, 7, 13, 600, [0, 0], [['A line of light', 1.15, 90, 'beam', 1.4], ['Two of them', 0.7, 90, 'beam2'], ['The ground opens', 0.75, 88, 'risen', 1.2], ['A wall of the dead', 0, 100, 'deadwall', 0.7], ['Pulls the light in', 0, 100, 'charge', 0.6]],
+      { boss: true, stitched: true, kind: 'unknown', hidePr: true, lv: 10, glare: true, raises: ['Get up', 0, 100, 'raise'], raiseEvery: 2, big: ['All the light there is', 1.25, 94, 'beams'], res: { blunt: 1.2, pierce: 0.9 }, madLog: 'Every stitch on him is shining.' }),
+    dead_man: E('The dead man', 260, 30, 5, 8, 60, [0, 0], [['Both fists', 1, 88], ['Hangs on to you', 0.85, 88, 'stun']], { stitched: true, corpse: true, kind: 'unknown', hidePr: true, lv: 10, res: { slash: 1.25, blunt: 0.9 } }),
+    dead_woman: E('The dead woman', 220, 28, 4, 12, 60, [0, 0], [['Nails', 0.8, 90, 'bleed'], ['Both hands', 0.55, 88, 'double']], { stitched: true, corpse: true, kind: 'unknown', hidePr: true, lv: 10, res: { pierce: 1.25, slash: 0.9 } }),
     patriarch: E('The Patriarch', 1000, 50, 8, 9, 300, [0, 0], [['The axe', 1.15, 88], ['The haft', 0.9, 92, 'stun'], ['The iron fist', 1.05, 90], ['Straight down', 1.6, 80]],
       { boss: true, stitched: true, kind: 'unknown', hidePr: true, lv: 10, big: ['The axe comes down', 2.3, 94], res: { blunt: 1.25, slash: 0.9 }, madLog: 'He takes the axe in both hands. He hadn\'t been, before.' }),
     masked_boss: E('The Kingpin', 230, 15, 6, 9, 400, [300, 400], [['Crushing blow', 1.6, 80, 'stun'], ['Chain lash', 0.8, 95, 'blind'], ['Rally', 0, 100, 'summon:assassin', 0.4], ['Slow stare', 0, 100, 'fear', 0.4]], { boss: true }),
@@ -500,7 +509,7 @@ DX.data = (() => {
   // coming, hitting weak spots) and not just the attack button. The prologue's two are left as they are: they teach the game
   const TOUGH = { hp: 1.15, boss: 1.22, witch: 1.8, atk: 1.08 };
   Object.entries(ENEMIES).forEach(([id, e]) => {
-    if (['possessed', 'possessed2', 'showman', 'lady', 'patriarch', 'vicar', 'pair', 'racer', 'tamer', 'hiker', 'spinner', 'headmistress', 'acrobat', 'constable', 'sommelier', 'landlord', 'stoker', 'swimmer', 'dogwalker', 'birthday_boy', 'bugler'].includes(id)) return; // (and the stitched ones were weighed as they are)
+    if (['possessed', 'possessed2', 'showman', 'lady', 'patriarch', 'vicar', 'pair', 'racer', 'tamer', 'hiker', 'spinner', 'headmistress', 'acrobat', 'constable', 'sommelier', 'landlord', 'stoker', 'swimmer', 'dogwalker', 'birthday_boy', 'bugler', 'will', 'will_two', 'dead_man', 'dead_woman'].includes(id)) return; // (and the stitched ones were weighed as they are)
     e.hp = Math.round(e.hp * (e.kind === 'witch' ? TOUGH.witch : e.boss ? TOUGH.boss : TOUGH.hp));
     if (e.atk >= 9) e.atk = Math.round(e.atk * TOUGH.atk + (e.kind === 'witch' ? 3 : 0));
   });
@@ -509,7 +518,7 @@ DX.data = (() => {
   // cemetery) they grow with you from there: GROW, per level past it (hp and xp: a share of what they have; the rest: points)
   const LV = { rioter: 2, madman: 3, gang_leader: 4, club_brawler: 4, debt_collector: 5, informant: 4, hacker: 4, yakuza_enforcer: 7, private_security: 6, fanatic_cultist: 6, hitman: 7, chemist: 8, corrupt_cop: 8, assassin: 8, sniper: 8,
     serial_killer: 10, executive: 10, masked_boss: 13, restless_worker: 2, child_spirit: 4, wailing_woman: 4, hanged_man: 4, possessed_worker: 3, bloated_mass: 5, mv_daemon: 7, mv_true: 7,
-    witch_velvet: 8, witch_lace: 8, witch_leather: 8, witch_goth: 8, witch_fang: 8, infant_revenant: 9, showman: 10, lady: 10, patriarch: 10, vicar: 10, pair: 10, racer: 10, tamer: 10, hiker: 10, spinner: 10, headmistress: 10, acrobat: 10, constable: 10, sommelier: 10, landlord: 10, stoker: 10, swimmer: 10, dogwalker: 10, birthday_boy: 10, bugler: 10 };
+    witch_velvet: 8, witch_lace: 8, witch_leather: 8, witch_goth: 8, witch_fang: 8, infant_revenant: 9, showman: 10, lady: 10, patriarch: 10, vicar: 10, pair: 10, racer: 10, tamer: 10, hiker: 10, spinner: 10, headmistress: 10, acrobat: 10, constable: 10, sommelier: 10, landlord: 10, stoker: 10, swimmer: 10, dogwalker: 10, birthday_boy: 10, bugler: 10, will: 10, will_two: 10, dead_man: 10, dead_woman: 10 };
   Object.entries(ENEMIES).forEach(([id, e]) => (e.lv = LV[id] || 1));
   const GROW = { hp: 0.36, xp: 0.12, atk: 2.3, def: 0.6, agi: 1.3 };
 
@@ -520,6 +529,7 @@ DX.data = (() => {
     'Knife flick': 'slash', 'Box cutter': 'slash', 'Aimed shot': 'pierce', 'Quick shot': 'pierce', 'Cleaver': 'slash',
     'Hack and hack': 'slash', 'Clawing grief': 'slash', 'Bile': 'pierce', 'Broken bottle': 'slash', 'Spiked fist': 'pierce', 'Acid flask': 'slash', 'Taser': 'pierce', 'Grab and bite': 'pierce',
     'Black dog, white dog': 'pierce', 'Her turn': 'slash', 'The lion bites': 'pierce', 'The golden sword': 'slash',
+    'A line of light': 'pierce', 'A needle of it': 'pierce', 'Two of them': 'pierce', 'All the light there is': 'pierce', 'Nails': 'slash',
     'Cane-sword': 'slash', 'Hatpin': 'pierce', 'Athame': 'pierce', 'Iron stake': 'pierce',
   };
 
@@ -571,7 +581,7 @@ DX.data = (() => {
   // infernal: an eidolon, teran or daemon, or someone carrying one (the possessed). Their every move
   // is supernatural, and so are oath skills. Supernatural damage is super effective against people with
   // no principle (thugs, you before your oath); against a principle, it follows the ring
-  const infernal = (e) => !!(e && (e.spirit || e.aura || e.hidePr));
+  const infernal = (e) => !!(e && (e.spirit || e.aura || e.hidePr || e.shown));
   const P_HUMAN = 1.5;
   const principleMul = (a, d) => (!a || !d ? 1 : BEATS[a].includes(d) ? P_STRONG : BEATS[d].includes(a) ? P_WEAK : 1);
   const weakTo = (p) => RING.filter((q) => BEATS[q].includes(p));

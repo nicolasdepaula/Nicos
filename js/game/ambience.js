@@ -241,6 +241,13 @@ const AIR = {
   // the Town Hall, in the rain
   townhall: { glow: [0.45, 'lamp', 2], spots: [[0.14, 0.43, 34, '255,185,95', 0.2, 'lamp'], [0.955, 0.43, 34, '255,185,95', 0.2, 'bad'], [0.57, 0.175, 22, '255,215,150', 0.16, 'lamp']], water: [[0.1, 0.7, 0.92, 0.97, 30, '255,195,110']], fog: { a: 0.2, y0: 0.58, y1: 1, col: '120,135,180', v: 0.8 }, ground: 0.66, vig: 0.25, snd: ['wind'] },
   townhall_turn: { glow: [0.4, 'lamp', 2], water: [[0.55, 0.76, 0.98, 0.97, 12, '255,195,110']], vig: 0.3, snd: ['wind'] },
+  stuck: { glow: [0.5, 'candle', 2], spots: [[0.496, 0.58, 70, '255,170,85', 0.34, 'candle'], [0.137, 0.43, 34, '255,170,85', 0.28, 'candle'], [0.925, 0.7, 60, '255,120,50', 0.2, 'candle']], dust: [16, '255,190,120'], snd: ['fire'] },
+  river: { water: [[0.6, 0.72, 0.99, 0.8, 30, '255,255,255']], leaves: [7, LEAF], snd: ['birds', 'wind'] },
+  river_man: { water: [[0.6, 0.72, 0.99, 0.8, 30, '255,255,255']], leaves: [5, LEAF], vig: 0.2, snd: ['wind'] },
+  river_dark: { fog: [{ a: 0.2, y0: 0.4, y1: 0.75, col: '120,120,150', v: 0.8 }], water: [[0.55, 0.5, 0.98, 0.58, 16, '190,200,225']], snd: ['wind', 'drone'] },
+  will_face: { spots: [[0.735, 0.26, 26, '255,200,120', 0.25, 'lamp']], leaves: [4, LEAF], vig: 0.25, snd: ['wind', 'drone'] },
+  will_down: { spots: [[0.89, 0.01, 30, '255,200,120', 0.25, 'lamp']], vig: 0.25, snd: ['wind', 'drone'] },
+  will_eyes: { spots: [[0.46, 0.452, 15, '150,205,255', 0.55, 'eyes'], [0.736, 0.452, 15, '150,205,255', 0.55, 'eyes']], vig: 0.35, snd: ['wind', 'drone'] },
   world_rise: { spots: [[0.493, 0.153, 13, '120,215,255', 0.4, 'eyes'], [0.534, 0.149, 11, '120,215,255', 0.35, 'eyes']], vig: 0.25, snd: ['wind', 'drone'] },
   world_sky: { glow: [0.4, 'lamp', 2], spots: [[0.486, 0.122, 13, '120,215,255', 0.4, 'eyes']], water: [[0.37, 0.82, 0.86, 0.97, 24, '255,190,110']], blink: [[0.932, 0.235, 5, '255,60,60', 2600], [0.836, 0.306, 4, '255,60,60', 3400], [0.187, 0.396, 4, '255,60,60', 3000]], vig: 0.25, snd: ['wind', 'drone'] },
   townhall_walk1: { vig: 0.2, snd: ['wind'] }, townhall_walk2: { vig: 0.2, snd: ['wind'] }, townhall_walk3: { vig: 0.2, snd: ['wind'] },
@@ -360,6 +367,7 @@ const FIGHT_AIR = {
   cemetery: { tint: 'rgb(198,204,250)', pool: ['130,150,235', 0.32], front: { a: 0.5, y0: 0.68, y1: 1, col: '125,142,200', v: 1.2 } },
   mausoleum: { tint: 'rgb(192,204,240)', pool: ['100,140,215', 0.32], front: { a: 0.46, y0: 0.68, y1: 1, col: '110,128,178', v: 1 } },
   lantern: { tint: 'rgb(255,240,220)', pool: ['255,220,165', 0.14], front: { a: 0.14, y0: 0.76, y1: 1, col: '215,205,190', v: 1 } },
+  river: { tint: 'rgb(206,206,228)', pool: ['170,185,225', 0.2], front: { a: 0.3, y0: 0.74, y1: 1, col: '135,138,165', v: 1 } },
   avenue: { tint: 'rgb(250,226,226)', pool: ['255,195,140', 0.2], front: { a: 0.2, y0: 0.74, y1: 1, col: '200,175,190', v: 1.1 } },
   vellhall: { tint: 'rgb(255,226,196)', pool: ['255,195,115', 0.22], front: { a: 0.16, y0: 0.76, y1: 1, col: '210,180,150', v: 0.9 } },
   vellgate: { tint: 'rgb(226,214,240)', pool: ['255,190,110', 0.24], front: { a: 0.26, y0: 0.74, y1: 1, col: '150,140,175', v: 1 } },
@@ -479,7 +487,7 @@ const paleK = (t) => { const p = view.pale, a = clamp((t - p.t0) / 2200, 0, 1), 
 const paleWhite = (from, to, ms) => { if (view.pale) view.pale.white = { from, to, ms: ms / OPT.speed, t0: clock() }; };
 let paleCv = null;
 function paleAt(W, H) {
-  const f = view.enemies.find((e) => e.stitched) || view.enemies[0]; if (f) { const im = A.enemy(f.id); return [f.x + OX, footY(f) - im.height * scaleOf(im, foeSc(f)) * (f.pose === '_crouch' ? 0.38 : 0.55)]; }
+  const f = (view.enemies.find((e) => e.stitched && e.boss) || view.enemies.find((e) => e.stitched)) || view.enemies[0]; if (f) { const im = A.enemy(f.id); return [f.x + OX, footY(f) - im.height * scaleOf(im, foeSc(f)) * (f.pose === '_crouch' ? 0.38 : 0.55)]; }
   return airMap && view.pale.at ? airAt(...view.pale.at) : [W / 2, H / 2];
 }
 function paleVeil(x, W, H, t, a) {
@@ -503,6 +511,7 @@ function paleVeil(x, W, H, t, a) {
 function paleBack(x, W, H, t) { // in a fight: behind everyone; and the light goes with them
   if (B && !view.pale.out && view.enemies.length && !B.foes.some((f) => f.stitched && f.hp > 0)) view.pale.out = t;
   if (view.enemies.length) paleVeil(x, W, H, t, paleK(t) * 0.95);
+  if (view.enemies.some((e) => e.glare)) { const [px, py] = paleAt(W, H), k = paleK(t); x.save(); soft(x); for (let i = 0; i < 3; i++) dab(x, 'puff', '255,255,255', px, py, H * (0.42 + 0.16 * i) * (1 + 0.05 * Math.sin(t / 310 + i)), 0.36 * k); x.restore(); x.globalAlpha = 1; } // Will, the second time: brighter than any of them
 }
 function paleFront(x, W, H, t) {
   const k = paleK(t), fight = view.enemies.length > 0, [cx, cy] = paleAt(W, H);

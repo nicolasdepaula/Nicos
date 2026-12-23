@@ -6,7 +6,7 @@
 // ------------------------------------------------------------------ music (js/music.js)
 // what's on screen picks the track: fights (bosses, spirits), the haunted house, the city at night, the day
 const NIGHT_ART = new Set(['street', 'walk', 'reach', 'fight', 'city', 'ghosts', 'sit', 'home', 'splash', 'splash_kratos', 'splash_metanoia', 'splash_harmonia', 'splash_genesis', 'splash_gnosis', 'splash_apeiron']);
-const EERIE = new Set(['leave', 'nightcity', 'hhouse', 'hinside', 'photo', 'yard', 'trapdoor', 'cellar', 'cellar_dark', 'shed', 'cemetery', 'tombs', 'mausoleum', 'revenant', 'cemparty', 'cemhurt', 'barmad', 'jukebox', 'truedaemon', 'aftermath', 'toilet_girl', 'stitches', 'world_rise', 'world_sky']);
+const EERIE = new Set(['leave', 'nightcity', 'hhouse', 'hinside', 'photo', 'yard', 'trapdoor', 'cellar', 'cellar_dark', 'shed', 'cemetery', 'tombs', 'mausoleum', 'revenant', 'cemparty', 'cemhurt', 'barmad', 'jukebox', 'truedaemon', 'aftermath', 'toilet_girl', 'stitches', 'world_rise', 'world_sky', 'river_man', 'will_face', 'will_down', 'will_eyes']);
 const STATION = new Set(['townhall', 'townhall_turn', 'sayu_wink', 'vellgate', 'vellhall', 'winniesign', 'kazmeals', 'wren_tail', 'bar', 'kazbus']); // out at night, but nothing's wrong (yet)
 function pickTrack() {
   if (!S) return 'title';

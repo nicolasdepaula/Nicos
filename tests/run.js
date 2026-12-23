@@ -1,6 +1,6 @@
 // Smoke tests: the game played by a bot in a headless browser, looking for errors and dead ends.
 //   npm test              every test (the long ones take a few minutes each)
-//   npm test quick        just the fast ones (boot, steps, storage, free, boss, table, knit, sayu, full, loop, skills, john, arc, shop)
+//   npm test quick        just the fast ones (boot, steps, storage, free, boss, table, knit, sayu, full, loop, skills, oaths, john, arc, shop)
 //   npm test bar steps    only the tests named (folk: every townsfolk encounter on the city map)
 //   SHOTS=1 npm test ...  also save screenshots to tests/out/
 //   JOBS=1 npm test ...   one at a time (four run side by side otherwise, each in its own browser profile)
@@ -423,9 +423,9 @@ const TESTS = {
   // every skill in the game has a look of its own (skillfx.js), and using it plays that look, drops nothing and hands the turn on; and everyone's the height they should be
   async skills(bot) {
     const bad = await bot.p.evaluate(async () => {
-      setSlot(1); S = newState('Marshall', true, 'docks'); Object.assign(S, { ch: 4, chStep: 'free', tut: 0, lvl: 10, oath: 'kratos', outfit: 'kratos' }); Object.assign(S.seen, { tapFoe: 1, order: 1, principles: 1 }); applyParty(['isabella', 'john']); gameLayout(); jit = () => {};
+      setSlot(1); S = newState('Marshall', true, 'docks'); Object.assign(S, { ch: 4, chStep: 'free', tut: 0, lvl: 16, oath: 'kratos', outfit: 'kratos' }); Object.assign(S.seen, { tapFoe: 1, order: 1, principles: 1 }); applyParty(['isabella', 'john']); gameLayout(); jit = () => {};
       const out = [], jobs = Object.entries(D.OATH_SKILLS).flatMap(([pr, l]) => l.map((m) => ['hero', m, pr])).concat(Object.values(D.SKILLS).filter((m) => !m.passive).map((m) => ['hero', m, 'kratos']), Object.entries(D.ALLIES).flatMap(([id, a]) => (a.skills || []).concat(Object.keys(a.tree || {})).filter((k) => D.ALLY_SKILLS[k] && !D.ALLY_SKILLS[k].passive).map((k) => [id, D.ALLY_SKILLS[k]])));
-      if (jobs.length < 33) out.push('only ' + jobs.length + ' skills'); if (new Set(jobs.map(([, m]) => m.name)).size !== jobs.length) out.push('two skills with one name');
+      if (jobs.length < 58) out.push('only ' + jobs.length + ' skills'); if (new Set(jobs.map(([, m]) => m.name)).size !== jobs.length) out.push('two skills with one name');
       const tall = ['john', 'grenkov', 'blanche', 'kaz', 'hero', 'winnie', 'isabella']; tall.forEach((k, i) => { if (i && !(TALL[k] < TALL[tall[i - 1]])) out.push(k + ' is too tall'); });
       let turn = 0, seen = []; const nt = nextTurn, om = oneMore, cf = castFx, hf = hitFx; nextTurn = async () => { turn++; }; oneMore = async () => { turn++; }; castFx = (id, ...a) => { seen.push(id); return cf(id, ...a); }; hitFx = (id, ...a) => { seen.push(id); return hf(id, ...a); };
       for (const [w, m, pr] of jobs) {
@@ -558,6 +558,51 @@ const TESTS = {
     });
     if (r.length) throw new Error(r.join('; '));
   },
+  // everybody's oath skills: three each and a fourth at level 15 (four and no more for Sayu and the two who aren't holding back), and what the ones that aren't just a blow do
+  async oaths(bot) {
+    const r = await bot.p.evaluate(async () => {
+      setSlot(1); S = newState('Marshall', true, 'docks'); Object.assign(S, { ch: 4, chStep: 'free', tut: 0, lvl: 14, oath: 'kratos', outfit: 'kratos' }); Object.assign(S.seen, { tapFoe: 1, order: 1, principles: 1 }); gameLayout(); jit = () => {};
+      const bad = [], need = (ok, m) => { if (!ok) bad.push(m); }, K = D.ALLY_SKILLS, O = (pr, id) => D.OATH_SKILLS[pr].find((k) => k.id === id), real = Math.random, us = ['hero', 'ally', 'ally2'];
+      // who has what, and when
+      const six = ['isabella', 'kaz', 'winnie', 'grenkov', 'blanche', 'john'], count = (w) => mySkills(w).filter((k) => oathsOf(w).some((o) => o.name === k.name)).length, support = (k) => !!k.kind;
+      for (const l of [14, 15]) { S.lvl = l; Object.keys(D.OATH_SKILLS).forEach((pr) => { S.oath = pr; need(count('hero') === l - 11, `${pr} has ${count('hero')} at level ${l}`); }); six.forEach((id) => { applyParty([id]); need(count('ally') === l - 11, `${id} has ${count('ally')} at level ${l}`); }); }
+      Object.entries(D.OATH_SKILLS).concat(six.map((id) => [id, D.ALLIES[id].skills.map((k) => K[k])])).forEach(([w, l]) => need(l.filter((k) => !k.lvl && !support(k)).length === 1 && l.filter((k) => !k.lvl && support(k)).length === 2 && l.filter((k) => k.lvl === 15).length === 1, w + ' isn\'t one attack, two others and one at 15'));
+      S.lvl = 14; S.xp = 0; S.oath = 'kratos'; applyParty(['kaz']); gainXp(xpNext()); need(S.lvl === 15 && /The Wild Hunt/.test(document.querySelector('.log').innerText) && /One of Everything/.test(document.querySelector('.log').innerText), 'nobody says there\'s a new one');
+      S.base.maxHp += 300; const nt = nextTurn, om = oneMore, ft = foeTarget, pt = playerTurn; let turn = 0, more = 0, f, g; nextTurn = async () => { turn++; }; oneMore = async () => { turn++; more++; };
+      const begin = async (party) => { nextTurn = nt; playerTurn = pt; if (B) stopFight(() => {}); applyParty(party); fullHeal(); battle(['dead_man', 'dead_woman'], { scene: 'river', practice: true, order: () => ['hero'], onWin() {}, onLose() {} }); await sleep(3000); nextTurn = async () => { turn++; }; playerTurn = async () => {}; vnHide(); menu('', []); [f, g] = B.foes; clean(); };
+      const clean = () => { fullHeal(); us.forEach((u) => { const st = bst(u); Object.keys(st).forEach((k) => (st[k] = 0)); if (u !== 'hero' && !S[u]) return; mate(u).sp = 60; }); B.foes.forEach((t) => { t.hp = t.maxHp = 6000; Object.keys(t.st).forEach((k) => (t.st[k] = 0)); t.exposed = 0; t.guard = 0; }); B.guard = {}; B.taunt = null; B.queue = []; B.again = null; B.bonus = null; };
+      const cast = async (m, who = 'hero', t = f) => { turn = 0; vnHide(); await Promise.race([act({ ...m }, m.all || m.self ? null : t, who), sleep(14000)]); if (turn !== 1) bad.push(`${m.name}: the turn was handed on ${turn} times`); vnHide(); menu('', []); };
+      const blow = async (who = 'hero') => { foeTarget = () => who; f.st.stun = 0; f.plan = f.a[0]; Math.random = () => 0.4; const h = hpOf(who); await foeAttack(f); Math.random = real; foeTarget = ft; vnHide(); return h - hpOf(who); };
+      await begin(['isabella', 'kaz']); const bare = await blow(); need(bare > 10, 'a blow of ' + bare); clean(); const f1 = fired('hero');
+      S.oath = 'kratos'; await cast(O('kratos', 'howl')); need(us.every((u) => bst(u).howl > 0) && Math.abs(fired('hero') / f1 - 1.3) < 0.01, 'Howl: ' + fired('hero')); clean(); await cast(O('kratos', 'hunt')); need(B.foes.every((t) => t.hp < 6000), 'The Wild Hunt missed somebody'); clean();
+      S.oath = 'metanoia'; bst('ally').bleed = 3; bst('hero').fear = 3; S.hp -= 100; let h = S.hp; await cast(O('metanoia', 'runoff')); need(S.hp > h && !bst('ally').bleed && !bst('hero').fear && B.foes.every((t) => t.st.bleed > 0 && t.st.fear > 0), 'Runoff'); clean();
+      await cast(O('metanoia', 'living')); need(attacks('hero').every((k) => k.oath) && fired('hero') > 1.3 && (await blow()) < bare * 0.5, 'Living Stone'); clean();
+      S.oath = 'harmonia'; await cast(O('harmonia', 'curfew')); { const op = B.opt.order; B.opt.order = null; const o = turnOrder().map((u) => typeof u); B.opt.order = op; need(B.foes.every((t) => t.st.slowed > 0) && o.lastIndexOf('string') < o.indexOf('object'), 'Curfew: ' + o); } clean();
+      await cast(O('harmonia', 'sanctuary')); need((await blow()) < bare * 0.4, 'Sanctuary does nothing'); S.hp = 3; await blow(); need(S.hp === 1 && B, 'somebody fell in Sanctuary: ' + S.hp); clean();
+      S.oath = 'genesis'; await cast(O('genesis', 'ivy')); const held = await blow(); need(f.st.ivy > 0 && !g.st.ivy && held < bare, `Ivy: ${bare}, ${held}`); S.ally.hp = 40; h = f.hp; await endRound(); vnHide(); menu('', []); need(f.hp < h && S.ally.hp > 40, 'Ivy drinks nothing'); clean();
+      S.hp = 100; await cast(O('genesis', 'yew')); need(S.hp > 200 && bst('ally').regen > 0 && B.foes.every((t) => t.st.poison === 2), 'Thousand-Year Yew'); clean();
+      S.oath = 'gnosis'; await cast(O('gnosis', 'candle')); f.agi += 500; Math.random = () => 0.99; await cast(attacks('hero')[0]); Math.random = real; f.agi -= 500; need(us.every((u) => bst(u).candle > 0) && f.hp < 6000, 'Votive Light'); clean();
+      await cast(O('gnosis', 'epiphany')); more = 0; await cast(attacks('hero')[0]); need(B.foes.every((t) => t.st.bared > 0) && more === 1, 'Epiphany finds nothing'); clean();
+      S.oath = 'apeiron'; S.hp -= 100; S.ally.sp = S.ally2.sp = 1; h = S.hp; await cast(O('apeiron', 'shrine')); need(S.hp > h && S.ally.sp >= 5 && S.ally2.sp >= 5, 'Wayside Shrine'); clean();
+      await cast(O('apeiron', 'end')); need(B.queue.join() === 'ally,ally2,hero' && B.again.length === 3 && B.ended === B.round, 'World Without End: ' + B.queue.map((u) => u.label || u)); clean();
+      // Isabella and Kaz
+      await cast(K.colada, 'ally'); need(f.hp < 6000 && g.hp === 6000, 'All of Colada'); clean(); await cast(K.quarter, 'ally'); need(f.hp < 6000, 'No Quarter'); clean();
+      B.guard.hero = 'hero'; await cast({ ...K.after, to: 'hero' }, 'ally2'); need(B.queue[0] === 'hero' && B.again[0].hot, 'After You'); const tm = turnMenu; let asked = ''; turnMenu = (w) => { asked = w; }; await nt(); turnMenu = tm; need(asked === 'hero' && B.bonus === 'hero' && fired('hero') > f1 * 1.2 && B.guard.hero, 'the move he gave: ' + [asked, B.bonus]); clean();
+      S.hp = 60; await cast({ ...K.pocket, to: 'hero' }, 'ally2'); need(S.hp > 100, 'a pocket with no bandages'); clean(); S.sp = 3; await cast({ ...K.pocket, to: 'hero' }, 'ally2'); need(S.sp === 8, 'a pocket with no coffee: ' + S.sp); clean();
+      S.hp = 60; bst('ally').bleed = 3; S.sp = 1; await cast(K.everything, 'ally2'); need(S.hp > 120 && !bst('ally').bleed && S.sp === 5 && B.foes.every((t) => t.hp < 6000), 'One of Everything'); clean();
+      await begin(['grenkov', 'blanche']);
+      await cast(K.behind, 'ally'); need(Array.from({ length: 30 }, () => foeTarget()).every((u) => u === 'ally'), 'nobody goes for Mr. Grenkov'); clean(); await cast(K.lantern, 'ally'); const home = await blow(); need(us.every((u) => bst(u).house > 0) && home > bare * 0.35 && home < bare * 0.65, `Lantern Row: ${bare}, ${home}`); clean();
+      S.ally2.hp = 50; await cast(K.needle, 'ally2'); need(S.ally2.hp > 60 && f.hp < 6000, 'the needle'); clean();
+      S.ally.hp = 0; await cast(K.shift, 'ally2'); need(S.ally.hp > 40, 'Mr. Grenkov is still down'); S.hp = 3; await blow(); need(S.hp > 60 && B && !bst('hero').shift, 'nobody caught him: ' + S.hp); S.ally.hp = 2; bst('ally').bleed = 2; await endRound(); vnHide(); menu('', []); need(S.ally.hp > 40, 'bled out on her shift: ' + S.ally.hp); clean();
+      await begin(['winnie', 'john']);
+      Math.random = () => 0.2; await cast(K.mrbonk, 'ally'); Math.random = real; need(B.foes.every((t) => t.hp < 6000 && t.st.stunned > 0), 'Mr. Bonk'); clean();
+      await cast(K.contrition, 'ally2'); h = f.hp; const both = await blow(); need(both < bare && f.hp < h && g.hp === 6000, `Contrition: ${both}, ${h - f.hp}`); clean();
+      await cast(K.offer, 'ally2'); const w0 = fired('hero'); S.hp = 40; need(fired('hero') > w0 * 1.2 && w0 > f1, `Offer It Up: ${w0}, ${fired('hero')}`); clean();
+      await cast(K.wrath, 'ally2'); need(f.st.burn > 0 && bst('ally2').fists > 0 && f.hp < 6000, 'Dies Irae'); clean();
+      nextTurn = nt; oneMore = om; playerTurn = pt; stopFight(() => {}); await sleep(300); document.querySelectorAll('.popup').forEach((e) => e.remove()); return bad;
+    });
+    if (r.length) throw new Error(r.join('; '));
+  },
   // Purrsec's shop: buying for somebody who isn't in the party and putting it on them, and Recommended for everyone (never more than the money there is, never Colada)
   async shop(bot) {
     const { p } = bot;
@@ -596,7 +641,7 @@ const TESTS = {
     await bot.click(/^Sell/); await wait(300); await bot.click(/^Done/); if (!(await p.evaluate(() => window.left))) throw new Error('no way out of the shop');
   },
 };
-const QUICK = ['boot', 'steps', 'storage', 'free', 'boss', 'table', 'knit', 'sayu', 'full', 'loop', 'skills', 'john', 'arc', 'shop'];
+const QUICK = ['boot', 'steps', 'storage', 'free', 'boss', 'table', 'knit', 'sayu', 'full', 'loop', 'skills', 'oaths', 'john', 'arc', 'shop'];
 
 // ------------------------------------------------------------------ run them
 (async () => {

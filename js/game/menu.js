@@ -120,7 +120,7 @@ function statusPane(pane, who) {
   const sk = mySkills(who), moves = attacks(who).concat([D.BASIC.block], sk);
   const locked = who === 'hero' && skillsLocked();
   const defs = skillDefs(who), L = learned(who), passives = Object.keys(L).map((id) => defs[id]).filter((k) => k.passive);
-  const soon = treeOf(who).filter((id) => !L[id]).map((id) => defs[id]).sort((a, b) => a.lvl - b.lvl); // learned on their own, at these levels
+  const soon = treeOf(who).filter((id) => !L[id]).map((id) => defs[id]).concat(oathsOf(who).filter((k) => !oathReady(k))).sort((a, b) => a.lvl - b.lvl); // learned on their own, at these levels
   pane.innerHTML = `${meter('HP', hpOf(who), st('maxHp'), 'var(--hp)')}${meter('SP', spNow(who), st('maxSp'), 'var(--sp)')}${who === 'hero' ? meter('XP', S.xp, xpNext(), 'var(--gold)') : ''}
     ${who === 'hero' && S.apts > 0 ? `<p class="apts"><b>${S.apts}</b> attribute point${S.apts > 1 ? 's' : ''} to place${B ? ' after the fight' : ': tap + on any attribute'}.</p>` : ''}
     <div class="stats attrs">${D.ATTRS.map(([k, l, pr, txt]) => `<div title="${esc(txt)}" data-ah="${k}"><small>${prIcon(pr)}${l}</small><b>${st(k)}</b>${who === 'hero' && S.apts > 0 && !B ? `<button class="plus" data-attr="${k}" data-k="a-${k}" aria-label="Raise ${l}">+</button>` : ''}<p>${esc(txt)}</p></div>`).join('')}

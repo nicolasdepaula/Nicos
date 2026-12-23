@@ -131,8 +131,8 @@ function stageTap(e) {
   if (hitF) tapFoe(hitF);
 }
 // status effects as the player reads them (keys not listed are shown as they are); hide: keys kept out of sight
-const ST_NAME = { aegis: 'Angelus', mirage: 'safe passage', stone: 'stone skin', mirror: 'mirror', blade2: 'second blade', ward: 'guardian blade', regen: 'under the yew', omen: 'omen', stunned: 'dazed', shield: 'shielded', silent: 'silenced', burn: 'burning', fists: 'scorching fists', grace: 'Angel\'s Grace', wing: 'winged', rampart: 'rampart', burden: 'lighter', shaken: 'unsteady' };
-const stNames = (st, hide = []) => Object.keys(st).filter((k) => st[k] > 0 && k !== 'stoneT' && !hide.includes(k)).map((k) => (k === 'poison' && st[k] > 1 ? `poison ×${st[k]}` : k === 'pain' ? `carrying ${st[k]}` : ST_NAME[k] || k));
+const ST_NAME = { aegis: 'Angelus', mirage: 'safe passage', stone: 'stone skin', mirror: 'mirror', blade2: 'second blade', ward: 'guardian blade', regen: 'under the yew', omen: 'omen', stunned: 'dazed', shield: 'shielded', silent: 'silenced', burn: 'burning', fists: 'scorching fists', candle: 'candlelit', sanct: 'sanctuary', living: 'living stone', house: 'at home', shift: 'looked after', bared: 'seen through', offer: 'offered up', behind: 'out in front', contrite: 'contrite', grace: 'Angel\'s Grace', wing: 'winged', rampart: 'rampart', burden: 'lighter', shaken: 'unsteady' };
+const stNames = (st, hide = []) => Object.keys(st).filter((k) => st[k] > 0 && k !== 'stoneT' && !(k === 'stone' && st.living > 0) && !hide.includes(k)).map((k) => (k === 'poison' && st[k] > 1 ? `poison ×${st[k]}` : k === 'pain' ? `carrying ${st[k]}` : ST_NAME[k] || k));
 // what you've learned about an enemy's weak spots: shown on their tag once found
 const known = (f) => S.known[f.id] || {};
 // learn everything about an enemy at once: how it takes every kind of hit, and its principle
@@ -172,13 +172,14 @@ function updateTags() {
       const x = Math.min(tx + headHalf(im, f.id) * u + w + 2, sr.right - 3 - w); // as far out as there's room for: past the hands if possible, past the face at least
       if (x - w >= tx + im.width * 0.13 * u && clear(x)) { side = x - tx; top = Math.max(px(th + 4), head + px(th)); bars.forEach((r) => { if (x + w > r.left && x - w < r.right) top = Math.max(top, px(r.bottom - sr.top + th + 5)); }); }
     }
+    if (!side && !f.tight && top > head + 2) { const ln = f.tag.querySelector('.ln'); if (ln && ln.offsetHeight > 17) f.tight = true; } // (on a phone, when a second line would be over its face: one line, cut short)
     f.tag.style.left = ((f.x + OX) / SW + side / (sr.width || 1)) * 100 + '%'; f.tag.style.top = (top / A.H) * 100 + '%';
-    const sts = stNames(f.st).join(' ');
+    const sts = stNames(f.st).join(' · ');
     const kn = known(f), weak = Object.keys(kn).filter((t) => kn[t] > 1.05);
     const it = (f.knit != null && f.hp > 0 ? knitTag(f) : intentOf(f)) + (f.stock && f.hp > 0 && !f.bare ? `<span class="it stk">${Object.keys(f.stock).map((k) => `<i class="${f.stock[k] ? k : 'no'}"><b>${PROPS[k][0]}</b>${f.stock[k]}</i>`).join('')}</span>` : ''), st2 = `${esc(sts)}${weak.length ? ` <span class="wk">weak: ${weak.join('/')}</span>` : ''}`;
-    f.tag.className = 'tag' + (f.hp <= 0 ? ' dead' : '') + (B.aim === f ? ' pick' : '') + (/class="it big/.test(it) ? ' warn' : '') + (side ? ' side' : '');
-    const html = `<span class="nm">${f.hidePr ? '<span class="pri q" title="Principle hidden">?</span>' : prIcon(f.pr)}${esc(f.label)}</span>${bar(Math.max(0, f.hp), f.maxHp, 'var(--hp)')}${it}${st2.trim() ? `<div class="st">${st2}</div>` : ''}`;
-    if (f.tag._h !== html) { f.tag.innerHTML = html; f.tag._h = html; }
+    f.tag.className = 'tag' + (f.hp <= 0 ? ' dead' : '') + (B.aim === f ? ' pick' : '') + (/class="it big/.test(it) ? ' warn' : '') + (side ? ' side' : f.tight ? ' tight' : '');
+    const html = `<span class="nm">${f.hidePr ? '<span class="pri q" title="Principle hidden">?</span>' : prIcon(f.pr)}${esc(f.label)}</span>${bar(Math.max(0, f.hp), f.maxHp, 'var(--hp)')}<div class="ln">${it}${st2.trim() ? `<div class="st">${st2}</div>` : ''}</div>`;
+    if (f.tag._h !== html) { f.tag.innerHTML = html; f.tag._h = html; f.tight = false; }
     if (f.hp <= 0 && f.fadeAt < clock()) f.tag.remove();
   });
 }
@@ -206,15 +207,16 @@ function attacks(who) {
     const lit = { oath: true, txt: 'Lit: Metanoia, and spirits feel all of it.' };
     return [{ ...D.BASIC.punch, ...lit, name: 'Burning punch', burn: 3, txt: lit.txt + ' Burns for three rounds.' }, { ...D.BASIC.kick, ...lit }];
   }
-  return list.concat([D.BASIC.kick]);
+  const all = list.concat([D.BASIC.kick]);
+  return !isMate(who) && B && B.ps.living > 0 ? all.map((k) => ({ ...k, oath: true })) : all; // Living Stone: there's Metanoia behind every blow
 }
-// the moves under Oath Skills: the hero's oath skills and the moves he has learned; strikes use the weapon's main damage type
+// the moves under Oath Skills (in Isabella's lesson, opt.colada, only the two it's about): the hero's oath skills and the moves he has learned; strikes use the weapon's main damage type
 function mySkills(who = 'hero') {
-  if (isMate(who)) return AL(who).skills.concat(Object.keys(learned(who)).filter((id) => !D.ALLY_SKILLS[id].passive)).map((id) => D.ALLY_SKILLS[id])
+  if (isMate(who)) return AL(who).skills.filter((k) => oathReady(D.ALLY_SKILLS[k]) && (!(B && B.opt.colada) || D.ALLY_SKILLS[k].kind === 'colada')).concat(Object.keys(learned(who)).filter((id) => !D.ALLY_SKILLS[id].passive)).map((id) => D.ALLY_SKILLS[id])
     .map((k) => (k.throw || k.armed ? { ...k, armed: true, wid: weaponOf(who) } : k));
   const w = weaponOf('hero'), main = w ? D.WEAPONS[w].hits[0][0] : 'blunt';
   const cheap = abTop('angel') ? 1 : 0; // Answered Prayer: oath skills a point cheaper
-  return (S.oath ? D.OATH_SKILLS[S.oath].map((k) => ({ ...k, sp: k.sp ? Math.max(1, k.sp - cheap) : k.sp, armed: false, wid: null })) : []).concat(Object.keys(learned('hero')).map((id) => D.SKILLS[id])
+  return (S.oath ? D.OATH_SKILLS[S.oath].filter(oathReady).map((k) => ({ ...k, sp: k.sp ? Math.max(1, k.sp - cheap) : k.sp, armed: false, wid: null })) : []).concat(Object.keys(learned('hero')).map((id) => D.SKILLS[id])
     .map((k) => ({ ...k, type: k.type || main, armed: !k.type && !k.kind, wid: !k.type && !k.kind ? w : null })));
 }
 const skillsLocked = () => !S.oath; // the hero's oath skills: locked until he swears an oath
@@ -261,8 +263,8 @@ function turnOrder() {
   if (B.opt.order) return B.opt.order(B.round).map((k) => (k === 'foe' ? alive()[0] : k === 'hero' ? k : MATES.find((w) => allyUp(w) && idOf(w) === k))).filter(Boolean);
   const party = B.opt.solo ? ['ally'] : ['hero'].concat(matesUp());
   const all = party.map((w) => ({ w, r: statOf(w, 'agi') + Math.random() * 3 + 0.5 + (B.opt.script ? 1000 : 0) }))
-    .concat(alive().map((f) => ({ w: f, r: f.agi + (f.st.slowed > 0 ? -5 : 0) + Math.random() * 3 })));
-  if (party.length > 2) alive().filter((f) => f.boss).forEach((f) => all.push({ w: f, r: f.agi - 9 + Math.random() * 3 }));
+    .concat(alive().map((f) => ({ w: f, r: f.agi - (f.st.slowed > 0 ? 100 : 0) + Math.random() * 3 }))); // (Curfew: after everybody)
+  if (party.length > 2) alive().filter((f) => f.boss).forEach((f) => all.push({ w: f, r: f.agi - 9 - (f.st.slowed > 0 ? 100 : 0) + Math.random() * 3 }));
   return all.sort((a, b) => b.r - a.r).map((x) => x.w);
 }
 // somebody's head, for the turn order: a companion's painted face, a close-up if there's a square one (days 5 to 20), or the top of an enemy's sprite, square
@@ -379,16 +381,17 @@ async function combo(w, f) {
 }
 function skillMenu(who) {
   menu(`Oath Skills · ${spOf(who)} SP`, (who === 'hero' ? comboItems() : []).concat(mySkills(who).map((m) => ({
-    label: m.name, sub: m.allSp ? `all SP · min ${m.min}` : m.kind === 'giveback' && painOf(who) ? `${m.sp} SP · carrying ${painOf(who)}` : m.sp ? `${m.sp} SP` : 'free', disabled: (m.kind === 'absorb' && !hurtOnes(who, m).length) || (m.kind === 'giveback' && !painOf(who)) || (m.allSp ? spOf(who) < m.min : m.sp > spOf(who)) || (B.round <= (B.opt.mustHit || 0) && !m.pow), help: m.txt,
+    label: m.name, sub: m.allSp ? `all SP · min ${m.min}` : m.kind === 'giveback' && painOf(who) ? `${m.sp} SP · carrying ${painOf(who)}` : m.sp ? `${m.sp} SP` : 'free', disabled: (m.kind === 'again' && B.ended === B.round) || (m.kind === 'absorb' && !hurtOnes(who, m).length) || (m.kind === 'giveback' && !painOf(who)) || (m.allSp ? spOf(who) < m.min : m.sp > spOf(who)) || (B.round <= (B.opt.mustHit || 0) && !m.pow), help: m.txt, brief: m.brief,
     on: () => (m.kind === 'absorb' ? chooseHurt(who, m) : m.kind === 'giveback' ? chooseBack(who, m) : m.one ? chooseMate((u) => act({ ...m, to: u }, null, who), () => skillMenu(who), who, m) : m.self || m.all || m.kind === 'heal' ? act(m, null, who) : chooseTarget((f) => act(m, f, who), () => skillMenu(who), m)),
   }))).concat([{ label: 'Back', back: true, on: () => turnMenu(who) }]));
   $('.menu').classList.add('list'); // full names, one per row
 }
 // which of you it's for (a skill with one: Sayu's)
 function chooseMate(then, back, who, m) {
-  const us = (B.opt.solo ? [] : ['hero']).concat(matesUp()); if (us.length === 1) return then(us[0]);
-  menu(m.name, us.map((u) => ({ label: u === who ? (her(who) === 'his' ? 'Himself' : 'Herself') : u === 'hero' ? 'You' : AL(u).name, sub: `${mate(u).hp}/${statOf(u, 'maxHp')} HP`, on: () => then(u) })).concat([{ label: 'Back', back: true, on: back }]), 'fight');
+  const us = (B.opt.solo ? [] : ['hero']).concat(matesUp()).filter((u) => !m.but || u !== who); if (us.length === 1) return then(us[0]);
+  menu(m.name, us.map((u) => ({ label: u === who ? (her(who) === 'his' ? 'Himself' : 'Herself') : u === 'hero' ? 'You' : AL(u).name, sub: `${mate(u).hp}/${statOf(u, 'maxHp')} HP${m.give ? ` · ${mate(u).sp} SP` : ''}`, on: () => then(u) })).concat([{ label: 'Back', back: true, on: back }]), 'fight');
 }
+const AILS = ['bleed', 'stun', 'blind', 'weaken', 'fear']; // what can be wrong with one of you
 // ---- Blanche, not holding back: she takes the damage out of people and into herself (bst(who).pain: what she's carrying), and then puts it somewhere else
 const painOf = (who) => (B && mate(who).hp > 0 ? Math.min(bst(who).pain || 0, statOf(who, 'maxHp') - mate(who).hp) : 0); // (anything that heals her has dealt with some of it)
 const painRoom = (who) => Math.max(0, mate(who).hp - Math.ceil(statOf(who, 'maxHp') * 0.2)); // she stops while she can still stand
@@ -423,6 +426,7 @@ const fighter = (who) => ({ who, agi: statOf(who, 'agi'), str: statOf(who, 'str'
 function hitChance(m, f, F) {
   let c = m.acc + F.acc + (F.agi - f.agi) * 2;
   if (F.ps.blind > 0) c -= 30; if (F.ps.fear > 0) c -= 15; if (f.st.stunned > 0 || f.st.down > 0) c += 25;
+  if (f.st.slowed > 0) c += 10; // Curfew
   if (f.haze && !(f.st.stunned > 0 || f.st.down > 0)) c -= f.haze; // the Dog Walker isn't quite where you see him
   if (F.who === 'hero' && abTop('witch') && D.kindOf(f) === 'witch') c += 10; // Bonk to the Head
   return clamp(Math.round(c), 5, 98);
@@ -537,7 +541,7 @@ function swingAt(wid, f) {
 }
 const setPose = (who, name, ms) => { (view.pose = view.pose || {})[who] = { name, until: clock() + ms }; };
 // the standing member with the smallest share of their HP left
-const neediest = () => ['hero'].concat(matesUp()).sort((a, b) => hpOf(a) / statOf(a, 'maxHp') - hpOf(b) / statOf(b, 'maxHp'))[0];
+const neediest = (not) => ['hero'].concat(matesUp()).filter((u) => u !== not).sort((a, b) => hpOf(a) / statOf(a, 'maxHp') - hpOf(b) / statOf(b, 'maxHp'))[0];
 
 const OATH_STEEL = 0.6; // an oath skill goes through consecrated steel, if there's any in your hand: this much of the weapon's attack counts
 const BOSS_DOT = 0.5; // poison does this much of what it does to anyone else to a boss: it goes by their HP, and they've got a lot
@@ -558,9 +562,12 @@ function abGuard(f) {
   Object.keys(D.ABILITIES).forEach((id) => { if (kind && D.ABILITIES[id].kind === kind && abTop(id)) k *= 0.8; }); // Salt the Threshold, and the like
   return k;
 }
+// how much harder somebody is hitting just now: the Howl, John's offering (the more hurt, the harder), living stone, and the move Kaz gave them
+const HOWL = 1.3, OFFER = [0.1, 0.5], AFTER_YOU = 1.25;
+const fired = (who) => { const st = bst(who); return (st.howl > 0 ? HOWL : 1) * (st.living > 0 ? 1.35 : 1) * (st.offer > 0 ? 1 + OFFER[0] + OFFER[1] * (1 - hpOf(who) / statOf(who, 'maxHp')) : 1) * (B.bonus === who ? AFTER_YOU : 1); };
 // one hit of move m from fighter F on t
 async function strike(m, t, F, prefix) {
-  if (!m.sure && !t.untouch && Math.random() * 100 >= hitChance(m, t, F)) { floatAt(t.x, 80, 'miss', 'miss'); sfx('swish'); nudge(t.fx, 15, 2, 380); log(`${prefix}${m.name} on ${esc(t.label)} — miss.`); return; }
+  if (!m.sure && !(F.ps.candle > 0) && !t.untouch && Math.random() * 100 >= hitChance(m, t, F)) { floatAt(t.x, 80, 'miss', 'miss'); sfx('swish'); nudge(t.fx, 15, 2, 380); log(`${prefix}${m.name} on ${esc(t.label)} — miss.`); return; }
   if (t.untouch) { // it lands, and nothing comes of it
     const ty = m.type || 'blunt'; sfx(m.oath ? 'holy' : ty === 'slash' ? 'slash' : ty === 'pierce' ? 'stab' : m.kick ? 'kick' : 'punch');
     if (m.armed && m.wid && !m.throw) swingAt(m.wid, t);
@@ -571,7 +578,7 @@ async function strike(m, t, F, prefix) {
   const type = m.type || 'blunt', hero = F.who === 'hero', raw = sup && !m.type; // raw: oath energy, no damage type
   const open = t.st.lit > 0 || (t.st.exposed > 0 && t.exposedBy !== F.who); // (not your own opening: somebody else's)
   const deep = hero && !raw && type === 'pierce' && abTop('pierce'); // Deep Stab
-  const crit = (m.critOpen && open) || Math.random() * 100 < 5 + F.agi / 2 + F.crit + (type === 'pierce' ? 5 : 0) + (deep ? 15 : 0) + (t.st.omen > 0 ? 30 : 0); // Death Omen: the grim shows you where
+  const crit = (m.critOpen && open) || Math.random() * 100 < 5 + F.agi / 2 + F.crit + (m.crit || 0) + (type === 'pierce' ? 5 : 0) + (deep ? 15 : 0) + (t.st.omen > 0 ? 30 : 0) + (F.ps.candle > 0 ? 20 : 0); // Death Omen: the grim shows you where. Votive Light: so does the candle
   const mul = raw ? 1 : t.res[type] ?? 1;
   const steel = !F.w ? 0 : m.armed ? F.w.atk : sup && F.w.holy && !m.noMore ? F.w.atk * OATH_STEEL : 0; // (a combo has already counted both of theirs)
   let dmg = (F.str + steel) * m.pow * (m.sweepMul || 1) * (m.kick ? 1 + F.kick : 1) * (0.85 + Math.random() * 0.3) * (crit ? (deep ? 2 : 1.5) : 1);
@@ -583,6 +590,8 @@ async function strike(m, t, F, prefix) {
   dmg -= t.def * (raw ? 0.2 : type === 'pierce' ? 0.3 : 0.6);
   if (F.ps.weaken > 0) dmg *= 0.75;
   if (F.ps.grace > 0) dmg *= 1.25; // Angel's Grace
+  if (t.st.bared > 0) dmg *= 1.4; // Epiphany
+  dmg *= fired(F.who);
   if (hero && B.ps.blessed) dmg *= 1.5;
   if (m.oath || m.sp > 0 || m.allSp) dmg *= willMul(F.who); // oath skills: Will
   if (hero && m.oath) dmg *= 1 + ab('angel'); // Letters to the Choir Invisible
@@ -614,7 +623,7 @@ async function strike(m, t, F, prefix) {
   if (crit) sfx('crit');
   if (m.armed && m.wid && !m.throw) swingAt(m.wid, t);
   if (m.fx) hitFx(m.fx[0], F.who, t, m.fx[1], m.fx[2]);
-  damage(t, dmg, crit, raw || apr ? prRgb(apr || prOfWho(F.who)) : TYPE_RGB[type]); struck(t, crit); if (crit && !m.hits) bite(130);
+  const had = t.hp; damage(t, dmg, crit, raw || apr ? prRgb(apr || prOfWho(F.who)) : TYPE_RGB[type]); struck(t, crit); if (crit && !m.hits) bite(130);
   // you learn how they take this kind of hit
   const kn = (S.known[t.id] = S.known[t.id] || {}), fresh = !raw && kn[type] === undefined;
   if (!raw) kn[type] = mul;
@@ -636,10 +645,13 @@ async function strike(m, t, F, prefix) {
   else if (mul < 0.95) { line += ` <em>Resists ${type}.</em>`; if (fresh) floatAt(t.x, 52, 'resists', 'miss'); }
   // a weak spot hit (its principle beaten, or a damage type it's weak to): one more action for whoever hit it, once a turn,
   // and an ordinary enemy goes down (it loses its next turn). Bosses keep their feet
-  const weakHit = !m.noMore && (pm > 1 || (!raw && !dull && mul > 1.05));
+  const weakHit = !m.noMore && (pm > 1 || t.st.bared > 0 || (!raw && !dull && mul > 1.05));
   if (weakHit && t.hp > 0 && !(B.extra && B.extra[F.who]) && !(t.boss && B.bossMore === B.round)) { // (from a boss: once a round, for the whole party)
     B.oneMore = F.who; jit(t.boss ? 'weakboss' : 'weak'); if (t.boss) B.bossMore = B.round;
     if (!t.boss && !(t.st.down > 0)) { t.st.down = 1; line += ' <b class="prs">Down!</b>'; floatAt(t.x, 64, 'DOWN', 'crit'); }
+  }
+  if (m.drain) { // This Won't Hurt a Bit: some of it goes to whoever needs it most
+    const u = neediest(), n = Math.min(statOf(u, 'maxHp') - hpOf(u), Math.round((had - Math.max(0, t.hp)) * m.drain)); if (n > 0) { mate(u).hp += n; floatAt(posX(u), 120, '+' + n, 'heal'); line += ` <b>+${n} HP for ${u === F.who ? her(u) === 'his' ? 'himself' : 'herself' : u === 'hero' ? 'you' : AL(u).name}.</b>`; }
   }
   if (t.bare) line += ' <b class="prs">He\'s wide open!</b>';
   if (t.stock && t.hp > 0 && ((!m.noMore && !raw && !dull && mul > 1.05) || crit)) line += dropProp(t, F.who);
@@ -657,6 +669,15 @@ async function strike(m, t, F, prefix) {
   log(line);
 }
 
+// somebody moves again, before anybody else does: Kaz's After You (hot: and hits harder), World Without End (nextTurn(): B.again)
+function moreMoves(us, hot) { us.forEach((u) => { bst(u).stun = 0; B.moved[u] = 0; }); B.queue.unshift(...us); B.again = us.map((u) => ({ u, hot })).concat(B.again || []); }
+// Not on My Shift: whoever's just gone down is up again (once), and what to add to the log
+function caught(u) {
+  const st = bst(u); if (hpOf(u) > 0) return ''; if (st.sanct > 0) { mate(u).hp = 1; return ' <b class="prs">Nobody falls in here.</b>'; } if (!(st.shift > 0)) return '';
+  const n = Math.round(statOf(u, 'maxHp') * D.ALLY_SKILLS.shift.up); st.shift = 0; mate(u).hp = n; floatAt(posX(u), 96, '+' + n, 'heal'); glow(500, 'green');
+  return ` <b class="prs">Not on Blanche's shift: ${u === 'hero' ? 'you\'re' : AL(u).name + '\'s'} back up with ${n} HP.</b>`;
+}
+const ONE_FOE = ['omen', 'tremor', 'contrite', 'ivy']; // the ones that are for one enemy, without a blow
 async function act(m, f, who = 'hero') {
   B.moved[who] = 1;
   const ally = isMate(who), F = fighter(who), nm = ally ? AL(who).name : 'You', prefix = ally ? nm + ': ' : '';
@@ -671,7 +692,7 @@ async function act(m, f, who = 'hero') {
   }
   drawHud();
   const done = doneOf(who), fid = fxId(m); // its look (skillfx.js)
-  if (fid && ['wall', 'mirror', 'intimidate'].includes(m.kind)) castFx(fid, who, m.kind === 'intimidate' && f ? [f] : alive()); // (the ones without a cut-in: it plays while they talk)
+  if (fid && ['wall', 'mirror', 'behind', 'intimidate'].includes(m.kind)) castFx(fid, who, m.kind === 'intimidate' && f ? [f] : alive()); // (the ones without a cut-in: it plays while they talk)
   if (m.kind === 'block') {
     B.guard[who] = who; setPose(who, 'back', 300);
     if (!ally && abTop('door')) B.ps.braced = 2; // Counterweight: the next attack hits harder
@@ -682,6 +703,11 @@ async function act(m, f, who = 'hero') {
     ['hero'].concat(matesUp()).forEach((u) => (B.guard[u] = who)); setPose(who, 'back', 900); sfx('wall');
     log(`${nm} lays a palm on the ground. Kerb, railings and brick fold up into a wall in front of ${matesUp().length > 1 ? 'all of you' : 'you both'}. <b>Everyone is guarded until his next turn.</b>`);
     await sleep(450); return done();
+  }
+  if (m.kind === 'behind') { // Mr. Grenkov, in front of everybody: whatever's meant for one of you is his (foeTarget()), and does less
+    B.taunt = who; bst(who).behind = m.rounds; setPose(who, 'back', 1000); sfx('wall');
+    log(`"Stand behind me." ${nm} steps out in front, plants ${her(who)} stick, and gets wider. <b>For two rounds, what is meant for one of you goes to ${she(who) === 'he' ? 'him' : 'her'}.</b>`);
+    await sleep(500); return done();
   }
   if (m.kind === 'mirror') { // Blanche's Mirror: blows on her are halved and the rest goes back; this round they go for her
     B.taunt = who; bst(who).mirror = 2; setPose(who, m.pose, 900); glow(700); sfx('mirror');
@@ -703,12 +729,12 @@ async function act(m, f, who = 'hero') {
     } else log(`<b>${esc(t.label)}</b> isn't scared.`);
     await sleep(500); return done();
   }
-  const art = ally && AL(who).oathArt, first = art && !S.seen['oath_' + idOf(who)] && AL(who).skills.some((k) => D.ALLY_SKILLS[k].name === m.name); // a companion's first oath skill gets their full splash
+  const art = ally && AL(who).oathArt, first = art && !S.seen['oath_' + idOf(who)] && (AL(who).oathFor || AL(who).skills).some((k) => D.ALLY_SKILLS[k].name === m.name); // a companion's first oath skill gets their full splash (the first one it's a picture of)
   if (first) { S.seen['oath_' + idOf(who)] = 1; await oathCut(who, m); } else if (m.pose === 'special') await cutIn(ally ? (AL(who).wings ? 'ally gold' : 'ally') : 'hero', { who, name: m.name, sub: ally ? AL(who).name : S.name });
   const oathId = AL(who) && ally && AL(who).skills.some((k) => D.ALLY_SKILLS[k].name === m.name); if (fid && (oathId || (who === 'hero' && Object.values(D.OATH_SKILLS).flat().some((s) => s.id === fid)))) castFx('mark', who, []); // (the seal under whoever calls on their angel)
   if (oathId && AL(who).wings && !(view.wings || {})[who]) spread(who); // from her first oath skill on, Sayu's wings stay out
-  const to = m.one ? m.to || neediest() : null; // who it's for (chooseMate())
-  if (fid && m.kind && !['twin', 'wall', 'mirror', 'intimidate'].includes(m.kind)) { setPose(who, 'special', 900); castFx(fid, who, m.kind === 'omen' || m.kind === 'tremor' ? [f || alive()[0]] : alive(), to ? { low: at(to) } : m.kind === 'absorb' ? { from: (m.from || (m.from = hurtOnes(who, m).slice(0, 1))).map((h) => (h.f ? foeAt(h.f) : at(h.u))) } : m.kind === 'giveback' ? { to: (m.on || (m.on = alive())).map(foeAt) } : {}); } // (what follows sets the scene; the blows below wait for theirs)
+  const to = m.one ? m.to || neediest(m.but && matesUp().length ? who : null) : null; // who it's for (chooseMate())
+  if (fid && m.kind && !['twin', 'wall', 'mirror', 'behind', 'intimidate'].includes(m.kind)) { setPose(who, 'special', 900); castFx(fid, who, ONE_FOE.includes(m.kind) ? [f || alive()[0]] : alive(), to ? { low: at(to) } : m.kind === 'absorb' ? { from: (m.from || (m.from = hurtOnes(who, m).slice(0, 1))).map((h) => (h.f ? foeAt(h.f) : at(h.u))) } : m.kind === 'giveback' ? { to: (m.on || (m.on = alive())).map(foeAt) } : {}); } // (what follows sets the scene; the blows below wait for theirs)
   if (m.fists) { bst(who).fists = m.fists; log(`${nm} closes his hands, and they catch fire. <b>For three rounds, his bare hands strike with ${prIcon(AL(who).pr)} ${prName(AL(who).pr)}.</b>`); }
   // Winnie's rooms: every enemy blinded (Dark Room) or silenced (Soundproof Room) for a few rounds
   if (m.kind === 'room') {
@@ -729,6 +755,86 @@ async function act(m, f, who = 'hero') {
     const me = mate(to), mx = statOf(to, 'maxHp'), amt = Math.min(mx - me.hp, healed(to, mx * m.heal * willMul(who)));
     me.hp += amt; ['bleed', 'stun', 'blind', 'weaken', 'fear'].forEach((k) => (bst(to)[k] = 0)); floatAt(posX(to), 120, '+' + amt, 'heal');
     log(`Golden light comes down on ${to === who ? nm : to === 'hero' ? 'you' : AL(to).name}, warm as a kitchen. <b>+${amt} HP.</b>`); drawHud(); await sleep(600); return done();
+  }
+  // Kaz: his move is somebody else's (nextTurn(): B.again)
+  if (m.kind === 'after') {
+    setPose(who, 'item', 900); moreMoves([to], true);
+    log(`"After you." ${nm} takes half a step back, and the street folds up like a map. <b>${to === 'hero' ? 'You get' : AL(to).name + ' gets'} another move, right now.</b>`);
+    await sleep(700); return done();
+  }
+  // the Apeiron hero, at the end of the road: everybody goes again, and so does he (once a round: skillMenu())
+  if (m.kind === 'again') {
+    const l = matesUp(); B.ended = B.round; setPose(who, 'special', 900); glow(1100); moreMoves(l.length ? l.concat(who) : [who, who], false);
+    log(`The street behind all of you gets longer, and longer, and there's still time. <b>${l.length ? 'Everybody gets another move' : 'You get two more moves'}, right now.</b>`);
+    await sleep(700); return done();
+  }
+  // Kaz again: all of it, for everybody (what they get is a blow like any other)
+  if (m.kind === 'everything') {
+    setPose(who, 'special', 1200);
+    ['hero'].concat(matesUp()).forEach((u) => { const me = mate(u), mx = statOf(u, 'maxHp'), n = Math.min(mx - me.hp, healed(u, mx * m.heal * willMul(who))); AILS.forEach((k) => (bst(u)[k] = 0)); if (n > 0) { me.hp += n; floatAt(posX(u), 120, '+' + n, 'heal'); } if (u !== who) me.sp = Math.min(statOf(u, 'maxSp'), me.sp + m.give); });
+    log(`${nm} turns his pocket inside out. It takes a while. Bandages, soup, coffee. <b>Everybody's patched up, and the others get ${m.give} SP.</b>`); drawHud(); await sleep(900); if (!B) return;
+    for (const t of alive()) { if (t.hp > 0) { await strike({ name: m.name, pow: m.pow, sure: true, oath: true, fx: [fid, 0, 0] }, t, F, prefix); await sleep(220); } }
+    await sleep(300); if (B.oneMore === who) { if (await allDown()) return; return oneMore(who); } return done();
+  }
+  // Blanche: nobody's allowed to go down (caught()), and whoever has gets up
+  if (m.kind === 'shift') {
+    setPose(who, 'special', 900); glow(1200, 'green'); const lay = matesIn().filter((u) => S[u].hp <= 0);
+    lay.forEach((u) => { const mx = statOf(u, 'maxHp'); Object.assign(bst(u), Object.fromEntries(AILS.map((k) => [k, 0]))); S[u].hp = Math.round(mx * m.heal); view[u] = 'back'; floatAt(posX(u), 120, '+' + S[u].hp, 'heal'); });
+    ['hero'].concat(matesUp()).forEach((u) => (bst(u).shift = m.rounds));
+    log(`"Nobody dies on my shift, darling." ${lay.length ? `<b>${esc(lay.map((u) => AL(u).name).join(' and '))} ${lay.length > 1 ? 'get' : 'gets'} up again.</b> ` : ''}<b>For three rounds, whoever goes down gets straight back up. Once each.</b>`); drawHud(); await sleep(700); return done();
+  }
+  // the whole yew: over all of you, and under all of them
+  if (m.kind === 'yew') {
+    setPose(who, 'special', 900); glow(1200, 'green'); const k = willMul(who) * (1 + ab('angel'));
+    ['hero'].concat(matesUp()).forEach((u) => { const st = bst(u), me = mate(u), mx = statOf(u, 'maxHp'), n = Math.min(mx - me.hp, healed(u, mx * m.heal * k)); st.bleed = 0; st.regen = m.regen; st.regenPct = 0.1 * k; if (n > 0) { me.hp += n; floatAt(posX(u), 120, '+' + n, 'heal'); } });
+    alive().forEach((t) => { if (t.untouch || t.gentle) return; t.st.poison = Math.min(3, (t.st.poison || 0) + m.poison); t.poisonT = 4; });
+    log(`It was here before the church. It comes up all at once, and closes over all of you. <b>Healed.</b> Its roots find the others, <b>and every one of them is poisoned.</b>`); drawHud(); await sleep(700); return done();
+  }
+  // everything there is to know about them, all at once (strike())
+  if (m.kind === 'epiphany') {
+    setPose(who, 'special', 900); glow(1200); alive().forEach((t) => { t.st.bared = m.rounds; reveal(t); });
+    log(`You see it. All of it: where they're cracked, and where they're only pretending not to be. <b>For this round and the next, every hit finds a weak spot.</b>`); await sleep(700); return done();
+  }
+  // stone, and still moving (attacks(), foeAttack())
+  if (m.kind === 'living') {
+    const st = bst(who); setPose(who, 'special', 900); sfx('hit'); st.stone = st.living = m.rounds; st.bleed = 0; st.stun = 0;
+    log(`You're stone again. This time you take a step, and the street cracks. <b>For three rounds, hits do far less and feed you SP, and there's Metanoia behind every blow of yours.</b>`); await sleep(700); return done();
+  }
+  // ...and whatever you need, out of a pocket with no bottom
+  if (m.kind === 'pocket') {
+    setPose(who, 'item', 900); const me = mate(to), mx = statOf(to, 'maxHp'), sx = statOf(to, 'maxSp'), hurt = to === who || me.hp < mx * m.low || me.sp >= sx, whom = to === who ? 'himself' : to === 'hero' ? 'you' : AL(to).name;
+    AILS.forEach((k) => (bst(to)[k] = 0));
+    const n = hurt ? Math.min(mx - me.hp, healed(to, mx * m.heal * willMul(who))) : Math.min(sx - me.sp, m.give); if (hurt) me.hp += n; else me.sp += n; if (n > 0) floatAt(posX(to), 120, `+${n}${hurt ? '' : ' SP'}`, 'heal');
+    log(`${nm} reaches into his pocket, up to the elbow, and then the shoulder. ${hurt ? pick(['A clean bandage. A hot flannel, somehow.', 'Painkillers, and a flask of soup.']) : pick(['An energy drink. Still cold.', 'A coffee, with a lid on.'])} <b>+${n} ${hurt ? 'HP' : 'SP'} for ${whom}.</b>`); drawHud(); await sleep(600); return done();
+  }
+  // John: one of them has to feel what it does (foeAttack())
+  if (m.kind === 'contrite') {
+    const t = f || alive()[0]; t.st.contrite = m.rounds; setPose(who, 'special', 900); sfx('bell'); floatAt(t.x, 60, 'CONTRITE', 'crit');
+    log(`${nm} looks at <b>${esc(t.label)}</b>, and waits. Something with its face turns round and looks at it too. <b>For three rounds, it feels half of whatever it does to you.</b>`);
+    await sleep(600); return done();
+  }
+  // the ivy: it holds on (foeAttack()), and drinks (endRound())
+  if (m.kind === 'ivy') {
+    const t = f || alive()[0]; t.st.ivy = m.rounds; setPose(who, 'special', 900); sfx('creak');
+    log(`Ivy comes up between the paving stones, round <b>${esc(t.label)}</b>'s ankles, and keeps climbing. <b>It holds on for three rounds.</b>`);
+    await sleep(600); return done();
+  }
+  // the curfew bell: every enemy is slowed, and moves after all of you, from this round on
+  if (m.kind === 'curfew') {
+    setPose(who, 'special', 900); glow(700); const hit = alive(); hit.forEach((t) => (t.st.slowed = m.rounds));
+    B.queue = B.queue.filter((u) => typeof u === 'string').concat(B.queue.filter((u) => typeof u !== 'string'));
+    log(`Five small bells, one after another, from nowhere. It's late. Everybody ought to be at home. <b>${esc(hit.map((t) => t.label).join(', '))} ${hit.length > 1 ? 'are' : 'is'} slowed for ${m.rounds} rounds.</b>`);
+    await sleep(600); return done();
+  }
+  // clean rain on all of you; and what it washes off goes over them
+  if (m.kind === 'runoff') {
+    setPose(who, 'special', 900); const off = new Set(), hit = alive();
+    ['hero'].concat(matesUp()).forEach((u) => { const st = bst(u), me = mate(u), mx = statOf(u, 'maxHp'), n = Math.min(mx - me.hp, healed(u, mx * m.heal * willMul(who) * (ally ? 1 : 1 + ab('angel')))); AILS.forEach((k) => { if (st[k] > 0) { off.add(k); st[k] = 0; } }); if (n > 0) { me.hp += n; floatAt(posX(u), 120, '+' + n, 'heal'); } });
+    drawHud(); await sleep(700); if (!B) return;
+    if (off.has('bleed')) hit.forEach((t) => { if (!t.gentle && !t.untouch) t.st.bleed = 3; }); if (off.has('blind')) hit.forEach((t) => (t.st.blind = Math.max(t.st.blind || 0, 2))); if (off.has('fear') || off.has('weaken') || off.has('stun')) hit.forEach((t) => (t.st.fear = Math.max(t.st.fear || 0, 3)));
+    const went = [off.has('bleed') && 'the blood', off.has('blind') && 'whatever was in your eyes', (off.has('fear') || off.has('weaken') || off.has('stun')) && 'the fear'].filter(Boolean); if (went.length) sfx('swish');
+    log(`Clean rain comes down on all of you, and only on you. <b>Healed.</b>${went.length ? ` ${cap(listOf(went))} ${went.length > 1 ? 'go' : 'goes'} down the gutter, and up over them. <b>It's their problem now.</b>` : ' The gutters run clear.'}`);
+    await sleep(500); return done();
   }
   // Mr. Grenkov, not holding back: a wall in front of one of you that stays there (foeAttack())
   if (m.kind === 'rampart') {
@@ -809,8 +915,9 @@ async function act(m, f, who = 'hero') {
       (m.cleanse || []).forEach((k) => (st[k] = 0));
       if (m.regen) { st.regen = m.regen; st.regenPct = 0.1 * willMul(who) * (ally ? 1 : 1 + ab('angel')); } // Yew Bough: a little more every round
       if (m.heal) { const mx = statOf(u, 'maxHp'), amt = healed(u, mx * m.heal * willMul(who) * (ally ? 1 : 1 + ab('angel'))); me.hp = Math.min(mx, me.hp + amt); floatAt(posX(u), 120, '+' + amt, 'heal'); }
+      if (m.give && u !== who) me.sp = Math.min(statOf(u, 'maxSp'), me.sp + m.give); // the Wayside Shrine: a rest
     });
-    glow(1100, ally && AL(who).wings ? 'gold' : ''); log(`${esc(m.say || m.name)}${m.heal ? ' <b>Healed.</b>' : ''}`); drawHud(); await sleep(500); return done();
+    glow(1100, ally && AL(who).wings ? 'gold' : ''); log(`${esc(m.say || m.name)}${m.heal ? ` <b>Healed${m.give && us.length > 1 ? `, and ${m.give} SP for the others` : ''}.</b>` : ''}`); drawHud(); await sleep(500); return done();
   }
   // Twin Strike: one hit of every damage type the weapon has (twice with one type)
   let seq = [m];
@@ -907,7 +1014,7 @@ async function allOutAttack(who) {
   for (const t of alive()) {
     if (t.hp <= 0) continue; // (went down with whoever was holding them up)
     let dmg = 0;
-    us.forEach((w) => { const F = fighter(w), steel = F.w ? F.w.atk : 0, dull = t.spirit && !(F.w && F.w.holy); dmg += (F.str + steel) * 0.85 * (dull ? t.spirit : 1); });
+    us.forEach((w) => { const F = fighter(w), steel = F.w ? F.w.atk : 0, dull = t.spirit && !(F.w && F.w.holy); dmg += (F.str + steel) * 0.85 * (dull ? t.spirit : 1) * fired(w); });
     dmg = Math.max(1, Math.round(dmg * (0.9 + Math.random() * 0.2) - t.def * 0.6) * (t.st.shield > 0 ? 0.5 : 1));
     damage(t, dmg, true); struck(t, true); quake(420, 10); dust(t.x, footY(t), 12);
     log(`<b>All-out attack</b> on ${esc(t.label)}: <b>${dmg}</b>!${t.hp <= 0 ? ` <b>${esc(t.label)} goes down.</b>` : ''}`);
@@ -951,7 +1058,7 @@ function stopFight(then) {
 // the next one in this round's order acts; when everyone has, the round ends
 async function nextTurn() {
   if (!B) return; menu('', []); // (nothing left to press: a second tap on an item or a weapon would start a second turn alongside this one)
-  B.allOut = null; // (offered for that one move)
+  B.allOut = null; B.bonus = null; // (offered for that one move; and so was what Kaz gave)
   const was = B && B.cur; // whoever has just acted: the story may have something to say about it
   if (typeof was === 'string') await knitTick();
   if (B && B.opt.after && typeof was === 'string') { B.cur = null; await B.opt.after(was === 'hero' ? was : idOf(was), B.round); vnHide(); if (!B) return; }
@@ -971,11 +1078,15 @@ async function nextTurn() {
       }
       return nextTurn();
     }
+    const given = B.again && B.again[0] && B.again[0].u === u ? B.again.shift() : null; // a move somebody gave them (moreMoves())
     if (!(u === 'hero' ? S.hp > 0 : allyUp(u))) continue;
     B.cur = u; drawOrder();
-    Object.keys(B.guard).forEach((k) => { if (B.guard[k] === u) delete B.guard[k]; }); // a guard holds until whoever raised it acts again
-    Object.keys(B.wing).forEach((k) => { if (B.wing[k] === u) { delete B.wing[k]; bst(k).wing = 0; } }); // and so does a wing
-    if (B.taunt === u) B.taunt = false;
+    if (given) B.bonus = given.hot ? u : null; // it doesn't use up their guard
+    else {
+      Object.keys(B.guard).forEach((k) => { if (B.guard[k] === u) delete B.guard[k]; }); // a guard holds until whoever raised it acts again
+      Object.keys(B.wing).forEach((k) => { if (B.wing[k] === u) { delete B.wing[k]; bst(k).wing = 0; } }); // and so does a wing
+      if (B.taunt === u) B.taunt = false;
+    }
     await teach();
     if (u !== 'hero') return allyTurn(u);
     view.front = 'hero';
@@ -1195,30 +1306,34 @@ async function endRound() {
       if (--f.poisonT <= 0) f.st.poison = 0;
       log(`${esc(f.label)} takes ${p} from the poison.${f.hp <= 0 ? ` <b>${esc(f.label)} goes down.</b>` : ''}`);
     }
+    if (f.hp > 0 && f.st.ivy > 0 && !f.gentle) { // Churchyard Ivy: what it drinks goes to whoever needs it most
+      const n = Math.max(2, Math.round(f.maxHp * IVY.take * (f.boss ? BOSS_DOT : 1))); damage(f, n, false, prRgb('genesis')); const u = neediest(), h = f.untouch ? 0 : Math.min(statOf(u, 'maxHp') - hpOf(u), healed(u, Math.min(n, statOf(u, 'maxHp') * 0.12)));
+      if (h > 0) { mate(u).hp += h; floatAt(posX(u), 120, '+' + h, 'heal'); } log(`The ivy drinks ${f.untouch ? 'nothing' : n} from ${esc(f.label)}${h > 0 ? `, and ${u === 'hero' ? 'you get' : AL(u).name + ' gets'} <b>+${h} HP</b>` : ''}.${f.hp <= 0 ? ` <b>${esc(f.label)} goes down.</b>` : ''}`);
+    }
     if (f.heat && f.hp > 0) { // the Birthday Boy: it's always noon round him, and it gets hotter
-      const k = f.heat * Math.min(6, B.round), out = []; for (const u of ['hero'].concat(matesUp())) { const me = mate(u), n = Math.max(1, Math.round(statOf(u, 'maxHp') * k)); if (me.hp > 0) { me.hp = Math.max(B.opt.solo ? 1 : 0, me.hp - n); floatAt(posX(u), 120, n, 'hurt'); if (me.hp <= 0 && u !== 'hero') out.push(AL(u).name); } }
+      const k = f.heat * Math.min(6, B.round), out = []; for (const u of ['hero'].concat(matesUp())) { const me = mate(u), n = Math.max(1, Math.round(statOf(u, 'maxHp') * k)); if (me.hp > 0) { me.hp = Math.max(B.opt.solo ? 1 : 0, me.hp - n); floatAt(posX(u), 120, n, 'hurt'); const up = caught(u); if (up) log(up); if (me.hp <= 0 && u !== 'hero') out.push(AL(u).name); } }
       log(`<em>It's getting hotter.</em> Everybody loses ${Math.round(k * 100)}% of their HP.${out.length ? ` <b>${esc(out.join(' and '))} ${out.length > 1 ? 'have' : 'has'} to sit down.</b>` : ''}`);
     }
     if (f.mends && f.hp > 0 && f.hp < f.maxHp && !(f.st.silent > 0)) { // the Sommelier: a sip at the end of every round
       const h = Math.min(Math.round(f.maxHp * f.mends), f.maxHp - f.hp); f.hp += h; floatAt(f.x, 70, '+' + h, 'heal'); log(`${esc(f.label)} takes a sip, and mends a little (${h}).`);
     }
-    ['blind', 'omen', 'fear', 'lit', 'silent', 'shaken'].forEach((k) => { if (f.st[k] > 0) f.st[k]--; });
+    ['blind', 'omen', 'fear', 'lit', 'silent', 'shaken', 'slowed', 'contrite', 'ivy', 'bared'].forEach((k) => { if (f.st[k] > 0) f.st[k]--; });
     f.st.exposed = 0; // the opening closes
   }
   if (!alive().length && S.hp > 0 && await allDown()) return; // (the last of them bled out first)
-  if (B.ps.bleed > 0 && S.hp > 0) { const b = Math.max(2, Math.round(stat('maxHp') * 0.05)); S.hp = Math.max(sheltered() ? 1 : 0, S.hp - b); B.ps.bleed--; log(`<em>You bleed for ${b}.</em>`); floatAt(posX('hero'), 120, b, 'hurt'); }
+  if (B.ps.bleed > 0 && S.hp > 0) { const b = Math.max(2, Math.round(stat('maxHp') * 0.05)); S.hp = Math.max(sheltered() ? 1 : 0, S.hp - b); B.ps.bleed--; log(`<em>You bleed for ${b}.</em>${caught('hero')}`); floatAt(posX('hero'), 120, b, 'hurt'); }
   ['blind', 'weaken', 'fear'].forEach((k) => { if (B.ps[k] > 0) B.ps[k]--; });
   for (const w of matesUp()) { // the companions bleed too
     const st = bst(w); if (!(st.bleed > 0)) continue;
     const b = Math.max(2, Math.round(aStat('maxHp', w) * 0.05)); S[w].hp = Math.max(B.opt.solo ? 1 : 0, S[w].hp - b); st.bleed--;
-    log(`<em>${AL(w).name} bleeds for ${b}.</em>${S[w].hp <= 0 ? ` <b>${AL(w).name} goes down!</b>` : ''}`); floatAt(posX(w), 120, b, 'hurt');
+    log(`<em>${AL(w).name} bleeds for ${b}.</em>${S[w].hp <= 0 ? caught(w) || ` <b>${AL(w).name} goes down!</b>` : ''}`); floatAt(posX(w), 120, b, 'hurt');
   }
   for (const w of ['hero'].concat(matesUp())) { // Yew Bough: the party heals a little every round
     const st = bst(w), me = mate(w); if (!(st.regen > 0) || me.hp <= 0) continue;
     const mx = statOf(w, 'maxHp'), amt = Math.min(mx - me.hp, healed(w, mx * st.regenPct)); st.regen--;
     if (amt > 0) { me.hp += amt; floatAt(posX(w), 120, '+' + amt, 'heal'); log(`<em>Under the yew, ${w === 'hero' ? 'you heal' : AL(w).name + ' heals'} ${amt}.</em>`); }
   }
-  ['aegis', 'mirage', 'stone', 'mirror', 'blade2', 'ward', 'fists', 'grace', 'rampart', 'burden'].forEach((k) => [B.ps, B.as, B.as2].forEach((st) => { if (st[k] > 0) st[k]--; }));
+  ['aegis', 'mirage', 'stone', 'mirror', 'blade2', 'ward', 'fists', 'grace', 'rampart', 'burden', 'howl', 'candle', 'offer', 'behind', 'sanct', 'living', 'house', 'shift'].forEach((k) => [B.ps, B.as, B.as2].forEach((st) => { if (st[k] > 0) st[k]--; }));
   drawHud();
   if (S.hp <= 0 && !B.opt.solo) { await sleep(500); return endBattle('lose'); }
   if (await allDown()) return;
@@ -1250,6 +1365,7 @@ async function raiseDead(f) {
   await sleep(1200); f.pose = null;
 }
 
+const IVY = D.OATH_SKILLS.genesis.find((k) => k.id === 'ivy');
 const FOE_HIT = 1.55; // enemies hit hard: this is meant to be a tough game
 // who an enemy goes for: whoever is taunting, the companion fighting alone, the hero when the
 // story says so; otherwise anyone standing. The hero draws a bit more of it
@@ -1259,6 +1375,7 @@ function foeTarget() {
   if (!up.length) return 'hero';
   if (B.opt.solo) return 'ally';
   if (B.taunt && allyUp(B.taunt)) return B.taunt;
+  const front = up.find((m) => bst(m).behind > 0); if (front) return front; // behind Mr. Grenkov
   if (B.opt.focusHero) return 'hero';
   if (B.opt.focusAlly && allyUp('ally')) return 'ally'; // the companion first, while they stand
   // a quarter of the time they smell blood: whoever is lowest on HP (for their size), so a hurt friend needs looking after
@@ -1297,7 +1414,7 @@ async function foeAttack(f, given) { // given: this move, whatever was planned
     if (k === 'firecracker') {
       log(`${esc(f.label)} lights a firecracker and throws it at your feet!`);
       const out = [];
-      for (const w of (B.opt.solo ? [] : ['hero']).concat(matesUp())) { const d = Math.round((rnd(8, 12) + f.atk * 0.5) * diff().hit); mate(w).hp = Math.max(B.opt.solo || (w === 'hero' && sheltered()) ? 1 : 0, hpOf(w) - d); fxOf(w).flash = clock() + 150; floatAt(posX(w), 110, d, 'hurt'); jolt(w, d, f); if (hpOf(w) <= 0 && w !== 'hero') out.push(AL(w).name); }
+      for (const w of (B.opt.solo ? [] : ['hero']).concat(matesUp())) { const d = Math.round((rnd(8, 12) + f.atk * 0.5) * diff().hit); mate(w).hp = Math.max(B.opt.solo || (w === 'hero' && sheltered()) ? 1 : 0, hpOf(w) - d); fxOf(w).flash = clock() + 150; floatAt(posX(w), 110, d, 'hurt'); jolt(w, d, f); const up = caught(w); if (up) log(up); if (hpOf(w) <= 0 && w !== 'hero') out.push(AL(w).name); }
       if (out.length) log(`<b>${esc(out.join(' and '))} ${out.length > 1 ? 'go' : 'goes'} down!</b>`);
       sfx('hurt'); drawHud(); return sleep(500);
     }
@@ -1323,7 +1440,7 @@ async function foeAttack(f, given) { // given: this move, whatever was planned
   if (fx === 'rage') { f.st.rage = (f.st.rage || 0) + 3; log(`${esc(f.label)}: <i>${esc(name)}</i>. Their eyes go wild.`); return sleep(400); }
   if (!f.pose) f.fx.lunge = clock() + 300;
   await sleep(180);
-  let chance = opener ? 100 : clamp(acc + (f.agi - stat('agi')) * 2 - (f.st.blind > 0 ? 40 : 0) - (f.st.shaken > 0 ? SHAKEN : 0), 5, 97);
+  let chance = opener ? 100 : clamp(acc + (f.agi - stat('agi')) * 2 - (f.st.blind > 0 ? 40 : 0) - (f.st.shaken > 0 ? SHAKEN : 0) - (f.st.slowed > 0 ? 15 : 0), 5, 97);
   if (pow === 0 && B.opt.solo) { log(`${esc(f.label)}: <i>${esc(name)}</i>. ${AL().name} doesn't even blink.`); return; }
   if (pow === 0) {
     if (Math.random() * 100 >= chance) { log(`${esc(f.label)}: <i>${esc(name)}</i>. You shrug it off.`); return; }
@@ -1357,10 +1474,15 @@ async function foeAttack(f, given) { // given: this move, whatever was planned
     if (!onAlly && B.ps.blessed) dmg *= 0.75;
     if (tps.aegis > 0) dmg *= 0.4; // Angelus
     if (tps.grace > 0) dmg *= 0.75; // Angel's Grace
+    if (tps.sanct > 0) dmg *= 0.25; // Sanctuary
+    if (tps.house > 0) dmg *= 0.5; // Mr. Grenkov's front door
     if (tps.stone > 0) dmg *= 0.35; // Stone Skin
     if (tps.mirror > 0) dmg *= 0.5; // Mirror: half of it, and as much again goes back
     const warded = onAlly && tps.ward > 0; if (warded) dmg *= 1 - D.ALLY_SKILLS.ward.cut; // Guardian Blade: the other Colada takes a share
+    if (tps.behind > 0) dmg *= 1 - D.ALLY_SKILLS.behind.cut; // Stand Behind Me: he was expecting it
     if (f.st.fear > 0) dmg *= 0.75; // Death Omen: it's afraid
+    if (f.st.ivy > 0) dmg *= 1 - IVY.soft; // it's got hold of its arms
+    if (f.st.contrite > 0) dmg *= 1 - D.ALLY_SKILLS.contrition.soft; // its heart isn't in it
     // an infernal creature's every move is supernatural: by the ring against an exorcist, super effective against anyone else
     // a witch's consecrated weapon carries its principle too (against an oath; plain people feel it as steel)
     const tpr = prOfWho(who), fsup = D.infernal(f), dhum = fsup && !tpr, fpr = fsup ? f.pr : f.wpr;
@@ -1375,16 +1497,16 @@ async function foeAttack(f, given) { // given: this move, whatever was planned
     let line;
     if (onAlly) {
       const me = S[who], Hs = cap(she(who));
-      me.hp = Math.max(B.opt.solo ? 1 : 0, me.hp - dmg); // the lesson can't be lost
+      me.hp = Math.max(B.opt.solo || tps.sanct > 0 ? 1 : 0, me.hp - dmg); // the lesson can't be lost; and nobody falls in a church
       fxOf(who).flash = t + 150; fxOf(who).shake = t + 260; spark(posX(who), 138, 9, '255,110,90');
       line = `${esc(f.label)}: <i>${esc(name)}</i>. <em>${A_.name} takes ${dmg}</em>${B.guard[who] ? ' (blocked)' : ''}${warded ? ' (Colada turns half of it aside)' : ''}.${walled ? ' <b class="prs">The wall takes most of it.</b>' : dpm > 1 ? ` <em class="prw">${prIcon(fpr)} ${prName(fpr)} beats ${her(who)} ${prIcon(A_.pr)} ${prName(A_.pr)}.</em>` : dpm < 1 ? ` <b class="prs">${cap(her(who))} ${prIcon(A_.pr)} ${prName(A_.pr)} shrugs off ${prIcon(fpr)} ${prName(fpr)}.</b>` : ''}${dhum && !walled ? ` <em class="prw">Supernatural, and ${she(who)} has no oath to stand on: super effective.</em>` : ''}`;
       if (fx === 'bleed' && Math.random() < 0.45 * (1 - Math.min(0.6, statOf(who, 'def') * 0.02))) { tps.bleed = 3; line += ` <em>${Hs}'s bleeding.</em>`; }
       if (fx === 'stun' && Math.random() < 0.3 * (1 - Math.min(0.6, statOf(who, 'wil') * 0.06))) { tps.stun = 1; line += ` <em>${Hs}'s stunned!</em>`; }
-      if (me.hp <= 0) line += ` <b>${A_.name} goes down!</b>`;
+      if (me.hp <= 0) line += caught(who) || ` <b>${A_.name} goes down!</b>`;
     } else {
-      const wind = S.hp - dmg <= 0 && abTop('iron') && !B.secondWind; // Second Wind: once a fight, you stay up
+      const wind = S.hp - dmg <= 0 && !(tps.sanct > 0) && !(tps.shift > 0) && abTop('iron') && !B.secondWind; // Second Wind: once a fight, you stay up
       if (wind) B.secondWind = true;
-      S.hp = Math.max(sheltered() ? 1 : wind ? 1 : 0, S.hp - dmg); // protected: the warm-up can't be lost
+      S.hp = Math.max(sheltered() || wind || tps.sanct > 0 ? 1 : 0, S.hp - dmg); // protected: the warm-up can't be lost
       fxOf('hero').flash = t + 150; fxOf('hero').shake = t + 260; view.flash = t + 120; spark(posX('hero'), 138, 12, '255,95,80');
       if (S.hp > 0) setMood('shock', 600);
       line = `${esc(f.label)}: <i>${esc(name)}</i>. <em>${dmg} damage</em>${B.guard.hero ? ' (blocked)' : ''}${tps.stone > 0 ? ' on stone' : ''}.`;
@@ -1392,13 +1514,14 @@ async function foeAttack(f, given) { // given: this move, whatever was planned
       else if (dpm > 1) line += ` <em class="prw">${prIcon(fpr)} ${prName(fpr)} beats your ${prIcon(tpr)} ${prName(tpr)}.</em>`;
       else if (dpm < 1) line += ` <b class="prs">Your ${prIcon(tpr)} ${prName(tpr)} shrugs off ${prIcon(fpr)} ${prName(fpr)}.</b>`;
       if (dhum && !walled) line += ' <em class="prw">Supernatural, and you have no oath to stand on: super effective.</em>';
-      if (wind) line += ' <b>Second wind: you stay on your feet!</b>';
+      if (wind) line += ' <b>Second wind: you stay on your feet!</b>'; line += caught('hero');
       if (tps.stone > 0 && S.hp > 0) { const g = Math.min(stat('maxSp') - S.sp, Math.ceil(dmg * 0.6)); if (g > 0) { S.sp += g; line += ` <b>+${g} SP.</b>`; } }
       if (tps.stone > 0 || abTop('hide')) { /* stone doesn't bleed, nor does leather (Hide Like Leather) */ } else if (fx === 'bleed' && Math.random() < 0.45 * (1 - Math.min(0.6, statOf('hero', 'def') * 0.02))) { B.ps.bleed = 3; line += ' <em>You\'re bleeding.</em>'; }
       if (fx === 'stun' && !(tps.stone > 0) && Math.random() < 0.3 * (1 - Math.min(0.6, statOf('hero', 'wil') * 0.06))) { B.ps.stun = 1; line += ' <em>Stunned!</em>'; }
     }
     sfx('hurt'); floatAt(posX(who), 110, dmg, 'hurt'); jolt(who, dmg, f);
     if (back && f.hp > 0) { damage(f, back, false); line += ` <b>The mirror throws ${back} back at ${esc(f.label)}.</b>${f.hp <= 0 ? ` <b>${esc(f.label)} goes down.</b>` : ''}`; }
+    if (f.st.contrite > 0 && f.hp > 0 && f.gentle) line += ' <b>He looks sorry.</b>'; else if (f.st.contrite > 0 && f.hp > 0) { const n = Math.max(1, Math.round(dmg * D.ALLY_SKILLS.contrition.back)); damage(f, n, false, prRgb('metanoia')); line += ` <b>${esc(f.label)} feels it too: ${n}.</b>${f.hp <= 0 ? ` <b>${esc(f.label)} goes down.</b>` : ''}`; }
     log(line); drawHud();
     if (hpOf(who) <= 0 || f.hp <= 0) break;
     await sleep(200);
@@ -1488,7 +1611,9 @@ function gainXp(n) {
     sfx('up');
     log(`<b>Level ${S.lvl}!</b> Stronger, tougher, faster. <u>+1 attribute point</u>${abOpen() && S.lvl % 2 === 0 ? ', <u>+1 ability point</u>' : ''}.`);
     const fresh = ['hero'].concat(matesIn()).flatMap((w) => treeOf(w).filter((id) => skillDefs(w)[id].lvl === S.lvl).map((id) => [w, skillDefs(w)[id].name]));
+    ['hero'].concat(matesIn()).forEach((w) => oathsOf(w).filter((k) => k.lvl === S.lvl).forEach((k) => fresh.push([w, k.name])));
     fresh.forEach(([w, nm]) => log(`<b>New move:</b> ${w === 'hero' ? 'you learn' : AL(w).name + ' learns'} <u>${esc(nm)}</u>.`));
   }
   if (lv0 !== S.lvl) setTimeout(skillToast, 600);
+  if (lv0 < 15 && S.lvl >= 15 && S.oath) { const k = D.OATH_SKILLS[S.oath].find((o) => o.lvl === 15); setTimeout(() => { if (S) { sfx('holy'); toast(`<b>A fourth oath skill</b><span>${prIcon(S.oath)} ${esc(k.name)}. The others have a new one as well.</span>`, 5200); } }, 2600); }
 }

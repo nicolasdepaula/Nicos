@@ -369,7 +369,7 @@ async function oathScene() {
   const at = D.ATTRS.find((a) => a[2] === pr), sk = D.OATH_SKILLS[pr];
   menu('', []);
   await popup({ kicker: 'Oath sworn', title: `${P1}`,
-    html: `Your strongest attribute, ${at[1]}, called ${ANGELS[pr][1]}, an angel of ${P1}. <b>+${D.OATH_BONUS} ${at[1]}</b> for good, and you're back on your feet: full HP and SP.<br><br><b>Oath Skills</b> (beside the moves you've picked up levelling, which open now too)<br>${sk.map((k) => `<b>${esc(k.name)}</b> (${k.sp} SP): ${esc(k.txt)}`).join('<br>')}` });
+    html: `Your strongest attribute, ${at[1]}, called ${ANGELS[pr][1]}, an angel of ${P1}. <b>+${D.OATH_BONUS} ${at[1]}</b> for good, and you're back on your feet: full HP and SP.<br><br><b>Oath Skills</b> (beside the moves you've picked up levelling, which open now too)<br>${sk.filter(oathReady).map((k) => `<b>${esc(k.name)}</b> (${k.sp} SP): ${esc(k.txt)}`).join('<br>')}` });
   setArt(null, 1200); view.fightMiasma = false; await sleep(1300);
   stage.ov.style.visibility = ''; if (lg) lg.style.visibility = '';
   B.foes.forEach((f) => { if (f.boss) { f.pr = dpr; f.hidePr = false; f.tag._h = null; } });

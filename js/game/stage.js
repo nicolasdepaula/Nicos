@@ -405,6 +405,7 @@ function frame(t) {
     if (e.wallT && e.hp > 0 && e.st.shield > 0) deadWall(x, e, t); // (skillfx.js)
     airFoe(x, e, e.x, ey, h, w, t, true);
     if (e.st && e.st.shaken > 0 && e.hp > 0) shakenOn(x, e, w, t); // Mr. Grenkov's doing (skillfx.js)
+    if (e.st && e.hp > 0 && (e.st.slowed > 0 || e.st.ivy > 0 || e.st.contrite > 0 || e.st.bared > 0)) foeMarks(x, e, w, h, t); // what's got hold of them (skillfx.js)
     if (e.knit != null && e.hp > 0) knitOn(x, e, e.x, ey, h, t); // the Lady, counting (skillfx.js)
     if (e.aura && e.hp > 0) drawAura(x, e.x, ey + h * 0.45, h * 1.15, t, x.globalAlpha, 0, true);
     if (e.miasma && e.hp > 0) drawMiasma(x, e.x, ey + h * 0.75, w * 1.4, h * 0.7, t + 2600, x.globalAlpha * 0.55, 5);

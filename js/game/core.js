@@ -252,6 +252,10 @@ const worn = (who) => Object.values(S.eq[who]).filter(Boolean).map(itemOf);
 const skillDefs = (who) => (isMate(who) ? D.ALLY_SKILLS : D.SKILLS);
 const treeOf = (who) => (isMate(who) ? AL(who).tree || [] : Object.keys(D.SKILLS));
 const learned = (who) => Object.fromEntries(treeOf(who).filter((id) => S.lvl >= (skillDefs(who)[id].lvl || 1)).map((id) => [id, 1]));
+// the oath skills somebody can use: the fourth one comes at level 15 (lvl)
+const oathReady = (k) => !k.lvl || (!!S && S.lvl >= k.lvl);
+const listOf = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0] || ''); // this, that and the other
+const oathsOf = (who) => (isMate(who) ? AL(who).skills.map((id) => D.ALLY_SKILLS[id]) : S && S.oath ? D.OATH_SKILLS[S.oath] : []);
 // the companions' learned passive moves (+2 Guard and the like)
 const passive = (k, who = 'hero') => Object.keys(learned(who)).reduce((t, id) => t + ((skillDefs(who)[id].passive || {})[k] || 0), 0);
 // abilities (D.ABILITIES): the books in Grenkov's library, the hero's only. S.abil: { book id: rank 1 to 5 }.

@@ -81,7 +81,6 @@ function wearFit(id, fit) {
   wearing(id, (who) => fit.forEach((p) => equip(who, p.slot, p.id, true)), true);
   sfx('up'); drawHud(); save();
 }
-const listOf = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0] || '');
 const diffText = (d) => d.map(([n, v, u]) => `<b class="${v > 0 ? 'up' : 'dn'}">${n} ${sign(v)}${u}</b>`).join(' ');
 async function recommend(id) {
   const name = personOf(id), fit = bestFit(id, S.cash), cost = fitCost(fit), free = cost ? bestFit(id, 0) : [];

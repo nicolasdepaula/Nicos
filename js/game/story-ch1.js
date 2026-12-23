@@ -195,7 +195,7 @@ async function afterForeman() {
   // she's with you now: her picture, then the site
   setArt('isabella', 900); await sleep(1100);
   await popup({ kicker: 'Party', title: 'Isabella joined the party',
-    body: 'She fights beside you, on her own turn, with her own gear. Her sword is Colada, and it never leaves her hand. Her oath skills call a second sword of the set for three rounds: Second Blade (it strikes after each of her attacks) or Guardian Blade (it takes part of every blow aimed at her).',
+    body: 'She fights beside you, on her own turn, with her own gear. Her sword is Colada, and it never leaves her hand. Her oath skills call the rest of the set. For three rounds, Second Blade strikes after each of her attacks, or Guardian Blade takes part of every blow aimed at her. All of Colada calls every one of them, at one enemy.',
     buttons: [{ label: 'OK', primary: true, value: true }], stamp: 'Joined' });
   setArt('site', 1200); await sleep(600);
   S.chStep = 'mission'; S.mission = 0; save();

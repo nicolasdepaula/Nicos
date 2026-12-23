@@ -1071,7 +1071,8 @@ const P = {
     ['hero', 'grin', `So where does that put you? Middle of the pack?`],
     ['kaz', 'smile', `About there. Isabella and I are roughly level. Sayu's a step above both of us.`],
     ['kaz', 'calm', `People say she's a once-in-a-generation talent. Mr. Grenkov says it too, when he thinks she can't hear. ...Please don't tell her I said that. She'd be unbearable.`],
-    ['tip', '', `Kaz's oath skill, Void Burst, spends all of his SP on one blast that hits every enemy. Then he's spent for the rest of the fight: items and blocking only. Items work better in his hands, and he heals whoever needs it more.`],
+    ['tip', '', `Kaz's Void Burst spends all of his SP on one blast that hits every enemy. Then he's spent for the rest of the fight: items and blocking only. Items work better in his hands, and he heals whoever needs it more.`],
+    ['tip', '', `His other oath skills are quieter. After You hands his move to somebody else. Bottomless Pocket gives anybody HP or SP, whichever they need more, without using up an item.`],
   ],
   // a few stops later: her store is right by the bus stop
   kazStop: () => [
@@ -1369,7 +1370,7 @@ const P = {
     ['kaz', 'shock', `${S.name}... that's an oath. A real one.`],
     ['kaz', 'calm', `And I can see her now. Whatever she was hiding behind, it's gone. She's ${D.PRINCIPLES[dpr].name}. Your ${D.PRINCIPLES[pr].name} beats it.`],
     ['daemon', 'fury', `Shut up. SHUT UP. I'll take it off you with your skin.`],
-    ['tip', '', `Your Oath Skills are open: ${D.OATH_SKILLS[pr].map((k) => k.name).join(' and ')}. Her ${D.PRINCIPLES[dpr].name} is weak against your ${D.PRINCIPLES[pr].name}.`],
+    ['tip', '', `Your Oath Skills are open: ${listOf(D.OATH_SKILLS[pr].filter(oathReady).map((k) => k.name))}. Her ${D.PRINCIPLES[dpr].name} is weak against your ${D.PRINCIPLES[pr].name}.`],
   ],
   mvdFallen: () => [
     ['daemon', 'grin', `Aw. Done already? Get up. I was just starting to have fun.`],
@@ -2159,7 +2160,7 @@ const P = {
     ],
   })[id],
   johnFists: () => [
-    ['john', 'calm', `My oath skill is Scorching Fists.`],
+    ['john', 'calm', `This one is called Scorching Fists.`],
     ['john', 'calm', `It turns my bare hands to Metanoia. The next punch is much stronger than the last. It always burns, and it burns for three turns.`],
     ['hero', 'shock', `(That's the most he's said all day.)`],
     ['john', 'stern', `Stand back.`],

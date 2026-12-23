@@ -1168,10 +1168,11 @@ button.row2.own[disabled]{opacity:1}button.row2.own .tx small{color:var(--gold)}
 .tag .stk .cup{color:#8fe39a}.tag .stk .knife{color:#ff9a8a}.tag .stk .coin{color:#ffd76a}.tag .stk .stick{color:#ffb070}
 .tag .stk .no{color:#8b8494;opacity:.6}
 .tag .st{font-size:12px}
+.tag .ln{display:contents} /* what it's about to do, and what's the matter with it: on a phone, side by side if they fit */
 .tag.warn{box-shadow:0 0 0 1px rgba(255,110,90,.8),0 0 16px rgba(255,80,60,.4)}
 .tag.pick{color:#fff;background:rgba(74,54,16,.88);box-shadow:0 0 0 2px var(--gold),0 0 18px rgba(242,193,78,.5)}
 .tag.dead{background:none;box-shadow:none}
-#hud .chip em{position:absolute;left:44px;top:calc(100% + 1px);font:600 12px/1.1 'Marcellus',Georgia,serif;color:#ffc07a;white-space:nowrap;text-shadow:0 1px 2px #000,0 0 5px #000;pointer-events:none}
+#hud .chip em{position:absolute;left:44px;top:calc(100% + 1px);font:600 12px/1.1 'Marcellus',Georgia,serif;color:#ffc07a;right:-2px;max-height:2.2em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-align:left;text-shadow:0 1px 2px #000,0 0 5px #000;pointer-events:none}
 #hud .chip{position:relative}
 @media(orientation:landscape){
   body.fight .panel{position:fixed;z-index:20;left:0;right:0;bottom:max(6px,env(safe-area-inset-bottom));margin:0 auto;width:min(980px,96vw);display:flex;flex-direction:column;gap:5px;pointer-events:none;max-height:calc(100vh - 60px);max-height:calc(100dvh - 60px)}
@@ -1198,8 +1199,10 @@ button.row2.own[disabled]{opacity:1}button.row2.own .tx small{color:var(--gold)}
   .tag{padding:2px 7px 3px;gap:1px;border-radius:9px}
   .tag .bar{min-width:62px}
   .tag .it{font-size:11px}.tag .st{font-size:10.5px}
+  .tag .ln{display:flex;flex-wrap:wrap;justify-content:center;gap:0 6px;max-width:158px}
+  .tag.tight .ln{flex-wrap:nowrap}.tag.tight .ln>*{overflow:hidden;text-overflow:ellipsis;min-width:0}
   .tag .stk{gap:6px;font-size:12px}
-  #hud .chip em{left:36px;font-size:10.5px}
+  #hud .chip em{left:10px;font-size:10.5px}
   body.fight #hud .bars{width:clamp(56px,9vw,84px)}
   body.fight #hud .chip{padding-right:9px}
   body.fight .panel{gap:3px;bottom:max(4px,env(safe-area-inset-bottom));width:min(860px,97vw)}

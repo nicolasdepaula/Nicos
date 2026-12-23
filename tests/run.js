@@ -139,6 +139,11 @@ const TESTS = {
     if (!(await playUntil(bot, async (h3) => !!h3, { ms: 25000, policy: async () => true }))) throw new Error('backup: nothing to click');
     if ((await bot.p.evaluate(() => S.chStep)) !== 'offer') throw new Error('the backup was not loaded');
     bot.errors.length = 0; // the unreadable save is reported, as it should be
+    // closed in the evening, with the day over but the next one not begun: it goes on to the night, and then the morning
+    for (const [ch, chStep, fin] of [[3, 'roam', null], [4, 'free', { n: 7, day: 30, seen: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1 }, told: 7, clues: [], open: 1, guess: '30', wrong: [], solved: 0, prep: 0 }]]) {
+      await bot.seed((s, [ch, chStep, fin]) => { Object.assign(s, { ch, chStep, metG: 1, metKaz: 1, metPurr: 1, purr: 1, blanche: 1, oath: 'kratos', outfit: 'kratos', lvl: 12 }); Object.assign(s.seen, { principles: 1, library: 1, map: 1, wren: 1, billy: 1, rank: 22 }); s.r2 = 14; s.day = { n: 30, t: 3, home: 1, w: 'rain', old: false, folk: null, mate: null, offers: [] }; if (fin) s.fin = fin; }, [ch, chStep, fin]);
+      if (!(await playUntil(bot, async () => (await bot.p.evaluate(() => S && S.day && S.day.n === 31 && S.day.t === 0 && 1)) === 1, { ms: 40000, policy: async () => false }))) throw new Error(`chapter ${ch}: a day closed in the evening never became the next morning`);
+    }
   },
 
   // free battle with two partners: three fighters, each moving once a round, and the save left alone

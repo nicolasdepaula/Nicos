@@ -449,9 +449,9 @@ async function homeVisit() {
   if (v === 'sleep') { menu('', []); S.day.t = 3; save(); return endDay(); }
 }
 // the day's over: home, to sleep; and the next one starts on the couch
-async function endDay() {
+async function endDay(under) { // under: the black that's already up
   menu('', []);
-  const d = await blackIn(1500); mapOff();
+  const d = under || await blackIn(1500); mapOff();
   if (!S.seen.wren) { // the first night home: Wren Calloway, who's been following you for three days
     clearStage('alley', { art: null }); setArt('nightcity', 1); log('On the way home.', true);
     blackOut(d, 1600, false); await sleep(1300);
@@ -486,6 +486,7 @@ async function billyMeet() {
 async function wakeUp3(dark) {
   vnHide();
   if (!$('.log')) gameLayout(); else drawHud();
+  if (S.day.t >= 3) return endDay(dark); // closed in the evening, with the day already over: the night first, and then the morning
   clearStage('room', { art: null });
   const art = pick(['morning', 'cereal']); setArt(art, 1);
   log(`<b>Day ${S.day.n} · ${PERIODS[S.day.t][1]}.</b>`, true);

@@ -22,11 +22,25 @@ function dread(k, ms = 2600) {
   view.dread = { from, to: k, t0, ms: Math.max(1, ms / OPT.speed), beat: (view.dread || {}).beat || t0 };
   creep();
 }
-// the camera, creeping closer (never in a fight: the names and numbers over it have to stay put)
+// the camera, creeping closer (not in a fight), and a touch closer still while it's in somebody's hands, so the picture's edges stay out of sight
 function creep() {
   if (!stage) return;
-  const d = view.dread, k = d && !B && !calmMotion() ? d.to : 0, cv = stage.cv;
-  cv.style.transition = `scale ${k ? 9000 : 900}ms ${k ? 'cubic-bezier(.2,.6,.4,1)' : 'ease-in-out'}`; cv.style.scale = String(1 + 0.075 * k);
+  const d = view.dread, k = d && !B && !calmMotion() ? d.to : 0, by = hand.on ? 0.02 : 0;
+  [[stage.cv, 1 + 0.075 * k + by], [stage.ov, 1 + (B ? by : 0)]].forEach(([el, s]) => { el.style.transition = `scale ${k ? 9000 : 900}ms ${k ? 'cubic-bezier(.2,.6,.4,1)' : 'ease-in-out'}`; el.style.scale = String(s); });
+}
+// a camera in somebody's hands: it never quite keeps still while a boss is angry, or winding up for something big, nor (outside a fight) while he's frightened.
+// ride (in AIR, ambience.js): on a bus, it's the road. Called every frame (stage.js); key: the picture that's up
+const hand = { k: 0, ride: 0, on: false, last: 0, cv: null };
+function handheld(t, key) {
+  const dt = clamp(t - hand.last, 0, 100), still = CALM.matches || !airLevel(), boss = !still && inFight() && B.foes.find((f) => f.boss && f.hp > 0); hand.last = t;
+  const want = still ? 0 : boss ? (boss.st.charged ? 0.9 : boss.mad ? 0.55 : 0) : B ? 0 : dreadNow() * 0.75, road = still || B ? 0 : (AIR[key] || {}).ride || 0;
+  hand.k += (want - hand.k) * Math.min(1, dt / 700); hand.ride += (road - hand.ride) * Math.min(1, dt / 700);
+  const on = hand.k > 0.03 || hand.ride > 0.03, els = [stage.cv, stage.ov];
+  if (on !== hand.on || stage.cv !== hand.cv) { hand.on = on; hand.cv = stage.cv; creep(); if (!on) els.forEach((el) => { el.style.translate = ''; el.style.rotate = ''; }); }
+  if (!on) return;
+  const w = (ms, n) => (wob(t / ms + n) - 0.5) * 2, u = stage.cv.clientWidth / 1280, q = (t % 5300) / 5300, bump = q < 0.09 ? Math.sin(q * 70) * (1 - q / 0.09) : 0; // (a hole in the road, now and then)
+  const px = 5 * hand.k * w(760, 0), py = 3.4 * hand.k * w(640, 50) + hand.ride * (1.1 * w(75, 9) + 3.2 * bump);
+  els.forEach((el) => { el.style.translate = `${(px * u).toFixed(2)}px ${(py * u).toFixed(2)}px`; el.style.rotate = `${(0.16 * hand.k * w(1050, 90)).toFixed(3)}deg`; });
 }
 const beatMs = (k) => 1250 - 640 * k; // one heartbeat to the next
 function heartbeat(k) { // (a fight at death's door has its own: airSound())
@@ -52,6 +66,15 @@ function dreadFront(x, W, H, t) {
   y.globalAlpha = 1;
   x.save(); soft(x); x.globalAlpha = 1; x.drawImage(c, 0, 0, W, H); x.restore();
   const bl = t - (view.blink || -1e9); if (bl < 260) { x.fillStyle = `rgba(0,0,0,${bl < 110 ? 1 : 1 - (bl - 110) / 150})`; x.fillRect(0, 0, W, H); } // shudder()
+}
+// a fight, and there isn't much left of him: red at the edges of the screen, in time with the heartbeat you hear by then (airSound(), ambience.js)
+const sore = { k: 0, last: 0, cv: null };
+function soreEdge(x, W, H, t) {
+  const top = S ? stat('maxHp') * 0.3 : 1, want = inFight() && S && S.hp > 0 && S.hp < top && airLevel() ? 1 - 0.45 * (S.hp / top) : 0;
+  sore.k += (want - sore.k) * Math.min(1, clamp(t - sore.last, 0, 100) / 450); sore.last = t; if (sore.k < 0.01) return;
+  if (!sore.cv) { const c = sore.cv = Object.assign(document.createElement('canvas'), { width: 96, height: 54 }), y = c.getContext('2d'); y.translate(48, 27); y.scale(1, 0.6); const g = y.createRadialGradient(0, 0, 30, 0, 0, 58); g.addColorStop(0, 'rgba(150,6,20,0)'); g.addColorStop(0.55, 'rgba(150,6,20,0.38)'); g.addColorStop(1, 'rgba(90,0,12,0.95)'); y.fillStyle = g; y.fillRect(-60, -60, 120, 120); }
+  const p = (t % 940) / 940, hb = CALM.matches ? 0.4 : Math.max(0, 1 - p * 4) + 0.6 * Math.max(0, 1 - Math.abs(p - 0.28) * 7);
+  x.save(); soft(x); x.globalAlpha = sore.k * (0.32 + 0.26 * hb); x.drawImage(sore.cv, 0, 0, W, H); x.restore(); x.globalAlpha = 1;
 }
 function shudder(ms = 600, amp = 8) {
   if (!calmMotion()) view.blink = clock();

@@ -445,7 +445,7 @@ function battleItem(k, who = 'hero') {
     sfx('crit'); damage(f, n, false);
     done(`${name} ${ally ? 'flicks' : 'flick'} ${esc(it.name.toLowerCase())} at <b>${esc(f.label)}</b>. It hisses and smokes: <b>${n}</b>${mul > 1 ? ' (it burns!)' : mul < 1 ? ' (it barely bites)' : ''}.${f.hp <= 0 ? ` <b>${esc(f.label)} goes down.</b>` : ''}`);
   }, reBag);
-  if (u.aoe) { alive().forEach((f) => damage(f, more(u.aoe), false)); return done(k === 'firecracker' ? 'The firecracker goes off in their faces!' : `${name} ${ally ? 'throws' : 'throw'} the ${esc(it.name.toLowerCase())} wide. It hisses on everything it touches!`); }
+  if (u.aoe) { alive().forEach((f) => { if (f.hp > 0) damage(f, more(u.aoe), false); }); return done(k === 'firecracker' ? 'The firecracker goes off in their faces!' : `${name} ${ally ? 'throws' : 'throw'} the ${esc(it.name.toLowerCase())} wide. It hisses on everything it touches!`); }
   const low = kit > 1 && u.hp && neediest();
   if (ally && low && low !== who) { // Kaz patches up whoever needs it more
     const h = healed(low, more(u.hp)), me = mate(low); me.hp = Math.min(statOf(low, 'maxHp'), me.hp + h); floatAt(posX(low), 120, '+' + h, 'heal');
@@ -486,7 +486,7 @@ function damage(f, amt, crit, col = '255,225,180') {
   f.fx.flash = t + 160; f.fx.shake = t + 260; f.fx.hit = t + 480;
   if (f.hp <= 0) { f.fadeAt = f.corpse ? Infinity : t + 1800; } // lies there a moment, then fades (unless somebody may get them up again)
   if (f.hp <= 0 && f.raises) B.foes.forEach((g) => { if (g.corpse && g.hp > 0) { g.hp = 0; g.fadeAt = Infinity; } }); // nobody holding them up any more
-  if (f.hp <= 0 && f.boss && !f.fallAt) bossFall(f);
+  if (f.hp <= 0 && f.boss && !f.fallAt) bossFall(f); else if (f.hp <= 0 && !f.boss) foeDrop(f);
   floatAt(f.x, 70, (crit ? amt + '!' : amt), crit ? 'crit' : 'hurt');
   const im = A.enemy(f.id); if (im) spark(f.x, footY(f) - im.height * scaleOf(im, foeSc(f)) * 0.55, crit ? 26 : 12, col, crit ? 1.5 : 1);
   if (crit && !f.fallAt) quake(220);
@@ -496,6 +496,22 @@ function damage(f, amt, crit, col = '255,225,180') {
     sfx('crit');
   }
 }
+// ---- how a blow feels. nudge(): whoever it lands on goes back half a step, and whoever it misses steps out of its way (dx, dy: which way; drawn in stage.js, nudged()).
+// bite(): the instant a big one lands, everything catches. jolt(): one that lands on one of you shakes the picture, the more it hurt the more (a boss shakes it anyway: bossBlow())
+const nudge = (fx, dx, dy, ms = 300) => { if (!CALM.matches) fx.nudge = { t0: clock(), dx, dy, ms }; };
+const bite = (ms, rate = 0.1) => { if (!CALM.matches && !slowLeft()) slowMo(ms / OPT.speed, rate); };
+const struck = (f, crit) => { if (f.hp > 0 && !f.untouch) nudge(f.fx, (f.boss ? 6 : 11) * (crit ? 1.7 : 1), -3); };
+function jolt(who, dmg, f) {
+  const k = dmg / statOf(who, 'maxHp'); nudge(fxOf(who), -9 - 30 * Math.min(0.6, k), 4 + 8 * Math.min(0.6, k), 340);
+  if (hpOf(who) <= 0) { sfx('thud'); quake(620, 11); bite(420, 0.18); } // down
+  else if (!f.boss && k > 0.05) quake(170 + 500 * k, clamp(2 + 22 * k, 2, 9)); else if (f.boss && k > 0.3) quake(480, 12);
+}
+// an ordinary enemy goes down: it drops, and the dust comes up. The last of them gets a moment
+function foeDrop(f) {
+  if (!CALM.matches) f.fx.nudge = { t0: clock(), dx: 0, dy: -13, ms: 240, fall: true };
+  if (!f.spirit) { sfx('thump'); dust(f.x, footY(f), 9); quake(220, 4); }
+  if (B && !alive().length) { bite(460, 0.2); if (!CALM.matches) stageZoom((f.x + OX) / SW, 0.62, 1.08, 1000 / OPT.speed); }
+}
 // ---- a boss is heavy. His blows shake the screen, the big one most of all, and it catches for an instant as it lands
 function bossBlow(f, big) {
   sfx(big ? 'boom' : 'thud'); quake(big ? 640 : 320, big ? 16 : 8); dust(f.x - 30, footY(f), big ? 18 : 7);
@@ -504,7 +520,7 @@ function bossBlow(f, big) {
 // the blow that finishes him: slow motion, the camera closes in, he reels back, and then he hits the floor (bossLand(), from stage.js)
 function bossFall(f) {
   const t = clock();
-  if (CALM.matches) { f.fallAt = t; f.fallMs = 1; return; }
+  if (CALM.matches || f.gentle) { f.fallAt = t; f.fallMs = 1; if (f.gentle) f.fadeAt = t + 4000; return; } // (a child who's worn himself out: nothing crashes)
   const ms = 2400 / OPT.speed, im = A.enemy(f.id), h = im ? im.height * scaleOf(im, foeSc(f)) : 120;
   slowMo(ms, 0.17); sfx('slowmo');
   f.fallMs = ms * 0.15; f.fallAt = t + f.fallMs; f.fadeAt = f.fallAt + (f.spirit ? 2300 : 4000); // (0.15: about four fifths of the way through)
@@ -513,7 +529,7 @@ function bossFall(f) {
   const w = stage.wrap; w.classList.add('lastblow'); setTimeout(() => w.classList.remove('lastblow'), ms); // the names and the turn order step aside
   quake(380, 10); stageZoom((f.x + OX) / SW, clamp((footY(f) - h * 0.7) / A.H, 0.1, 0.9), 1.22, ms * 1.12);
 }
-function bossLand(f) { sfx('boom'); quake(820, 17); dust(f.x, footY(f), 26); }
+function bossLand(f) { if (f.gentle) return sfx('heal'); sfx('boom'); quake(820, 17); dust(f.x, footY(f), 26); }
 // the weapon's swing frame flashes over the target as the hit lands
 function swingAt(wid, f) {
   const im = wid && A.weapon(wid, true); if (!im) return;
@@ -544,7 +560,7 @@ function abGuard(f) {
 }
 // one hit of move m from fighter F on t
 async function strike(m, t, F, prefix) {
-  if (!m.sure && !t.untouch && Math.random() * 100 >= hitChance(m, t, F)) { floatAt(t.x, 80, 'miss', 'miss'); sfx('swish'); log(`${prefix}${m.name} on ${esc(t.label)} — miss.`); return; }
+  if (!m.sure && !t.untouch && Math.random() * 100 >= hitChance(m, t, F)) { floatAt(t.x, 80, 'miss', 'miss'); sfx('swish'); nudge(t.fx, 15, 2, 380); log(`${prefix}${m.name} on ${esc(t.label)} — miss.`); return; }
   if (t.untouch) { // it lands, and nothing comes of it
     const ty = m.type || 'blunt'; sfx(m.oath ? 'holy' : ty === 'slash' ? 'slash' : ty === 'pierce' ? 'stab' : m.kick ? 'kick' : 'punch');
     if (m.armed && m.wid && !m.throw) swingAt(m.wid, t);
@@ -598,7 +614,7 @@ async function strike(m, t, F, prefix) {
   if (crit) sfx('crit');
   if (m.armed && m.wid && !m.throw) swingAt(m.wid, t);
   if (m.fx) hitFx(m.fx[0], F.who, t, m.fx[1], m.fx[2]);
-  damage(t, dmg, crit, raw || apr ? prRgb(apr || prOfWho(F.who)) : TYPE_RGB[type]);
+  damage(t, dmg, crit, raw || apr ? prRgb(apr || prOfWho(F.who)) : TYPE_RGB[type]); struck(t, crit); if (crit && !m.hits) bite(130);
   // you learn how they take this kind of hit
   const kn = (S.known[t.id] = S.known[t.id] || {}), fresh = !raw && kn[type] === undefined;
   if (!raw) kn[type] = mul;
@@ -689,7 +705,8 @@ async function act(m, f, who = 'hero') {
   }
   const art = ally && AL(who).oathArt, first = art && !S.seen['oath_' + idOf(who)] && AL(who).skills.some((k) => D.ALLY_SKILLS[k].name === m.name); // a companion's first oath skill gets their full splash
   if (first) { S.seen['oath_' + idOf(who)] = 1; await oathCut(who, m); } else if (m.pose === 'special') await cutIn(ally ? (AL(who).wings ? 'ally gold' : 'ally') : 'hero', { who, name: m.name, sub: ally ? AL(who).name : S.name });
-  const oathId = AL(who) && ally && AL(who).skills.some((k) => D.ALLY_SKILLS[k].name === m.name); if (oathId && AL(who).wings && !(view.wings || {})[who]) spread(who); // from her first oath skill on, Sayu's wings stay out
+  const oathId = AL(who) && ally && AL(who).skills.some((k) => D.ALLY_SKILLS[k].name === m.name); if (fid && (oathId || (who === 'hero' && Object.values(D.OATH_SKILLS).flat().some((s) => s.id === fid)))) castFx('mark', who, []); // (the seal under whoever calls on their angel)
+  if (oathId && AL(who).wings && !(view.wings || {})[who]) spread(who); // from her first oath skill on, Sayu's wings stay out
   const to = m.one ? m.to || neediest() : null; // who it's for (chooseMate())
   if (fid && m.kind && !['twin', 'wall', 'mirror', 'intimidate'].includes(m.kind)) { setPose(who, 'special', 900); castFx(fid, who, m.kind === 'omen' || m.kind === 'tremor' ? [f || alive()[0]] : alive(), to ? { low: at(to) } : m.kind === 'absorb' ? { from: (m.from || (m.from = hurtOnes(who, m).slice(0, 1))).map((h) => (h.f ? foeAt(h.f) : at(h.u))) } : m.kind === 'giveback' ? { to: (m.on || (m.on = alive())).map(foeAt) } : {}); } // (what follows sets the scene; the blows below wait for theirs)
   if (m.fists) { bst(who).fists = m.fists; log(`${nm} closes his hands, and they catch fire. <b>For three rounds, his bare hands strike with ${prIcon(AL(who).pr)} ${prName(AL(who).pr)}.</b>`); }
@@ -741,8 +758,9 @@ async function act(m, f, who = 'hero') {
     bst(who).pain = 0; me.hp += n; floatAt(posX(who), 120, '+' + n, 'heal'); sfx('boom'); drawHud();
     log(`"All yours, darling." Everything ${nm} was carrying goes back out of her at once. <b>+${n} HP for her.</b>`);
     for (const t of hit) {
+      if (t.hp <= 0) continue; // (went down with whoever was holding them up)
       const pm = D.infernal(t) ? D.principleMul(pr, t.pr) : 1; let d = n * (hit.length > 1 ? m.all4 : m.one4) * pm * (t.st.shield > 0 ? 0.5 : 1);
-      hitFx(fid, who, t); damage(t, d, hit.length === 1, prRgb(pr));
+      hitFx(fid, who, t); damage(t, d, hit.length === 1, prRgb(pr)); struck(t, true);
       log(`It lands on ${esc(t.label)}: <b>${t.untouch ? 0 : Math.round(d)}</b>.${pm > 1 ? ` <b class="prs">${prIcon(pr)} ${prName(pr)} beats ${prIcon(t.pr)} ${prName(t.pr)}!</b>` : pm < 1 ? ` <em class="prw">${prIcon(pr)} ${prName(pr)} is weak against ${prIcon(t.pr)} ${prName(t.pr)}.</em>` : ''}${t.hp <= 0 ? ` <b>${esc(t.label)} goes down.</b>` : ''}`); await sleep(160);
     }
     await sleep(500); return done();
@@ -887,10 +905,11 @@ async function allOutAttack(who) {
   us.forEach((w) => { setPose(w, 'special', 1300); fxOf(w).lunge = clock() + 320; });
   glow(900); sfx('crit'); await sleep(450);
   for (const t of alive()) {
+    if (t.hp <= 0) continue; // (went down with whoever was holding them up)
     let dmg = 0;
     us.forEach((w) => { const F = fighter(w), steel = F.w ? F.w.atk : 0, dull = t.spirit && !(F.w && F.w.holy); dmg += (F.str + steel) * 0.85 * (dull ? t.spirit : 1); });
     dmg = Math.max(1, Math.round(dmg * (0.9 + Math.random() * 0.2) - t.def * 0.6) * (t.st.shield > 0 ? 0.5 : 1));
-    damage(t, dmg, true);
+    damage(t, dmg, true); struck(t, true); quake(420, 10); dust(t.x, footY(t), 12);
     log(`<b>All-out attack</b> on ${esc(t.label)}: <b>${dmg}</b>!${t.hp <= 0 ? ` <b>${esc(t.label)} goes down.</b>` : ''}`);
     await sleep(320);
   }
@@ -932,6 +951,7 @@ function stopFight(then) {
 // the next one in this round's order acts; when everyone has, the round ends
 async function nextTurn() {
   if (!B) return; menu('', []); // (nothing left to press: a second tap on an item or a weapon would start a second turn alongside this one)
+  B.allOut = null; // (offered for that one move)
   const was = B && B.cur; // whoever has just acted: the story may have something to say about it
   if (typeof was === 'string') await knitTick();
   if (B && B.opt.after && typeof was === 'string') { B.cur = null; await B.opt.after(was === 'hero' ? was : idOf(was), B.round); vnHide(); if (!B) return; }
@@ -984,7 +1004,7 @@ function allyTurn(who = 'ally') {
   view.front = who;
   drawHud();
   const st = bst(who);
-  if (st.stun > 0) { st.stun--; log(`<em>${AL(who).name} is stunned!</em>`); return nextTurn(); }
+  if (st.stun > 0) { st.stun--; log(`<em>${AL(who).name} is stunned!</em>`); return sleep(400).then(nextTurn); }
   if (B.opt.allyAuto && who === 'ally') return autoSayu();
   if (B.opt.cue) { menu('', []); return B.opt.cue(idOf(who), B.round).then((k) => { vnHide(); if (k) act(D.ALLY_SKILLS[k], alive()[0], who); else turnMenu(who); }); }
   const sc = B.opt.showcase && idOf(who) === 'winnie' && B.opt.showcase[B.round], m = sc && D.ALLY_SKILLS[sc];
@@ -1176,8 +1196,8 @@ async function endRound() {
       log(`${esc(f.label)} takes ${p} from the poison.${f.hp <= 0 ? ` <b>${esc(f.label)} goes down.</b>` : ''}`);
     }
     if (f.heat && f.hp > 0) { // the Birthday Boy: it's always noon round him, and it gets hotter
-      const k = f.heat * Math.min(6, B.round); for (const u of ['hero'].concat(matesUp())) { const me = mate(u), n = Math.max(1, Math.round(statOf(u, 'maxHp') * k)); if (me.hp > 0) { me.hp = Math.max(B.opt.solo ? 1 : 0, me.hp - n); floatAt(posX(u), 120, n, 'hurt'); } }
-      log(`<em>It's getting hotter.</em> Everybody loses ${Math.round(k * 100)}% of their HP.`);
+      const k = f.heat * Math.min(6, B.round), out = []; for (const u of ['hero'].concat(matesUp())) { const me = mate(u), n = Math.max(1, Math.round(statOf(u, 'maxHp') * k)); if (me.hp > 0) { me.hp = Math.max(B.opt.solo ? 1 : 0, me.hp - n); floatAt(posX(u), 120, n, 'hurt'); if (me.hp <= 0 && u !== 'hero') out.push(AL(u).name); } }
+      log(`<em>It's getting hotter.</em> Everybody loses ${Math.round(k * 100)}% of their HP.${out.length ? ` <b>${esc(out.join(' and '))} ${out.length > 1 ? 'have' : 'has'} to sit down.</b>` : ''}`);
     }
     if (f.mends && f.hp > 0 && f.hp < f.maxHp && !(f.st.silent > 0)) { // the Sommelier: a sip at the end of every round
       const h = Math.min(Math.round(f.maxHp * f.mends), f.maxHp - f.hp); f.hp += h; floatAt(f.x, 70, '+' + h, 'heal'); log(`${esc(f.label)} takes a sip, and mends a little (${h}).`);
@@ -1185,6 +1205,7 @@ async function endRound() {
     ['blind', 'omen', 'fear', 'lit', 'silent', 'shaken'].forEach((k) => { if (f.st[k] > 0) f.st[k]--; });
     f.st.exposed = 0; // the opening closes
   }
+  if (!alive().length && S.hp > 0 && await allDown()) return; // (the last of them bled out first)
   if (B.ps.bleed > 0 && S.hp > 0) { const b = Math.max(2, Math.round(stat('maxHp') * 0.05)); S.hp = Math.max(sheltered() ? 1 : 0, S.hp - b); B.ps.bleed--; log(`<em>You bleed for ${b}.</em>`); floatAt(posX('hero'), 120, b, 'hurt'); }
   ['blind', 'weaken', 'fear'].forEach((k) => { if (B.ps[k] > 0) B.ps[k]--; });
   for (const w of matesUp()) { // the companions bleed too
@@ -1208,18 +1229,18 @@ const sheltered = () => !!B.opt.protect && !B.phase2Done && !B.full; // (opt.pro
 const RAMPART = 0.8, SHAKEN = 35; // Mr. Grenkov's wall: resisted, and this much of that; and the ground under somebody's feet: off their aim
 // ---- the man behind the stitches (D.ENEMIES will, will_two). His light: at one of you (beam), twice (beam2), or everybody (beams). The dead: up out of the ground, at everybody (risen)
 async function willMove(f, [name, pow, acc, fx]) {
-  const all = fx === 'beams' || fx === 'risen', us = all ? ['hero'].concat(matesUp()) : [foeTarget()];
+  f.heavy = !!f.big && name === f.big[0]; const all = fx === 'beams' || fx === 'risen', us = all ? ['hero'].concat(matesUp()) : [foeTarget()];
   f.pose = '_cast'; sfx(fx === 'risen' ? 'aura' : 'mirror');
   await castFx(fx === 'risen' ? 'risen' : fx === 'beams' ? 'willbeams' : 'willbeam', us[0], [f], { to: us.map(at) });
   if (fx === 'risen') quake(700, 7); else sfx('holy');
   for (const u of us) for (let h = 0; h < (fx === 'beam2' ? 2 : 1); h++) {
-    if (!B || f.hp <= 0) return; if (hpOf(u) <= 0) break;
+    if (!B || f.hp <= 0) { f.pose = null; return; } if (hpOf(u) <= 0) break;
     if (h) { sfx('holy'); await castFx('willbeam', u, [f], { to: [at(u)] }); if (!B) return; }
     B.onto = u; await foeAttack(f, [name, pow, acc]); if (B) B.onto = null;
   }
   await sleep(250); f.pose = null;
 }
-const fallenOf = (f) => B.foes.filter((g) => g !== f && g.corpse && g.hp <= 0);
+const fallenOf = (f) => B.foes.filter((g) => g !== f && g.corpse && g.hp <= 0 && !g.fled);
 async function raiseDead(f) {
   const dead = fallenOf(f); f.raiseAt = B.round + f.raiseEvery; if (!dead.length) return sleep(200);
   f.pose = '_cast'; sfx('aura'); quake(900, 6); await sleep(450); if (!B) return;
@@ -1262,20 +1283,22 @@ async function foeAttack(f, given) { // given: this move, whatever was planned
   if (atk[3] === 'judge') { const p = judged(f); atk = [atk[0], p, atk[2]]; f.took = 0; if (p >= 1.4) log(`${esc(f.label)} has been counting. <b>All of it.</b>`); }
   const [name, pow, acc, fx = ''] = atk, type = D.ATK_TYPE[name] || 'blunt';
   if (fx === 'charge') {
-    f.st.charged = 1; if (f.boss) { sfx('aura'); quake(500, 4); }
+    f.st.charged = 1; if (f.boss) { sfx('aura'); quake(500, 4); if (!CALM.matches) stageZoom((f.x + OX) / SW, 0.4, 1.07, 1500 / OPT.speed); }
     log(`${esc(f.label)}: <i>${esc(name)}</i>. <b>Something big is coming next round.</b> <u>Block, or take cover.</u>`);
     return sleep(500);
   }
   // an item of their own: a heal (re-planned if they're no longer hurt), pepper spray in someone's eyes, or a firecracker
   if (fx.startsWith('item:')) {
     const k = fx.slice(5);
-    if (!(f.items && f.items[k] > 0) || (FOE_ITEM[k] && f.hp >= f.maxHp * 0.85)) { f.plan = null; const p2 = planMove(f); if (!p2 || String(p2[3]).startsWith('item:')) return sleep(300); return foeAttack(f); }
+    if (!(f.items && f.items[k] > 0) || (FOE_ITEM[k] && f.hp >= f.maxHp * 0.85)) { f.plan = null; const p2 = planMove(f); return p2 ? foeAttack(f) : sleep(300); }
     f.items[k]--;
     if (FOE_ITEM[k]) { const h = Math.round(f.maxHp * FOE_ITEM[k]); f.hp = Math.min(f.maxHp, f.hp + h); if (k !== 'painkillers') f.st.bleed = 0; floatAt(f.x, 70, '+' + h, 'heal'); log(`${esc(f.label)} uses ${esc(name)}. Recovers ${h}.`); return sleep(450); }
     if (k === 'spray') { const w = foeTarget(); if (w === 'hero') B.ps.blind = 2; else bst(w).blind = 2; log(`${esc(f.label)} sprays ${esc(name.toLowerCase())} in ${w === 'hero' ? 'your' : esc(whoName(w)) + '\'s'} eyes! <em>Blinded.</em>`); return sleep(450); }
     if (k === 'firecracker') {
       log(`${esc(f.label)} lights a firecracker and throws it at your feet!`);
-      for (const w of party().filter((x) => hpOf(x) > 0)) { const d = Math.round((rnd(8, 12) + f.atk * 0.5) * diff().hit); mate(w).hp = Math.max(0, hpOf(w) - d); fxOf(w).shake = clock() + 260; floatAt(posX(w), 110, d, 'hurt'); }
+      const out = [];
+      for (const w of (B.opt.solo ? [] : ['hero']).concat(matesUp())) { const d = Math.round((rnd(8, 12) + f.atk * 0.5) * diff().hit); mate(w).hp = Math.max(B.opt.solo || (w === 'hero' && sheltered()) ? 1 : 0, hpOf(w) - d); fxOf(w).flash = clock() + 150; floatAt(posX(w), 110, d, 'hurt'); jolt(w, d, f); if (hpOf(w) <= 0 && w !== 'hero') out.push(AL(w).name); }
+      if (out.length) log(`<b>${esc(out.join(' and '))} ${out.length > 1 ? 'go' : 'goes'} down!</b>`);
       sfx('hurt'); drawHud(); return sleep(500);
     }
     return sleep(300);
@@ -1284,6 +1307,7 @@ async function foeAttack(f, given) { // given: this move, whatever was planned
   if (fx === 'raise') return raiseDead(f);
   if (fx === 'deadwall') { f.pose = '_cast'; f.st.shield = 1; f.wallT = clock(); sfx('aura'); quake(600, 5); log(`${esc(f.label)}: <i>${esc(name)}</i>. <b>They come up out of the ground and stand in front of him. They take half of every blow, until his next turn.</b>`); await sleep(900); f.pose = null; return; }
   if (fx === 'all') { // the Stoker, and the Bugler's long note: everybody still standing
+    f.heavy = atk === f.big; // (for bossBlow())
     for (const u of ['hero'].concat(matesUp())) { if (!B || f.hp <= 0) return; if (hpOf(u) <= 0) continue; B.onto = u; await foeAttack(f, [name, pow, acc]); if (B) B.onto = null; }
     return;
   }
@@ -1316,12 +1340,12 @@ async function foeAttack(f, given) { // given: this move, whatever was planned
   if (tps.mirage > 0) chance -= 40; // Scallop Shell: safe passage
   if (!onAlly) chance -= ab('reed'); // The Reed in the Gale
   for (let h = 0; h < hits; h++) {
-    if (f.boss) bossBlow(f, atk === f.big || opener);
+    if (f.boss) { bossBlow(f, atk === f.big || opener || f.heavy); f.heavy = false; }
     const saw = !onAlly && abTop('quick') && !B.sawIt; // Saw It Coming: the first blow at you each fight
     if (saw) B.sawIt = true;
     if (saw || Math.random() * 100 >= chance) {
-      floatAt(posX(who), 110, 'miss', 'miss'); sfx('miss'); log(`${esc(f.label)}: <i>${esc(name)}</i>. ${onAlly ? A_.name + ' slips it' : saw ? 'You saw it coming a mile off' : 'You dodge'}.`);
-      if (!onAlly && abTop('reed') && f.hp > 0 && S.hp > 0) { const a = attacks('hero')[0]; await sleep(200); await strike({ ...a, pow: a.pow * 0.5, all: false, name: `Riposte (${a.name})` }, f, fighter('hero'), ''); drawHud(); if (f.hp <= 0) break; } // Riposte
+      floatAt(posX(who), 110, 'miss', 'miss'); sfx('miss'); nudge(fxOf(who), -20, 3, 420); log(`${esc(f.label)}: <i>${esc(name)}</i>. ${onAlly ? A_.name + ' slips it' : saw ? 'You saw it coming a mile off' : 'You dodge'}.`);
+      if (!onAlly && abTop('reed') && f.hp > 0 && S.hp > 0) { const a = attacks('hero')[0]; await sleep(200); await strike({ ...a, pow: a.pow * 0.5, all: false, noMore: true, name: `Riposte (${a.name})` }, f, fighter('hero'), ''); drawHud(); if (f.hp <= 0) break; } // Riposte
       continue;
     }
     if (B.wing[who]) { // Sayu's wing: nothing gets through, once
@@ -1373,7 +1397,7 @@ async function foeAttack(f, given) { // given: this move, whatever was planned
       if (tps.stone > 0 || abTop('hide')) { /* stone doesn't bleed, nor does leather (Hide Like Leather) */ } else if (fx === 'bleed' && Math.random() < 0.45 * (1 - Math.min(0.6, statOf('hero', 'def') * 0.02))) { B.ps.bleed = 3; line += ' <em>You\'re bleeding.</em>'; }
       if (fx === 'stun' && !(tps.stone > 0) && Math.random() < 0.3 * (1 - Math.min(0.6, statOf('hero', 'wil') * 0.06))) { B.ps.stun = 1; line += ' <em>Stunned!</em>'; }
     }
-    sfx('hurt'); floatAt(posX(who), 110, dmg, 'hurt');
+    sfx('hurt'); floatAt(posX(who), 110, dmg, 'hurt'); jolt(who, dmg, f);
     if (back && f.hp > 0) { damage(f, back, false); line += ` <b>The mirror throws ${back} back at ${esc(f.label)}.</b>${f.hp <= 0 ? ` <b>${esc(f.label)} goes down.</b>` : ''}`; }
     log(line); drawHud();
     if (hpOf(who) <= 0 || f.hp <= 0) break;

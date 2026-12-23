@@ -192,9 +192,10 @@ function quake(ms = 500, amp = 7) {
 }
 // the camera closes in on a spot of the stage (fx, fy: shares of it), holds, and lets go
 function stageZoom(fx, fy, z, ms) {
-  if (!stage || !stage.cv.animate) return;
-  [stage.cv, stage.ov].forEach((el) => { el.style.transformOrigin = `${(fx * 100).toFixed(1)}% ${(fy * 100).toFixed(1)}%`;
-    el.animate([{ scale: 1, easing: 'cubic-bezier(.1,.8,.3,1)' }, { scale: z * 0.97, offset: 0.25, easing: 'linear' }, { scale: z, offset: 0.76, easing: 'cubic-bezier(.4,0,.2,1)' }, { scale: 1 }], { duration: ms }).onfinish = () => (el.style.transformOrigin = ''); });
+  if (!stage || !stage.cv.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  [stage.cv, stage.ov].forEach((el) => { const s = +el.style.scale || 1; z = Math.max(z, s); // (where the camera already is: handheld())
+    el.style.transformOrigin = `${(fx * 100).toFixed(1)}% ${(fy * 100).toFixed(1)}%`;
+    el.animate([{ scale: s, easing: 'cubic-bezier(.1,.8,.3,1)' }, { scale: Math.max(s, z * 0.97), offset: 0.25, easing: 'linear' }, { scale: z, offset: 0.76, easing: 'cubic-bezier(.4,0,.2,1)' }, { scale: s }], { duration: ms }).onfinish = () => (el.style.transformOrigin = ''); });
 }
 
 // ------------------------------------------------------------------ the rain, heard: a loop of noise that swells and fades with what's on screen

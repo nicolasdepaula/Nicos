@@ -448,7 +448,7 @@ async function visitGrenkov() {
   menu('', []);
   const d = await blackIn(1000);
   Object.assign(view, { scene: 'parlour', pour: false }); setArt('missions', 1);
-  log(pick([`Grenkov doesn't look up from his book. "Apprentice. Here for work?"`, `The green door opens before you knock. "Apprentice. Come in, before the rain does."`, `Grenkov waves his cup at you. "Sit. Let's see what I have."`]), true);
+  log(pick([`Grenkov doesn't look up from his book. "Apprentice. Here for work?"`, `The green door opens before you knock. "Apprentice. Come in, before the rain does."`, `Grenkov waves his cup at you. "Sit. Let us see what I have."`]), true);
   blackOut(d, 1200, false);
   board(() => leaveGrenkov());
 }

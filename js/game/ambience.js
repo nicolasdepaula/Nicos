@@ -130,6 +130,7 @@ const flick = (kind, t) => (CALM.matches ? 0.95 : FLICKER[kind || 'lamp'](t));
 //   water [[x0, y0, x1, y1, how many, colour]]: glints      pane [[x0, y0, x1, y1]]: rain on a window
 //   ground: how far down the wet ground starts: raindrops land there (when it's raining)
 //   peek [[x, y, gap between the eyes, size, colour, period s]]: eyes that open in the dark for a moment
+//   ride: the picture is on wheels (handheld(), dread.js)
 //   vig: darker edges       snd: what you hear (airSound): wind, fire, drip, drone, birds
 const WARM = '255,196,120', SUN = '255,226,170', COLD = '150,190,235', MOON = '165,190,255', AUTUMN = ['#c8662a', '#d98a35', '#a8472a', '#e0a94a'], LEAF = ['#7f9a3c', '#b8a83e', '#c98a35'];
 const AIR = {
@@ -229,7 +230,7 @@ const AIR = {
   purrsec: { glow: [0.4, 'neon', 2], spots: [[0.86, 0.11, 60, '190,70,255', 0.3, 'neon'], [0.39, 0.07, 46, '255,190,110', 0.2, 'lamp']], steam: [[0.3, 0.71, 34]], blink: [[0.93, 0.37, 4, '80,170,255', 700], [0.96, 0.42, 4, '80,170,255', 1130], [0.93, 0.45, 4, '90,255,170', 1900]], dust: [8, '200,160,255'] },
   aff_purrsec: { glow: [0.35, 'neon', 2], spots: [[0.79, 0.07, 56, '190,70,255', 0.28, 'neon']], steam: [[0.1, 0.67, 34]], dust: [8, '200,160,255'] },
   // time with the others
-  kazbus: { pane: [[0.06, 0, 0.31, 0.12], [0.06, 0.12, 0.15, 0.6]], glow: [0.2, 'neon', 3] },
+  kazbus: { ride: 1, pane: [[0.06, 0, 0.31, 0.12], [0.06, 0.12, 0.15, 0.6]], glow: [0.2, 'neon', 3] },
   billy_cafe: { glow: [0.25, 'lamp', 3], steam: [[0.425, 0.73, 40]], dust: [14, SUN] },
   aff_billy: { glow: [0.35, 'neon', 2], dust: [18, '235,225,205'] },
   aff_blanche: { glow: [0.25, 'lamp', 3], steam: [[0.235, 0.75, 34]], dust: [18, SUN] },

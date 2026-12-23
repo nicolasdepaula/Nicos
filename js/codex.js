@@ -137,7 +137,7 @@ DX.codex = (() => {
       facts: [['Full name', 'Sayu Hirano']],
       bio: [
         [1, `Pulled you off the pavement on the worst night of your life, healed you with a golden light she won't explain, then fought the big man beside you and grinned about it. Sent you to Mr. Grenkov.`],
-        [2, `Grenkov's student: "the finest healer I've ever trained. And the most annoying. The two facts are related." Owes him a week of practice. Her story is hers to tell; bring snacks.`],
+        [2, `Grenkov's student: "the finest healer I have ever trained. And the most annoying. The two facts are related." Owes him a week of practice. Her story is hers to tell; bring snacks.`],
         [(S) => !!S.metKaz, `Kaz's younger sister. They joined the Raincourt exorcists at the same time, very young, but she swore her oath first and has never let him forget it.`],
         [20, `A once-in-a-generation talent, people say, and a step above both Kaz and Isabella. Mr. Grenkov says so too, when he thinks she can't hear.`],
         [(S) => !!(S.seen && S.seen.sayuIn), `She dropped out of the sky outside the Town Hall and kicked the Patriarch in the head, a second before his axe would have come down on yours. That's twice. She's counting. She says she's been "here and there! Mostly there!", and that's all she says.`],

@@ -51,11 +51,11 @@ function fitness(who, stand = false) {
   const taken = Math.max(6, FOE_HIT * (15 + 2 * S.lvl) * 0.9 - st('def') * 0.6) * (1 - res) * (1 - Math.min(0.5, agi * 0.016));
   return Math.log(plain * (1 - share) + oath * share) + Math.log((st('maxHp') * (1 + 0.01 * st('vit'))) / taken) + agi * 0.005; // (and the quick go first)
 }
-// what each of these pieces is worth to them, on its own
+// what each of these pieces is worth to them, on its own ('none': empty hands, next to what stands in for a weapon)
 function weigh(who, ids) {
   const eq = S.eq[who], bare = { ...noGear(), ...(isMate(who) ? AL(who).bound || {} : {}) }, stand = !bareHands(who);
   S.eq[who] = bare;
-  try { const zero = fitness(who, stand); return Object.fromEntries(ids.map((k) => { S.eq[who] = { ...bare, [slotOf(k)]: k }; return [k, fitness(who, stand) - zero]; })); } finally { S.eq[who] = eq; }
+  try { const zero = fitness(who, stand), none = fitness(who) - zero; return Object.fromEntries(ids.map((k) => { S.eq[who] = { ...bare, [slotOf(k)]: k }; return [k, fitness(who, stand) - zero]; }).concat([['none', none]])); } finally { S.eq[who] = eq; }
 }
 // the best outfit for them out of what they have on, what's in the bag and what's on her shelves, for this much money:
 // [{ slot, id, was, buy }] for the slots that change (buy: its price, 0 from the bag)
@@ -68,7 +68,7 @@ function bestFit(id, cash) {
     D.SLOTS.forEach(([slot]) => {
       const cur = eq[slot], out = boundOf(who, slot) || (slot === 'weapon' && bareHands(who));
       const can = out ? [] : all.filter((k) => slotOf(k) === slot && k !== cur).map((k) => ({ k, buy: S.inv[k] > 0 ? 0 : purrPrice(k) }));
-      const opts = [{ v: cur ? w[cur] : 0 }].concat(can.map(({ k, buy }) => ({ v: w[k] - (buy ? NOT_WORTH : 1e-6), pick: { slot, id: k, was: cur, buy } })));
+      const opts = [{ v: cur ? w[cur] : slot === 'weapon' ? w.none : 0 }].concat(can.map(({ k, buy }) => ({ v: w[k] - (buy ? NOT_WORTH : 1e-6), pick: { slot, id: k, was: cur, buy } })));
       const next = best.flatMap((b) => opts.map((o) => ({ cost: b.cost + (o.pick ? o.pick.buy : 0), v: b.v + o.v, pick: o.pick ? b.pick.concat(o.pick) : b.pick }))).filter((b) => b.cost <= cash).sort((a, b) => a.cost - b.cost || b.v - a.v);
       let top = -Infinity; best = next.filter((b) => b.v > top + 1e-9 && ((top = b.v), true));
     });

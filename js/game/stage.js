@@ -389,6 +389,7 @@ function frame(t) {
     const base = footY(e), fx = e.fx, sc = scaleOf(im, foeSc(e)), w = im.width * sc, h = im.height * sc;
     let ex = e.x - w / 2, ey = base - h + Math.round(Math.sin(t / 380 + i) * 1.2);
     if (fx.shake > t) ex += Math.sin(t / 20) * 4; else if (e.st && e.st.shaken > 0 && e.hp > 0 && !CALM.matches) ex += Math.sin(t / 46) * 1.1; // the ground won't keep still under them
+    if (fx.nudge && !e.up && !e.fallAt) { const [dx, dy] = nudged(fx, t); ex += dx; ey += dy; }
     if (fx.lunge > t) { const k = (fx.lunge - t) / 300; const s = Math.sin(k * Math.PI); ey += s * (e.boss ? 20 : 14); if (e.boss) ex -= s * 24; }
     if (view.blackout > 0.5) return; // Winnie's Dark Room: nothing to see (skillfx.js)
     if (e.hp <= 0) { const a = (e.fadeAt - t) / 600; if (a <= 0) return; x.globalAlpha = Math.min(1, a); }
@@ -416,6 +417,8 @@ function frame(t) {
   // right, drawn on top); the other waits a step behind to the left, out of the swing
   if (!art && view.hero === 'back') {
     const team = teamOnStage(), L0 = teamSlots(team), dt = Math.min(1, (t - (view.ft || t)) / 120);
+    if (B) MATES.forEach((w) => { const p = (view.at || {})[w]; if (p && p.pic && t - p.t < 300 && !team.includes(w) && view[w] && hpOf(w) <= 0) { (view.downs = view.downs || []).push({ pic: p.pic, foot: p.foot, t0: t }); p.pic = null; } }); // a companion who's just gone down
+    goneDown(x, t);
     view.ft = t; view.pk = view.pk || {};
     team.forEach((w) => { const p = view.pk[w], q = L0[w]; view.pk[w] = p ? { x: p.x + (q.x - p.x) * dt, sc: p.sc + (q.sc - p.sc) * dt, y: p.y + (q.y - p.y) * dt } : { ...q }; });
     const drawOne = (who) => {
@@ -426,6 +429,7 @@ function frame(t) {
       let px = L.x, py = H - im.height * sc + L.y + Math.round(Math.sin(t / bob[0] + bob[1]) * 1.5);
       if (fx.lunge > t) { const q = Math.sin(((fx.lunge - t) / 320) * Math.PI); px += q * 26; py -= q * 18; }
       if (fx.shake > t) px += Math.sin(t / 18) * 5;
+      if (fx.nudge) { const [dx, dy] = nudged(fx, t); px += dx; py += dy; }
       if (fl) { const lx = fl.x - 58 * sc, ly = Math.max(fl.top + 30 - im.height * sc, -im.height * sc * 0.12); px = lerp(px, lx, fl.over); py = lerp(py, ly, fl.over) - fl.up; }
       if (who === 'hero' && B && B.ps.blessed) {
         const cx = px + (im.width * sc) / 2, cy = py + (im.height * sc) * 0.5, r = im.height * sc * (0.62 + Math.sin(t / 300) * 0.04);
@@ -449,7 +453,7 @@ function frame(t) {
         else x.drawImage(wi, -ww * 0.2, -wh * 0.82, ww, wh);
         x.restore();
       };
-      const fh = fistOf(sh, pose, im), bh = 245 * sc, ft = py + im.height * sc, spot = { x: px + 66 * sc, top: ft - bh, w: 136 * sc, h: bh, y: ft - bh * 0.6, foot: ft, fist: [px + fh[0] * sc, py + fh[1] * sc] };
+      const fh = fistOf(sh, pose, im), bh = 245 * sc, ft = py + im.height * sc, spot = { x: px + 66 * sc, top: ft - bh, w: 136 * sc, h: bh, y: ft - bh * 0.6, foot: ft, fist: [px + fh[0] * sc, py + fh[1] * sc], pic: [im, px, py, sc], t };
       view.at = view.at || {}; view.at[who] = spot; // where they are, for the skills' effects
       statusUnder(x, who, spot, im, px, py, sc, t);
       if (!fist) drawWeapon();
@@ -550,6 +554,7 @@ function frame(t) {
   }
   if (view.dream && !art) nightmareLight(x, W, H, t); // over the red, or it would drown
   if (view.dread) dreadFront(x, W, H, t);
+  soreEdge(x, W, H, t);
   if (view.drain) { const k = 0.85 * ease01((t - view.drain) * OPT.speed / 42000); x.save(); x.globalCompositeOperation = 'saturation'; x.globalAlpha = k; x.fillStyle = '#808080'; x.fillRect(0, 0, W, H); x.restore(); x.fillStyle = `rgba(6,8,14,${0.42 * k})`; x.fillRect(0, 0, W, H); } // the life going out of a picture, slowly
   const drizzle = DRIZZLE.has(artKey), sl = slowRate();
   const outdoors = artKey !== 'home' && !SPLASH.has(artKey) && !PAINTED.has(artKey) && !INDOOR.has(artKey) && !INDOOR.has(view.scene) && !dry(artKey) && !dry(view.scene) && (view.scene !== 'room' || drizzle);
@@ -589,7 +594,23 @@ function frame(t) {
     if (snap.cv) { x.imageSmoothingEnabled = true; x.drawImage(snap.cv, 0, 0, stage.cv.width, stage.cv.height); x.imageSmoothingEnabled = false; } else { x.fillStyle = '#000'; x.fillRect(0, 0, stage.cv.width, stage.cv.height); }
     x.globalAlpha = 1; x.setTransform(DPU, 0, 0, DPU, 0, 0);
   }
+  handheld(t, artKey);
   updateTags();
+}
+// a companion who's gone down: knees first, then over backwards, and out of the picture
+function goneDown(x, t) {
+  if (!view.downs) return;
+  view.downs = view.downs.filter((d) => (t - d.t0) * OPT.speed < 760);
+  view.downs.forEach(({ pic: [im, px, py, sc], foot, t0 }) => {
+    const k = clamp((t - t0) * OPT.speed / 760, 0, 1), w = im.width * sc, q = CALM.matches ? 0 : k * k;
+    x.save(); x.globalAlpha = 1 - ease01((k - 0.35) / 0.65); x.translate(px + w * 0.4, foot); x.rotate(-0.62 * q); x.translate(-(px + w * 0.4) - 12 * q, -foot + 74 * q); blit(x, im, px, py, sc); x.restore();
+  });
+  x.globalAlpha = 1;
+}
+// knocked back, or stepping aside (combat.js nudge()): out fast, and back slowly. fall: from up there down to where they belong
+function nudged(fx, t) {
+  const n = fx.nudge, k = (t - n.t0) / n.ms; if (k >= 1 || k < 0) { if (k >= 1) fx.nudge = null; return [0, 0]; }
+  const s = n.fall ? 1 - k * k : k < 0.22 ? ease01(k / 0.22) : 1 - ease01((k - 0.22) / 0.78); return [n.dx * s, n.dy * s];
 }
 // a flash of lightning over 900 ms: it comes up fast, dips, and dies away (no hard on and off)
 const boltAt = (t, a) => a * Math.max(clamp(t / 60, 0, 1) * (1 - ease01((t - 60) / 170)), 0.7 * ease01((t - 150) / 90) * (1 - ease01((t - 240) / 660)));

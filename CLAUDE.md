@@ -59,8 +59,11 @@ Read README.md first (how to run, lint and test; where everything is). This file
 - The stage runs on `clock()`, not `performance.now()` (core.js), so `slowMo(ms, rate)` can slow all of it down; `sleep()` waits it out.
   Anything timed on the stage must use `clock()`. A `boss` enemy's blows shake the screen (`bossBlow()`), and the one that finishes him goes
   into slow motion (`bossFall()`, `bossLand()`), all skipped or cut short for `prefers-reduced-motion`.
+- How a blow feels (combat.js, above `bossBlow()`): `nudge()` knocks whoever is hit back, or steps them aside from a miss; `bite()` is the instant everything catches on a critical; `jolt()` shakes the
+  picture by how much of their HP one of you lost; `foeDrop()` is an ordinary enemy going down (the last one in slow motion); `goneDown()` (stage.js) a companion who has. `soreEdge()` (dread.js) is the red at the edges
+  when he's nearly finished. `handheld()` (dread.js) sways the camera while a boss is enraged or winding up, or he's frightened; `ride` in `AIR` is a bus. All of it is off for `prefers-reduced-motion`.
 - Every skill has a look: an entry in `SKILL_FX` (js/game/skillfx.js, the format is explained at the top), found by the skill's id. A new skill needs one,
-  different from all the others, or the `skills` test fails. `castFx()` plays it, `hitFx()` lands each blow; `statusUnder/statusOver/fistsOn` draw what stays on
+  different from all the others, or the `skills` test fails. `castFx()` plays it, `hitFx()` lands each blow (`jolt: [ms, how hard]` is the moment something heavy lands, for one without a blow); every oath skill also puts `mark` under whoever used it; `statusUnder/statusOver/fistsOn` draw what stays on
   someone for a few rounds. Keep it off faces, except for a flash.
 - Sayu: `wings: true` in her data spreads golden wings behind her at her first oath skill, and they stay (`spread()`, `wingsOn()`); `fly` moves take her off the ground (`flight()`). `glow(ms, tone)` lights the screen for a healing: `'gold'` hers, `'green'` Blanche's.
 - Purrsec's shop is js/game/shop.js: `purrTab.who` is who it's for (an id, not a slot). `wearing(id, fn)` runs something on anyone, in the party or not. Recommended weighs pieces with `fitness()`: the sums of `strike()` and `foeAttack()`, so if those change, change it too (the `shop` test). An oath skill counts `OATH_STEEL` of a consecrated weapon's attack.

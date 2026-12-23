@@ -578,6 +578,7 @@ const TESTS = {
         need(Object.values(S.inv).reduce((a, b) => a + b, 0) === n + buys - fit.length + (fit.length - empty), id + ': something went missing from the bag ' + JSON.stringify([inv, fit])); need(!bestFit(id, S.cash).length, `${id}, $${cash}: still not satisfied`);
         need(wearing(id, (w) => (id === 'isabella' ? S.eq[w].weapon === 'colada' : ['john', 'sayu'].includes(id) ? !S.eq[w].weapon : true)), id + ': the wrong thing in their hands');
       }
+      S.eq.hero = noGear(); S.inv = {}; const armed = bestFit('hero', 500).find((x) => x.slot === 'weapon'); need(armed && D.WEAPONS[armed.id].holy, 'empty hands, $500, and no weapon recommended'); // (nothing in his hands isn't worth a weapon)
       need(JSON.stringify([S.allyId, S.allyId2]) === before && S.ally && S.ally.hp > 0, 'the party changed'); need(!S.inv.colada, 'Colada in the bag'); return out;
     });
     if (bad.length) throw new Error(bad.slice(0, 6).join('; '));

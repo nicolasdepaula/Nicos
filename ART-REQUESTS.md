@@ -39,7 +39,7 @@ Five at a time, in story order. When a batch is in, its scenes get built, and th
 - [x] Six on one sheet, the same way: the Landlord, the Stoker, the Swimmer, the Dog Walker, the Birthday Boy, the Bugler
 
 ## Now: the game over, and the last night
-- [ ] **1. The World** (day 21, the game over). The river at dawn with everyone in Raincourt standing round it in a ring, holding hands, eyes shut, and the rain hanging still in the air. One gap in the ring, right in front of us
+- [x] **1. The World** (day 21, the game over): in, and built. Two pictures: him rising in the rain, and him taking up the whole sky over Raincourt
 - [ ] **2. The mausoleum, lit by one lamp.** A table, thread, a coat folded on the only clean stone, and a man sitting with his back to us, sewing. *(The empty mausoleum we have is where the fight happens)*
 - [ ] **3. The same man, turned round,** close: older, calm, tired, not cruel. The girl's stitches start at his collar and go all the way up
 - [ ] **4. His sheet:** a portrait, then standing, hit and defeated

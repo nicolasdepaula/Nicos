@@ -7,7 +7,7 @@
 // a fresh stage for a new place: nobody on it, nothing left over from the scene before.
 // extra: anything else to set (art: null drops the story picture, hero: 'front' puts him on stage...)
 function clearStage(scene, extra = {}) {
-  Object.assign(view, { scene, hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false, hush: false, still: false, over: false, memory: false, dream: null, pale: null, looms: [], live: false, rest: null, faint: null, wings: null }, extra);
+  Object.assign(view, { scene, hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false, hush: false, still: false, over: false, memory: false, dream: null, pale: null, looms: [], azure: 0, live: false, rest: null, faint: null, wings: null }, extra);
   if (view.dread) dread(0, 900);
 }
 let stage = null; // {cv, ctx, ov, view}
@@ -108,6 +108,23 @@ function drawMiasma(x, cx, cy, rw, rh, t, alpha = 1, n = 10) {
     x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2);
   }
   x.restore();
+}
+// the light blue miasma of the last day (view.azure: when it started), like the one in the pictures of it: ribbons of it winding across the whole city, and
+// a haze under them. All of it is soft, so it's drawn small and stretched
+let azureCv = null;
+function blueMiasma(x, W, H, t) {
+  const c = azureCv || (azureCv = document.createElement('canvas')), w = Math.ceil(W / 2), h = Math.ceil(H / 2), k = ease01((t - view.azure) / 5000), T = calmMotion() ? 0 : t;
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const y = c.getContext('2d'); y.setTransform(1, 0, 0, 1, 0, 0); y.globalCompositeOperation = 'source-over'; y.clearRect(0, 0, w, h); y.globalCompositeOperation = 'lighter'; y.lineCap = y.lineJoin = 'round';
+  for (let i = 0; i < 12; i++) dab(y, 'puff', '60,150,215', w * (((i * 0.37 + T / 90000 * (1 + (i % 3))) % 1.3) - 0.15), h * (0.34 + 0.5 * hsh(i + 3)), h * (0.24 + 0.14 * hsh(i)), 0.2);
+  y.globalAlpha = 1;
+  for (let i = 0; i < 7; i++) { // a ribbon: a wide faint line, a narrower one, and a bright thread
+    const x0 = w * (-0.25 + 0.2 * i) + Math.sin(T / 5200 + i * 2.1) * w * 0.05, len = w * (0.42 + 0.2 * hsh(i + 9)), y0 = h * (0.2 + 0.56 * hsh(i * 3 + 1)), path = new Path2D();
+    for (let j = 0; j <= 26; j++) { const u = j / 26, py = y0 + h * 0.085 * Math.sin(u * 5.2 + T / 2300 + i * 1.9) + h * 0.035 * Math.sin(u * 11 - T / 1500 + i) - h * 0.1 * u * (i % 2 ? 1 : -1); path[j ? 'lineTo' : 'moveTo'](x0 + len * u, py); }
+    const a = 0.75 + 0.25 * Math.sin(T / 1900 + i * 2.6);
+    [[h * 0.075, 0.1], [h * 0.04, 0.16], [h * 0.016, 0.34], [h * 0.006, 0.4]].forEach(([lw, al]) => { const g = y.createLinearGradient(x0, 0, x0 + len, 0); g.addColorStop(0, 'rgba(80,190,240,0)'); g.addColorStop(0.3, `rgba(80,190,240,${al * a})`); g.addColorStop(0.7, `rgba(80,190,240,${al * a})`); g.addColorStop(1, 'rgba(80,190,240,0)'); y.strokeStyle = g; y.lineWidth = lw; y.stroke(path); });
+  }
+  x.save(); soft(x); x.globalAlpha = k; x.globalCompositeOperation = 'screen'; x.drawImage(c, 0, 0, W, H); x.restore();
 }
 // the thing in his dream (view.dream: light, when the pale blue light came on; foe, when the thing stood up in it;
 // flare, its eyes blazing until then). It fills the stage, wavers like something seen through smoke, and the
@@ -261,6 +278,9 @@ function drawArt(x, key, dt, W, H) {
   } else if (WHOLE.has(key)) { // shown whole, on black, however wide or narrow the screen
     const k = Math.min(W / im.width, H / im.height), w = im.width * k, h = im.height * k;
     x.fillStyle = '#000'; x.fillRect(0, 0, W, H); airPut(x, im, 0, 0, im.width, im.height, (W - w) / 2, (H - h) / 2, w, h);
+  } else if (TILT[key]) { // a tall one: the camera starts at the bottom of it and goes up, and stays there
+    const [y0, y1, ms] = TILT[key], sh = Math.min(im.height, (im.width * H) / W), k = calmMotion() ? 1 : ease01((dt * OPT.speed) / ms);
+    airPut(x, im, 0, clamp(im.height * (y0 + (y1 - y0) * k) - sh / 2, 0, im.height - sh), im.width, sh, 0, 0, W, H);
   } else if (im.width / im.height > W / H + 0.05) { // wider than the stage: a slow pan across it
     const sw = (im.height * W) / H, e = clamp(dt / 48000, 0, 1), ease = e * e * (3 - 2 * e);
     airPut(x, im, (im.width - sw) * ease, 0, sw, im.height, 0, 0, W, H, push);
@@ -334,6 +354,7 @@ function frame(t) {
   } else drawScene(x, W, H);
   const airKey = art ? artKey : FIGHT_ART[view.scene]; // what's in the air (ambience.js)
   if (airKey) airBack(x, W, H, t, airKey, !art && inFight());
+  if (view.azure) blueMiasma(x, W, H, t);
   if (view.looms && view.looms.length) drawLooms(x, W, H, t);
   if (view.pale) paleBack(x, W, H, t);
   if (!art) airPool(x, W, H, t);
@@ -576,6 +597,7 @@ const WHOLE = new Set(['photo', 'trapdoor', 'drama1', 'drama2', ...PAINTED]); //
 const dry = (k) => DRY.has(k) && !(k === 'cemetery' && S && S.chStep === 'cem2');
 const DRY = new Set(['market', 'market_crowd', 'purr_wave', 'market_show', 'showman', 'aff_wren', 'aff_john', 'site', 'scaffold', 'meet', 'aff_isabella', 'map_day', 'map_night', 'cemetery', 'tombs', 'cemparty', 'john_door', 'john_look', 'lantern_wet', 'cassian', 'park_crowd', 'park_lady']); // the rain has stopped (puddles, sun; the moon over the old cemetery)
 const SPLASH = new Set(['splash', 'splash_kratos', 'splash_metanoia', 'splash_harmonia', 'splash_genesis', 'splash_gnosis', 'splash_apeiron', 'isabella', 'kazsplash', 'grenkovsplash', 'blanchesplash', 'winniesplash', 'johnsplash', 'sayusplash']); // splash art behind the gear and skill menus
+const TILT = { world_rise: [0.86, 0.17, 9000] }; // a tall picture the camera travels up: from where to where (the middle of the shot, as shares of its height), and how long it takes
 const ART_Y = { townhall_turn: 0.1, sayu_kick: 0.15, sayu_wink: 0.12, oath_sayu: 0.1, townhall: 0.6, park_crowd: 0.4, park_lady: 0, grenkov_tells: 0.05, stacks_blanche: 0, stacks_lady: 0.3, irene: 0.12, burial: 0.05, showman: 0, market_crowd: 0.62, purr_wave: 0.1, market_show: 0.6, hug: 0.05, busstop: 0.1, truedaemon: 0, missions: 0, aff_blanche: 0.05, aff_purrsec: 0.05, aff_billy: 0.1, aff_kaz: 0.15, aff_winnie: 0.1, aff_grenkov: 0.1, aff_john: 0, winniesign: 0.05, billy_cafe: 0.1, laundry: 0.05, recovery: 0.2, kazmeals: 0.15, oath_kaz: 0.05, oath_isabella: 0.1, oath_winnie: 0.2, john_look: 0, john_door: 0.7, stitches: 0.04, oath_john: 0.1 }; // where a cropped picture keeps its view (0 = top, default the middle)
 const PLACE_ART = { townhall: 'townhall', market: 'market', stacks: 'stacks', library: 'library', lantern: 'lantern', hollin: 'leave', alley: 'street', parlour: 'parlour', site: 'site', avenue: 'avenue', clinic: 'clinic', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg', vellhall: 'vellhall', cemetery: 'cemetery', mausoleum: 'mausoleum', lantern_wet: 'lantern_wet', cassian: 'cassian', cassian_hall: 'cassian_hall', gryphon: 'gryphon' }, FIGHT_ART = { townhall: 'townhall', market: 'market', stacks: 'stacks', alley: 'fight', site: 'site', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg', cemetery: 'cemetery', mausoleum: 'mausoleum', toilet: 'toilet', lantern: 'lantern', avenue: 'avenue', vellhall: 'vellhall', vellgate: 'vellgate', gryphon: 'gryphon' };
 

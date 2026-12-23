@@ -255,12 +255,16 @@ The Fool **inherits the ritual [N]**. Nobody in the story knows yet; only the pl
 
 ### The World (game over)
 
-> *You wake up, and it's quiet. No traffic. No rain. The rain has stopped halfway down.*
-> *Your phone has one message, from Blanche. It says "Sweetheart", and nothing after it.*
-> *Outside, everyone in Raincourt stands in a ring, holding hands, all the way round the river. There's one gap.*
-> *It's exactly your size.*
+(The user's words and pictures. Built: `arcWorld()`)
 
-**GAME OVER · THE WORLD** · *Go back to the morning before it started* / *Main menu*
+> *The next morning does not come.*
+> *The sky is as dark as it was at midnight. Intense rain, and a light blue miasma taking over the entire city.*
+> *People go outside in despair, wondering what's happening. Soon, they see something rising into the sky.* (`world_rise`: the camera goes up with it, to its eyes)
+> *Nobody knows what it is. A person? An angel? A daemon? A god?*
+> *Soon, the entire sky has been taken by that figure.* (`world_sky`)
+> *(black)* *Soon, all infernal creatures were purged from Raincourt. Together with the city itself, and all its inhabitants.*
+
+**GAME OVER** (the card's name isn't said: he hasn't seen the pattern) · *Go back to the morning before it started* / *Main menu*
 
 ## 8. Art to ask for
 

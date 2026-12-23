@@ -1036,17 +1036,27 @@ async function arcSolved() {
 // ---- the last one: too late
 async function arcWorld() {
   menu('', []); vnHide(); const d = await blackIn(1600);
-  clearStage('dark', { art: null, focus: null }); log('', true); blackOut(d, 1200, false); await sleep(900);
+  document.body.classList.add('bare'); clearStage('dark', { art: null, focus: null }); log('', true); blackOut(d, 600, false); await sleep(1500); // (bare: nobody's health matters any more)
+  await talk([['narr', '', `The next morning does not come.`]]);
+  let e = await blackIn(300); clearStage('alley'); setArt('nightcity', 1); view.azure = clock() + 2200; await sleep(500); blackOut(e, 2600, false); await sleep(3600);
   await talk([
-    ['narr', '', `You wake up, and it's quiet. No traffic. No rain. The rain has stopped halfway down.`],
-    ['narr', '', `There's one message on your phone, from Blanche. It says "Sweetheart", and nothing after it.`],
-    ['narr', '', `Outside, everyone in Raincourt is standing in a ring, hand in hand, all the way round the river. There's one gap.`],
-    ['narr', '', `It's exactly your size.`]]);
+    ['narr', '', `The sky is as dark as it was at midnight. The rain's never come down this hard, and a light blue miasma is taking over the entire city.`],
+    ['narr', '', `People go outside in despair, wondering what's happening.`],
+    ['narr', '', `Soon, they see something rising into the sky.`]]);
+  sfx('aura'); quake(900, 5); e = await blackIn(900); view.azure = 0; setArt('world_rise', 1); await sleep(300); view.artT0 = clock(); blackOut(e, 1600, false); await sleep(9400); // up with it, all the way to its eyes
+  await talk([['narr', '', `Nobody knows what it is. A person? An angel? A daemon? A god?`]]);
+  e = await blackIn(1600); setArt('world_sky', 1); await sleep(600); view.artT0 = clock(); sfx('boom'); quake(1100, 6); blackOut(e, 2400, false); await sleep(4200);
+  await talk([['narr', '', `Soon, the entire sky has been taken by that figure.`]]);
+  e = await blackIn(2600); clearStage('dark', { art: null, focus: null }); await sleep(900); blackOut(e, 300, false);
+  await talk([
+    ['narr', '', `Soon, all infernal creatures were purged from Raincourt.`],
+    ['narr', '', `Together with the city itself, and all its inhabitants.`]]);
   vnHide(); menu('', []);
-  const card = await titleCard('Game over', 'The World', { fadeIn: 1200, hold: 2600, keep: true });
-  const back = await popup({ kicker: 'Game over', title: 'Too late', body: 'He finished them. All of them.', buttons: [{ label: 'Go back to the morning before it started', primary: true, value: true }, { label: 'Main menu', value: false }] });
+  const card = await titleCard('', 'Game over', { fadeIn: 1200, hold: 1800, keep: true });
+  const back = await popup({ kicker: 'Game over', title: 'Too late', body: 'There was a pattern in it, and you ran out of mornings.', buttons: [{ label: 'Go back to the morning before it started', primary: true, value: true }, { label: 'Main menu', value: false }] });
+  document.body.classList.remove('bare');
   if (back) arcBack();
-  card.remove();
+  if (card) card.remove();
   if (back) hub(); else title();
 }
 // the save as it was that morning; if the copy's gone, this one, with the investigation starting over

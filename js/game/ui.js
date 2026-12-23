@@ -5,7 +5,7 @@
 
 // ------------------------------------------------------------------ layout helpers
 function gameLayout() {
-  document.body.classList.add('play'); document.body.classList.remove('full');
+  document.body.classList.add('play'); document.body.classList.remove('full', 'bare');
   scr.innerHTML = '';
   scr.append(makeStage());
   const p = document.createElement('div');

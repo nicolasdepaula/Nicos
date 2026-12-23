@@ -241,6 +241,8 @@ const AIR = {
   // the Town Hall, in the rain
   townhall: { glow: [0.45, 'lamp', 2], spots: [[0.14, 0.43, 34, '255,185,95', 0.2, 'lamp'], [0.955, 0.43, 34, '255,185,95', 0.2, 'bad'], [0.57, 0.175, 22, '255,215,150', 0.16, 'lamp']], water: [[0.1, 0.7, 0.92, 0.97, 30, '255,195,110']], fog: { a: 0.2, y0: 0.58, y1: 1, col: '120,135,180', v: 0.8 }, ground: 0.66, vig: 0.25, snd: ['wind'] },
   townhall_turn: { glow: [0.4, 'lamp', 2], water: [[0.55, 0.76, 0.98, 0.97, 12, '255,195,110']], vig: 0.3, snd: ['wind'] },
+  world_rise: { spots: [[0.493, 0.153, 13, '120,215,255', 0.4, 'eyes'], [0.534, 0.149, 11, '120,215,255', 0.35, 'eyes']], vig: 0.25, snd: ['wind', 'drone'] },
+  world_sky: { glow: [0.4, 'lamp', 2], spots: [[0.486, 0.122, 13, '120,215,255', 0.4, 'eyes']], water: [[0.37, 0.82, 0.86, 0.97, 24, '255,190,110']], blink: [[0.932, 0.235, 5, '255,60,60', 2600], [0.836, 0.306, 4, '255,60,60', 3400], [0.187, 0.396, 4, '255,60,60', 3000]], vig: 0.25, snd: ['wind', 'drone'] },
   townhall_walk1: { vig: 0.2, snd: ['wind'] }, townhall_walk2: { vig: 0.2, snd: ['wind'] }, townhall_walk3: { vig: 0.2, snd: ['wind'] },
   sayu_kick: { embers: [20, '255,214,120'], glow: [0.3, 'lamp', 2] },
   sayu_wink: { glow: [0.35, 'lamp', 2], embers: [10, '255,214,120'], vig: 0.2 },

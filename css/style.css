@@ -440,7 +440,8 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 
 /* ------------------------------------------------------------------ HUD: the party's bars, the menu button */
 #hud{display:flex;align-items:flex-start;gap:8px;margin-bottom:8px}
-#hud .party{display:flex;gap:6px;flex-wrap:wrap}
+#hud .party{display:flex;gap:6px;flex-wrap:wrap;transition:opacity .6s}
+body.bare #hud .party,body.bare .log{opacity:0!important;pointer-events:none}
 #hud .chip{display:flex;align-items:center;gap:7px;padding:3px 12px 3px 3px;border-radius:999px;background:var(--glass);border:1px solid var(--edge);
   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 4px 16px rgba(0,0,0,.45);transition:border-color .2s,box-shadow .2s}
 #hud .chip canvas{width:36px!important;height:36px!important;border-radius:50%;object-fit:cover;object-position:50% 20%;flex:none;

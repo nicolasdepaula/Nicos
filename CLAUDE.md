@@ -63,6 +63,7 @@ Read README.md first (how to run, lint and test; where everything is). This file
   different from all the others, or the `skills` test fails. `castFx()` plays it, `hitFx()` lands each blow; `statusUnder/statusOver/fistsOn` draw what stays on
   someone for a few rounds. Keep it off faces, except for a flash.
 - Sayu: `wings: true` in her data spreads golden wings behind her at her first oath skill, and they stay (`spread()`, `wingsOn()`); `fly` moves take her off the ground (`flight()`). `glow(ms, tone)` lights the screen for a healing: `'gold'` hers, `'green'` Blanche's.
+- Purrsec's shop is js/game/shop.js: `purrTab.who` is who it's for (an id, not a slot). `wearing(id, fn)` runs something on anyone, in the party or not. Recommended weighs pieces with `fitness()`: the sums of `strike()` and `foeAttack()`, so if those change, change it too (the `shop` test). An oath skill counts `OATH_STEEL` of a consecrated weapon's attack.
 - How tall everyone is: `TALL` (stage.js), whatever size their sheet was drawn at. From the tallest: John, Grenkov, Blanche, Kaz, the hero, Winnie, Sayu, Isabella.
 - Menu items take `big`, `face` and `brief` (documented above `menu()` in ui.js). On a phone a list has no help
   line, so give a row a `brief` if its `help` is long.

@@ -34,8 +34,9 @@ function logWake(el) {
   logT = setTimeout(function rest() { if (!el.isConnected) return; if (document.hidden) { logT = setTimeout(rest, 1500); return; } if (!el.classList.contains('open')) el.classList.add('idle'); }, clamp(2600 + words * 38, 4200, 11000) + (talking ? 1500 : 0));
 }
 // items: [{label, sub, on, disabled, help, back, head, icon, tab, sel, big, face, brief}]
+// (tab: 3 is the row of faces on top: who the shop is for)
 // (big: the title's main button, its sub on a line below; face: room for a portrait, a canvas.face)
-// (brief: what a phone shows under the name in a list, where there is no room for the help line; the help itself if there is none)
+// (brief: what a phone shows under the name in a list, where there is no room for the help line; the help itself if there is none, nothing if it's '')
 // menus: a short one is a bar along the bottom of the picture, a long one (gear, skills,
 // shop) a panel down the right side, a story choice a column of full sentences
 function menu(title, items, kind) {
@@ -45,18 +46,18 @@ function menu(title, items, kind) {
   el.classList.toggle('list', !kind && (items.length > 7 || items.some((it) => it.head)));
   el.classList.toggle('choice', kind === 'choice');
   el.classList.toggle('two', kind === 'choice' && items.length > 5 && items.every((it) => it.label.length < 30)); // a lot of short choices: two columns, so they all fit
-  el.classList.remove('left'); // the shops put theirs on the left themselves
+  el.classList.remove('left', 'shop'); // the shops put theirs on the left themselves
   el.classList.toggle('turn', kind === 'fight'); // someone's turn in a fight: on a phone, one row of commands
   const ts = $('.stage.title'); if (ts) ts.classList.toggle('sub', !!title); // the title's own menu shows the emblem, the ones under it the wordmark
   el.classList.toggle('empty', !items.length);
-  const key = (kind || '') + '|' + title + '|' + el.classList.contains('list');
+  const key = (kind || '') + '|' + title.replace(/\$\d+/, '') + '|' + el.classList.contains('list');
   if (items.length && (key !== el.dataset.key || el.dataset.was === '0')) { el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); }
   el.dataset.key = key; el.dataset.was = items.length ? '1' : '0';
   const n = items.filter((it) => !it.head).length; el.style.setProperty('--n', n); el.style.setProperty('--cols', n > 9 ? Math.ceil(n / 2) : n);
-  const btn = (it, i) => `<button style="--i:${Math.min(i, 12)}" data-i="${i}" ${it.disabled ? 'disabled' : ''} ${it.back ? 'data-back' : ''}${it.head ? ' class="head"' : it.big ? ' class="big"' : it.tab ? ` class="tab${it.sel ? ' on' : ''}"` : ''}${it.brief || (it.help && !it.back) ? ` data-d="${esc(it.brief || it.help)}"` : ''}>${it.face ? '<canvas class="face" width="1" height="1"></canvas>' : ''}${it.icon ? `<img class="ic" src="${it.icon}" alt="">` : ''}<span>${esc(it.label)}</span>${it.sub !== undefined ? `<small>${esc(it.sub)}</small>` : ''}</button>`;
+  const btn = (it, i) => `<button style="--i:${Math.min(i, 12)}" data-i="${i}" ${it.disabled ? 'disabled' : ''} ${it.back ? 'data-back' : ''}${it.head ? ' class="head"' : it.big ? ' class="big"' : it.tab ? ` class="tab${it.sel ? ' on' : ''}"` : ''}${it.brief !== '' && (it.brief || (it.help && !it.back)) ? ` data-d="${esc(it.brief || it.help)}"` : ''}${it.tab === 3 ? ` aria-label="${esc(it.label)}" title="${esc(it.label)}"` : ''}>${it.face ? '<canvas class="face" width="1" height="1"></canvas>' : ''}${it.icon ? `<img class="ic" src="${it.icon}" alt="">` : ''}<span>${esc(it.label)}</span>${it.sub !== undefined ? `<small>${esc(it.sub)}</small>` : ''}</button>`;
   // tabs (it.tab: 1 or 2, it.sel on the open one) go in rows of their own above the rest (the shops)
   const tabRow = (n) => { const r = items.map((it, i) => (it.tab === n ? btn(it, i) : '')).join(''); return r ? `<div class="mtabs t${n}">${r}</div>` : ''; };
-  el.innerHTML = (title ? `<h3>${esc(title)}</h3>` : '') + tabRow(1) + tabRow(2) + items.map((it, i) => (it.tab || (it.back && i === items.length - 1) ? '' : btn(it, i))).join('') + `<div class="foot">${items.length && items[items.length - 1].back ? btn(items[items.length - 1], items.length - 1) : ''}<div class="help"></div></div>`; // (.foot: the way out and the help line stay put under a long list)
+  el.innerHTML = (title ? `<h3>${esc(title)}</h3>` : '') + tabRow(3) + tabRow(1) + tabRow(2) + items.map((it, i) => (it.tab || (it.back && i === items.length - 1) ? '' : btn(it, i))).join('') + `<div class="foot">${items.length && items[items.length - 1].back ? btn(items[items.length - 1], items.length - 1) : ''}<div class="help"></div></div>`; // (.foot: the way out and the help line stay put under a long list)
   const help = el.querySelector('.help'); let busy = false; // (what was picked is still going on: nothing else on this menu counts until it's done, however fast you tap)
   // the last button (Done, Back) stands on the help text: that may grow, but never shrinks while the menu's open, or the button would drop away from under the mouse
   let tall = 0; const tell = (h) => { if (!help) return; help.textContent = h || ''; if (help.offsetHeight > tall) { tall = help.offsetHeight; help.style.boxSizing = 'border-box'; help.style.minHeight = tall + 'px'; } };

@@ -206,6 +206,7 @@ const TIPS = [
   [`A boss pushed below half its HP gets angry, and hits harder. Have your heals ready.`],
   [`At five hearts with a friend, the two of you can pull off a combo together, once a fight. It's in your Oath Skills.`, (p) => p >= 20],
   [`In the shops, the arrow beside each piece says what it would change against what you have on.`, (p) => p >= 20],
+  [`At Purrsec's, tap a face to shop for somebody else, whether or not they're with you today. Recommended picks the best they can wear with the money you have.`, (p) => p >= 20],
   [`Spirits barely feel fists or ordinary steel. Consecrated weapons and holy water hit them in full.`],
   [`An oath skill hits harder with a consecrated weapon in your hand: over half of its attack goes into it. Fists and ordinary steel add nothing.`, (p) => p >= 20],
   [`Every eidolon, teran and daemon has a principle. Each principle beats the next two around the ring, and loses to the two before it.`],
@@ -446,18 +447,15 @@ function statLine(id) {
 }
 // what putting a piece on would change for someone, against what they wear in that slot now: [[label, change, unit]],
 // most important first (a point of Guard or Might counts for more than a point of HP). Tries it on for a moment
-// (gear, the principle bonus and all), then puts things back
+// (gear, the principle bonus and all), then puts things back. cmpFit: the same for several pieces at once, { slot: id }
 const CMP_KEYS = [['str', 'Might', 3], ['def', 'Guard', 3], ['agi', 'Agility', 2], ['vit', 'Vitality', 2], ['ins', 'Insight', 2], ['wil', 'Will', 2], ['maxHp', 'HP', 0.3], ['maxSp', 'SP', 0.6], ['crit', 'crit', 0.6, '%'], ['acc', 'acc', 0.4, '%']];
-function cmpGear(who, id) {
-  const it = itemOf(id), slot = slotOf(id), cur = S.eq[who][slot], curIt = cur ? itemOf(cur) : {};
-  const now = () => CMP_KEYS.map(([k]) => statOf(who, k));
-  const a = now(); S.eq[who][slot] = id; const b = now(); S.eq[who][slot] = cur;
-  const out = [];
-  if (slot === 'weapon') out.push(['ATK', (it.atk || 0) - (curIt.atk || 0), '', 4]);
-  CMP_KEYS.forEach(([, n, w, u = ''], i) => out.push([n, b[i] - a[i], u, w]));
-  out.push(['kicks', Math.round(((it.kick || 0) - (curIt.kick || 0)) * 100), '%', 0.08]);
-  ['slash', 'blunt', 'pierce'].forEach((t) => out.push([t + ' res', Math.round((((it.res || {})[t] || 0) - ((curIt.res || {})[t] || 0)) * 100), '%', 0.12]));
-  return out.filter(([, v]) => v).sort((x, y) => Math.abs(y[1]) * y[3] - Math.abs(x[1]) * x[3]);
+const cmpGear = (who, id) => cmpFit(who, { [slotOf(id)]: id });
+function cmpFit(who, set) {
+  const eq = S.eq[who], sum = (f) => worn(who).reduce((t, g) => t + (f(g) || 0), 0);
+  const now = () => [['ATK', sum((g) => g.atk), '', 4], ...CMP_KEYS.map(([k, n, w, u = '']) => [n, statOf(who, k), u, w]),
+    ['kicks', Math.round(sum((g) => g.kick) * 100), '%', 0.08], ...['slash', 'blunt', 'pierce'].map((t) => [t + ' res', Math.round(sum((g) => (g.res || {})[t]) * 100), '%', 0.12])];
+  const a = now(); S.eq[who] = { ...eq, ...set }; const b = now(); S.eq[who] = eq;
+  return b.map(([n, v, u, w], i) => [n, v - a[i][1], u, w]).filter(([, v]) => v).sort((x, y) => Math.abs(y[1]) * y[3] - Math.abs(x[1]) * x[3]);
 }
 // that as words: "against your Bat: ATK +4 · Guard −1", or that it's what they have on
 function cmpLine(who, id) {
@@ -480,9 +478,9 @@ function equip(who, slot, id, quiet = false) {
   drawHud(); if (!quiet) save();
 }
 // a window over the game: a short card with a few buttons. Resolves with the chosen value
-function popup({ kicker = '', title, body = '', html = '', foot = '', buttons = [{ label: 'OK', primary: true, value: true }], stamp = null }) {
+function popup({ kicker = '', title, body = '', html = '', foot = '', buttons = [{ label: 'OK', primary: true, value: true }], stamp = null }, cls = '') {
   return new Promise((done) => {
-    const el = document.createElement('div'); el.className = 'popup';
+    const el = document.createElement('div'); el.className = 'popup ' + cls;
     el.innerHTML = `<div class="card box"><small>${esc(kicker)}</small><h2>${esc(title)}</h2><p>${html || esc(body)}</p>${foot ? `<p class="foot">${esc(foot)}</p>` : ''}
       <div class="acts">${buttons.map((b, i) => `<button class="btn${b.primary ? ' go' : ''}" data-i="${i}">${esc(b.label)}</button>`).join('')}</div></div>`;
     document.body.append(el); sfx('blip'); const up = performance.now();
@@ -492,16 +490,17 @@ function popup({ kicker = '', title, body = '', html = '', foot = '', buttons = 
       if (b && b.primary && stamp) { const st = document.createElement('div'); st.className = 'stamp'; st.textContent = stamp; el.querySelector('.card').append(st); await sleep(650); }
       el.classList.add('out'); await sleep(220); el.remove(); done(b ? b.value : null);
     };
+    const picks = () => [...el.querySelectorAll('button:not([disabled]),[data-pick][tabindex]')]; // (data-pick: something to choose inside the window, before you answer)
     const key = (e) => {
       e.stopPropagation(); if ((e.repeat && !e.key.startsWith('Arrow')) || stray(e, up)) { e.preventDefault(); return; }
       if (e.key === 'Escape' || e.key === 'x' || e.key === 'Backspace') { e.preventDefault(); close(null); }
-      else if (e.key === 'Enter' || e.key === 'z' || e.key === ' ') { e.preventDefault(); const f = document.activeElement.closest && document.activeElement.closest('.popup button'); close(buttons[f ? +f.dataset.i : 0]); }
-      else if (e.key.startsWith('Arrow')) { e.preventDefault(); const bs = [...el.querySelectorAll('button')], i = bs.indexOf(document.activeElement); bs[(i + 1) % bs.length].focus(); }
+      else if (e.key === 'Enter' || e.key === 'z' || e.key === ' ') { e.preventDefault(); const at = document.activeElement, f = at.closest && at.closest('.popup button'), p = at.closest && at.closest('.popup [data-pick]'); if (p) p.click(); else if (f) close(buttons[+f.dataset.i]); else close(buttons[+picks().find((b) => b.dataset.i).dataset.i]); }
+      else if (e.key.startsWith('Arrow')) { e.preventDefault(); const bs = picks(), i = bs.indexOf(document.activeElement), by = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1; bs[(i + by + bs.length) % bs.length].focus(); }
     };
     document.addEventListener('keydown', key, true);
     el.querySelectorAll('button').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); if (!stray(e, up)) close(buttons[+b.dataset.i]); }));
     el.addEventListener('click', (e) => { if (e.target === el && !stray(e, up)) close(null); });
-    setTimeout(() => { const b = el.querySelector('button'); b && b.focus({ preventScroll: true }); }, 30);
+    setTimeout(() => { const b = el.querySelector('button:not([disabled])'); b && b.focus({ preventScroll: true }); }, 30);
   });
 }
 

@@ -1,6 +1,6 @@
 // Smoke tests: the game played by a bot in a headless browser, looking for errors and dead ends.
 //   npm test              every test (the long ones take a few minutes each)
-//   npm test quick        just the fast ones (boot, steps, storage, free, boss, table, knit, sayu, full, loop, skills, john, arc)
+//   npm test quick        just the fast ones (boot, steps, storage, free, boss, table, knit, sayu, full, loop, skills, john, arc, shop)
 //   npm test bar steps    only the tests named (folk: every townsfolk encounter on the city map)
 //   SHOTS=1 npm test ...  also save screenshots to tests/out/
 //   JOBS=1 npm test ...   one at a time (four run side by side otherwise, each in its own browser profile)
@@ -549,8 +549,44 @@ const TESTS = {
     });
     if (r.length) throw new Error(r.join('; '));
   },
+  // Purrsec's shop: buying for somebody who isn't in the party and putting it on them, and Recommended for everyone (never more than the money there is, never Colada)
+  async shop(bot) {
+    const { p } = bot;
+    await bot.seed((s) => { Object.assign(s, { ch: 4, chStep: 'free', tut: 0, lvl: 10, cash: 5000, oath: 'kratos', outfit: 'kratos' }); Object.assign(s.seen, { map: 1, witches: 1, johnIn: 1, sayuIn: 1, rank: 1, stock: 1 }); });
+    await p.waitForFunction(() => S && S.day && document.querySelector('.cmap .pin'), null, { timeout: 20000 });
+    await p.evaluate(() => { applyParty(['kaz']); mapOff(); clearStage('parlour', { art: null }); setArt('purrshop', 1); Object.assign(purrTab, { top: 'gear', gear: 'torso', who: 'blanche' }); window.left = 0; purrShop(() => { window.left = 1; }); }); await wait(500);
+    const tap = async (re) => { await wait(400); if (!(await bot.click(re))) throw new Error(`no ${re} in the shop: ${(await bot.buttons()).map((b) => b.t).join(' / ')}`); await p.waitForSelector('.popup .acts button'); await wait(350); };
+    const answer = async (n) => { await p.click(`.popup .acts button >> nth=${n}`); await p.waitForSelector('.popup', { state: 'detached' }); await wait(200); };
+    // onto Blanche, who isn't here; then the same coat for Kaz, by keyboard, picked from the faces
+    await tap(/Vigil coat/); await answer(0);
+    let r = await p.evaluate(() => ({ b: (S.gear.blanche || {}).torso, cash: S.cash, party: partyNow().join(), saved: (JSON.parse(localStorage.getItem(slotKey(1))).gear.blanche || {}).torso, price: purrPrice('vigil_coat') }));
+    if (r.b !== 'vigil_coat' || r.saved !== 'vigil_coat' || r.cash !== 5000 - r.price || r.party !== 'kaz') throw new Error('Blanche didn\'t get her coat: ' + JSON.stringify(r));
+    await tap(/Vigil coat/); await p.evaluate(() => document.querySelector('.popup [data-pick="kaz"]').focus()); await p.keyboard.press('Enter'); await wait(100); await answer(0);
+    r = await p.evaluate(() => ({ kaz: S.eq.ally.torso, hero: S.eq.hero.torso, who: purrTab.who })); if (r.kaz !== 'vigil_coat' || r.hero !== 'hoodie' || r.who !== 'kaz') throw new Error('Kaz didn\'t get his: ' + JSON.stringify(r));
+    // bought and kept; then out of the bag, for nothing
+    await tap(/Brigandine/); await answer(1); const c0 = await p.evaluate(() => (S.inv.brigandine === 1 && S.eq.ally.torso === 'vigil_coat' ? S.cash : -1)); if (c0 < 0) throw new Error('it isn\'t in the bag');
+    await tap(/Brigandine/); await answer(0); r = await p.evaluate(() => ({ t: S.eq.ally.torso, inv: S.inv.vigil_coat, cash: S.cash })); if (r.t !== 'brigandine' || r.inv !== 1 || r.cash !== c0) throw new Error('out of the bag: ' + JSON.stringify(r));
+    // Recommended, from the button
+    await tap(/Recommended for Kaz/); const cost = await p.evaluate(() => fitCost(bestFit('kaz', S.cash))); await answer(0); r = await p.evaluate(() => ({ cash: S.cash, again: bestFit('kaz', S.cash).length })); if (r.cash !== c0 - cost || r.again) throw new Error('Recommended: ' + JSON.stringify([c0, cost, r]));
+    // and for everyone, at every sort of budget
+    const bad = await p.evaluate(() => {
+      const out = [], need = (ok, m) => { if (!ok) out.push(m); }, before = JSON.stringify([S.allyId, S.allyId2]);
+      const power = (id) => wearing(id, (w) => fitness(w));
+      for (const cash of [0, 90, 700, 1600, 9999]) for (const id of shopPeople()) {
+        S.cash = cash; const was = power(id), inv = { ...S.inv }, fit = bestFit(id, S.cash), n = Object.values(S.inv).reduce((a, b) => a + b, 0), empty = wearing(id, (w) => D.SLOTS.filter(([s]) => fit.some((x) => x.slot === s) && !S.eq[w][s]).length), buys = fit.filter((x) => x.buy).length;
+        wearFit(id, fit); need(S.cash >= 0, `${id}: $${S.cash} left out of ${cash}`); need(Object.values(S.inv).every((v) => v >= 0), id + ': wore something nobody had'); need(!fit.length || power(id) > was, `${id}, $${cash}: weaker for it (${was} to ${power(id)})`);
+        need(Object.values(S.inv).reduce((a, b) => a + b, 0) === n + buys - fit.length + (fit.length - empty), id + ': something went missing from the bag ' + JSON.stringify([inv, fit])); need(!bestFit(id, S.cash).length, `${id}, $${cash}: still not satisfied`);
+        need(wearing(id, (w) => (id === 'isabella' ? S.eq[w].weapon === 'colada' : ['john', 'sayu'].includes(id) ? !S.eq[w].weapon : true)), id + ': the wrong thing in their hands');
+      }
+      need(JSON.stringify([S.allyId, S.allyId2]) === before && S.ally && S.ally.hp > 0, 'the party changed'); need(!S.inv.colada, 'Colada in the bag'); return out;
+    });
+    if (bad.length) throw new Error(bad.slice(0, 6).join('; '));
+    await p.evaluate(() => { purrTab.who = 'isabella'; purrTab.top = 'weapon'; S.cash = 3000; purrShop(() => { window.left = 1; }); }); await tap(/Bolas/); // she won't have it: it goes to him
+    r = await p.evaluate(() => document.querySelector('.popup .bw.on').dataset.pick + document.querySelectorAll('.popup .bw.no').length); if (r !== 'hero3') throw new Error('who can take a weapon: ' + r); await answer(2);
+    await bot.click(/^Sell/); await wait(300); await bot.click(/^Done/); if (!(await p.evaluate(() => window.left))) throw new Error('no way out of the shop');
+  },
 };
-const QUICK = ['boot', 'steps', 'storage', 'free', 'boss', 'table', 'knit', 'sayu', 'full', 'loop', 'skills', 'john', 'arc'];
+const QUICK = ['boot', 'steps', 'storage', 'free', 'boss', 'table', 'knit', 'sayu', 'full', 'loop', 'skills', 'john', 'arc', 'shop'];
 
 // ------------------------------------------------------------------ run them
 (async () => {

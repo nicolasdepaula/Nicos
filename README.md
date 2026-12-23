@@ -30,7 +30,7 @@ Saves live in the player's browser (localStorage), so they belong to the address
 ```
 npm install                # once: ESLint, for the checks
 npm run lint               # every script, the game's files checked as the one scope they share
-npm test quick             # the fast smoke tests (about a minute)
+npm test quick             # the fast smoke tests (a few minutes)
 npm test                   # all of them, including a full prologue, the whole bar chapter and both nights in the old cemetery (the witches, then the Infant Revenant), the day at St. Cassian's, John's walk, every skill used once and every boss going down
 npm test bar               # just the ones named; SHOTS=1 also saves screenshots to tests/out/
 ```
@@ -56,6 +56,7 @@ profile (`JOBS=1` for one at a time). A failed test saves a screenshot to `tests
 | `js/game/screens.js` | Title, achievements, gallery, loading screens, free battle, new game, the hub, popups |
 | `js/game/dialogue.js` | `P`: every line of dialogue, by scene |
 | `js/game/story-*.js` | The prologue and chapters 1 to 4: the scenes, hubs and story fights |
+| `js/game/shop.js` | Purrsec's shop: buying for anyone who can be in the party (`wearing()`), and Recommended (`fitness()`, `bestFit()`) |
 | `js/game/city.js` | After "The Fool's Errand" (`S.ch` 3): the city map, the day (morning, afternoon, night), missions (urgent ones too), time with friends and their bond perks, the weather, the old man's visit, the party picker and the map guide |
 | `js/game/story-act1.js` | **Spoilers.** The end of act 1. It starts by itself two free days after chapter 4's ranks, and plugs in through `NEXT` (core.js). The title's "Preview: end of act 1" jumps into it, on a save of its own. `npm test arc` plays it |
 | `js/game/story-last.js` | **Spoilers.** The day he works it out: the news, the river road, Will Parris, twice, and John. The end of act 1. `npm test last` plays it; "The answer" in the preview jumps into it |

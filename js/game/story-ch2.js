@@ -425,59 +425,6 @@ function drawOath(x, W, H, dt) {
   if (dt < 1600) { x.globalCompositeOperation = 'source-over'; x.fillStyle = `rgba(255,255,255,${1 - dt / 1600})`; x.fillRect(0, 0, W, H); }
   x.restore();
 }
-// Purrsec's store: principle weapons and gear. Two tabs (weapons, gear), each split again (weapons by damage
-// type, gear by slot); every row says how it compares with what you have on. The list sits on the left
-const PURR_GEAR = ['balaclava', 'track_jacket', 'cargo', 'skate_shoes', 'knee_pads'];
-// and once you're sworn (chapter 3 on): the heavy stuff, and her own warded set
-const PURR_GEAR3 = ['warded_hood', 'warded_coat', 'warded_trousers', 'warded_gloves', 'warded_boots', 'riot_helmet', 'stab_vest', 'armoured_trousers', 'tactical_gloves', 'steel_toes'];
-const purrTab = { top: 'weapon', weapon: 'blunt', gear: 'head' }; // the tabs you had open last time
-function purrShop(done) {
-  if (view.art !== 'purrshop') setArt('purrshop', 700);
-  vnHide();
-  // the best (rev) once the Infant Revenant is down, new stock first in every tab
-  const late = S.ch >= 3, rev = newStock();
-  const weapons = Object.keys(D.WEAPONS).filter((k) => D.WEAPONS[k].dealer && (D.WEAPONS[k].rev ? rev : late || !D.WEAPONS[k].late));
-  const gear = PURR_GEAR.concat(late ? PURR_GEAR3 : [], rev ? Object.keys(D.GEAR).filter((k) => D.GEAR[k].rev) : []);
-  const priceOf = (k) => (D.WEAPONS[k] ? D.WEAPONS[k].dealer : D.GEAR[k].price);
-  const row = (k) => {
-    const price = priceAt('purrsec', priceOf(k)), it = itemOf(k), slot = slotOf(k);
-    const have = (S.inv[k] || 0) + ['hero', ...MATES].filter((w) => S.eq[w] && Object.values(S.eq[w]).includes(k)).length;
-    const head = D.WEAPONS[k] ? `${prName(it.pr)} weapon. ` : `${D.SLOTS.find(([sl]) => sl === slot)[1]}. `;
-    const mates = slot === 'weapon' ? [] : matesIn().filter((w) => !boundOf(w, slot)).map((w) => `${AL(w).name}: ${cmpTip(w, k)}`);
-    return { label: (it.rev ? '★ ' : '') + it.name, sub: `$${price} · ${cmpTip('hero', k)}${have ? ' · have' : ''}`, icon: iconOf(k), disabled: S.cash < price, brief: `${statLine(k)}.`,
-      help: `${it.rev ? 'New stock. ' : ''}${head}${statLine(k)}. ${it.txt} ${cmpLine('hero', k)}${mates.length ? ` (${mates.join(', ')})` : ''}`,
-      on: async () => {
-        S.cash -= price; S.inv[k] = (S.inv[k] || 0) + 1; sfx('up'); drawHud(); save();
-        log(`Bought: <b>${esc(it.name)}</b>. $${S.cash} left.`);
-        const cur = S.eq.hero[slot];
-        menu('', []);
-        const on = await popup({ kicker: 'Bought', title: it.name, body: `${statLine(k)}. ${cmpLine('hero', k)}`,
-          buttons: [{ label: 'Put it on', primary: true, value: true }, { label: 'Keep it in the bag', value: false }] });
-        if (on) { equip('hero', slot, k); log(`You put on the <b>${esc(it.name)}</b>${cur ? ` (the ${esc(itemOf(cur).name)} goes in the bag)` : ''}.`); }
-        purrShop(done);
-      } };
-  };
-  // what you'd rather have cash for: anything in the bag with a price (gifts and keepsakes have none)
-  const worth = (k) => Math.round((priceOf(k) || (D.WEAPONS[k] || {}).price || 0) * 0.4), bag2 = Object.keys(S.inv).filter((k) => S.inv[k] > 0 && itemOf(k) && worth(k) > 0);
-  const sellRow = (k) => ({ label: itemOf(k).name, sub: `+$${worth(k)}${S.inv[k] > 1 ? ` · have ${S.inv[k]}` : ''}`, icon: iconOf(k), brief: `${statLine(k)}.`, help: `${statLine(k)}. ${itemOf(k).txt} Purrsec gives you $${worth(k)} for it.`,
-    on: () => { S.inv[k]--; S.cash += worth(k); sfx('up'); drawHud(); save(); log(`Sold: <b>${esc(itemOf(k).name)}</b>, for $${worth(k)}. ${pick(['"I know a guy," Purrsec says.', '"Don\'t ask where it goes."', '"This? Fine. You\'re lucky I\'m bored."', 'She drops it in a box marked JUNK, then moves the box somewhere safe.'])} $${S.cash} in your pocket.`); purrShop(done); } });
-  const top = purrTab.top, sub = purrTab[top], selling = top === 'sell';
-  const subs = top === 'weapon' ? [['blunt', 'Blunt'], ['slash', 'Slash'], ['pierce', 'Pierce']] : D.SLOTS.filter(([sl]) => sl !== 'weapon');
-  const inTab = (k) => (selling ? false : top === 'weapon' ? D.WEAPONS[k] && D.WEAPONS[k].hits.some((h) => h[0] === sub) : D.GEAR[k] && D.GEAR[k].slot === sub);
-  const shown = (top === 'weapon' ? weapons : gear).filter(inTab).sort((x, y) => (itemOf(y).rev ? 1 : 0) - (itemOf(x).rev ? 1 : 0) || priceOf(x) - priceOf(y));
-  const count = (s) => (top === 'weapon' ? weapons.filter((k) => D.WEAPONS[k].hits.some((h) => h[0] === s)) : gear.filter((k) => D.GEAR[k].slot === s)).length;
-  const go = (f) => () => { f(); purrShop(done); };
-  const list = [
-    { label: 'Weapons', tab: 1, sel: top === 'weapon', help: 'Principle weapons: consecrated, and each one lifts its principle\'s attribute.', on: go(() => (purrTab.top = 'weapon')) },
-    { label: 'Gear', tab: 1, sel: top === 'gear', help: 'Clothes and armour, by where they go.', on: go(() => (purrTab.top = 'gear')) },
-    { label: 'Sell', sub: String(bag2.length), tab: 1, sel: selling, help: 'What\'s in your bag and not on anybody. She pays less than half, and she\'s not sorry.', on: go(() => (purrTab.top = 'sell')) },
-    ...(selling ? [] : subs).map(([s2, n]) => ({ label: n, sub: String(count(s2)), tab: 2, sel: sub === s2, help: top === 'weapon' ? `${n} weapons (some do two kinds of damage, and show under both).` : `${n}: what she has for it.`, on: go(() => (purrTab[top] = s2)) })),
-    ...(selling ? (bag2.length ? bag2.sort((x, y) => worth(y) - worth(x)).map(sellRow) : [{ label: 'Nothing to sell', disabled: true, help: 'Only what\'s in your bag: to sell something you\'re wearing, take it off first. Gifts and keepsakes aren\'t for sale.' }]) : shown.length ? shown.map(row) : [{ label: 'Nothing here yet', disabled: true, help: 'Purrsec has nothing for this. Come back later in the story.' }]),
-    { label: 'Done', back: true, help: 'Leave the store.', on: done },
-  ];
-  menu(`Purrsec's · $${S.cash}`, list);
-  $('.menu').classList.add('list', 'left');
-}
 // between missions: Raincourt, Lantern Row and Blanche's
 function townHub(msg) {
   vnHide();

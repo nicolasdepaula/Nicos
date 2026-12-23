@@ -555,14 +555,14 @@ async function strike(m, t, F, prefix) {
   const type = m.type || 'blunt', hero = F.who === 'hero', raw = sup && !m.type; // raw: oath energy, no damage type
   const open = t.st.lit > 0 || (t.st.exposed > 0 && t.exposedBy !== F.who); // (not your own opening: somebody else's)
   const deep = hero && !raw && type === 'pierce' && abTop('pierce'); // Deep Stab
-  const crit = (m.critOpen && open) || Math.random() * 100 < 5 + F.agi / 2 + F.crit + (F.w && m.armed ? F.w.crit || 0 : 0) + (type === 'pierce' ? 5 : 0) + (deep ? 15 : 0) + (t.st.omen > 0 ? 30 : 0); // Death Omen: the grim shows you where
+  const crit = (m.critOpen && open) || Math.random() * 100 < 5 + F.agi / 2 + F.crit + (type === 'pierce' ? 5 : 0) + (deep ? 15 : 0) + (t.st.omen > 0 ? 30 : 0); // Death Omen: the grim shows you where
   const mul = raw ? 1 : t.res[type] ?? 1;
   const steel = !F.w ? 0 : m.armed ? F.w.atk : sup && F.w.holy && !m.noMore ? F.w.atk * OATH_STEEL : 0; // (a combo has already counted both of theirs)
   let dmg = (F.str + steel) * m.pow * (m.sweepMul || 1) * (m.kick ? 1 + F.kick : 1) * (0.85 + Math.random() * 0.3) * (crit ? (deep ? 2 : 1.5) : 1);
   dmg *= mul * (1 + passive(type, F.who) + (hero ? abHit(m, type, sup, t) : 0));
   if (hero && F.braced) dmg *= 1.3; // Counterweight: the round after a block
-  if (perk('winnie') && D.kindOf(t) === 'witch') dmg *= 1.2;
-  if (m.witch && D.kindOf(t) === 'witch') dmg *= m.witch; // Witchbreak // Winnie's bond perk (city.js): she knows the witches
+  if (perk('winnie') && D.kindOf(t) === 'witch') dmg *= 1.2; // Winnie's bond perk (city.js): she knows the witches
+  if (m.witch && D.kindOf(t) === 'witch') dmg *= m.witch; // Witchbreak
   if (hero && !m.armed && !sup && (m.pose === 'punch' || m.pose === 'kick') && perk('billy')) dmg *= 1.2; // Billy's bond perk (city.js): unarmed strikes
   dmg -= t.def * (raw ? 0.2 : type === 'pierce' ? 0.3 : 0.6);
   if (F.ps.weaken > 0) dmg *= 0.75;

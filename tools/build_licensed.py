@@ -66,7 +66,7 @@ def make(job):
     if peak > 0.92: y = np.where(np.abs(y) > 0.7, np.sign(y) * (0.7 + 0.25 * np.tanh((np.abs(y) - 0.7) / 0.25)), y)  # only the tops of the loudest hits, softly
     out = os.path.join(ROOT, 'assets', 'music', name + '.mp3')
     pcm = (np.clip(y, -1, 1) * 32767).astype('<i2').tobytes(); subprocess.run(['lame', '--silent', '-r', '-s', '44.1', '--bitwidth', '16', '-m', 'j', '-V', '5', '--lowpass', '16000', '-', out], input=pcm, check=True, stderr=subprocess.DEVNULL)
-    return name, dict(start=round(a / SR, 4), end=round(b / SR, 4), once=False), f'{title:28} loops {a / SR:5.1f} to {b / SR:5.1f} s, alike {alike:.2f}, the same to the sample {same:.2f}, peak {peak:.2f}, {os.path.getsize(out) // 1024} KB'
+    return name, dict(start=round(a / SR, 6), end=round(b / SR, 6), once=False), f'{title:28} loops {a / SR:5.1f} to {b / SR:5.1f} s, alike {alike:.2f}, the same to the sample {same:.2f}, peak {peak:.2f}, {os.path.getsize(out) // 1024} KB'
 
 def write(table):  # js/tracks.js (build_music.py uses this as well)
     open(os.path.join(ROOT, 'js', 'tracks.js'), 'w').write('// Made by tools/build_music.py and tools/build_licensed.py: where each piece of music loops, in seconds (from `end` it goes back to `start`; `once` ones just play through).\nwindow.DX = window.DX || {};\nDX.tracks = {\n' + ',\n'.join(f'  "{k}": {json.dumps(v)}' for k, v in table.items()) + '\n};\n')

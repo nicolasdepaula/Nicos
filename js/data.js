@@ -454,6 +454,35 @@ DX.data = (() => {
     // the cellar under the backyard: a teran grown out of the dead (and the children's eidolons keep coming out of it)
     bloated_mass: E('Bloated Mass', 250, 14, 5, 3, 160, [0, 0], [['Crushing bulk', 1.3, 84], ['Bile', 0.8, 92, 'weaken', 0.8], ['Gurgling roar', 0, 95, 'fear', 0.5], ['Feeds', 0, 100, 'heal', 0.25], ['Heave', 0, 100, 'charge', 0.6], ['Spawn', 0, 100, 'summon:child_spirit', 0.3]],
       { boss: true, kind: 'teran', size: 1.5, spirit: 0.25, res: { slash: 1.25, blunt: 0.8 }, pr: 'metanoia', big: ['Collapse', 2.4, 95] }),
+    // The side missions and free battle (js/game/city.js JOB_PLACES and JOB_MORE; the user's own sheets, tools/build_creatures.py). More eidolons: common, so there are plenty
+    street_ghost: E('Street Ghost', 34, 9, 2, 7, 14, [0, 0], [['Cold grasp', 1, 88], ['Shoulder charge', 1.25, 74], ['Empty hood', 0, 90, 'fear', 0.4]], { pr: 'metanoia', spirit: 0.25, res: { blunt: 1.25, slash: 0.75 } }),
+    phone_wraith: E('Phone Wraith', 30, 9, 1, 9, 14, [0, 0], [['Cold hands', 1, 90], ['Screen flash', 0, 88, 'blind', 0.6], ['Unread messages', 0.6, 88, 'double', 0.6]], { pr: 'apeiron', spirit: 0.25, res: { pierce: 1.25, blunt: 0.75 } }),
+    office_phantom: E('Office Phantom', 36, 9, 3, 5, 14, [0, 0], [['Heavy swing', 1.15, 82], ['Overtime', 0, 92, 'weaken', 0.6], ['Tie round the neck', 0.8, 86, 'stun', 0.5]], { pr: 'gnosis', spirit: 0.25, res: { slash: 1.25, blunt: 0.75 } }),
+    drowning_spirit: E('Drowning Spirit', 38, 10, 2, 6, 15, [0, 0], [['Drag under', 1.15, 84], ['Canal water', 0, 90, 'weaken', 0.6], ['Lungful', 0.9, 88, 'stun', 0.5]], { pr: 'genesis', spirit: 0.25, res: { slash: 1.25, blunt: 0.75 } }),
+    hospital_patient: E('Hospital Patient', 40, 9, 1, 4, 15, [0, 0], [['The drip stand', 1.2, 80], ['Cold hands', 0.9, 92], ['Night drip', 0, 100, 'heal', 0.4]], { pr: 'genesis', spirit: 0.25, res: { pierce: 1.25, blunt: 0.75 } }),
+    mad_scholar: E('Mad Scholar', 36, 11, 2, 5, 16, [0, 0], [['Thrown book', 1.1, 84], ['Reads aloud', 0, 92, 'fear', 0.6], ['Marginalia', 0, 90, 'weaken', 0.5]], { pr: 'gnosis', spirit: 0.25, res: { pierce: 1.25, slash: 0.75 } }),
+    veiled_bride: E('Veiled Bride', 165, 14, 3, 7, 50, [0, 0], [['Long nails', 0.75, 90, 'double'], ['Under the veil', 0, 95, 'fear', 0.5], ['Train of the dress', 1, 86, 'stun', 0.6], ['Vows', 0, 100, 'charge', 0.5]], { pr: 'harmonia', spirit: 0.25, res: { slash: 1.25, blunt: 0.75 }, big: ['Till death', 2.3, 95] }),
+    railway_wraith: E('Railway Wraith', 185, 14, 4, 4, 52, [0, 0], [['Swings the lantern', 1.2, 86], ['Light in your eyes', 0, 90, 'blind', 0.6], ['Whistle', 0, 100, 'charge', 0.6]], { pr: 'kratos', spirit: 0.25, res: { blunt: 1.25, pierce: 0.75 }, big: ['The last train', 2.5, 95] }),
+    // terans: flesh and blood, so ordinary weapons work. No tricks, only appetite. The mantequero is hardly worth the bus fare
+    mantequero: E('Mantequero', 17, 6, 0, 8, 8, [1, 6], [['Pinch', 0.7, 82], ['Greasy hands', 0, 80, 'steal', 0.5], ['Whimpers', 0, 60, 'weaken', 0.3]], { kind: 'teran', pr: 'gnosis', coward: true, res: { slash: 1.25, blunt: 1.25, pierce: 1.25 } }),
+    feral_hound: E('Feral Hound', 60, 13, 2, 9, 24, [0, 0], [['Bite', 1.1, 88, 'bleed'], ['Pounce', 1.4, 72, 'stun', 0.7], ['Howl', 0, 100, 'rage', 0.35]], { kind: 'teran', wide: 30, pr: 'kratos', res: { pierce: 1.25, blunt: 0.8 } }),
+    eggspawn: E('Eggspawn', 66, 12, 4, 4, 26, [0, 0], [['Fangs', 1.15, 86, 'weaken'], ['Web', 0.6, 88, 'stun'], ['Too many legs', 0.65, 86, 'double', 0.7]], { kind: 'teran', wide: 12, pr: 'genesis', res: { blunt: 1.25, slash: 0.8 } }),
+    winged_thrall: E('Winged Thrall', 250, 18, 4, 9, 80, [0, 0], [['Maul', 1.25, 86, 'bleed'], ['Wing beat', 0.7, 90, 'all', 0.5], ['Roar', 0, 95, 'fear', 0.5], ['Takes off', 0, 100, 'charge', 0.6]], { kind: 'teran', pr: 'harmonia', res: { pierce: 1.25, slash: 0.8 }, big: ['Comes down', 2.3, 94] }),
+    carnivorous_bloom: E('Carnivorous Bloom', 280, 17, 3, 2, 80, [0, 0], [['Snaps shut', 1.35, 84, 'bleed'], ['Pollen', 0, 92, 'blind', 0.5], ['Vines', 0.6, 88, 'all', 0.5], ['Drinks the rain', 0, 100, 'heal', 0.35]], { kind: 'teran', pr: 'apeiron', healSay: 'It turns its petals up to the rain.', res: { slash: 1.3, blunt: 0.8 } }),
+    // daemons: rare, and never pushovers. The hound is what the others send ahead
+    hellhound: E('Hellhound', 135, 17, 3, 11, 50, [0, 0], [['Bite', 1.15, 88, 'bleed'], ['Hot breath', 0.65, 88, 'all', 0.5], ['Growl', 0, 95, 'fear', 0.4]], { kind: 'daemon', wide: 30, pr: 'kratos', seal: 'triangle', res: { pierce: 1.25, slash: 0.8 } }),
+    horned_fiend: E('Horned Fiend', 660, 23, 5, 8, 190, [40, 70], [['Fist', 1.2, 88], ['Gore', 1.45, 78, 'bleed'], ['Laughs at you', 0, 95, 'weaken', 0.5], ['Lowers its head', 0, 100, 'charge', 0.6]], { boss: true, size: 0.92, kind: 'daemon', pr: 'kratos', seal: 'circle_triangle', res: { pierce: 1.25, blunt: 0.8 }, big: ['Charge', 2.5, 95] }),
+    infernal_cleric: E('Infernal Cleric', 600, 21, 4, 6, 190, [40, 70], [['Burning hand', 1.15, 88], ['Black litany', 0.65, 92, 'all', 0.6], ['Sermon', 0, 95, 'fear', 0.5], ['Unholy orders', 0, 100, 'heal', 0.35], ['Calls the dog', 0, 100, 'summon:hellhound', 0.3]], { boss: true, size: 0.9, kind: 'daemon', pr: 'metanoia', seal: 'circle_square', healSay: 'It says grace.', res: { blunt: 1.25, slash: 0.8 } }),
+    succubus: E('Succubus', 640, 22, 4, 11, 190, [40, 70], [['Tail', 1.1, 90], ['Claws', 0.7, 90, 'double'], ['Sweet nothings', 0, 95, 'weaken', 0.6], ['Drains you', 0, 100, 'heal', 0.4], ['Wings over your eyes', 0, 88, 'blind', 0.4]], { boss: true, kind: 'daemon', pr: 'gnosis', seal: 'circle_down', healSay: 'She yawns.', res: { slash: 1.25, pierce: 0.8 } }),
+    brimstone_brute: E('Brimstone Brute', 680, 22, 7, 3, 210, [40, 70], [['Hammer blow', 1.35, 84], ['Heat', 0.65, 95, 'all', 0.6], ['Cracks open', 0, 100, 'rage', 0.4], ['Raises both fists', 0, 100, 'charge', 0.7]], { boss: true, size: 0.84, kind: 'daemon', pr: 'harmonia', seal: 'square_diamond', res: { blunt: 1.25, slash: 0.8 }, big: ['Brimstone', 2.6, 95] }),
+    shadow_devil: E('Shadow Devil', 540, 22, 3, 14, 200, [40, 70], [['Long claws', 0.75, 90, 'double'], ['From behind', 1.4, 80, 'bleed'], ['Lights out', 0, 92, 'blind', 0.6], ['Says your name', 0, 95, 'fear', 0.5]], { boss: true, size: 0.88, kind: 'daemon', pr: 'apeiron', seal: 'circle_diamond', haze: 18, res: { slash: 1.25, blunt: 0.8 } }),
+    // ordinary people with an eidolon in them, in the same clothes as ever: they've no idea. The rite after the fight is the pull
+    possessed_thug: E('Possessed Thug', 56, 11, 2, 5, 22, [4, 12], [['Wild swing', 1.1, 82], ['Grab and bite', 1, 86, 'bleed'], ['Whispers', 0, 95, 'fear', 0.4]], { sprite: 'street_thug', pr: 'kratos', aura: true, spirit: 0.5, human: true }),
+    possessed_punk: E('Possessed Punk', 50, 12, 1, 7, 22, [2, 8], [['Spiked fist', 1.15, 80, 'bleed'], ['Flailing', 0.65, 86, 'double'], ['Screams backwards', 0, 95, 'fear', 0.4]], { sprite: 'madman', pr: 'apeiron', aura: true, spirit: 0.5, human: true }),
+    possessed_bouncer: E('Possessed Bouncer', 74, 12, 3, 4, 26, [6, 14], [['Haymaker', 1.35, 76], ['Grapple', 0.85, 86, 'stun'], ['Groan', 0, 95, 'weaken', 0.4]], { sprite: 'club_brawler', pr: 'harmonia', aura: true, spirit: 0.5, human: true }),
+    possessed_guard: E('Possessed Guard', 66, 12, 4, 5, 25, [6, 14], [['Rifle butt', 1.15, 85], ['Grab and bite', 1, 86, 'bleed'], ['Groan', 0, 95, 'weaken', 0.4]], { sprite: 'private_security', pr: 'gnosis', aura: true, spirit: 0.5, human: true }),
+    possessed_officer: E('Possessed Officer', 70, 12, 4, 5, 26, [6, 14], [['Nightstick', 1.2, 85], ['Cuffs', 0.5, 80, 'stun'], ['Reads you your rights', 0, 95, 'fear', 0.4]], { sprite: 'corrupt_cop', pr: 'metanoia', aura: true, spirit: 0.5, human: true }),
+    possessed_executive: E('Possessed Executive', 190, 15, 4, 6, 60, [30, 50], [['Golf club', 1.35, 84], ['Handshake', 0.9, 90, 'stun'], ['Quarterly review', 0, 95, 'weaken', 0.5], ['Backswing', 0, 100, 'charge', 0.6]], { sprite: 'executive', pr: 'genesis', aura: true, spirit: 0.5, human: true, big: ['Tee shot', 2.4, 95] }),
     // Chapter 2, the dive bar: a daemon who sets people on each other. Something blocks the view of her principle
     mv_daemon: E('Mindless Violence Daemon', 300, 15, 3, 10, 0, [0, 0], [['Backhand', 1.1, 90], ['Bottle smash', 1.4, 78, 'stun', 0.7], ['Dread whisper', 0, 95, 'fear', 0.6], ['Bored sneer', 0.8, 92, 'weaken', 0.6]], { boss: true, small: true, hidePr: true, res: { pierce: 1.25, blunt: 0.8 } }),
     mv_true: E('Mindless Violence Daemon', 480, 26, 6, 12, 320, [120, 160], [['Raking claws', 1.25, 88, 'bleed'], ['Tail lash', 1.1, 86, 'stun', 0.8], ['Four hands', 0.8, 88, 'double'], ['Worst fear', 0, 100, 'fear', 0.5], ['Bloodlust', 0, 100, 'heal', 0.25], ['Miasma', 0, 100, 'charge', 0.6]],
@@ -553,13 +582,15 @@ DX.data = (() => {
   // the level each one is written for. In a fight that scales (battle()'s opt.scale: missions, free roam, free battle, the
   // cemetery) they grow with you from there: GROW, per level past it (hp and xp: a share of what they have; the rest: points)
   const LV = { rioter: 2, madman: 3, gang_leader: 4, club_brawler: 4, debt_collector: 5, informant: 4, hacker: 4, yakuza_enforcer: 7, private_security: 6, fanatic_cultist: 6, hitman: 7, chemist: 8, corrupt_cop: 8, assassin: 8, sniper: 8,
-    serial_killer: 10, executive: 10, masked_boss: 13, restless_worker: 2, child_spirit: 4, wailing_woman: 4, hanged_man: 4, possessed_worker: 3, bloated_mass: 5, mv_daemon: 7, mv_true: 7,
+    serial_killer: 10, executive: 10, masked_boss: 13, restless_worker: 2, child_spirit: 4, wailing_woman: 4, hanged_man: 4, possessed_worker: 3, bloated_mass: 5, street_ghost: 4, phone_wraith: 4, office_phantom: 4, drowning_spirit: 4, hospital_patient: 4, mad_scholar: 4, veiled_bride: 4, railway_wraith: 4, mantequero: 6, feral_hound: 6, eggspawn: 6, winged_thrall: 6, carnivorous_bloom: 6,
+    hellhound: 8, horned_fiend: 8, infernal_cleric: 8, succubus: 8, brimstone_brute: 8, shadow_devil: 8, possessed_thug: 5, possessed_punk: 5, possessed_bouncer: 5, possessed_guard: 5, possessed_officer: 5, possessed_executive: 5, mv_daemon: 7, mv_true: 7,
     witch_velvet: 8, witch_lace: 8, witch_leather: 8, witch_goth: 8, witch_fang: 8, infant_revenant: 9, showman: 10, lady: 10, patriarch: 10, vicar: 10, pair: 10, racer: 10, tamer: 10, hiker: 10, spinner: 10, headmistress: 10, acrobat: 10, constable: 10, sommelier: 10, landlord: 10, stoker: 10, swimmer: 10, dogwalker: 10, birthday_boy: 10, bugler: 10, will: 10, will_two: 10, dead_man: 10, dead_woman: 10 };
   Object.entries(ENEMIES).forEach(([id, e]) => (e.lv = LV[id] || 1));
   const GROW = { hp: 0.36, xp: 0.12, atk: 2.3, def: 0.6, agi: 1.3 };
 
   // the damage type of each enemy attack the player takes (everything else is blunt)
   const ATK_TYPE = {
+    'Bite': 'pierce', 'Fangs': 'pierce', 'Snaps shut': 'pierce', 'Gore': 'pierce', 'Maul': 'slash', 'Long nails': 'slash', 'Claws': 'slash', 'Long claws': 'slash', 'From behind': 'slash',
     'The knife': 'slash', 'Her hair': 'slash',
     'Knife slash': 'slash', 'Tanto slash': 'slash', 'Iai strike': 'slash', 'Ritual dagger': 'pierce', 'Meat cleaver': 'slash',
     'Knife flick': 'slash', 'Box cutter': 'slash', 'Aimed shot': 'pierce', 'Quick shot': 'pierce', 'Cleaver': 'slash',
@@ -617,7 +648,7 @@ DX.data = (() => {
   // infernal: an eidolon, teran or daemon, or someone carrying one (the possessed). Their every move
   // is supernatural, and so are oath skills. Supernatural damage is super effective against people with
   // no principle (thugs, you before your oath); against a principle, it follows the ring
-  const infernal = (e) => !!(e && (e.spirit || e.aura || e.hidePr || e.shown));
+  const infernal = (e) => !!(e && (e.spirit || e.aura || e.hidePr || e.shown || e.kind === 'teran' || e.kind === 'daemon'));
   const P_HUMAN = 1.5;
   const principleMul = (a, d) => (!a || !d ? 1 : BEATS[a].includes(d) ? P_STRONG : BEATS[d].includes(a) ? P_WEAK : 1);
   const weakTo = (p) => RING.filter((q) => BEATS[q].includes(p));

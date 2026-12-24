@@ -64,12 +64,12 @@ function newDay(n, t = 0) {
   const last = S.day && S.day.mate && S.day.mate.who;
   if (!S.oldDay) S.oldDay = rnd(3, 6);
   const old = n === S.oldDay && !S.seen.oldman3;
-  const busy = (i) => (old && i === OLDMAN_SPOT) || (i === VELLGATE && ['roam', 'caller'].includes(S.chStep)); // the Vellgate stays clear for her
+  const busy = (i) => (old && i === OLDMAN_SPOT) || (i === VELLGATE && (['roam', 'caller'].includes(S.chStep) || S.seen.winnie)); // the Vellgate stays clear for her, and then for the missions there
   const spots = shuffled(MAP_SPOTS.map((_, i) => i).filter((i) => !busy(i)));
   const who = Math.random() < 0.7 ? pick(matesKnown().filter((w) => w !== last)) : null;
   // some days, whoever's free is in a great mood: time together counts twice
   const x2 = !!who && !affNext(who) && (S.aff[who] || 0) < affMax(who) - 1 && Math.random() < 0.25;
-  const offers = shuffled(jobPlaces()).slice(0, perk('grenkov') ? 4 : 3).map(makeJob); // each at a different place
+  const offers = makeJobs(perk('grenkov') ? 4 : 3);
   // now and then one job can't wait: better paid, but gone at the end of the day
   if (Math.random() < 0.35) { const j = pick(offers); j.urgent = n; j.reward = Math.round(j.reward * 1.4); }
   const r = Math.random(), w = r < 0.45 ? 'rain' : r < 0.78 ? 'cloud' : 'sun';
@@ -88,32 +88,39 @@ async function spend(k, msg) {
 // ------------------------------------------------------------------ Grenkov's missions (random, from places you know)
 // scene: the stage and fight backdrop; art: the picture there; pin: where it is on the map; big: a heavier spirit for the harder jobs
 const JOB_PLACES = {
-  site: { scene: 'site', art: 'site', pin: [0.605, 0.30], where: 'The Chainer Street site', foes: ['restless_worker'],
+  site: { scene: 'site', art: 'site', pin: [0.605, 0.30], where: 'The Chainer Street site', foes: ['restless_worker', 'restless_worker', 'street_ghost'],
     names: ['Strays on Chainer Street', 'The night shift at Chainer Street'],
     txt: ['Workers who never clocked out, back on the scaffolds again.', 'The new crew won\'t work past four. They say someone keeps handing them tools.'],
     arrive: MISSIONS[0].arrive, idle: MISSIONS[0].idle, cold: MISSIONS[0].cold },
-  alley: { scene: 'alley', art: 'street', pin: [0.47, 0.545], where: 'The back alleys', foes: ['restless_worker', 'child_spirit'],
+  alley: { scene: 'alley', art: 'street', pin: [0.47, 0.545], where: 'The back alleys', foes: ['restless_worker', 'child_spirit', 'street_ghost', 'phone_wraith', 'drowning_spirit'],
     names: ['The laundromat alley', 'Cold hands, back streets'],
     txt: ['The night shift at the laundromat is feeling cold hands again.', 'A newsagent keeps finding small wet footprints behind his shop.'],
     arrive: MISSIONS[1].arrive, idle: MISSIONS[1].idle, cold: MISSIONS[1].cold },
-  house: { scene: 'house', art: 'hinside', pin: [0.30, 0.22], where: 'The house on Hollin Road', foes: ['child_spirit'], big: 'wailing_woman', heavy: 'Crying on Hollin Road',
+  house: { scene: 'house', art: 'hinside', pin: [0.30, 0.22], where: 'The house on Hollin Road', foes: ['child_spirit', 'child_spirit', 'mad_scholar'], big: ['wailing_woman', 'veiled_bride'], heavy: 'Crying on Hollin Road',
     names: ['Hollin Road, again', 'Lights on Hollin Road'],
     txt: ['The house on Hollin Road is supposed to be quiet now. The neighbours say it isn\'t.', 'Somebody saw a light upstairs at Hollin Road. The house has no power.'],
     arrive: `The house on Hollin Road. Tape across the door, dust on the stairs. The quiet here has a shape to it.`,
     idle: [`Hollin Road. Peeling wallpaper, and a draught from a room with no windows.`, `Upstairs, a door opens by itself, very slowly, and stays open.`],
     cold: [`A child's laugh, from the next room. Then from this one.`, `Your breath smokes. Someone small is standing at the top of the stairs.`, `The floorboards creak in a line towards you.`] },
-  yard: { scene: 'yard', art: 'yard', pin: [0.30, 0.22], where: 'The backyard on Hollin Road', foes: ['child_spirit', 'restless_worker'], big: 'hanged_man', heavy: 'The tree on Hollin Road',
+  yard: { scene: 'yard', art: 'yard', pin: [0.30, 0.22], where: 'The backyard on Hollin Road', foes: ['child_spirit', 'restless_worker', 'drowning_spirit'], big: 'hanged_man', heavy: 'The tree on Hollin Road',
     names: ['The swing set', 'Something in the backyard'],
     txt: ['The swing in the Hollin Road yard moves when there\'s no wind.', 'Dogs won\'t go near the backyard on Hollin Road. Grenkov would like to know why.'],
     arrive: `The backyard on Hollin Road. Long grass, a rusted swing, and the cellar hatch, nailed shut.`,
     idle: [`The yard. Rain on the long grass, and the swing creaking all on its own.`, `The cellar hatch is still nailed shut. You check twice anyway.`],
     cold: [`The swing stops dead in the middle of its arc.`, `Something stands up in the long grass where nothing was.`, `The tree at the end of the yard creaks under a weight it isn't carrying.`] },
-  bar: { scene: 'bar', art: 'barbg', pin: [0.72, 0.70], where: 'The Drowned Rat', foes: ['restless_worker', 'child_spirit'],
+  bar: { scene: 'bar', art: 'barbg', pin: [0.72, 0.70], where: 'The Drowned Rat', foes: ['restless_worker', 'street_ghost', 'office_phantom', 'phone_wraith'],
     names: ['Last orders at the Drowned Rat', 'Leftovers at the Drowned Rat'],
     txt: ['The daemon is gone, but the Drowned Rat still has company after closing.', 'The landlord of the Drowned Rat hears glasses moving when the bar is empty.'],
     arrive: `The Drowned Rat, after closing. Chairs on the tables, the jukebox dark. It still smells of that night.`,
     idle: [`The Drowned Rat. A glass slides an inch along the bar, and stops.`, `The jukebox clicks on by itself, plays half a song, and dies.`],
     cold: [`Someone is sitting on the stool where she sat. Then they turn around.`, `The cold rolls out from behind the bar, and something comes with it.`, `In the mirror behind the bottles, there are more people than in the room.`] },
+  // the great station, once you've been there (the night you met Winnie)
+  station: { scene: 'vellhall', art: 'vellhall', pin: [0.135, 0.755], where: 'Vellgate Central Station', foes: ['office_phantom', 'phone_wraith', 'street_ghost'], big: 'railway_wraith', heavy: 'The man with the lantern', after: 'winnie',
+    names: ['After the last train', 'Platform nine'],
+    txt: ['The cleaners at the Vellgate say the benches are full after the last train. There are no more trains.', 'Somebody keeps announcing a departure nobody has heard of. Then people queue for it.'],
+    arrive: `The Vellgate, after the last train. The great hall is empty, and every footstep comes back a little late.`,
+    idle: [`The Vellgate. The departures board flickers, and settles on nothing.`, `A suitcase stands by a bench. When you look again, it's by the next one.`],
+    cold: [`Someone in the queue turns round. There wasn't a queue.`, `All the phones in the lost property office start ringing at once.`, `The clock stops. Something in the hall lets go of its breath.`] },
   // once you've hunted witches with Winnie: the ones who keep coming back to the old cemetery (sent running, not laid to rest)
   cemetery: { scene: 'cemetery', art: 'cemetery', pin: [0.10, 0.62], where: 'The old cemetery', foes: WITCHES, witch: true, after: 'witches',
     names: ['Witches in the old cemetery', 'A party among the graves'],
@@ -126,6 +133,13 @@ const JOB_PLACES = {
 // what they wake up), then say what's going on: right, and you go straight to the source, for a bonus; wrong,
 // and it comes for you mob-handed, for less. ans is always the first option (shown shuffled)
 const CASES = {
+  station: { name: 'The 11:52', txt: 'Every night the board at the Vellgate shows an 11:52 that isn\'t on any timetable, and the night staff find a used ticket for it. Find out who it\'s for.',
+    spots: [['The departures board', 0], ['Lost property', 1], ['The ticket office', 2], ['The photo booth', 'h', 'In the photo booth, a strip of pictures of nobody, and a card for a man who <b>mends clocks</b>.'], ['Platform nine', 't'], ['The newspaper stand', 'f']],
+    clues: ['Behind the departures board, a maintenance log. The 11:52 was struck off in 1974, the week after <b>the guard didn\'t come home</b>.',
+      'In lost property, on the top shelf, a brass lantern. The label says "Keep lit. <b>He\'ll be back for it</b>." It\'s warm.',
+      'The clerk has the tickets in a drawer, one for every night. They\'re all punched the same way, very neatly: <b>by a guard</b>.'],
+    q: 'Who is the 11:52 for?', opts: ['The guard: he\'s still seeing his last train off', 'A passenger who missed it', 'The man who mends the clocks'],
+    right: 'You hold up the lantern and call it, as loud as you can: "Eleven fifty-two, all aboard." Down the platform, somebody blows a whistle.', wrong: 'The board clatters round to a name that isn\'t a town. Then they all come to see who\'s been asking.' },
   site: { name: 'Who lays out the tools?', txt: 'The new crew find their tools laid out every morning, cleaned and oiled. Nobody on the crew does it. Find out who, and why.',
     spots: [['The site office', 0], ['Under the scaffold', 1], ['The foreman\'s cabin', 2], ['The skip', 'h', 'Under the rubble in the skip: a crowbar and a bag of stripped <b>copper wire</b>, hidden. Somebody on the crew is stealing.'], ['The cement mixer', 't'], ['The tool shed', 'f']],
     clues: ['In the site office, an old punch clock nobody uses. Behind it, a card for <b>R. Doyle</b>, punched in at 4:10 every morning. The last punch is from this morning.',
@@ -155,6 +169,66 @@ const CASES = {
     q: 'Where will the coven meet?', opts: ['The chapel ruin by the far wall', 'The mausoleum on the hill', 'The fence by the rail yards'],
     right: 'The chapel ruin, at midnight. You\'re there first. When they arrive, wine and all, they are not pleased to see you.', wrong: 'Wrong place. You hear them laughing behind you, all of them, and they\'ve had time to get ready.' },
 };
+// jobs with something else in them than the usual eidolons (S.task.sp). kind: teran, possessed, daemon (rare, one a week or so, from level 8), or eidolon for a different crowd. It's still at one of the
+// JOB_PLACES (pl): only what's here is different. big: the last one, if there is one (alone: with nobody beside it). goal: [fewest, most]. pay: against an ordinary job
+const JOB_MORE = {
+  t_alley: { pl: 'alley', kind: 'teran', foes: ['feral_hound', 'feral_hound', 'mantequero'], goal: [4, 6], names: ['Dogs, Grenkov hopes'], txt: ['Something has been turning over bins behind Cutler Street, and then the cars.'],
+    arrive: `The back alleys. Every bin is on its side. Whatever did it has been chewing the lids.`, idle: [`The alleys. Long scratches in the brick, at about the height of your chest.`, `A cat looks at you from the top of a very high wall. It isn't coming down.`],
+    cold: [`Something growls behind the skip. Then something growls behind you.`, `Eyes at the end of the alley. Low down, and too far apart.`] },
+  t_larder: { pl: 'bar', kind: 'teran', foes: ['mantequero'], goal: [3, 4], pay: 0.7, names: ['The larder thief'], txt: ['All the butter is gone from the kitchen of the Drowned Rat. And the lard. And the hand cream.'],
+    arrive: `The Drowned Rat, before opening. In the kitchen, greasy little footprints go up the wall and across the ceiling.`, idle: [`The Drowned Rat. Something in the pantry is trying very hard to be quiet.`, `An empty butter dish, licked clean. The next one's rattling.`],
+    cold: [`You open the cupboard. Two enormous wet eyes look back at you. It screams first.`, `Something falls off a shelf, says sorry, and goes for your ankles.`] },
+  t_site: { pl: 'site', kind: 'teran', foes: ['eggspawn'], big: 'winged_thrall', heavy: 'Something on the crane', goal: [3, 4], names: ['The nest on the third level'], txt: ['The crew won\'t go up to the third level. They say it\'s sticky.'],
+    arrive: `The Chainer Street site. The top of the scaffolding is white with web, as if it had snowed in one place.`, idle: [`The site. A hard hat hangs in the web, turning slowly. No one's in it.`, `Something drips from the third level. It isn't rain.`],
+    cold: [`The web above you goes tight, one thread at a time.`, `Eight legs come over the edge of the planks, in no hurry.`], last: `A shadow goes over the scaffolding, against the wind. It has a mane.` },
+  t_yard: { pl: 'yard', kind: 'teran', foes: ['feral_hound', 'eggspawn'], big: 'carnivorous_bloom', heavy: 'The new flowerbed', goal: [3, 4], names: ['Something in the long grass'], txt: ['The neighbours on Hollin Road say the garden smells lovely. Three of their cats went to see.'],
+    arrive: `The backyard on Hollin Road. It smells of roses. Nobody planted any.`, idle: [`The yard. The grass leans towards you a little when you stop.`, `A collar in the mud, with a bell on it.`],
+    cold: [`The long grass parts, and it isn't the wind.`, `Something under the swing sits up and shows you its teeth.`], last: `By the fence, a red flower as tall as you are turns round to look.` },
+  t_graves: { pl: 'cemetery', kind: 'teran', foes: ['feral_hound', 'feral_hound', 'eggspawn'], big: 'winged_thrall', heavy: 'The angel that moved', goal: [3, 5], names: ['Digging in the old cemetery'], txt: ['Somebody is digging in the old cemetery, and it isn\'t to bury anything.'],
+    arrive: `The old cemetery. Fresh holes between the graves, dug from the top, by something without a spade.`, idle: [`The old cemetery. The rain is filling the holes up.`, `A bone lies on the path, with tooth marks all the way along.`],
+    cold: [`One of the holes snarls.`, `Something drops from the big yew behind you.`], last: `There's one stone angel too many on the wall. It opens its mouth, and it roars.` },
+  p_site: { pl: 'site', kind: 'possessed', foes: ['possessed_guard', 'possessed_thug'], goal: [3, 4], names: ['The night watchmen'], txt: ['The security team at Chainer Street hasn\'t gone home for three days. Their families would like to know why.'],
+    arrive: `The Chainer Street site. There are torches moving on every level, and nobody calls out.`, idle: [`The site. Three lunchboxes in a row, unopened, days old.`, `A radio crackles. "All clear," it says. "All clear. All clear."`],
+    cold: [`A torch swings round and stops on your face. Behind it, the air is red.`, `"No visitors," says somebody, in two voices.`] },
+  p_bar: { pl: 'bar', kind: 'possessed', foes: ['possessed_bouncer', 'possessed_punk', 'possessed_thug'], goal: [3, 5], names: ['Not himself lately'], txt: ['Half the regulars at the Drowned Rat aren\'t themselves. The landlord noticed when they started tipping.'],
+    arrive: `The Drowned Rat. It's full, and nobody's drinking. They're all looking at the wall.`, idle: [`The Drowned Rat. Someone's lips are moving. You don't know the language.`, `A pint sits on the bar with ice on it. The glass is cracked right through.`],
+    cold: [`A stool scrapes. He gets up as if somebody else were doing the standing.`, `Every head in the room turns, at the same speed.`] },
+  p_alley: { pl: 'alley', kind: 'possessed', foes: ['possessed_officer', 'possessed_punk', 'possessed_thug'], goal: [3, 5], names: ['The wrong beat'], txt: ['A patrol went into the back alleys on Sunday. They\'re still in there, walking round and round.'],
+    arrive: `The back alleys. A patrol car with its doors open, and the lights going round without a sound.`, idle: [`The alleys. Boots, somewhere, perfectly in step. Then nothing.`, `A police radio in the gutter. It's breathing.`],
+    cold: [`"Evening," says the officer. His mouth doesn't move.`, `Someone walks out of the wall of rain, red all round the edges.`] },
+  p_station: { pl: 'station', kind: 'possessed', foes: ['possessed_guard', 'possessed_punk', 'possessed_thug'], big: 'possessed_executive', heavy: 'The first-class lounge', goal: [3, 4], names: ['Mind the gap'], txt: ['People get off the late train at the Vellgate and don\'t go home. They stand on the platform, facing the wall.'],
+    arrive: `The Vellgate. A dozen people are standing in the great hall with their backs to you, not waiting for anything.`, idle: [`The Vellgate. One of them has been holding the same coffee since Tuesday.`, `"Please mind the gap," says the tannoy. "It minds you."`],
+    cold: [`One of them turns round. The air bends about him, red, like heat over a road.`, `A hand closes on your sleeve. It's very cold, and very strong.`], last: `The door of the first-class lounge opens. A good suit, a golf club, and red all round.` },
+  e_graves: { pl: 'cemetery', kind: 'eidolon', foes: ['hospital_patient', 'drowning_spirit', 'mad_scholar'], big: 'veiled_bride', heavy: 'Here comes the bride', goal: [4, 5], names: ['Visiting hours'], txt: ['No witches in the old cemetery this week. Only the people who live there, up and about.'],
+    arrive: `The old cemetery, behind the rail yards. No music tonight. Only somebody, a long way off, pushing something on wheels.`, idle: [`The old cemetery. The names on the oldest stones are wet, and the rest are dry.`, `A white petal on the path. Then another, further on.`],
+    cold: [`Bare feet, on wet leaves. They stop when you do.`, `Someone is standing by their own headstone, reading it.`] },
+  d_alley: { pl: 'alley', kind: 'daemon', foes: ['hellhound'], big: 'horned_fiend', names: ['The devil on Cutler Street'], txt: ['Four people have seen the devil behind Cutler Street. Horns, hooves, everything. Grenkov would have laughed, once.'],
+    arrive: `The back alleys. It's warm in here. It shouldn't be.`, idle: [`The alleys. Hoof prints, burnt into the tarmac.`], cold: [`Two orange eyes come round the corner, at the height of your belt.`],
+    last: `It's leaning on the wall under the lamp, arms folded, as if it had been waiting for a bus.`, says: `Well? Aren't you going to scream? People usually scream.` },
+  d_graves: { pl: 'cemetery', kind: 'daemon', foes: ['hellhound'], big: 'infernal_cleric', names: ['A new congregation'], txt: ['There\'s a new preacher in the ruined chapel. The people who go to hear him come home and hurt each other.'],
+    arrive: `The old cemetery. There's candlelight in the chapel ruin, and a voice, very patient, going on and on.`, idle: [`The old cemetery. "...and love thy neighbour," says the voice, "to pieces."`], cold: [`The preacher whistles. Something that isn't a dog comes over the wall.`],
+    last: `The pews are empty. The preacher closes his book, and looks up. There's a skull under the hood.`, says: `Latecomers. Do sit down. We were just getting to you.` },
+  d_bar: { pl: 'bar', kind: 'daemon', foes: ['hellhound'], big: 'succubus', names: ['The best listener in town'], txt: ['Six men have left their families this month. All six had been talking to the same woman at the Drowned Rat.'],
+    arrive: `The Drowned Rat. One lamp is on, at the corner table. Two glasses, and one of them is still full.`, idle: [`The Drowned Rat. It smells of matches, and very good perfume.`], cold: [`Something under the corner table opens its eyes, and stretches.`],
+    last: `She's at the corner table, with her chin on her hand. The wings take up the rest of the booth.`, says: `You look tired, darling. Has nobody ever asked you how you are?` },
+  d_site: { pl: 'site', kind: 'daemon', foes: ['hellhound'], big: 'brimstone_brute', names: ['Hot work'], txt: ['The steel at Chainer Street keeps melting. There\'s no fire. The crew have started hitting each other with it.'],
+    arrive: `The Chainer Street site. The rain turns to steam before it touches the ground.`, idle: [`The site. A girder has run down the wall like candle wax.`], cold: [`The puddle in front of you boils. Something steps over it, growling.`],
+    last: `What you took for a heap of rubble gets up. There's fire in the cracks.`, says: `MORE. LITTLE. MEN.` },
+  d_house: { pl: 'house', kind: 'daemon', foes: ['hellhound'], big: 'shadow_devil', names: ['The dark on Hollin Road'], txt: ['The lodgers next to the house on Hollin Road all dream about the same thin man. Two of them have stopped waking up angry. They just stay angry.'],
+    arrive: `The house on Hollin Road. It's the wrong sort of quiet: nobody small is laughing. They've all gone somewhere else.`, idle: [`Hollin Road. Your shadow on the wall is a little slow tonight.`], cold: [`One of the shadows on the stairs has teeth.`],
+    last: `The lamp dims. There's a shadow on the wall with horns, and nobody in front of it.`, says: () => `${S.name}. ${S.name}. ${S.name}. You see? I've been practising.` },
+};
+// how each kind of job is told: what the count is called, the button's help, what winning and backing off say, an empty room, the big one coming, and Grenkov's hint about it on the note
+const JOB_SAY = {
+  eidolon: { done: 'laid to rest', look: 'Search the place. Eidolons, mostly. Sometimes something useful.', won: (n) => `${n > 1 ? 'They fade' : 'It fades'} into cold smoke.`, off: 'The cold doesn\'t follow. Not yet.', none: 'A cold draught from nowhere. Nothing there. You stare into the dark a little longer anyway.', big: 'The cold gets worse. Much worse. Whatever\'s been keeping the others here is close.', hint: 'And there\'s something bigger than an eidolon in there, Grenkov thinks.' },
+  witch: { done: 'sent running', look: 'Search between the graves. Witches, in twos and threes.', won: (n) => `${n > 1 ? 'They scatter' : 'She runs'} into the dark between the graves.`, off: 'The cold doesn\'t follow. Not yet.', none: 'A cold draught from nowhere. Nothing there. You stare into the dark a little longer anyway.' },
+  teran: { done: 'put down', look: 'Search the place. Terans: flesh and blood, so any weapon will do. Sometimes something useful.', won: (n) => (n > 1 ? 'They stay down.' : 'It stays down.'), off: 'It doesn\'t follow. It isn\'t that hungry.', none: 'Something runs along the wall, very fast. Only a rat. An ordinary one.', big: 'Everything goes quiet, all at once, the way birds do.', hint: 'Most of them are small, Grenkov says. Most.' },
+  possessed: { done: 'set free', look: 'Look for them. They\'re only people, with something in them that shouldn\'t be.', won: (n) => (n > 1 ? 'They sit up one by one, and ask you what time it is.' : 'Whoever it was sits up, and asks you what time it is.'), off: 'They don\'t follow. They go back to what they were doing.', none: 'Somebody\'s coat, somebody\'s keys. Nobody in them.', big: 'The rest of them step aside for somebody.', hint: 'One of them is giving the orders, Grenkov thinks.' },
+  daemon: { done: 'sent back', look: 'Find it. Everyone should be patched up before you do.', won: (n) => (n > 1 ? 'They go out like matches.' : 'It goes out like a match.'), off: 'Somebody laughs, not very far away.', none: 'Nothing. You have the feeling it\'s enjoying this.', big: '' },
+};
+const sayOf = (j) => JOB_SAY[jobAt(j).witch ? 'witch' : (JOB_MORE[j.sp] || {}).kind || 'eidolon'];
+const jobAt = (j) => { const m = JOB_MORE[j.sp]; return m ? { ...JOB_PLACES[m.pl], witch: false, ...m } : JOB_PLACES[j.pl]; }; // where a job is, and what's in it
+const oneOf = (x) => (Array.isArray(x) ? pick(x) : x);
 const CLUES_NEED = 3;
 // an investigation's search: each spot is a clue (its index in clues), a false lead ('h', with its own text; it points at a
 // wrong answer), a trap ('t': something wakes) or a find ('f': something useful). Every search makes the place colder:
@@ -166,17 +240,26 @@ const noteText = (j, n) => (n === 'h' ? CASES[j.inv].spots.find((s) => s[1] === 
 const jobLv = () => Math.max(0, S.lvl - 7); // how much harder (and better paid) than at the start of chapter 3
 // the places that could have work today: not the one you already have a job at
 const jobPlaces = () => Object.keys(JOB_PLACES).filter((k) => (!JOB_PLACES[k].after || S.seen[JOB_PLACES[k].after]) && !(S.task && S.task.pl === k));
-function makeJob(pl) {
-  const P0 = JOB_PLACES[pl], heavy = !!P0.big && S.lvl >= 8 && Math.random() < 0.4;
-  const inv = !heavy && CASES[pl] && Math.random() < 0.4 ? pl : null; // an investigation: clues first, then a question
-  const goal = heavy ? rnd(4, 5) : inv ? CLUES_NEED : rnd(5, 7), witch = P0.witch ? 1.25 : 1;
-  return { pl, heavy, goal, n: 0, at: 0, inv, clues: 0, pr: P0.witch ? null : pick(D.RING), // the spirits' principle this time: so the right weapon (and company) changes from job to job
-    name: heavy ? P0.heavy : inv ? CASES[inv].name : pick(P0.names),
-    txt: heavy ? `${pick(P0.txt)} And there\'s something bigger than an eidolon in there, Grenkov thinks.` : inv ? CASES[inv].txt : pick(P0.txt),
-    // pay: enough that the best of Purrsec's new stock is four to six jobs away, at the level you'd be by then
-    reward: Math.round(((heavy ? 85 : inv ? 75 : 45) + goal * 9) * witch * (1 + 0.2 * jobLv())),
-    xp: Math.round(((heavy ? 145 : inv ? 130 : 95) + goal * 10) * witch * (1 + 0.25 * jobLv())) };
+// which of the other jobs a place has today, if any: a daemon now and then, never two on the board at once (nor one while you're on one), and terans or possessed people about one time in three
+function moreJob(pl, others = []) {
+  const at = (kind) => Object.keys(JOB_MORE).filter((k) => JOB_MORE[k].pl === pl && JOB_MORE[k].kind === kind), r = Math.random(), is = (j) => j && (JOB_MORE[j.sp] || {}).kind === 'daemon';
+  const kind = r < 0.045 ? 'daemon' : r < 0.23 ? 'teran' : r < 0.42 ? 'possessed' : r < 0.55 ? 'eidolon' : '', ks = at(kind);
+  return !ks.length || (kind === 'daemon' && (S.lvl < 8 || is(S.task) || others.some(is))) ? null : pick(ks);
 }
+function makeJob(pl, sp = null) {
+  const M = JOB_MORE[sp], P0 = M ? jobAt({ sp }) : JOB_PLACES[pl], evil = !!M && M.kind === 'daemon', heavy = evil || (!!P0.big && S.lvl >= 8 && Math.random() < 0.4);
+  const inv = !M && !heavy && CASES[pl] && Math.random() < 0.4 ? pl : null; // an investigation: clues first, then a question
+  const goal = evil ? 2 : M ? rnd(...M.goal) : heavy ? rnd(4, 5) : inv ? CLUES_NEED : rnd(5, 7), k = evil ? 1.7 : P0.witch ? 1.25 : M ? M.pay || (M.kind === 'eidolon' ? 1 : 1.2) : 1, fair = M && !evil ? 6 : goal; // (fewer to beat, but they take longer)
+  const plain = !P0.witch && (!M || ['possessed', 'eidolon'].includes(M.kind)), j = { pl, sp, heavy, goal, n: 0, at: 0, inv, clues: 0, pr: plain ? pick(D.RING) : null }; // pr: the spirits' principle this time, so the right weapon (and company) changes from job to job
+  return Object.assign(j, {
+    name: heavy && P0.heavy ? P0.heavy : inv ? CASES[inv].name : pick(P0.names),
+    txt: heavy && !evil ? `${pick(P0.txt)} ${sayOf(j).hint}` : inv ? CASES[inv].txt : pick(P0.txt),
+    // pay: enough that the best of Purrsec's new stock is four to six jobs away, at the level you'd be by then
+    reward: Math.round(((heavy ? 85 : inv ? 75 : 45) + fair * 9) * k * (1 + 0.2 * jobLv())),
+    xp: Math.round(((heavy ? 145 : inv ? 130 : 95) + fair * 10) * k * (1 + 0.25 * jobLv())) });
+}
+// a day's jobs: each at a different place
+const makeJobs = (n) => shuffled(jobPlaces()).slice(0, n).reduce((l, pl) => l.concat(makeJob(pl, moreJob(pl, l))), []);
 // what a choice on the map costs, said before you make it
 const afterK = (k) => (S.day.t + k >= 3 ? (S.day.t + k > 3 ? 'and you sleep it off' : 'then home to sleep') : `then it's ${PERIODS[S.day.t + k][0]}`);
 const costFoot = (k) => `⏱ Takes the ${periodName()}, ${afterK(k)}.`;
@@ -214,17 +297,17 @@ async function goJob3() {
   menu('', []);
   const d = await blackIn(1400); mapOff();
   S.task.at = 1; save();
-  jobHub3(JOB_PLACES[S.task.pl].arrive); blackOut(d, 1600, false);
+  jobHub3(jobAt(S.task).arrive); blackOut(d, 1600, false);
 }
 function jobHub3(msg) {
   vnHide();
   if (!$('.log')) gameLayout(); else drawHud();
-  const j = S.task, P0 = JOB_PLACES[j.pl];
+  const j = S.task, P0 = jobAt(j);
   clearStage(P0.scene, { underArt: null });
   if (view.art !== P0.art) setArt(P0.art, 700);
   save();
   log(msg || pick(P0.idle), true);
-  if (j.pr) log(`The cold here is ${prIcon(j.pr)} <b>${prName(j.pr)}</b>.`);
+  if (j.pr) log(`${JOB_MORE[j.sp] && JOB_MORE[j.sp].kind === 'possessed' ? 'What\'s inside them is' : 'The cold here is'} ${prIcon(j.pr)} <b>${prName(j.pr)}</b>.`);
   if (j.inv) {
     invInit(j); const C = CASES[j.inv], left = C.spots.length - Object.keys(j.seen).length;
     log(`<b>Mission:</b> ${esc(j.name)}. <u>${j.notes.length} ${j.notes.length === 1 ? 'note' : 'notes'}</u> · the cold: ${'❄'.repeat(j.cold)}${'·'.repeat(COLD_MAX - j.cold)}`);
@@ -235,8 +318,8 @@ function jobHub3(msg) {
     ]);
     quitOk = true; return;
   }
-  log(`<b>Mission:</b> ${esc(j.name)}. <u>${j.n}/${j.goal} ${P0.witch ? 'sent running' : 'laid to rest'}</u>`);
-  menu(P0.where, [{ label: 'Explore', sub: `${j.n}/${j.goal}`, help: j.heavy && j.n === j.goal - 1 ? 'The big one is in here somewhere. Get ready.' : P0.witch ? 'Search between the graves. Witches, in twos and threes.' : 'Search the place. Eidolons, mostly. Sometimes something useful.', on: explore3 }]);
+  log(`<b>Mission:</b> ${esc(j.name)}. <u>${j.n}/${j.goal} ${sayOf(j).done}</u>`);
+  menu(P0.where, [{ label: 'Explore', sub: `${j.n}/${j.goal}`, help: j.heavy && j.n === j.goal - 1 ? 'The big one is in here somewhere. Get ready.' : sayOf(j).look, on: explore3 }]);
   quitOk = true;
 }
 // an investigation's clues so far, as a list (in the deduction's help)
@@ -255,7 +338,7 @@ function search3() {
 }
 async function look3(i) {
   menu('', []);
-  const j = S.task, C = CASES[j.inv], P0 = JOB_PLACES[j.pl], [where, kind, txt] = C.spots[i];
+  const j = S.task, C = CASES[j.inv], P0 = jobAt(j), [where, kind, txt] = C.spots[i];
   j.seen[i] = 1; j.cold++; save();
   let msg;
   if (typeof kind === 'number' || kind === 'h') { j.notes.push(kind === 'h' ? 'h' : kind); sfx('up'); msg = `<b>${esc(where)}.</b> ${kind === 'h' ? txt : C.clues[kind]} <u>(noted)</u>`; }
@@ -276,7 +359,7 @@ async function look3(i) {
 // and the principle of that job's spirits
 const jobFight = (j) => ({ tier: Math.min(4, Math.max(1, Math.floor((S.lvl - 5) / 2))), scene: JOB_PLACES[j.pl].scene, scale: true, eidPr: j.pr || null, again: true });
 // "Kratos. Harmonia or Metanoia would do nicely.": what Grenkov's note says about them
-const jobPr = (j) => (j.pr ? `The note says ${prName(j.pr)}: ${D.weakTo(j.pr).map(prName).join(' and ')} beat it.` : JOB_PLACES[j.pl].witch ? 'Witches: every one carries a consecrated weapon.' : '');
+const jobPr = (j) => (j.pr ? `The note says ${prName(j.pr)}: ${D.weakTo(j.pr).map(prName).join(' and ')} beat it.` : jobAt(j).witch ? 'Witches: every one carries a consecrated weapon.' : ({ teran: 'Terans: no ceremony, and any weapon will do.', daemon: 'A daemon. The note is underlined twice: go rested, and don\'t go alone.' })[(JOB_MORE[j.sp] || {}).kind] || '');
 // a lucky find, while searching or exploring: what it says, what it does (returns its own words for it, or the third is used)
 const FINDS = [
   [`Tucked behind a pipe: a small glass bottle with a cross scratched into the cap.`, () => { S.items.holy_water = (S.items.holy_water || 0) + 1; }, 'Holy water'],
@@ -285,14 +368,14 @@ const FINDS = [
 ];
 // the answer: three options, shuffled. Right: the source alone, and a bonus. Wrong: a crowd, and less pay
 async function solve3() {
-  const j = S.task, C = CASES[j.inv], P0 = JOB_PLACES[j.pl];
+  const j = S.task, C = CASES[j.inv], P0 = jobAt(j);
   const opts = shuffled(C.opts.map((t, i) => ({ t, ok: i === 0 })));
   log(`<b>${esc(C.q)}</b>${invInit(j).notes.map((n) => `<br>· ${noteText(j, n)}`).join('')}`);
   menu(C.q, opts.map((o) => ({ label: o.t, help: cluesSoFar(j), on: async () => {
     menu('', []);
     j.right = o.ok; save();
     log(o.ok ? `<b>${esc(C.right)}</b>` : `<em>${esc(C.wrong)}</em>`); sfx(o.ok ? 'up' : 'hurt');
-    const foes = P0.foes, big = P0.big && S.lvl >= 8 ? P0.big : null;
+    const foes = P0.foes, big = P0.big && S.lvl >= 8 ? oneOf(P0.big) : null;
     const ids = o.ok ? (big ? [big, pick(foes)] : [pick(foes), pick(foes)]) : (big ? [big, pick(foes), pick(foes)] : [pick(foes), pick(foes), pick(foes)]);
     await coldIn(P0, ids, !!big); await sleep(500);
     battle(ids, { ...jobFight(j), hpMul: o.ok ? 1 : 1.15, boss: !!big,
@@ -305,30 +388,32 @@ async function solve3() {
 // something's coming: a shape at the back of the picture, a sound, the dark closing in (dread.js). Witches don't bother
 async function coldIn(P0, ids, big) {
   if (P0.witch) return sleep(700);
+  if (P0.kind === 'teran' && ids.every((id) => id === 'mantequero')) { sfx('creak'); return sleep(900); } // nobody's frightened of those
   dread(big ? 0.8 : 0.5, 900); sfx(big ? 'breath' : pick(['whisper', 'creak', ids.includes('child_spirit') ? 'giggle' : 'breath']));
   loom(ids[0], { at: [0.6 + Math.random() * 0.12, 0.84], h: big ? 0.58 : 0.42, ms: 900, dark: 0.96 });
   await sleep(big ? 2000 : 1200);
 }
 async function explore3() {
   menu('', []);
-  const j = S.task, P0 = JOB_PLACES[j.pl], last = j.heavy && j.n === j.goal - 1;
-  if (!last && Math.random() < 0.2) { // nothing to fight: something useful, or just the cold
-    if (Math.random() < 0.25) return jobHub3('A cold draught from nowhere. Nothing there. You stare into the dark a little longer anyway.');
+  const j = S.task, P0 = jobAt(j), last = j.heavy && j.n === j.goal - 1, how = sayOf(j), evil = P0.kind === 'daemon';
+  if (!last && !evil && Math.random() < 0.2) { // nothing to fight: something useful, or just the cold
+    if (Math.random() < 0.25) return jobHub3(sayOf(j).none);
     const [t, give, what] = pick(FINDS), got = give(); sfx('up'); drawHud();
     return jobHub3(`${t} <b>Found: ${got || what}.</b>`);
   }
   const n = last ? 1 : Math.min(j.goal - j.n, pick(matesIn().length > 1 ? [2, 2, 3] : [1, 2, 2]));
-  const ids = last ? [P0.big].concat(Array.from({ length: matesIn().length }, () => pick(P0.foes))) : Array.from({ length: n }, () => pick(P0.foes));
-  log(last ? `The cold gets worse. Much worse. Whatever's been keeping the others here is close.` : pick(P0.cold));
+  const ids = last ? [oneOf(P0.big)].concat(evil ? [] : Array.from({ length: matesIn().length }, () => pick(P0.foes))) : Array.from({ length: n }, () => pick(P0.foes));
+  log(last ? P0.last || how.big : pick(P0.cold));
   await coldIn(P0, ids, last);
-  battle(ids, { ...jobFight(j), boss: last,
+  if (last && P0.says) { log(`"${esc(val(P0.says))}"`); await sleep(1500); }
+  battle(ids, { ...jobFight(j), boss: last, bossSub: evil ? 'Daemon' : undefined,
     onWin: () => {
       j.n = Math.min(j.goal, j.n + n); save();
       if (j.n >= j.goal) return jobDone3();
-      jobHub3(P0.witch ? `${n > 1 ? 'They scatter' : 'She runs'} into the dark between the graves. <b>${j.n}/${j.goal}</b> sent running.` : `${n > 1 ? 'They fade' : 'It fades'} into cold smoke. <b>${j.n}/${j.goal}</b> laid to rest.`);
+      jobHub3(`${how.won(n)} <b>${j.n}/${j.goal}</b> ${how.done}.`);
     },
     onLose: () => { j.at = 0; comeTo(); save(); spend(2, `<em>You come to on a bench, soaked through, hours later. The job is still waiting.</em>`); },
-    onFlee: () => jobHub3(`You back off and catch your breath. The cold doesn't follow. Not yet.`),
+    onFlee: () => jobHub3(`You back off and catch your breath. ${how.off}`),
   });
 }
 async function jobDone3() {

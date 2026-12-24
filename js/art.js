@@ -17,7 +17,8 @@ DX.art = (() => {
   ['will', 'will_two'].forEach((k) => names.push(['enemy_' + k + '_cast', `assets/enemies/${k}_cast.png`])); // how he attacks (combat.js: willMove())
   names.push(['enemy_will_last_portrait', 'assets/enemies/will_last_portrait.jpg']); // his face, at the very end (the speaker 'e:will_last:Will')
   ['_crouch', '_stagger'].forEach((st) => names.push(['enemy_stitched_girl' + st, `assets/enemies/stitched_girl${st}.png`])); // two more poses (combat.js: f.pose)
-  Object.keys(HD).forEach((k) => names.push(['enemy_' + k + '_portrait', `assets/enemies/${k}_portrait.jpg`]));
+  const FACELESS = new Set(['feral_hound', 'mantequero', 'eggspawn', 'winged_thrall', 'carnivorous_bloom', 'mad_scholar', 'veiled_bride', 'drowning_spirit', 'railway_wraith', 'office_phantom', 'phone_wraith', 'hospital_patient', 'street_ghost']); // no portrait on their sheets (tools/build_creatures.py)
+  Object.keys(HD).filter((k) => !FACELESS.has(k)).forEach((k) => names.push(['enemy_' + k + '_portrait', `assets/enemies/${k}_portrait.jpg`]));
   Object.keys(D.WEAPONS).filter((k) => !D.WEAPONS[k].sprite).forEach((k) => ['', '_swing'].forEach((st) => names.push(['w_' + k + st, `assets/weapons/${k}${st}.png`])));
   // faces come packed, one sheet per folder (tools/pack_faces.py, tools/build_faces.py): a manifest entry
   // [x, y, w, h] is a face's place in assets/<folder>/faces.webp, cut apart once the sheet has loaded

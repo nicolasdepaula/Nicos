@@ -594,6 +594,43 @@ const TESTS = {
     }
     if (bot.errors.length) bad(bot.errors[0]);
   },
+  // the side missions (city.js): every kind of job is all there and makes sense, daemons stay rare, an old save's job still works, one of each kind is played through, and free battle has them all
+  async jobs(bot, [part, parts] = [0, 1]) {
+    const { p } = bot, bad = (m) => { throw new Error(m); };
+    await p.setViewportSize({ width: 640, height: 360 });
+    await bot.seed((s) => Object.assign(s, { ch: 3, chStep: 'roam2', lvl: 9, seen: { map: 1, winnie: 1, witches: 1 } })); await p.waitForFunction(() => typeof S !== 'undefined' && !!S);
+    if (part === 0) {
+      const r = await p.evaluate(() => {
+        const RITE = { teran: 'stakes', possessed: 'pull', daemon: 'seal', eidolon: 'bell' };
+        for (const [k, P0] of [...Object.entries(JOB_PLACES), ...Object.entries(JOB_MORE)]) {
+          const at = JOB_MORE[k] ? jobAt({ pl: P0.pl, sp: k }) : P0, ids = at.foes.concat(at.big || []);
+          for (const f of ['scene', 'art', 'pin', 'where', 'names', 'txt', 'arrive', 'idle', 'cold']) if (!at[f] || !at[f].length) return `${k} has no ${f}`;
+          if (at.big && !at.heavy && P0.kind !== 'daemon') return `${k} has a big one and no name for it`;
+          if (!A.img['art_' + at.art]) return `no picture ${at.art}`;
+          for (const id of ids) { const e = D.ENEMIES[id]; if (!e || !CX.ENEMIES[id] || !A.enemy(id)) return `${id} isn't all there`; if (P0.kind && riteOf(id) !== RITE[P0.kind]) return `${id} in ${k} gets the rite ${riteOf(id)}`; if (P0.kind === 'teran' && e.spirit) return `${id}: a teran ordinary weapons don't hurt`; }
+        }
+        for (const l of Object.values(FREE_PACK)) for (const id of l.flat()) if (!D.ENEMIES[id] || !CX.ENEMIES[id]) return `free battle has no ${id}`;
+        const n = {}; let two = 0; // a few hundred days of the board
+        for (let i = 0; i < 900; i++) { const os = makeJobs(4), ds = os.filter((j) => (JOB_MORE[j.sp] || {}).kind === 'daemon'); if (ds.length > 1) two++; for (const j of os) { const k = (JOB_MORE[j.sp] || {}).kind || 'usual'; n[k] = (n[k] || 0) + 1; if (!j.name || !j.txt || !(j.goal > 0) || !(j.reward > 0) || !(j.xp > 0) || /undefined|NaN/.test(j.name + j.txt)) return `a bad job: ${JSON.stringify(j)}`; } }
+        if (two) return 'two daemons on one board'; const day = n.daemon / 900; if (!(day > 0.03 && day < 0.3)) return `daemons on ${Math.round(day * 100)}% of the boards`; for (const k of ['teran', 'possessed', 'eidolon', 'usual']) if (!(n[k] > (k === 'eidolon' ? 25 : 90))) return `hardly any ${k} jobs: ${n[k]}`;
+        S.lvl = 6; for (let i = 0; i < 300; i++) if (makeJobs(4).some((j) => (JOB_MORE[j.sp] || {}).kind === 'daemon')) return 'a daemon at level 6'; S.lvl = 9;
+        const old = { pl: 'alley', name: 'x', txt: 'y', goal: 5, n: 0, at: 0, heavy: false, inv: null, reward: 1, xp: 1 }; if (jobAt(old) !== JOB_PLACES.alley || !sayOf(old).done || jobPr(old) == null) return 'an old job is broken';
+        return '';
+      });
+      if (r) bad(r);
+    }
+    const mine = (i) => i % parts === part;
+    for (const [i, sp] of ['t_larder', 'p_station', 'd_graves', 'e_graves', 't_yard', 'd_house'].entries()) if (mine(i)) { // from arriving to being paid
+      await p.evaluate((sp) => { window.PAID = 0; document.querySelectorAll('.popup').forEach((x) => x.remove()); Object.assign(S, { lvl: 9 }); Object.assign(S.base, { maxHp: 900, str: 90, agi: 40, def: 40 }); S.eq.hero.weapon = 'pilgrim_spear'; Object.assign(S.seen, { tapFoe: 1, order: 1, principles: 1 }); jit = () => {}; S.day = newDay(9); S.day.t = 0; const j = makeJob(JOB_MORE[sp].pl, sp); j.goal = 2; j.heavy = !!JOB_MORE[sp].big; S.task = j; fullHeal(); const g = gainXp; if (!window.G0) { window.G0 = 1; gainXp = (...a) => { if (!S.task) window.PAID = 1; return g(...a); }; } goJob3(); }, sp);
+      if (!(await playUntil(bot, async () => p.evaluate(() => window.PAID), { ms: 100000, policy: async (h3) => { if (!(await p.evaluate((h) => !!S.task && !B && h === jobAt(S.task).where, h3))) return false; await bot.clickNth(0); return true; } }))) bad(`the job ${sp} never ends: ${await bot.heading()}`);
+      if (bot.errors.length) bad(`${sp}: ${bot.errors[0]}`);
+    }
+    if (part === 0) for (const k of ['spirits', 'possessed', 'terans', 'daemons', 'mixed']) { // and free battle
+      const ids = await p.evaluate(async (k) => { document.querySelectorAll('.popup').forEach((x) => x.remove()); B = null; FREE = { base: JSON.stringify(S), ally: 'kaz', ally2: 'isabella', foes: k }; let got = null; const b0 = battle; battle = (i) => { got = i; }; try { await freeFight(); } finally { battle = b0; FREE = null; } return got; }, k).catch((e) => bad(`free battle, ${k}: ${e.message}`));
+      if (!ids || !ids.length) bad(`free battle has nobody for ${k}`);
+    }
+    if (bot.errors.length) bad(bot.errors[0]);
+  },
   // the Showman's table: two things a turn, in order, until there's nothing left; a cup gets him up again; a good hit costs him one; empty, he's wide open
   async table(bot) {
     const r = await bot.p.evaluate(async () => {
@@ -845,7 +882,7 @@ const TESTS = {
     await p.unroute(F); for (let i = errors.length; i--;) if (/ERR_FAILED|missing image/.test(errors[i])) errors.splice(i, 1); // (the ones this test made)
   },
 };
-const QUICK = ['boot', 'steps', 'storage', 'saves', 'free', 'boss', 'rites', 'table', 'knit', 'sayu', 'full', 'loop', 'skills', 'oaths', 'john', 'arc', 'shop', 'music', 'alive', 'sheets'];
+const QUICK = ['boot', 'steps', 'storage', 'saves', 'free', 'boss', 'rites', 'jobs', 'table', 'knit', 'sayu', 'full', 'loop', 'skills', 'oaths', 'john', 'arc', 'shop', 'music', 'alive', 'sheets'];
 
 // ------------------------------------------------------------------ run them
 (async () => {
@@ -855,7 +892,7 @@ const QUICK = ['boot', 'steps', 'storage', 'saves', 'free', 'boss', 'rites', 'ta
   const server = await start(), base = `http://127.0.0.1:${server.address().port}/`;
   const browser = await playwright().chromium.launch();
   // the jobs, a few at a time: every test is one, except these, which come in parts. Each has its own page and its own storage
-  const PARTS = { steps: 5, rites: 3 }, JOBS = Math.max(1, +process.env.JOBS || 4);
+  const PARTS = { steps: 5, rites: 3, jobs: 3 }, JOBS = Math.max(1, +process.env.JOBS || 4);
   const jobs = names.flatMap((n) => (PARTS[n] ? Array.from({ length: PARTS[n] }, (_, k) => ({ n, label: `${n} ${k + 1}/${PARTS[n]}`, arg: [k, PARTS[n]] })) : [{ n, label: n }]));
   const LONG = ['witches', 'bar', 'prologue', 'folk', 'school']; // the longest first, so nothing long is left to run on its own at the end
   jobs.sort((x, y) => (LONG.indexOf(x.n) + 1 || 99) - (LONG.indexOf(y.n) + 1 || 99));

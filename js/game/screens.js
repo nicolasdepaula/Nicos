@@ -279,7 +279,16 @@ function loading(ms = 1700) {
 // ------------------------------------------------------------------ free battle: your team against random enemies, nothing saved
 // FREE: { base (the save it's built from, or a stand-in), ally (partner id or null), foes }
 let FREE = null;
-const FREE_FOES = { mixed: 'Mixed', street: 'Street', spirits: 'Spirits', witches: 'Witches', bosses: 'A boss' };
+const FREE_FOES = { mixed: 'Mixed', street: 'Street', spirits: 'Spirits', possessed: 'Possessed', terans: 'Terans', daemons: 'Daemons', witches: 'Witches', bosses: 'A boss' };
+// the small ones come in ones, twos and threes, the big ones by themselves
+const FREE_PACK = {
+  spirits: [['restless_worker', 'child_spirit', 'street_ghost', 'phone_wraith', 'office_phantom', 'drowning_spirit', 'hospital_patient', 'mad_scholar'], ['wailing_woman', 'hanged_man', 'veiled_bride', 'railway_wraith']],
+  possessed: [['possessed_thug', 'possessed_punk', 'possessed_bouncer', 'possessed_guard', 'possessed_officer'], ['possessed_executive']],
+  terans: [['mantequero', 'feral_hound', 'feral_hound', 'eggspawn'], ['winged_thrall', 'carnivorous_bloom']],
+  daemons: [['hellhound'], ['horned_fiend', 'infernal_cleric', 'succubus', 'brimstone_brute', 'shadow_devil']],
+};
+const FREE_AT = { restless_worker: 'site', child_spirit: 'house', wailing_woman: 'house', hanged_man: 'house', mad_scholar: 'house', veiled_bride: 'cemetery', hospital_patient: 'cemetery', railway_wraith: 'vellhall', office_phantom: 'vellhall', phone_wraith: 'vellhall', drowning_spirit: 'yard',
+  eggspawn: 'site', winged_thrall: 'cemetery', carnivorous_bloom: 'yard', infernal_cleric: 'cemetery', succubus: 'bar', brimstone_brute: 'site', shadow_devil: 'house', possessed_bouncer: 'bar', possessed_guard: 'site', possessed_executive: 'vellhall' }; // where each belongs (the rest: the alley)
 const FREE_ALLY = { sayu: { torso: 'leather_jacket', feet: 'combat_boots' }, isabella: { weapon: 'colada' }, kaz: { weapon: 'thorn_bat', hands: 'combat_gloves' }, grenkov: { weapon: 'grenkov_cane', torso: 'leather_jacket' }, blanche: { weapon: 'blanche_scalpel', feet: 'combat_boots' } };
 const FREE_IDS = [null, 'sayu', 'isabella', 'kaz', 'grenkov', 'blanche', 'winnie', 'john', 'grenkov_full', 'blanche_full'];
 FREE_ALLY.winnie = { weapon: 'witchbreaker' };
@@ -329,7 +338,7 @@ function freeMenu(msg) {
       on: () => { FREE.ally = nextFree(FREE.ally, FREE.ally2); if (!FREE.ally) FREE.ally2 = null; sfx('blip'); freeMenu(); } },
     { label: 'Second partner', sub: FREE.ally ? name(FREE.ally2) : '—', disabled: !FREE.ally, help: 'A third fighter: anyone not already picked, or nobody. Tap to change.',
       on: () => { FREE.ally2 = nextFree(FREE.ally2, FREE.ally); sfx('blip'); freeMenu(); } },
-    { label: 'Enemies', sub: FREE_FOES[FREE.foes], help: `Street: thugs and worse. Spirits: eidolons (bring consecrated steel, or holy water). ${freeWitches() ? 'Witches: the cemetery\'s coven, two or three at a time. ' : ''}A boss: one of the city's crime bosses${freeBosses().length ? ', or one of the story bosses you\'ve beaten' : ''}. Mixed: a bit of everything. Tap to change.`,
+    { label: 'Enemies', sub: FREE_FOES[FREE.foes], help: `Street: thugs and worse. Spirits: eidolons (bring consecrated steel, or holy water). Possessed: people with an eidolon in them. Terans: flesh and blood, and hungry. Daemons: hard. ${freeWitches() ? 'Witches: the cemetery\'s coven, two or three at a time. ' : ''}A boss: one of the city's crime bosses${freeBosses().length ? ', or one of the story bosses you\'ve beaten' : ''}. Mixed: a bit of everything. Tap to change.`,
       on: () => { FREE.foes = freeFoesNext(); sfx('blip'); freeMenu(); } },
     { label: 'Fight!', help: FREE.foes === 'bosses' ? 'One boss, tougher the more of you there are. No running away.' : 'One to three random enemies. Everyone is back to full afterwards.', on: freeFight },
     { label: 'Main menu', back: true, help: 'Back to the title.', on: async () => { FREE = null; S = null; title(); } },
@@ -338,21 +347,21 @@ function freeMenu(msg) {
 }
 function freeFight() {
   const lvl = S.lvl, tier = Math.min(4, Math.max(0, Math.floor((lvl - 1) / 3)));
-  const ghosts = lvl >= 6 ? ['restless_worker', 'child_spirit', 'child_spirit', 'restless_worker'] : ['restless_worker', 'child_spirit'];
   const street = D.STREET[tier];
   let n = pick([1, 2, 2, 3]), ids, boss = null;
-  const mixed = () => { const r = Math.random(); return freeWitches() && r < 0.3 ? WITCHES : r < 0.65 ? street : ghosts; };
-  if (FREE.foes === 'spirits' && lvl >= 5 && Math.random() < 0.2) ids = [pick(['wailing_woman', 'hanged_man'])]; // one of the big ones, alone
+  const r0 = Math.random(), kind = FREE.foes !== 'mixed' ? FREE.foes : lvl >= 8 && r0 < 0.03 ? 'daemons' : r0 < 0.17 ? 'terans' : r0 < 0.29 ? 'possessed' : r0 < 0.6 ? 'spirits' : freeWitches() && r0 < 0.76 ? 'witches' : 'street', pack = FREE_PACK[kind]; // mixed: daemons are rare
+  if (pack && lvl >= 5 && Math.random() < (kind === 'daemons' ? 0.75 : 0.22)) ids = [pick(pack[1])]; // one of the big ones, alone
+  else if (pack) ids = Array.from({ length: kind === 'daemons' ? Math.min(n, party().length) : n }, () => pick(pack[0]));
   else if (FREE.foes === 'bosses') { const own = freeBosses(); boss = pick(own.length && Math.random() < 0.6 ? own : D.STREET_BOSSES[tier]); ids = [boss]; }
-  else if (FREE.foes === 'witches') ids = Array.from({ length: pick([2, 2, 3]) }, () => pick(WITCHES)); // a coven: never fewer than two
-  else ids = Array.from({ length: n }, () => pick(FREE.foes === 'street' ? street : FREE.foes === 'spirits' ? ghosts : mixed()));
-  const house = ids.some((id) => ['child_spirit', 'wailing_woman', 'hanged_man'].includes(id)), site = ids.includes('restless_worker');
-  const scene = FREE_BOSSES[boss] || (ids.every((id) => D.ENEMIES[id].kind === 'witch') ? 'cemetery' : house && !site ? 'house' : site && ids.every((id) => D.ENEMIES[id].spirit) ? 'site' : 'alley');
+  else if (kind === 'witches') ids = Array.from({ length: pick([2, 2, 3]) }, () => pick(WITCHES)); // a coven: never fewer than two
+  else ids = Array.from({ length: n }, () => pick(street));
+  const places = [...new Set(ids.map((id) => FREE_AT[id] || 'alley'))], evil = kind === 'daemons' && D.ENEMIES[ids[0]].boss;
+  const scene = FREE_BOSSES[boss] || (kind === 'witches' ? 'cemetery' : places.length === 1 ? places[0] : 'alley');
   // a boss is tougher the more of you there are, and the higher your level
   const hpMul = boss ? 1 + 0.25 * (party().length - 1) : 1;
   if (boss === 'will_two') ids = ['dead_woman', boss, 'dead_man']; // he never comes alone
   menu('', []);
-  battle(ids, { scene, practice: true, boss: !!boss, hpMul, scale: true,
+  battle(ids, { scene, practice: true, boss: !!boss || evil, bossSub: evil ? 'Daemon' : undefined, hpMul, scale: true,
     onWin: () => (ach('sparring'), freeMenu(`<b>You win.</b> Nobody saw it, nobody paid you, and you learned nothing. Again?`)),
     onLose: () => freeMenu(`<em>You go down.</em> It's only practice: everyone's back on their feet. Again?`),
     onFlee: () => freeMenu(`You back off. No shame in it, here. Again?`) });

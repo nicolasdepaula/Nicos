@@ -9,11 +9,13 @@ let B = null; // battle state
 const BOSS_SC = 2.5;
 // (on a wider stage than 16:9, a phone's, there's room to spread out to the right)
 const slots = () => { const w = (x, k) => Math.round(x + OX * k); return { 1: [w(262, 0.4)], 2: [w(205, 0.35), w(300, 0.7)], 3: [w(178, 0.3), w(262, 0.55), w(345, 0.8)] }; };
+// a beast on four legs has its head low and out in front (D.ENEMIES .wide): it stands further back, or its face would be behind whoever's acting
+const reach = (id, k) => Math.round(((D.ENEMIES[id] || {}).wide || 0) * [1, 0.45, 0.1][k] * (OX > 8 ? 0.5 : 1));
 // people (thugs, witches, the possessed) stand human-sized, bosses only a touch bigger; the monsters stand bigger,
 // unless they're keeping up appearances (small). size (D.ENEMIES): any more on top, for the really big ones
 const isPerson = (e) => { const k = D.kindOf(e); return !k || k === 'witch' || !!e.human; };
 const bigFoe = (e) => e.boss && !e.small && !isPerson(e);
-const foeSc = (e) => (bigFoe(e) ? BOSS_SC : e.boss ? 2.12 : 2) * (e.size || 1) * (SW > A.W * 1.12 ? 0.9 : 1); // a touch smaller on a phone, so the names clear their heads
+const foeSc = (e) => (bigFoe(e) ? BOSS_SC : e.boss ? 2.12 : 2) * (e.size || 1) * (SW > A.W * 1.12 ? 0.9 * (e.three ? 0.88 : 1) : 1); // a touch smaller on a phone, so the names clear their heads, and more so when there are three of them
 const floorY = (e) => view.base + (bigFoe(e) ? 22 : e.boss ? 8 : 0);
 // the Acrobat hangs from a rope (D.ENEMIES .up: how far off the floor), until it lets go of him
 const footY = (e) => floorY(e) - (e.up ? e.up * (e.hp > 0 ? 1 : e.fallAt > clock() ? 1 - (1 - (e.fallAt - clock()) / e.fallMs) ** 2 : 0) : 0);
@@ -70,7 +72,8 @@ function battle(ids, opt) {
   A.ready(ids); // are their pictures really there? (art.js)
   const xs = slots()[ids.length];
   const snap = { ids, ...fightSnap() }; // for Fight again
-  B = { opt, snap, round: 0, guard: {}, wing: {}, ps: {}, foes: ids.map((id, k) => newFoe(id, xs[k], opt)) };
+  B = { opt, snap, round: 0, guard: {}, wing: {}, ps: {}, foes: ids.map((id, k) => newFoe(id, xs[k] + reach(id, k), opt)) };
+  if (ids.length > 2) B.foes.forEach((f) => { f.three = 1; });
   nameFoes(); B.foes.forEach((f) => metFoe(f.id)); if (opt.pose) B.foes[0].pose = opt.pose;
   B.as = {}; B.as2 = {}; view.wings = null; // the companions' status effects
   if (opt.foePr) B.foes.forEach((f) => { if (f.boss) { f.pr = opt.foePr; f.hidePr = false; } });
@@ -169,12 +172,15 @@ function updateTags() {
     bars.forEach((r) => { if (tx + tw > r.left && tx - tw < r.right) top = Math.max(top, px(r.bottom - sr.top + th + 5)); });
     // no room above a tall one: to the right of the head instead, so the tag doesn't hide the face
     const head = footY(f) - im.height * sc; let side = 0;
-    if (top > head + 7) {
+    if (top > head + 4) {
       const u = (sc / SW) * sr.width, w = sr.width < 900 ? Math.min(tw, 74) : tw; // on a phone a long name wraps there (.tag.side)
-      const clear = (x) => B.foes.every((o) => { if (o === f || o.hp <= 0) return true; const ox = sr.left + ((o.x + OX) / SW) * sr.width; return Math.abs(ox - x) > w + (o.tag && o.tag.offsetWidth ? o.tag.offsetWidth / 2 : 30); });
-      const x = Math.min(tx + headHalf(im, f.id) * u + w + 2, sr.right - 3 - w); // as far out as there's room for: past the hands if possible, past the face at least
-      if (x - w >= tx + im.width * 0.13 * u && clear(x)) { side = x - tx; top = Math.max(px(th + 4), head + px(th)); bars.forEach((r) => { if (x + w > r.left && x - w < r.right) top = Math.max(top, px(r.bottom - sr.top + th + 5)); }); }
+      const clear = (x) => B.foes.every((o) => { if (o === f || o.hp <= 0) return true; const ox = sr.left + ((o.x + OX) / SW) * sr.width, oi = A.enemy(o.id); return Math.abs(ox - x) > w + Math.min(26, headHalf(oi, o.id) * (scaleOf(oi, foeSc(o)) / SW) * sr.width * 0.8) && Math.abs(ox + (o.side || 0) - x) > w + (o.tag && o.tag.offsetWidth ? o.tag.offsetWidth / 2 : 30); }); // (their heads, and their tags wherever those are)
+      const h = headHalf(im, f.id) * u + w + 2, x = Math.min(tx + h, sr.right - 3 - w), l = tx - h; // as far out as there's room for: past the hands if possible, past the face at least
+      // to the right; or, with somebody else there, to the left, over the party's heads (they have their backs to you); or over the back of its own head: they all face left
+      const to = x - w >= tx + im.width * 0.13 * u && clear(x) ? x : l - w > sr.left + 3 && clear(l) ? l : x - w >= tx + im.width * 0.03 * u && clear(x) ? x : 0;
+      if (to) { side = to - tx; top = Math.max(px(th + 4), head + px(th)); bars.forEach((r) => { if (to + w > r.left && to - w < r.right) top = Math.max(top, px(r.bottom - sr.top + th + 5)); }); }
     }
+    f.side = side;
     if (!side && !f.tight && top > head + 2) { const ln = f.tag.querySelector('.ln'); if (ln && ln.offsetHeight > 17) f.tight = true; } // (on a phone, when a second line would be over its face: one line, cut short)
     f.tag.style.left = ((f.x + OX) / SW + side / (sr.width || 1)) * 100 + '%'; f.tag.style.top = (top / A.H) * 100 + '%';
     const sts = stNames(f.st).join(' · ');

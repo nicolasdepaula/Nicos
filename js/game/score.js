@@ -31,7 +31,7 @@ const PLACE_TUNE = tuned({
 // by who's in the fight: any one of them decides. The rest: 'boss' if somebody is one, 'witches', 'ghost' for spirits, 'stitched' for anybody made of several people, and 'battle'
 const FOE_TUNE = tuned({
   dread: 'stitched_girl',
-  daemon: 'mv_daemon mv_true infant_revenant bloated_mass',
+  daemon: 'mv_daemon mv_true infant_revenant bloated_mass hellhound horned_fiend infernal_cleric succubus brimstone_brute shadow_devil',
   carnival: 'showman acrobat tamer spinner birthday_boy',
   will: 'will will_two',
 });

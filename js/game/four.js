@@ -20,11 +20,12 @@ async function fourPick() {
   fourOpen = true; menu('', []);
   const el = document.createElement('div'); el.className = 'four';
   el.innerHTML = `<div class="fr-head"><small>Four stars</small><h2>Somebody is done holding back</h2></div>
-    <div class="fr-two">${FOUR.map((id) => { const a = D.ALLIES[id], F = FOUR_SAY[id]; return `<button class="fr-card ${F.tone}" data-id="${id}" aria-pressed="false"><img src="assets/scenes/${a.splash}.jpg" alt="" style="object-position:${SPLASH_POS[a.splash]}">
+    <div class="fr-two">${FOUR.map((id) => { const a = D.ALLIES[id], F = FOUR_SAY[id]; return `<button class="fr-card ${F.tone}" data-id="${id}" aria-pressed="false"><canvas class="fr-pic" width="1" height="1"></canvas>
       <span class="fr-in"><b>${F.name}</b><i class="fr-st">★★★★</i><span class="fr-pr">${prIcon(a.pr)} ${prName(a.pr)} · Level ${S.lvl + FOUR_UP}</span><span class="fr-ln">${F.line}</span>
       <span class="fr-sk">${fourSkills(id).map((k) => `<span><u>${esc(k.name)}</u> ${esc(k.brief)}</span>`).join('')}</span></span></button>`; }).join('')}</div>
     <div class="fr-foot"><p>Pick one. <b>This is for good.</b> They'll fight beside you like this on side missions and in free battle. The other goes on as before, and so does everybody in your party list.</p><button class="btn primary fr-go" disabled>Tap one of them</button></div>`;
   document.body.append(el); sfx('aura');
+  el.querySelectorAll('.fr-card').forEach((b) => pixelCanvas(b.querySelector('.fr-pic'), A.hero('standard', D.ALLIES[b.dataset.id].sheet), b.clientHeight * 0.92)); // (as they stand in a fight: the splash art is for the entrance)
   const id = await new Promise((done) => {
     let sel = null; const go = el.querySelector('.fr-go'), t0 = performance.now();
     el.querySelectorAll('.fr-card').forEach((b) => b.addEventListener('click', () => {

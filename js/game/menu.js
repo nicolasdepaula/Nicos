@@ -97,7 +97,7 @@ const SPLASH_POS = { splash_apeiron: '74% 30%', isabella: '36% 20%', grenkovspla
 // one of you: their picture, and Status / Gear (and the hero's Abilities, greyed out until Grenkov's library) beside it
 function memberView(body) {
   const who = DK.who, pt = party(), other = pt.length > 1 ? pt[(pt.indexOf(who) + 1) % pt.length] : null;
-  const spl = isMate(who) ? AL(who).splash : heroSplash(), im = spl && A.img['art_' + spl];
+  const spl = !isMate(who) ? heroSplash() : splashOut(idOf(who)) ? AL(who).splash : null, im = spl && A.img['art_' + spl];
   const subs = [['status', 'Status'], ['gear', 'Gear']].concat(who === 'hero' && !FREE ? [['abil', 'Abilities']] : []);
   if (DK.sub === 'skills' || (DK.sub === 'abil' && (who !== 'hero' || !abOpen()))) DK.sub = 'status';
   body.innerHTML = `<div class="mem${im ? '' : ' nosplash'}">

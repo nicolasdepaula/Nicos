@@ -153,16 +153,21 @@ const GALLERY = [
 // how far a save is, step by step (chapter × 100 + step), and when each picture has surely been seen
 const STEPS = { 1: [null, 'inside', 'offer', 'site', 'foreman', 'mission', 'return', 'call', 'blanche', 'night', 'house', 'spawn', 'yard', 'cellar', 'after'], 2: [null, 'grenkov', 'town', 'partner', 'kaz', 'dealer', 'teran', 'bar', 'daemon', 'daemon2', 'after'], 3: [null, 'out', 'laundry', 'library', 'roam', 'caller', 'vellgate', 'cemetery', 'cem2', 'roam2', 'john', 'cassian', 'gryphon', 'roam3', 'toilet', 'office'], 4: [null, 'rank', 'free'] };
 const galProg = (s) => (!s || !s.ch ? 0 : s.ch * 100 + Math.max(0, (STEPS[s.ch] || []).indexOf(s.chStep ?? null)));
-const ART_AT = { room_day: 109, room_grey: 301, room_night: 308, past_cultist: 100, past_pair: 100, past_cellar: 100, past_ghosts: 100, city: 100, walk: 100, reach: 100, ghosts: 100, sit: 100, street: 100, fight: 100, splash: 100, morning: 101, cityday: 101, lantern: 101, door: 101, parlour: 101, lesson: 103, home: 104, site: 104, scaffold: 104, meet: 105, isabella: 105, farewell: 107,
+const ART_AT = { room_day: 109, room_grey: 301, room_night: 308, past_cultist: 100, past_pair: 100, past_cellar: 100, past_ghosts: 100, city: 100, walk: 100, reach: 100, ghosts: 100, sit: 100, street: 100, fight: 100, splash: 100, morning: 101, cityday: 101, lantern: 101, door: 101, parlour: 101, lesson: 103, home: 104, site: 104, scaffold: 104, meet: 105, farewell: 107,
   busstop: 109, avenue: 109, hug: 109, blanche: 109, clinic: 109, nightcity: 110, hhouse: 110, hinside: 110, yard: 113, trapdoor: 113, photo: 114, cellar: 114, cellar_dark: 114, shed: 114, leave: 200,
-  cereal: 201, missions: 202, kaz: 204, kazsplash: 204, kazbus: 205, purrsec: 206, purrshop: 206, bar: 208, barmad: 208, barbg: 208, jukebox: 208, truedaemon: 210, aftermath: 210, recovery: 210,
-  splash_kratos: 301, splash_metanoia: 301, splash_harmonia: 301, splash_genesis: 301, splash_gnosis: 301, splash_apeiron: 301, map_day: 301, map_night: 301, grenkovsplash: 301, blanchesplash: 301, laundry: 303, library_gren: 303, library: 304, vellgate: 306, kazmeals: 306, vellhall: 306, winniesign: 306, winniesplash: 306, cemetery: 307, tombs: 307, cemparty: 308, mausoleum: 308, revenant: 308, cemhurt: 309, john_door: 311, john_look: 311, lantern_wet: 311, cassian: 312, cassian_hall: 312, gryphon: 312, drama2: 312, toilet_girl: 315, stitches: 315, toilet: 315, oath_john: 315, johnsplash: 400, ranks: 401 };
+  cereal: 201, missions: 202, kaz: 204, kazbus: 205, purrsec: 206, purrshop: 206, bar: 208, barmad: 208, barbg: 208, jukebox: 208, truedaemon: 210, aftermath: 210, recovery: 210,
+  splash_kratos: 301, splash_metanoia: 301, splash_harmonia: 301, splash_genesis: 301, splash_gnosis: 301, splash_apeiron: 301, map_day: 301, map_night: 301, laundry: 303, library_gren: 303, library: 304, vellgate: 306, kazmeals: 306, vellhall: 306, winniesign: 306, cemetery: 307, tombs: 307, cemparty: 308, mausoleum: 308, revenant: 308, cemhurt: 309, john_door: 311, john_look: 311, lantern_wet: 311, cassian: 312, cassian_hall: 312, gryphon: 312, drama2: 312, toilet_girl: 315, stitches: 315, toilet: 315, oath_john: 315, ranks: 401 };
 const artSeenSet = () => { try { return JSON.parse(localStorage.getItem(STORE.gallery)) || {}; } catch (e) { return {}; } };
 function artSeen(k) { if (SLOT === 'wip') return; const m = artSeenSet(); if (m[k]) return; m[k] = 1; try { localStorage.setItem(STORE.gallery, JSON.stringify(m)); } catch (e) { /* storage blocked */ } }
+// has somebody had their entrance (reveal.js) in this save? Their splash art isn't shown anywhere before it: not on the title, in the gallery, on the party page or in free battle
+const JOINED = { isabella: (s) => galProg(s) >= 105, kaz: (s) => galProg(s) >= 204, grenkov: (s, k) => k.twoIn || galProg(s) >= 305, blanche: (s, k) => k.twoIn || galProg(s) >= 305, winnie: (s, k) => k.witches, john: (s, k) => k.cassian || k.johnIn, sayu: (s, k) => k.sayuIn };
+const joinedIn = (id, s) => !!s && (!JOINED[id] || !!JOINED[id](s, s.seen || {}));
+const splashOut = (id) => joinedIn(id, FREE ? JSON.parse(FREE.base) : S);
 function galleryAll() {
+  const whose = Object.fromEntries(Object.keys(JOINED).map((id) => [D.ALLIES[id].splash, id]));
   const seen = artSeenSet(), far = Math.max(0, ...slotList().filter((x) => x.s).map((x) => galProg(x.s))), got = achGot();
   const secret = Object.fromEntries(ACH.filter((a) => a[4] && a[4].reward).map((a) => [a[4].reward, a[0]]));
-  return GALLERY.flatMap(([ch, list]) => list.map(([k, t]) => ({ k, t, ch, secret: !!secret[k], open: secret[k] ? !!got[secret[k]] : !!seen[k] || (k in ART_AT && far >= ART_AT[k] && slotList().some((x) => x.s)) })));
+  return GALLERY.flatMap(([ch, list]) => list.map(([k, t]) => ({ k, t, ch, secret: !!secret[k], open: secret[k] ? !!got[secret[k]] : whose[k] ? slotList().some((x) => joinedIn(whose[k], x.s)) : !!seen[k] || (k in ART_AT && far >= ART_AT[k] && slotList().some((x) => x.s)) })));
 }
 function gallery() {
   sfx('blip');

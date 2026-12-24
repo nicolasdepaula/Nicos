@@ -193,8 +193,7 @@ async function afterForeman() {
   await ask('...', P.meetAsk());
   await talk(P.meet2());
   await ask('...', P.meetAsk2());
-  // she's with you now: her picture, then the site
-  setArt('isabella', 900); await sleep(1100);
+  // she's with you now: her entrance, then the site (her picture is part of it: not before)
   await welcome([{ id: 'isabella',
     html: 'She fights beside you, on her own turn, with her own gear. Her sword is Colada, and it never leaves her hand. Her oath skills call the rest of the set. For three rounds, Second Blade strikes after each of her attacks, or Guardian Blade takes part of every blow aimed at her. All of Colada calls every one of them, at one enemy.' }]);
   setArt('site', 1200); await sleep(600);

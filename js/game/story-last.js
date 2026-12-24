@@ -428,5 +428,5 @@ async function lastEnd() {
   const { morning, shut, goal } = NEXT;
   NEXT.morning = async () => { if (!lastOn()) return morning(); await lastDay(); return true; };
   NEXT.shut = () => lastOn() || shut();
-  NEXT.goal = () => (S.ch === 4 && S.fin && S.fin.solved ? (S.fin.last ? ['The days are yours', 'Will Parris is at rest. Missions, friends, a rest: whatever you like.'] : ['The river road', `They're the major arcana, and today's is ${ARC[S.fin.solved].real}. Stop him before he gets to ${lastPlace()[0]}.`]) : goal());
+  NEXT.goal = () => (S.ch === 4 && S.fin && S.fin.solved ? (S.fin.last ? ['The days are yours', 'Will Parris is at rest. Missions, friends, a rest: whatever you like. Chapter 5 is waiting at home: only its beginning, so far.'] : ['The river road', `They're the major arcana, and today's is ${ARC[S.fin.solved].real}. Stop him before he gets to ${lastPlace()[0]}.`]) : goal());
 }

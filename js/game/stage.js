@@ -7,7 +7,7 @@
 // a fresh stage for a new place: nobody on it, nothing left over from the scene before.
 // extra: anything else to set (art: null drops the story picture, hero: 'front' puts him on stage...)
 function clearStage(scene, extra = {}) {
-  Object.assign(view, { scene, hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false, hush: false, still: false, over: false, memory: false, linger: false, dream: null, pale: null, rainTo: null, looms: [], azure: 0, live: false, rest: null, faint: null, wings: null, drain: 0 }, extra);
+  Object.assign(view, { scene, hero: null, enemies: [], sayu: false, spirits: [], echo: null, hold: false, solo: false, pour: false, hush: false, still: false, over: false, memory: false, linger: false, dream: null, pale: null, rainTo: null, fair: false, looms: [], azure: 0, live: false, rest: null, faint: null, wings: null, drain: 0 }, extra);
   if (view.dread) dread(0, 900);
 }
 let stage = null; // {cv, ctx, ov, view}
@@ -606,7 +606,7 @@ function drawScene(x, W, H) {
 }
 // places with a painting: one to talk (or just linger) in front of, and one to fight in
 const DRIZZLE = new Set(['john_street', 'cityday', 'lantern', 'door', 'farewell', 'busstop', 'avenue', 'aff_kaz', 'burial']); // daytime pictures: a light rain, not a storm (how hard: RAIN, weather.js)
-const INDOOR = new Set(['room_night', 'room_day', 'room_grey', 'past_cultist', 'past_pair', 'past_cellar', 'ilm_table', 'dream', 'dark', 'aff_winnie', 'mausoleum', 'revenant', 'parlour', 'lesson', 'ranks', 'hug', 'blanche', 'clinic', 'house', 'hinside', 'photo', 'cellar', 'cellar_dark', 'shed', 'cereal', 'missions', 'kaz', 'kazbus', 'purrsec', 'purrshop', 'bar', 'barmad', 'barbg', 'jukebox', 'truedaemon', 'aff_grenkov', 'aff_blanche', 'aff_purrsec', 'billy_cafe', 'aff_billy', 'vellhall', 'winniesign', 'library', 'library_gren', 'laundry', 'recovery', 'aftermath', 'morning', 'cassian_hall', 'gryphon', 'drama1', 'drama2', 'toilet_girl', 'stitches', 'toilet', 'oath_john', 'stacks', 'stacks_blanche', 'stacks_lady', 'irene', 'council', 'stuck', 'grenkov_tells', 'oath_sayu', 'sayusplash']);
+const INDOOR = new Set(['room_night', 'room_day', 'room_grey', 'room_empty', 'past_cultist', 'past_pair', 'past_cellar', 'ilm_table', 'dream', 'dark', 'aff_winnie', 'mausoleum', 'revenant', 'parlour', 'lesson', 'ranks', 'hug', 'blanche', 'clinic', 'house', 'hinside', 'photo', 'cellar', 'cellar_dark', 'shed', 'cereal', 'missions', 'kaz', 'kazbus', 'purrsec', 'purrshop', 'bar', 'barmad', 'barbg', 'jukebox', 'truedaemon', 'aff_grenkov', 'aff_blanche', 'aff_purrsec', 'billy_cafe', 'aff_billy', 'vellhall', 'winniesign', 'library', 'library_gren', 'laundry', 'recovery', 'aftermath', 'morning', 'cassian_hall', 'gryphon', 'drama1', 'drama2', 'toilet_girl', 'stitches', 'toilet', 'oath_john', 'stacks', 'stacks_blanche', 'stacks_lady', 'irene', 'council', 'stuck', 'grenkov_tells', 'oath_sayu', 'sayusplash']);
 const SQUARE = new Set(['john_rain1', 'john_rain2', 'john_photo', 'john_smile']); // drawn whole, with a dim blur of themselves either side
 const WHOLE = new Set(['photo', 'trapdoor', 'drama1', 'drama2', 'townhall_walk1', 'townhall_walk2', 'townhall_walk3']); // pictures shown whole, on black, however wide the screen
 // dry(k): no rain on k. The old cemetery: dry the first night (the moon is out), pouring the second

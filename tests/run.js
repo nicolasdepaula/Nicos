@@ -841,6 +841,18 @@ const TESTS = {
     if (r.boots || r.brig !== 1 || r.band || r.cash !== r.want || !r.cheap) throw new Error('selling: ' + JSON.stringify(r));
     await bot.click(/^Done/); if (!(await p.evaluate(() => window.left))) throw new Error('no way out of the shop');
   },
+  // chapter 5's beginning (story-ch5.js): offered at home once chapter 4 is over and not before, played to its last card on a sunny day, and back home with nothing changed
+  async five(bot) {
+    const { p } = bot, need = (ok, m) => { if (!ok) throw new Error(m); };
+    await bot.seed((s) => { Object.assign(s, { ch: 4, chStep: 'free', tut: 0, lvl: 16, fin: { last: 1, solved: 7, n: 7, day: 9, seen: {}, clues: [] }, day: { n: 12, t: 0, w: 'rain', home: 1 } }); Object.assign(s.seen, { map: 1, wren: 1, billy: 1, stock: 1, rank: 9, full: 1, four: 'grenkov_full', oldman3: 1 }); });
+    await p.waitForFunction(() => S && [...document.querySelectorAll('.menu button')].some((b) => /Chapter 5/.test(b.textContent)), null, { timeout: 30000 });
+    need(await p.evaluate(() => { const l = S.fin.last; S.fin.last = 0; const no = !fiveReady(); S.fin.last = l; return no && fiveReady(); }), 'offered at the wrong time');
+    const was = await p.evaluate(() => { window.arts = String(P.sixMonths().map((l) => l[3] || '')); window.cards = []; setInterval(() => { if (view.art === 'cityday') window.fair = wx() === 'sun' && rainBase('cityday', 1) === 0; }, 50); const t0 = titleCard; titleCard = (a, b, o) => { cards.push(a + '/' + b); return t0(a, b, o); }; return JSON.stringify([S.day, S.ch, S.chStep, S.xp, S.lvl]); });
+    await wait(700); await bot.click(/^Chapter 5/); need(await playUntil(bot, () => p.evaluate(() => cards.length === 1), { ms: 15000, policy: async () => true }), 'it never started');
+    need(await playUntil(bot, () => p.evaluate(() => cards.length === 2 && !view.fair && [...document.querySelectorAll('.menu button')].some((b) => /Head out/.test(b.textContent))), { ms: 60000, policy: async () => true }), 'it never came back home');
+    const r = await p.evaluate(() => ({ now: JSON.stringify([S.day, S.ch, S.chStep, S.xp, S.lvl]), arts, cards, fair: window.fair }));
+    need(r.now === was, 'something changed: ' + r.now + ' / ' + was); need(r.fair, 'not a sunny day'); need(r.cards.join('|') === 'Raincourt/Chapter 5|WIP/Thanks for playing', 'cards: ' + r.cards); need(['room_grey', 'room_empty', 'ch5_flat', 'ch5_witches', 'ch5_training', 'ch5_blanche', 'ch5_isabella'].every((k) => r.arts.includes(k)), 'pictures: ' + r.arts);
+  },
   // the scenes: what moves in a picture is only what would (weather, water, cloth outdoors, flames), it rains where it should and as hard as it should, the words of a talk are all there however they come in, and the effects come back after a slow patch
   async alive(bot) {
     const { p } = bot;
@@ -898,7 +910,7 @@ const TESTS = {
     await p.unroute(F); for (let i = errors.length; i--;) if (/ERR_FAILED|missing image/.test(errors[i])) errors.splice(i, 1); // (the ones this test made)
   },
 };
-const QUICK = ['boot', 'steps', 'storage', 'saves', 'free', 'boss', 'rites', 'jobs', 'table', 'knit', 'sayu', 'full', 'loop', 'skills', 'oaths', 'john', 'arc', 'shop', 'music', 'alive', 'sheets'];
+const QUICK = ['boot', 'steps', 'storage', 'saves', 'free', 'boss', 'rites', 'jobs', 'table', 'knit', 'sayu', 'full', 'five', 'loop', 'skills', 'oaths', 'john', 'arc', 'shop', 'music', 'alive', 'sheets'];
 
 // ------------------------------------------------------------------ run them
 (async () => {

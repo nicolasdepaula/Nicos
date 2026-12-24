@@ -55,7 +55,7 @@ const shuffled = (a) => a.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q
 const periodName = (t = S.day.t) => PERIODS[t][0];
 // the weather: Raincourt rains more often than not. Only the map shows it (for now)
 const WEATHER = { rain: ['☂', 'Rain'], cloud: ['☁', 'Cloudy'], sun: ['☀', 'Sunny'] };
-const wx = () => (S.day && S.day.w) || 'rain';
+const wx = () => (view.fair ? 'sun' : S.day && S.day.w) || 'rain';
 // his room, with nobody on the couch: by the time of day and the weather outside. Most of what happens at home happens in front of this; he's in the picture himself only
 // where the story has him on the couch, and on one free morning in five or so (home, morning, cereal)
 const homeArt = () => (S && S.day && S.day.t !== 2 ? (wx() === 'sun' ? 'room_day' : 'room_grey') : 'room_night');
@@ -543,8 +543,9 @@ async function hangout(m = S.day.mate) {
 }
 async function homeVisit() {
   const v = await popup({ kicker: 'Home', title: 'Your place', body: 'A couch, a bowl, and a lock that mostly works.', foot: `⏱ A rest takes the ${periodName()}, ${afterK(1)}. Calling it a day ends it here.`,
-    buttons: [{ label: 'Rest a while', primary: true, value: 'rest' }, { label: 'Call it a day', value: 'sleep' }, { label: 'Not now', value: null }] });
+    buttons: [{ label: 'Rest a while', primary: true, value: 'rest' }, { label: 'Call it a day', value: 'sleep' }, ...(fiveReady() ? [{ label: 'Chapter 5 (WIP)', value: 'five' }] : []), { label: 'Not now', value: null }] });
   if (v === 'rest') { fullHeal(); drawHud(); return spend(1, `You nap on the couch for a few hours. <b>Full HP and SP.</b>`); }
+  if (v === 'five') return chapter5(); // (story-ch5.js)
   if (v === 'sleep') { menu('', []); S.day.t = 3; save(); return endDay(); }
 }
 // the day's over: home, to sleep; and the next one starts on the couch
@@ -605,7 +606,7 @@ async function wakeUp3(dark) {
     menu('', []); S.day.home = 0; save();
     if (S.day.n >= 3 && !S.seen.billy) await billyMeet(); // the third morning: coffee, and a new friend
     const e = await blackIn(1000); cityMap(); blackOut(e, 1200, false);
-  } }]);
+  } }, ...(fiveReady() ? [{ label: 'Chapter 5', help: 'Six months later. Work in progress: just the beginning, and then you\'re back here.', brief: 'Six months later (work in progress)', on: chapter5 }] : [])]);
   quitOk = true;
 }
 

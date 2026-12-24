@@ -20,12 +20,13 @@ const freeSky = () => !!(S && S.day) && !view.pour && roaming(); // (story-ch3.j
 function rainTo(level, ms = 3000) { view.rainTo = level == null ? null : { from: sky.lv, to: level, t0: clock(), ms: Math.max(1, ms / OPT.speed) }; }
 const sky = { key: null, lv: 0, now: 0, run: 0, drops: [], last: 0 };
 function rainBase(key, kind) { // kind: 0 none, 1 drizzle, 2 rain
+  if (view.fair) return 0; // the story says it's a nice day
   const by = freeSky() && BY_DAY[key]; if (by) return by[wx()] ?? 0.4;
   if (!kind) return 0;
   const own = RAIN[key] ?? (kind === 1 ? 0.24 : 0.6); return view.pour ? Math.max(own, 0.5) : own;
 }
 // what's running down a window: as hard as it's coming down outside. Your own on a free day: the day's weather
-const paneRain = (key) => (/^(home|room_)/.test(key) && freeSky() ? { rain: 1, cloud: key === 'room_grey' ? 0 : 0.25, sun: 0 }[wx()] ?? 1 : 1);
+const paneRain = (key) => (view.fair ? 0 : /^(home|room_)/.test(key) && freeSky() ? { rain: 1, cloud: /^room_(grey|empty)$/.test(key) ? 0 : 0.25, sun: 0 }[wx()] ?? 1 : 1);
 function rainLevel(key, kind, t) { // what it is right now: it swells and slackens by itself, and the wind brings it on
   const r = view.rainTo; let lv = kind || (freeSky() && BY_DAY[key]) ? rainBase(key, kind) : 0;
   if (r && kind) { const a = r.from + (r.to - r.from) * ease01((t - r.t0) / r.ms); lv = a; }

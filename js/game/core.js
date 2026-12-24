@@ -241,7 +241,7 @@ function newState(name, skipTutorial, job, dif = 'normal') {
     items: { bandage: 2, energy: 1 },
     // gear: what each of you wears (ids from WEAPONS / GEAR), and the spare pieces you carry
     eq: { hero: { ...noGear(), torso: 'hoodie', legs: 'jeans', feet: 'sneakers' }, ally: { ...noGear(), torso: 'leather_jacket', feet: 'combat_boots' }, ally2: noGear() },
-    sore: {}, inv: {}, abil: {}, known: {}, dex: {}, cdx: {}, play: 0, wins: 0, rites: noRites(), // sore: how whoever's left the party was when they did (applyParty())
+    sore: {}, cast: {}, inv: {}, abil: {}, known: {}, dex: {}, cdx: {}, play: 0, wins: 0, rites: noRites(), // sore: how whoever's left the party was when they did (applyParty())
   };
   if (job && D.JOBS[job]) { s.job = job; s.base[D.JOBS[job].attr] += 2; } // what he does for a living: +2 to one attribute
   s.hp = s.base.maxHp + 4 * s.base.vit; s.sp = s.base.maxSp + 2 * s.base.wil;
@@ -253,12 +253,12 @@ const itemOf = (id) => D.WEAPONS[id] || D.GEAR[id];
 const slotOf = (id) => (D.WEAPONS[id] ? 'weapon' : D.GEAR[id].slot);
 const worn = (who) => Object.values(S.eq[who]).filter(Boolean).map(itemOf);
 // moves past the basics: the hero's (D.SKILLS) and each companion's own (AL(who).tree, in D.ALLY_SKILLS),
-// all learned on their own as the hero levels up
+// all learned on their own as they level up
 const skillDefs = (who) => (isMate(who) ? D.ALLY_SKILLS : D.SKILLS);
-const treeOf = (who) => (isMate(who) ? AL(who).tree || [] : Object.keys(D.SKILLS));
-const learned = (who) => Object.fromEntries(treeOf(who).filter((id) => S.lvl >= (skillDefs(who)[id].lvl || 1)).map((id) => [id, 1]));
+const treeOf = (who) => (isMate(who) ? AL(who).tree || (eased(who) ? D.ALLIES[AL(who).of].tree : []) : Object.keys(D.SKILLS));
+const learned = (who) => Object.fromEntries(treeOf(who).filter((id) => lvOf(who) >= (skillDefs(who)[id].lvl || 1)).map((id) => [id, 1]));
 // the oath skills somebody can use: the fourth one comes at level 15 (lvl)
-const oathReady = (k) => !k.lvl || (!!S && S.lvl >= k.lvl);
+const oathReady = (k, lvl) => !k.lvl || (!!S && (lvl ?? S.lvl) >= k.lvl); // (lvl: theirs, for a companion)
 const listOf = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0] || ''); // this, that and the other
 const oathsOf = (who) => (isMate(who) ? AL(who).skills.map((id) => D.ALLY_SKILLS[id]) : S && S.oath ? D.OATH_SKILLS[S.oath] : []);
 // the companions' learned passive moves (+2 Guard and the like)
@@ -288,7 +288,7 @@ const derived = (k, get) => (k === 'maxHp' ? 4 * get('vit') : k === 'maxSp' ? 2 
 const lighter = (who) => (B && bst(who) && bst(who).burden > 0 ? 6 : 0); // Sharing the Burden: Blanche has some of the weight
 const stat = (k) => (S.base[k] || 0) + (k === 'agi' ? lighter('hero') : 0) + bonus('hero', k) + prBonus('hero', k) + abStat(k) + derived(k, stat);
 // the companions: two slots beside the hero. 'ally' (S.allyId, S.ally, S.eq.ally) and 'ally2'
-// (S.allyId2, S.ally2, S.eq.ally2). They grow with the hero's level; S.ally / S.ally2 hold their
+// (S.allyId2, S.ally2, S.eq.ally2). They grow with their own level (S.cast); S.ally / S.ally2 hold their
 // current HP / SP while they're in the party (null when the slot is empty)
 const MATES = ['ally', 'ally2'];
 const isMate = (who) => who === 'ally' || who === 'ally2';
@@ -297,7 +297,16 @@ const boundOf = (who, slot) => (isMate(who) && ((AL(who) || {}).bound || {})[slo
 const bareHands = (who) => isMate(who) && !!(AL(who) || {}).bare; // John: no weapon, ever
 const idOf = (who) => (who === 'ally2' ? S && S.allyId2 : (S && S.allyId) || 'sayu');
 const AL = (who = 'ally') => D.ALLIES[idOf(who) || 'sayu'];
-const aStat = (k, who = 'ally') => (AL(who).base[k] ?? 2) + (k === 'agi' ? lighter(who) : 0) + Math.floor((AL(who).grow[k] || 0) * (S.lvl - 1)) + bonus(who, k) + prBonus(who, k) + derived(k, (j) => aStat(j, who));
+// levels: S.lvl is the hero's, S.cast[id] = { lvl, xp } everybody else's. Until the party is yours to pick (rosterOpen(), city.js), and until somebody's first XP after joining, they're
+// at the hero's level. Whoever fights beside him gets the same XP he does; whoever doesn't gets BENCH_XP of it, so nobody falls far behind (gainXp(), combat.js)
+const BENCH_XP = 0.75;
+const lvFor = (id) => (S && S.cast && S.cast[id] ? S.cast[id].lvl : S ? S.lvl : 1);
+const lvOf = (who) => (isMate(who) ? lvFor(idOf(who)) : S.lvl);
+const castFor = (id, lvl, xp = 0) => ((S.cast = S.cast || {})[id] = S.cast[id] || { lvl, xp });
+const realOf = (id) => (D.ALLIES[id] || {}).of || id; // who somebody is when they are holding back (four.js): their gear, wounds and bonds are the same person's
+const oneEach = (ids) => ids.filter((id, i) => ids.findIndex((o) => realOf(o) === realOf(id)) === i); // never two of the same person
+const eased = (who) => !!(AL(who).own && S.seen && S.seen.four); // not holding back, but not in the last fight either: their everyday numbers
+const aStat = (k, who = 'ally') => ((eased(who) ? AL(who).own : AL(who)).base[k] ?? 2) + (k === 'agi' ? lighter(who) : 0) + Math.floor(((eased(who) ? AL(who).own : AL(who)).grow[k] || 0) * (lvOf(who) - 1)) + bonus(who, k) + prBonus(who, k) + derived(k, (j) => aStat(j, who));
 const realId = (who) => AL(who).of || idOf(who); // who they are, whether or not they're holding back (D.ALLIES: of)
 const statOf = (who, k) => (isMate(who) ? aStat(k, who) : stat(k));
 const mate = (who) => (isMate(who) ? S[who] : S); // whoever's HP / SP
@@ -315,12 +324,12 @@ function joinAlly(who = 'ally') { S[who] = { hp: aStat('maxHp', who), sp: aStat(
 function setAlly(id, gear, who = 'ally') {
   const key = who === 'ally2' ? 'allyId2' : 'allyId', was = who === 'ally2' ? S.allyId2 : S.allyId || 'sayu';
   if (was === id) return;
-  S.gear = S.gear || {}; if (was && S.eq[who]) S.gear[was] = S.eq[who];
-  S[key] = id; S.eq[who] = S.gear[id] || { ...noGear(), ...gear };
+  S.gear = S.gear || {}; if (was && S.eq[who]) S.gear[realOf(was)] = S.eq[who];
+  S[key] = id; S.eq[who] = S.gear[realOf(id)] || { ...noGear(), ...gear };
   Object.assign(S.eq[who], (D.ALLIES[id] || {}).bound || {}); // what's theirs alone (Colada) is always in hand
 }
 // the second slot empties (they keep their gear for later)
-function dropAlly2() { if (S.allyId2) { S.gear = S.gear || {}; S.gear[S.allyId2] = S.eq.ally2; } S.ally2 = null; S.allyId2 = null; S.eq.ally2 = noGear(); }
+function dropAlly2() { if (S.allyId2) { S.gear = S.gear || {}; S.gear[realOf(S.allyId2)] = S.eq.ally2; } S.ally2 = null; S.allyId2 = null; S.eq.ally2 = noGear(); }
 // everyone back to full
 function fullHeal() { S.sore = {}; S.hp = stat('maxHp'); S.sp = stat('maxSp'); matesIn().forEach((w) => { S[w].hp = aStat('maxHp', w); S[w].sp = aStat('maxSp', w); }); }
 // after a defeat: everyone back on their feet, with half their HP at least, and their SP
@@ -328,7 +337,7 @@ function comeTo() {
   S.hp = Math.max(S.hp, Math.ceil(stat('maxHp') / 2)); S.sp = stat('maxSp');
   matesIn().forEach((w) => { S[w].hp = Math.max(S[w].hp, Math.ceil(aStat('maxHp', w) / 2)); S[w].sp = aStat('maxSp', w); });
 }
-const xpNext = () => Math.round(25 * S.lvl ** 1.6);
+const xpNext = (lvl = S.lvl) => Math.round(25 * lvl ** 1.6);
 // The save: one per slot. Each save first copies the one before it to <key>-bak, and a save that
 // can't be read falls back to that copy. Saving never throws (storage can be full or blocked)
 let saveWarned = false;
@@ -375,6 +384,7 @@ function saveFrom(raw) { // the same for the text of one, wherever it comes from
     if (!DIFFS[s.diff]) s.diff = 'normal'; // older saves: the game as it was
     if (s.cem === undefined) s.cem = null; // chapter 3, the old cemetery: what's left to find (story-ch3.js)
     s.sch = s.sch || null; // St. Cassian's College (story-ch3.js)
+    s.cast = s.cast || {}; // everybody's own level (older saves: they all start from his)
     s.rites = Object.assign(noRites(), s.rites); // the rites (rites.js: riteKnown() goes by how far along he is, for saves from before them)
     s.fin = s.fin || null; // the end of act 1
     if (s.fin && s.seen && (s.fin.n > 4 || (s.fin.seen || {})[4])) s.seen.sayuIn = 1; // (saves from before Sayu joined in on the fourth day)

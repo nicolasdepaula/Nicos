@@ -371,6 +371,7 @@ const lastFight = (k) => new Promise((won) => {
 function swapTwo(to) {
   MATES.forEach((w) => { const id = to(idOf(w)); if (!S[w] || !id || !D.ALLIES[id] || id === idOf(w)) return; S[w === 'ally' ? 'allyId' : 'allyId2'] = id; S[w].hp = Math.min(S[w].hp, aStat('maxHp', w)); S[w].sp = Math.min(S[w].sp, aStat('maxSp', w)); });
 }
+const letGoOne = (w) => { if (S[w] && idOf(w) === realOf(S.seen.four)) S[w === 'ally' ? 'allyId' : 'allyId2'] = S.seen.four; }; // (after a story fight they sat out: battle())
 const letGo = () => swapTwo((id) => id + '_full'), holdBack = () => swapTwo((id) => (D.ALLIES[id] || {}).of);
 // what's left of him. The colour goes out of the picture while they talk, and the last of it when he does
 async function lastWords() {
@@ -417,7 +418,8 @@ async function lastEnd() {
   const F = S.fin; menu('', []);
   const c = await titleCard('Chapter 4 · The World on a String', 'End', { fadeIn: 4800, hold: 3000, keep: true });
   F.last = 1; const was = F.was || []; delete F.was; delete F.stage; view.still = false; holdBack(); applyParty(was); fullHeal(); S.day.home = 0; save(); document.body.classList.remove('bare');
-  await popup({ kicker: 'Chapter 4', title: 'The World on a String', stamp: '★', html: `You worked it out on day ${F.solved}. Will Parris was at ${Math.round(arcPower() * 100)}% of his strength.<br><br>In <b>free battle</b> you can now pick Mr. Grenkov and Blanche as they really are: four stars.`, foot: 'The days are yours again.' });
+  await popup({ kicker: 'Chapter 4', title: 'The World on a String', stamp: '★', html: `You worked it out on day ${F.solved}. Will Parris was at ${Math.round(arcPower() * 100)}% of his strength.<br><br>The days are yours again.`, foot: 'And there\'s one more thing.' });
+  await fourPick(); // (four.js)
   cityMap(); blackOut(c, 1400, false);
 }
 

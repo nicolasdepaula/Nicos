@@ -71,8 +71,9 @@ const newFoe = (id, x, { hpMul = 1, atkMul = 1, scale = false, eidPr = null } = 
 function battle(ids, opt) {
   A.ready(ids); // are their pictures really there? (art.js)
   const xs = slots()[ids.length];
+  const held = opt.story && !opt.four && S.seen.four ? MATES.find((w) => S[w] && idOf(w) === S.seen.four) : null; if (held) holdBack(); // a main story fight: their usual self, until it's over (four.js)
   const snap = { ids, ...fightSnap() }; // for Fight again
-  B = { opt, snap, round: 0, guard: {}, wing: {}, ps: {}, foes: ids.map((id, k) => newFoe(id, xs[k] + reach(id, k), opt)) };
+  B = { opt, snap, held, round: 0, guard: {}, wing: {}, ps: {}, foes: ids.map((id, k) => newFoe(id, xs[k] + reach(id, k), opt)) };
   if (ids.length > 2) B.foes.forEach((f) => { f.three = 1; });
   nameFoes(); B.foes.forEach((f) => metFoe(f.id)); if (opt.pose) B.foes[0].pose = opt.pose;
   B.as = {}; B.as2 = {}; view.wings = null; // the companions' status effects
@@ -221,11 +222,11 @@ function attacks(who) {
 }
 // the moves under Oath Skills (in Isabella's lesson, opt.colada, only the two it's about): the hero's oath skills and the moves he has learned; strikes use the weapon's main damage type
 function mySkills(who = 'hero') {
-  if (isMate(who)) return AL(who).skills.filter((k) => oathReady(D.ALLY_SKILLS[k]) && (!(B && B.opt.colada) || D.ALLY_SKILLS[k].kind === 'colada')).concat(Object.keys(learned(who)).filter((id) => !D.ALLY_SKILLS[id].passive)).map((id) => D.ALLY_SKILLS[id])
+  if (isMate(who)) return AL(who).skills.filter((k) => oathReady(D.ALLY_SKILLS[k], lvOf(who)) && (!(B && B.opt.colada) || D.ALLY_SKILLS[k].kind === 'colada')).concat(Object.keys(learned(who)).filter((id) => !D.ALLY_SKILLS[id].passive)).map((id) => D.ALLY_SKILLS[id])
     .map((k) => (k.throw || k.armed ? { ...k, armed: true, wid: weaponOf(who) } : k));
   const w = weaponOf('hero'), main = w ? D.WEAPONS[w].hits[0][0] : 'blunt';
   const cheap = abTop('angel') ? 1 : 0; // Answered Prayer: oath skills a point cheaper
-  return (S.oath ? D.OATH_SKILLS[S.oath].filter(oathReady).map((k) => ({ ...k, sp: k.sp ? Math.max(1, k.sp - cheap) : k.sp, armed: false, wid: null })) : []).concat(Object.keys(learned('hero')).map((id) => D.SKILLS[id])
+  return (S.oath ? D.OATH_SKILLS[S.oath].filter((k) => oathReady(k)).map((k) => ({ ...k, sp: k.sp ? Math.max(1, k.sp - cheap) : k.sp, armed: false, wid: null })) : []).concat(Object.keys(learned('hero')).map((id) => D.SKILLS[id])
     .map((k) => ({ ...k, type: k.type || main, armed: !k.type && !k.kind, wid: !k.type && !k.kind ? w : null })));
 }
 const skillsLocked = () => !S.oath; // the hero's oath skills: locked until he swears an oath
@@ -1063,7 +1064,7 @@ async function breakCheck() {
 }
 // the story ends the fight, with everyone still where they stand (no win, no XP, nothing dropped)
 function stopFight(then) {
-  menu('', []); view.hold = true; view.swings = []; stage.ov.innerHTML = ''; B = null; drawHud(); then();
+  menu('', []); view.hold = true; view.swings = []; stage.ov.innerHTML = ''; const held = B && B.held; B = null; if (held) letGoOne(held); drawHud(); then();
 }
 // the next one in this round's order acts; when everyone has, the round ends
 async function nextTurn() {
@@ -1546,11 +1547,11 @@ function loot(opt, beaten) {
 }
 async function endBattle(res) {
   if (!B) return;
-  const opt = B.opt, fs = B.foes, snap = B.snap, done = B.rite, took = B.stolen || 0; // (what a pickpocket lifted: yours again if you win)
+  const opt = B.opt, fs = B.foes, snap = B.snap, held = B.held, done = B.rite, took = B.stolen || 0; // (what a pickpocket lifted: yours again if you win)
   // hold: the fight stays on screen after a win (the beaten lie where they fell)
   view.hold = !!opt.hold && res === 'win';
   if (view.hold) fs.forEach((f) => (f.fadeAt = Infinity)); else view.enemies = [];
-  view.swings = []; stage.ov.innerHTML = ''; B = null;
+  view.swings = []; stage.ov.innerHTML = ''; B = null; if (held) letGoOne(held);
   view.rest = view.scene; if (view.dread) dread(0, 1600); // you're still standing where you fought, until the story moves on
   overMusic(res, opt, fs);
   if (res === 'win' && opt.practice) {
@@ -1612,20 +1613,37 @@ function loseMenu(opt, snap) {
   ]);
 }
 function gainXp(n) {
-  const lv0 = S.lvl;
+  const lv0 = S.lvl, came = matesIn().map(idOf);
+  if (rosterOpen()) [...came, ...rosterIds()].forEach((id) => castFor(id, S.lvl, S.xp)); // anybody new starts from where he is now
   S.xp += n;
   while (S.xp >= xpNext()) {
     S.xp -= xpNext(); S.lvl++;
     const b = S.base; b.maxHp += 8; b.maxSp += 2; b.str += 1; b.def += 1; b.agi += 1;
     S.apts = (S.apts || 0) + 1;
     S.hp = Math.min(stat('maxHp'), S.hp + 12); S.sp = stat('maxSp');
-    matesIn().forEach((w) => { S[w].hp = Math.min(aStat('maxHp', w), S[w].hp + (S[w].hp > 0 ? 10 : 0)); S[w].sp = aStat('maxSp', w); });
     sfx('up');
     log(`<b>Level ${S.lvl}!</b> Stronger, tougher, faster. <u>+1 attribute point</u>${abOpen() && S.lvl % 2 === 0 ? ', <u>+1 ability point</u>' : ''}.`);
-    const fresh = ['hero'].concat(matesIn()).flatMap((w) => treeOf(w).filter((id) => skillDefs(w)[id].lvl === S.lvl).map((id) => [w, skillDefs(w)[id].name]));
-    ['hero'].concat(matesIn()).forEach((w) => oathsOf(w).filter((k) => k.lvl === S.lvl).forEach((k) => fresh.push([w, k.name])));
-    fresh.forEach(([w, nm]) => log(`<b>New move:</b> ${w === 'hero' ? 'you learn' : AL(w).name + ' learns'} <u>${esc(nm)}</u>.`));
+    newMoves('hero', S.lvl - 1);
   }
+  castXp(n, came, lv0);
   if (lv0 !== S.lvl) setTimeout(skillToast, 600);
-  if (lv0 < 15 && S.lvl >= 15 && S.oath) { const k = D.OATH_SKILLS[S.oath].find((o) => o.lvl === 15); setTimeout(() => { if (S) { sfx('holy'); toast(`<b>A fourth oath skill</b><span>${prIcon(S.oath)} ${esc(k.name)}. The others have a new one as well.</span>`, 5200); } }, 2600); }
+  if (lv0 < 15 && S.lvl >= 15 && S.oath) { const k = D.OATH_SKILLS[S.oath].find((o) => o.lvl === 15); setTimeout(() => { if (S) { sfx('holy'); toast(`<b>A fourth oath skill</b><span>${prIcon(S.oath)} ${esc(k.name)}. The others get one at level 15 as well.</span>`, 5200); } }, 2600); }
+}
+// what somebody has learned since they were level from
+function newMoves(who, from) {
+  const lv = lvOf(who), is = (k) => k.lvl > from && k.lvl <= lv;
+  treeOf(who).map((id) => skillDefs(who)[id]).concat(oathsOf(who)).filter(is).forEach((k) => log(`<b>New move:</b> ${who === 'hero' ? 'you learn' : AL(who).name + ' learns'} <u>${esc(k.name)}</u>.`));
+}
+// everybody else's share: all of it for whoever was there, BENCH_XP of it for whoever wasn't (came: who was; lv0: the hero's level before, for the ones who still go by it)
+function castXp(n, came, lv0) {
+  const from = Object.fromEntries(matesIn().map((w) => [w, S.cast && S.cast[idOf(w)] ? lvOf(w) : lv0])), up = [];
+  Object.entries(S.cast || {}).forEach(([id, c]) => {
+    const l0 = c.lvl; c.xp += Math.round(n * (came.includes(id) ? 1 : BENCH_XP));
+    while (c.xp >= xpNext(c.lvl)) { c.xp -= xpNext(c.lvl); c.lvl++; }
+    if (c.lvl > l0) up.push([id, c.lvl, came.includes(id)]);
+  });
+  matesIn().forEach((w) => { if (lvOf(w) === from[w]) return; S[w].hp = Math.min(aStat('maxHp', w), S[w].hp + (S[w].hp > 0 ? 10 : 0)); S[w].sp = aStat('maxSp', w); newMoves(w, from[w]); });
+  const say = (l) => listOf(l.map(([id, lv]) => `${D.ALLIES[id].name}${D.ALLIES[id].of ? ' ★★★★' : ''} (${lv})`)), here = up.filter((u) => u[2]), away = up.filter((u) => !u[2]);
+  if (here.length) log(`<b>Level up:</b> ${say(here)}.`);
+  if (away.length) log(`Back home, also up a level: ${say(away)}.`);
 }

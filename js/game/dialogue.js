@@ -1430,7 +1430,7 @@ const P = {
     ['kaz', 'shock', `${S.name}... that's an oath. A real one.`],
     ['kaz', 'calm', `And I can see her now. Whatever she was hiding behind, it's gone. She's ${D.PRINCIPLES[dpr].name}. Your ${D.PRINCIPLES[pr].name} beats it.`],
     ['daemon', 'fury', `Shut up. SHUT UP. I'll take it off you with your skin.`],
-    ['tip', '', `Your Oath Skills are open: ${listOf(D.OATH_SKILLS[pr].filter(oathReady).map((k) => k.name))}. Her ${D.PRINCIPLES[dpr].name} is weak against your ${D.PRINCIPLES[pr].name}.`],
+    ['tip', '', `Your Oath Skills are open: ${listOf(D.OATH_SKILLS[pr].filter((k) => oathReady(k)).map((k) => k.name))}. Her ${D.PRINCIPLES[dpr].name} is weak against your ${D.PRINCIPLES[pr].name}.`],
   ],
   mvdFallen: () => [
     ['daemon', 'grin', `Aw. Done already? Get up. I was just starting to have fun.`],

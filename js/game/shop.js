@@ -16,17 +16,17 @@ const purrPrice = (k) => priceAt('purrsec', listPrice(k));
 
 // ------------------------------------------------------------------ who it's for
 // everyone you can buy for: you, whoever is with you, and (once there's a party to pick) whoever could be. 'hero', or an id from D.ALLIES
-const shopPeople = () => ['hero', ...new Set([...matesIn().map(idOf), ...(S.ch >= 3 ? partyIds() : [])])];
+const shopPeople = () => ['hero', ...oneEach([...matesIn().map(idOf), ...(S.ch >= 3 ? partyIds() : [])])];
 const personOf = (id) => (id === 'hero' ? S.name : D.ALLIES[id].name);
 const faceFor = (id) => (id === 'hero' ? A.face('smile') : A.face(D.ALLIES[id].faces[0], D.ALLIES[id].sheet));
 // run fn(who) on somebody by id, in the party or not: whoever isn't borrows the first slot for a moment, with the gear they keep for
 // when they're back (S.gear). keep: fn changes what they wear
 function wearing(id, fn, keep = false) {
   if (id === 'hero') return fn('hero');
-  const at = matesIn().find((w) => idOf(w) === id) || ((S.allyId || 'sayu') === id ? 'ally' : null);
+  const at = matesIn().find((w) => realId(w) === realOf(id)) || ((S.allyId || 'sayu') === id ? 'ally' : null);
   if (at) return fn(at);
-  const was = [S.allyId, S.ally, S.eq.ally], own = (S.gear || {})[id] || { ...noGear(), ...ALLY_GEAR[id], ...(D.ALLIES[id].bound || {}) };
-  if (keep) (S.gear = S.gear || {})[id] = own;
+  const was = [S.allyId, S.ally, S.eq.ally], own = (S.gear || {})[realOf(id)] || { ...noGear(), ...ALLY_GEAR[realOf(id)], ...(D.ALLIES[id].bound || {}) };
+  if (keep) (S.gear = S.gear || {})[realOf(id)] = own;
   S.allyId = id; S.ally = null; S.eq.ally = own;
   try { return fn('ally'); } finally { [S.allyId, S.ally, S.eq.ally] = was; }
 }

@@ -294,7 +294,7 @@ const FREE_IDS = [null, 'sayu', 'isabella', 'kaz', 'grenkov', 'blanche', 'winnie
 FREE_ALLY.winnie = { weapon: 'witchbreaker' };
 FREE_ALLY.john = {}; FREE_ALLY.grenkov_full = FREE_ALLY.grenkov; FREE_ALLY.blanche_full = FREE_ALLY.blanche;
 // who can be picked: Winnie once the save has hunted witches with her, John once it's past St. Cassian's, Sayu once she's joined in at the Town Hall
-const freeIds = () => FREE_IDS.filter((id) => (id !== 'winnie' || freeWitches()) && (id !== 'sayu' || !!(JSON.parse(FREE.base).seen || {}).sayuIn) && (id !== 'john' || !!(JSON.parse(FREE.base).seen || {}).johnIn) && (!id || !D.ALLIES[id].of || !!(JSON.parse(FREE.base).seen || {}).full)); // (of: the two of them, once you've seen what they can really do)
+const freeIds = () => FREE_IDS.filter((id) => (id !== 'winnie' || freeWitches()) && (id !== 'sayu' || !!(JSON.parse(FREE.base).seen || {}).sayuIn) && (id !== 'john' || !!(JSON.parse(FREE.base).seen || {}).johnIn) && (!id || !D.ALLIES[id].of || (JSON.parse(FREE.base).seen || {}).four === id)); // (of: the one who's done holding back: four.js)
 // and the witches can be fought too, once the save has met them
 const freeWitches = () => !!(JSON.parse(FREE.base).seen || {}).witches;
 // the story's bosses you've beaten in the save can be fought again
@@ -317,7 +317,7 @@ async function freeBattle() {
   freeMenu(`<b>Free battle.</b> You're level ${base.lvl}, with ${last ? 'what your latest save has' : 'what a few nights on the job gets you'}. No XP, no money, nothing saved.`);
 }
 // the next companion in the list for a partner slot, skipping whoever has the other one
-const nextFree = (cur, other) => { const ids = freeIds(); let i = ids.indexOf(cur); const real = (id) => D.ALLIES[id].of || id; do i = (i + 1) % ids.length; while (ids[i] && other && real(ids[i]) === real(other)); return ids[i]; };
+const nextFree = (cur, other) => { const ids = freeIds(); let i = ids.indexOf(cur); do i = (i + 1) % ids.length; while (ids[i] && other && realOf(ids[i]) === realOf(other)); return ids[i]; };
 function freeReset() {
   S = JSON.parse(FREE.base); S.tut = 0; if (FREE.seenExposed) S.seen.exposed = 1;
   S.eq.ally2 = S.eq.ally2 || noGear(); S.ally2 = null;

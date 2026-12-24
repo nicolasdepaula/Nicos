@@ -193,7 +193,7 @@ const JOB_MORE = {
   t_yard: { pl: 'yard', kind: 'teran', foes: ['feral_hound', 'eggspawn'], big: 'carnivorous_bloom', heavy: 'The new flowerbed', goal: [3, 4], names: ['Something in the long grass'], txt: ['The neighbours on Hollin Road say the garden smells lovely. Three of their cats went to see.'],
     arrive: `The backyard on Hollin Road. It smells of roses. Nobody planted any.`, idle: [`The yard. The grass leans towards you a little when you stop.`, `A collar in the mud, with a bell on it.`],
     cold: [`The long grass parts, and it isn't the wind.`, `Something under the swing sits up and shows you its teeth.`], last: `By the fence, a red flower as tall as you are turns round to look.` },
-  t_garden: { pl: 'garden', kind: 'teran', foes: ['mantequero', 'feral_hound'], goal: [3, 4], pay: 1, names: ['Something under the bush'], txt: ['A lady on Wicker Lane put out a saucer for a hedgehog. Whatever came took the saucer as well.'],
+  t_garden: { pl: 'garden', kind: 'teran', foes: ['mantequero', 'feral_hound'], big: null, heavy: null, goal: [3, 4], pay: 1, names: ['Something under the bush'], txt: ['A lady on Wicker Lane put out a saucer for a hedgehog. Whatever came took the saucer as well.'],
     arrive: `The back garden on Wicker Lane. Under the big bush, something has made itself a bed out of other people's washing.`, idle: [`The garden. The sack by the tree is breathing. No: it's the wind. No: it isn't.`, `Half a saucer in the grass, with teeth marks in it.`],
     cold: [`The crate turns over, and it wasn't empty.`, `The bush growls at you.`] },
   t_graves: { pl: 'cemetery', kind: 'teran', foes: ['feral_hound', 'feral_hound', 'eggspawn'], big: 'winged_thrall', heavy: 'The angel that moved', goal: [3, 5], names: ['Digging in the old cemetery'], txt: ['Somebody is digging in the old cemetery, and it isn\'t to bury anything.'],
@@ -620,6 +620,7 @@ function cityMap(msg) {
   if (NEXT.shut && NEXT.shut()) return wakeUp3(); // the story has the days to itself
   if (S.chStep === 'out' && trainReady()) return laundryDay(); // the eighth day, after a job that ran into it
   if (!(NEXT.only && NEXT.only()) && ilmGiftNow()) return ilmGift(); // Gus, outside the Drowned Rat, with a deck of cards
+  if (fourDue()) return fourPick().then(() => cityMap(msg)); // the last chapter is over, and there's a choice still to make (four.js)
   const night = S.day.t === 2;
   clearStage('room', { art: null }); setArt(night ? 'map_night' : 'map_day', 600);
   save();
@@ -748,21 +749,23 @@ async function mapGo(k) {
 // ------------------------------------------------------------------ the party: you and up to two exorcists
 const PARTY_IDS = ['isabella', 'kaz', 'grenkov', 'blanche'];
 const awayNow = () => (NEXT.away && S.fin && S.day ? NEXT.away() : []); // who the story has kept busy for the day
-const partyIds = () => PARTY_IDS.concat(S.seen && S.seen.witches ? ['winnie'] : [], S.seen && S.seen.johnIn ? ['john'] : [], S.seen && S.seen.sayuIn ? ['sayu'] : []).filter((id) => !awayNow().includes(id)); // Winnie, once you've hunted witches with her; John, once chapter 3 is over; Sayu, after the Town Hall
+const rosterOpen = () => !!S && (S.ch > 3 || (S.ch === 3 && !!S.chStep)); // the party is yours to pick
+const rosterIds = () => (S.seen && S.seen.four ? [S.seen.four] : []).concat(PARTY_IDS, S.seen && S.seen.witches ? ['winnie'] : [], S.seen && S.seen.johnIn ? ['john'] : [], S.seen && S.seen.sayuIn ? ['sayu'] : []); // everybody you know: Winnie, once you've hunted witches with her; John, once chapter 3 is over; Sayu, after the Town Hall; and first of all whoever is done holding back (four.js)
+const partyIds = () => rosterIds().filter((id) => !awayNow().includes(realOf(id)));
 const ALLY_GEAR = { isabella: { weapon: 'colada' }, kaz: { weapon: 'thorn_bat' }, grenkov: { weapon: 'grenkov_cane' }, blanche: { weapon: 'blanche_scalpel' }, winnie: { weapon: 'witchbreaker' } };
 // a good pair for each oath: between the three of you, most principles are beaten, and what beats you, they beat
 const STARTER = { harmonia: ['kaz', 'blanche'], kratos: ['kaz', 'blanche'], genesis: ['kaz', 'grenkov'], gnosis: ['isabella', 'grenkov'], apeiron: ['grenkov', 'blanche'], metanoia: ['isabella', 'blanche'] };
 const partyNow = () => matesIn().map(idOf);
 // who stands beside you: their gear is kept for when they're back, and so are their wounds (S.sore, until everybody's put right: fullHeal())
 function applyParty(ids) {
-  const sore = S.sore = S.sore || {}; matesIn().forEach((w) => (sore[idOf(w)] = S[w]));
-  if (S.allyId && S.eq.ally) { S.gear = S.gear || {}; S.gear[S.allyId] = S.eq.ally; }
+  const sore = S.sore = S.sore || {}; matesIn().forEach((w) => { const id = realOf(idOf(w)); if (S[w].hp < aStat('maxHp', w) || S[w].sp < aStat('maxSp', w)) sore[id] = S[w]; else delete sore[id]; });
+  if (S.allyId && S.eq.ally) { S.gear = S.gear || {}; S.gear[realOf(S.allyId)] = S.eq.ally; }
   S.ally = null; dropAlly2();
-  ids.slice(0, 2).forEach((id, i) => {
-    const w = i ? 'ally2' : 'ally';
-    setAlly(id, ALLY_GEAR[id], w);
+  oneEach(ids).slice(0, 2).forEach((id, i) => {
+    const w = i ? 'ally2' : 'ally', me = realOf(id);
+    setAlly(id, ALLY_GEAR[me], w);
     joinAlly(w);
-    if (sore[id]) { S[w].hp = Math.min(S[w].hp, sore[id].hp); S[w].sp = Math.min(S[w].sp, sore[id].sp); delete sore[id]; }
+    if (sore[me]) { S[w].hp = Math.min(S[w].hp, sore[me].hp); S[w].sp = Math.min(S[w].sp, sore[me].sp); delete sore[me]; }
   });
   drawHud(); save();
 }
@@ -782,16 +785,16 @@ function partyVerdict(ids) {
 }
 // back(): once it's closed. head: other words for the top of it (kicker, title), when somebody's waiting for you to choose; and must: who's coming whatever you say
 function partyPick(back, head) {
-  const must = (head && head.must) || [], fill = (l) => must.concat(l.filter((id) => partyIds().includes(id) && !must.includes(id))).slice(0, 2);
+  const must = (head && head.must) || [], fill = (l) => oneEach(must.concat(l.filter((id) => partyIds().includes(id) && !must.includes(id)))).slice(0, 2);
   let sel = fill(partyNow());
   const me = S.oath, rec = fill(STARTER[me] || []).filter((id) => partyIds().includes(id));
   const card = (id) => {
     const a = D.ALLIES[id], same = a.pr === me, helps = me && D.weakTo(me).some((w) => D.BEATS[a.pr].includes(w));
-    const note = must.includes(id) ? '<b class="sure">Coming with you.</b>' : same ? `<em>Same principle as you: what beats you beats ${a.his === 'his' ? 'him' : 'her'} too.</em>` : helps ? `<b>Beats what beats you.</b>` : '';
-    const skills = a.skills.map((k) => D.ALLY_SKILLS[k]).filter(oathReady).map((k) => k.name).join(' · ');
-    return `<span role="button" class="pm${sel.includes(id) ? ' on' : ''}${rec.includes(id) ? ' rec' : ''}${must.includes(id) ? ' must' : ''}" data-id="${id}"><canvas></canvas><span class="nm">${a.name}${rec.includes(id) ? ' <i>★</i>' : ''}</span><span class="pr">${prIcon(a.pr)} ${prName(a.pr)}</span><span class="skl">${skills}</span><span class="nt">${note}</span></span>`;
+    const four = !!a.of, note = four ? '<b class="sure">Not holding back.</b>' : must.includes(id) ? '<b class="sure">Coming with you.</b>' : same ? `<em>Same principle as you: what beats you beats ${a.his === 'his' ? 'him' : 'her'} too.</em>` : helps ? `<b>Beats what beats you.</b>` : '';
+    const skills = a.skills.map((k) => D.ALLY_SKILLS[k]).filter((k) => oathReady(k, lvFor(id))).map((k) => k.name).join(' · ');
+    return `<span role="button" class="pm${sel.includes(id) ? ' on' : ''}${rec.includes(id) ? ' rec' : ''}${must.includes(id) ? ' must' : ''}${four ? ' four4' : ''}" data-id="${id}"><canvas></canvas><span class="nm">${a.name}${four ? ' ' + starsOf(id) : rec.includes(id) ? ' <i>★</i>' : ''}</span><span class="pr">${prIcon(a.pr)} ${prName(a.pr)}<i class="dot"> · </i><i class="lv">Lv ${lvFor(id)}</i></span><span class="skl">${skills}</span><span class="nt">${note}</span></span>`;
   };
-  const html = `<span class="ppick${partyIds().length > 6 ? ' seven' : partyIds().length > 5 ? ' six' : ''}">${partyIds().map(card).join('')}</span><span class="pverd"></span>${me ? `<span class="prec">★ Suggested for a ${prIcon(me)} ${prName(me)} oath: <b>${rec.map((id) => D.ALLIES[id].name).join(' and ')}</b>. Only a suggestion: take whoever you like.</span>` : ''}`;
+  const html = `<span class="ppick${partyIds().length > 7 ? ' eight' : partyIds().length > 6 ? ' seven' : partyIds().length > 5 ? ' six' : ''}">${partyIds().map(card).join('')}</span><span class="pverd"></span>${me ? `<span class="prec">★ Suggested for a ${prIcon(me)} ${prName(me)} oath: <b>${rec.map((id) => D.ALLIES[id].name).join(' and ')}</b>. Only a suggestion: take whoever you like.</span>` : ''}`;
   const p = popup({ kicker: 'You and up to two more', title: 'Your party', ...head, must: undefined, html, buttons: [{ label: 'Done', primary: true, value: 'done' }].concat(rec.length ? [{ label: '★ Suggested', value: 'rec' }] : []).concat(head ? [] : [{ label: 'Cancel', value: null }]) });
   const el = [...document.querySelectorAll('.popup')].pop(); el.classList.add('wide');
   const verdict = () => { el.querySelector('.pverd').innerHTML = sel.length ? `<b>${['You'].concat(sel.map((id) => D.ALLIES[id].name)).join(', ')}.</b> ${partyVerdict(sel)}${must.length && sel.length < 2 ? ' There\'s room for one more.' : ''}` : 'Just you. Pick up to two.'; };
@@ -800,7 +803,7 @@ function partyPick(back, head) {
     b.addEventListener('click', (e) => {
       e.stopPropagation(); sfx('blip');
       if (must.includes(id)) return; // no use arguing
-      if (sel.includes(id)) sel = sel.filter((x) => x !== id); else { sel.push(id); if (sel.length > 2) sel.splice(must.length, 1); }
+      if (sel.includes(id)) sel = sel.filter((x) => x !== id); else { const twin = sel.find((x) => realOf(x) === realOf(id)); if (twin) { if (must.includes(twin)) return; sel = sel.filter((x) => x !== twin); } sel.push(id); if (sel.length > 2) sel.splice(must.length, 1); }
       el.querySelectorAll('.pm').forEach((c) => c.classList.toggle('on', sel.includes(c.dataset.id)));
       verdict();
     });
@@ -822,7 +825,7 @@ const GUIDE = [
   ['[data-k="purrsec"]', 'Purrsec\'s', 'One period. New stock for sworn exorcists: <b>principle weapons</b> and a <b>warded</b> set of gear. Dearer, and worth it.'],
   ['[data-k="mate"]', 'Friends', 'Some days, one of the others has a little free time: a pink pin. Spending a period with them brings you closer <span class="hearts">♥</span>. Something happens when you\'re close enough.'],
   ['[data-k="home"]', 'Home', 'Rest for a period to get back to full, or call it a day early.'],
-  ['.pbtn', 'Your party', () => `You don\'t have to go alone any more. Take up to <b>two</b> exorcists: ${partyIds().map((id) => MATE_NAME[id]).join(', ')}. Principles matter in a fight, so there\'s a ★ suggested pair for your oath, but it\'s only a suggestion: pick the people you like.`],
+  ['.pbtn', 'Your party', () => `You don\'t have to go alone any more. Take up to <b>two</b> exorcists: ${partyIds().filter((id) => MATE_NAME[id]).map((id) => MATE_NAME[id]).join(', ')}. Everybody levels up, even whoever stays at home (a little slower), so try them all. Principles matter in a fight, so there\'s a ★ suggested pair for your oath, but it\'s only a suggestion: pick the people you like.`],
 ];
 async function guide3(i = 0) {
   document.querySelectorAll('.cmap .spot').forEach((e) => e.classList.remove('spot'));

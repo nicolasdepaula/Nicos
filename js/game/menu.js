@@ -26,7 +26,7 @@ const sheetOf = (who) => (isMate(who) ? AL(who).sheet : A.heroSheet());
 const hpOf = (who) => mate(who).hp;
 const spNow = (who) => mate(who).sp;
 const roleOf = (who) => (isMate(who) ? AL(who).role || 'Companion' : ''); // a companion's job; nothing for you
-const lvLine = (who) => `Lv ${S.lvl}${roleOf(who) ? ' · ' + esc(roleOf(who)) : ''}`;
+const lvLine = (who) => `Lv ${lvOf(who)}${roleOf(who) ? ' · ' + esc(roleOf(who)) : ''}`;
 const pct = (v, max) => clamp((v / max) * 100, 0, 100);
 const meter = (label, v, max, c) => `<div class="meter"><span>${label}</span><div class="bar" style="--v:${pct(v, max)}%;--c:${c}"><i></i></div><b>${v}<small>/${max}</small></b></div>`;
 let deck = null, quitOk = false;
@@ -120,8 +120,8 @@ function statusPane(pane, who) {
   const sk = mySkills(who), moves = attacks(who).concat([D.BASIC.block], sk);
   const locked = who === 'hero' && skillsLocked();
   const defs = skillDefs(who), L = learned(who), passives = Object.keys(L).map((id) => defs[id]).filter((k) => k.passive);
-  const soon = treeOf(who).filter((id) => !L[id]).map((id) => defs[id]).concat(oathsOf(who).filter((k) => !oathReady(k))).sort((a, b) => a.lvl - b.lvl); // learned on their own, at these levels
-  pane.innerHTML = `${meter('HP', hpOf(who), st('maxHp'), 'var(--hp)')}${meter('SP', spNow(who), st('maxSp'), 'var(--sp)')}${who === 'hero' ? meter('XP', S.xp, xpNext(), 'var(--gold)') : ''}
+  const soon = treeOf(who).filter((id) => !L[id]).map((id) => defs[id]).concat(oathsOf(who).filter((k) => !oathReady(k, lvOf(who)))).sort((a, b) => a.lvl - b.lvl); // learned on their own, at these levels
+  pane.innerHTML = `${meter('HP', hpOf(who), st('maxHp'), 'var(--hp)')}${meter('SP', spNow(who), st('maxSp'), 'var(--sp)')}${who === 'hero' ? meter('XP', S.xp, xpNext(), 'var(--gold)') : (S.cast || {})[idOf(who)] ? meter('XP', S.cast[idOf(who)].xp, xpNext(lvOf(who)), 'var(--gold)') : ''}
     ${who === 'hero' && S.apts > 0 ? `<p class="apts"><b>${S.apts}</b> attribute point${S.apts > 1 ? 's' : ''} to place${B ? ' after the fight' : ': tap + on any attribute'}.</p>` : ''}
     <div class="stats attrs">${D.ATTRS.map(([k, l, pr, txt]) => `<div title="${esc(txt)}" data-ah="${k}"><small>${prIcon(pr)}${l}</small><b>${st(k)}</b>${who === 'hero' && S.apts > 0 && !B ? `<button class="plus" data-attr="${k}" data-k="a-${k}" aria-label="Raise ${l}">+</button>` : ''}<p>${esc(txt)}</p></div>`).join('')}
       <div class="wide"><small>Weapon</small><b>${w ? esc(itemOf(w).name) : 'Bare hands'}</b>${w && D.WEAPONS[w].pr ? `<em>${prIcon(D.WEAPONS[w].pr)} +${D.WEAPON_BONUS} ${attrName(D.PR_ATTR[D.WEAPONS[w].pr])}</em>` : ''}</div>

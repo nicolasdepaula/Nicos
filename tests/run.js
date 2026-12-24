@@ -262,7 +262,7 @@ const TESTS = {
     need(!leaks.bad.length && !leaks.stars.length && leaks.n > 200, 'it gives itself away: ' + JSON.stringify(leaks).slice(0, 400));
     const first = async (h3, bs) => { const i = bs.findIndex((b) => !b.d); if (i < 0) return false; await bot.clickNth(i); return true; };
     await p.evaluate(() => { const b0 = battle; battle = (ids, opt) => { b0(ids, opt); if (B) B.foes.forEach((f) => { f.hp = 1; if (f.stock) f.stock.cup = 0; }); }; }); // (this is about the days: the fights themselves are short)
-    const toMap = () => playUntil(bot, async (h3) => h3 === 'Map' && !(await p.$('.popup')), { ms: 60000, policy: first });
+    const toMap = () => playUntil(bot, async (h3) => h3 === 'Map' && !(await p.$('.popup, .four')), { ms: 60000, policy: first });
     // from the first morning: four days that happen by themselves, then the investigation
     await p.evaluate(() => title()); need(!(await bot.buttons()).some((b) => /preview|act 1/i.test(b.t)), 'the title gives the end of act 1 away'); await toFinale(p);
     const with0 = {};
@@ -319,7 +319,7 @@ const TESTS = {
     need(await playUntil(bot, () => p.evaluate(() => !!window.sawEnd), { ms: 60000, policy: first }) , 'the last day never came');
     need(await toMap(), 'no way back from the end'); need(await p.evaluate(() => S.fin.n === 4 && S.fin.prep === 1 && !S.fin.open && !S.fin.clues.length), 'back to the wrong morning');
     // the answer
-    await home(); await say('Oh! They\'re the major arcanas'); need(await playUntil(bot, async (h3) => h3 === 'Map' && !(await p.$('.popup')), { ms: 170000, policy: first }), 'no way on from the right answer: ' + JSON.stringify(await p.evaluate(() => S.fin)));
+    await home(); await say('Oh! They\'re the major arcanas'); need(await playUntil(bot, async (h3) => h3 === 'Map' && !(await p.$('.popup, .four')), { ms: 170000, policy: first }), 'no way on from the right answer: ' + JSON.stringify(await p.evaluate(() => S.fin)));
     need(await p.evaluate(() => S.fin.solved === 5 && S.fin.last === 1 && !document.querySelector('.arcbtn') && document.querySelectorAll('.pin').length > 3), 'solved, and it doesn\'t know: ' + JSON.stringify(await p.evaluate(() => [S.fin, S.day.n, document.querySelectorAll('.pin').length])));
     await p.evaluate(() => { S.day.t = 3; endDay(); }); need(await toMap(), 'no morning after'); need(await p.evaluate(() => S.fin.n === 5), 'they keep coming');
     need((await p.evaluate((k) => localStorage.getItem(k), KEY)) === real && (await p.evaluate(() => localStorage.getItem(STORE.achievements))) === ach0, 'it touched a real save');
@@ -347,13 +347,13 @@ const TESTS = {
     need(!moves.length, 'moves: ' + moves.join(' / '));
     // the whole day, with the game closed and opened again at every stage; the first fight lost once
     await p.reload(); await p.waitForSelector('.menu button', { timeout: 20000 }); await start(0);
-    const rig = () => p.evaluate(() => { const b0 = battle; battle = (ids, opt) => { b0(ids, opt); if (!B) return; if (ids[0] === 'will' && !localStorage.getItem('lost')) { window.lose = true; B.foes[0].atk = 9999; B.foes[0].agi = 999; S.hp = 1; S.ally.hp = 1; S.ally2.hp = 1; B.foes[0].hp = B.foes[0].maxHp = 1e6; } else B.foes.forEach((f) => { f.hp = 1; }); }; });
+    const rig = () => p.evaluate(() => { setInterval(() => { const b = document.querySelector('.show.s5 .fr-ok') || document.querySelector('.fr-go:enabled') || document.querySelector('.fr-card.gold'); if (b) b.click(); else { const s = document.querySelector('.four.show'); if (s) s.click(); } }, 400); const b0 = battle; battle = (ids, opt) => { b0(ids, opt); if (!B) return; if (ids[0] === 'will' && !localStorage.getItem('lost')) { window.lose = true; B.foes[0].atk = 9999; B.foes[0].agi = 999; S.hp = 1; S.ally.hp = 1; S.ally2.hp = 1; B.foes[0].hp = B.foes[0].maxHp = 1e6; } else B.foes.forEach((f) => { f.hp = 1; }); }; });
     const first = async (h3, bs) => { const i = bs.findIndex((b) => !b.d); if (i < 0) return false; if (h3 === 'You fell') await p.evaluate(() => { localStorage.setItem('lost', '1'); window.sawLoss = true; }); await bot.clickNth(i); return true; };
     const again = async () => { await p.reload(); await p.waitForSelector('.menu button', { timeout: 20000 }); await rig(); await p.evaluate(() => { S = loadSave(1); gameLayout(); hub(); }); };
     await rig(); await p.evaluate(() => { hub(); });
     for (const st of [1, 2, 3, 4, 5]) { need(await playUntil(bot, () => p.evaluate((k) => S.fin.stage === k, st), { ms: 90000, policy: first }), `never got to part ${st}: ` + JSON.stringify(await p.evaluate(() => S.fin))); need(await p.evaluate(() => partyNow().join() === 'grenkov,blanche' && S.fin.was.join() === 'isabella,john'), 'the party isn\'t the three of them'); if (st === 3) need(await p.evaluate(() => localStorage.getItem('lost') === '1'), 'the fight was never lost'); await again(); }
-    need(await playUntil(bot, async (h3) => h3 === 'Map' && !(await p.$('.popup')), { ms: 170000, policy: first }), 'it never ended: ' + JSON.stringify(await p.evaluate(() => S.fin)));
-    const end = await p.evaluate(() => { localStorage.removeItem('lost'); return [S.fin.last === 1, !('was' in S.fin) && !('stage' in S.fin), partyNow().join() === 'isabella,john', S.hp === statOf('hero', 'maxHp'), !!S.dex.will_two && !!S.dex.will_two.won, !NEXT.shut(), S.day.t === 0, !wideNow && !!S.seen.full]; });
+    need(await playUntil(bot, async (h3) => h3 === 'Map' && !(await p.$('.popup, .four')), { ms: 170000, policy: first }), 'it never ended: ' + JSON.stringify(await p.evaluate(() => S.fin)));
+    const end = await p.evaluate(() => { localStorage.removeItem('lost'); return [S.fin.last === 1, !('was' in S.fin) && !('stage' in S.fin), partyNow().join() === 'isabella,john', S.hp === statOf('hero', 'maxHp'), !!S.dex.will_two && !!S.dex.will_two.won, !NEXT.shut(), S.day.t === 0, !wideNow && !!S.seen.full, S.seen.four === 'grenkov_full' && lvFor('grenkov_full') === S.lvl + 2 && partyIds().includes('grenkov') && partyIds().includes('grenkov_full')]; });
     need(end.every(Boolean), 'afterwards, not as it should be: ' + end);
   },
 
@@ -679,7 +679,14 @@ const TESTS = {
     const r = await bot.p.evaluate(async () => {
       setSlot(1); S = newState('Marshall', true, 'docks'); Object.assign(S, { ch: 4, chStep: 'free', tut: 0, lvl: 12, oath: 'kratos', outfit: 'kratos' }); Object.assign(S.seen, { tapFoe: 1, order: 1, principles: 1 }); gameLayout(); jit = () => {};
       const bad = [], need = (ok, m) => { if (!ok) bad.push(m); }, K = D.ALLY_SKILLS, real = Math.random;
-      const picks = () => { FREE = { base: JSON.stringify(S) }; const ids = freeIds(); FREE = null; return ids; }; need(!picks().includes('blanche_full'), 'in free battle before the story shows them'); S.seen.full = 1; need(picks().includes('blanche_full') && picks().includes('grenkov_full'), 'not in free battle afterwards'); need(!partyIds().some((k) => /_full/.test(k)), 'in the story party');
+      const picks = () => { FREE = { base: JSON.stringify(S) }; const ids = freeIds(); FREE = null; return ids; }; need(!picks().includes('blanche_full'), 'in free battle before the story shows them'); S.seen.full = 1; need(!picks().some((k) => /_full/.test(k)) && !partyIds().some((k) => /_full/.test(k)), 'theirs before anybody was picked');
+      // the one who's picked (four.js), and everybody's own level (gainXp())
+      const big = (id) => { applyParty([id]); return statOf('ally', 'str'); }, wild = big('grenkov_full'); S.seen.four = 'grenkov_full'; castFor('grenkov_full', 14); need(picks().includes('grenkov_full') && !picks().includes('blanche_full') && partyIds().includes('grenkov_full') && partyIds().includes('grenkov') && !partyIds().includes('blanche_full'), 'who can be picked: ' + partyIds());
+      const calm = big('grenkov_full'), usual = big('grenkov'); need(calm > usual && calm < wild, `his strength: ${[usual, calm, wild]}`); applyParty(['grenkov_full', 'grenkov']); need(partyNow().join() === 'grenkov_full', 'two of him');
+      S.inv.combat_gloves = 1; equip('ally', 'hands', 'combat_gloves'); applyParty(['kaz', 'grenkov']); need(S.eq.ally2.hands === 'combat_gloves', 'his gear stayed behind');
+      applyParty(['kaz', 'grenkov_full']); battle(['street_thug'], { story: true, onWin() {}, onLose() {} }); need(partyNow().join() === 'kaz,grenkov', 'not holding back in a main story fight: ' + partyNow()); await sleep(200); stopFight(() => {}); need(partyNow().join() === 'kaz,grenkov_full', 'and he stayed that way'); vnHide(); menu('', []);
+      S.cast = {}; S.xp = 0; const b0 = JSON.stringify(S.base); applyParty(['kaz']); for (let i = 0; i < 40; i++) gainXp(200); const L1 = lvFor('isabella'); need(S.lvl > 13 && lvFor('kaz') === S.lvl && S.cast.kaz.xp === S.xp && L1 < S.lvl && L1 >= S.lvl - 3 && lvFor('winnie') === S.lvl && !S.cast.winnie, 'levels: ' + JSON.stringify([S.lvl, S.cast])); need(saveFrom(JSON.stringify(S)).cast.isabella.lvl === L1, 'levels in the save');
+      applyParty(['isabella']); const s1 = statOf('ally', 'str'); S.cast.isabella.lvl = S.lvl; need(statOf('ally', 'str') > s1, 'a level does nothing'); delete S.seen.four; Object.assign(S, { cast: {}, lvl: 12, xp: 0, apts: 0, base: JSON.parse(b0) }); await sleep(900); document.querySelectorAll('.popup').forEach((x) => x.remove());
       S.base.maxHp += 300; applyParty(['grenkov_full', 'blanche_full']); fullHeal();
       battle(['dead_man', 'dead_woman'], { scene: 'river', practice: true, order: () => ['hero'], onWin() {}, onLose() {} }); await sleep(3000); vnHide(); menu('', []); B.foes.forEach((f) => { f.hp = f.maxHp = 4000; });
       const nt = nextTurn; let turn = 0; nextTurn = async () => { turn++; }; const [f, g] = B.foes, G = 'ally', L = 'ally2', cast = async (m, t, who) => { await sleep(300); turn = 0; mate(who).sp = 90; await Promise.race([act(m, t, who), sleep(12000)]); if (turn !== 1) bad.push(`${m.name}: the turn was handed on ${turn} times`); vnHide(); menu('', []); };

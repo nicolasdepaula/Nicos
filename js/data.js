@@ -290,10 +290,12 @@ DX.data = (() => {
     // skills and splash art. of: who they are the rest of the time (bonds and combos are theirs). spBack: the SP that comes back to them every round
     grenkov_full: { name: 'Grenkov', of: 'grenkov', sheet: 'grenkov_full', skills: ['rampart', 'press', 'tremor'], faces: ['stern', 'glare', 'shock'], splash: 'grenkovfull', oathArt: 'grenkovfull', his: 'his', role: 'Exorcist, not holding back', pr: 'harmonia', spBack: 5,
       base: { maxHp: 66, maxSp: 16, str: 18, def: 13, agi: 6, vit: 5, ins: 6, wil: 6 },
-      grow: { maxHp: 10, maxSp: 2, str: 2.4, def: 2.3, agi: 0.6, vit: 0.4 } },
+      grow: { maxHp: 10, maxSp: 2, str: 2.4, def: 2.3, agi: 0.6, vit: 0.4 },
+      own: { base: { maxHp: 54, maxSp: 13, str: 13, def: 8, agi: 5, vit: 5, ins: 5, wil: 5 }, grow: { maxHp: 8.6, maxSp: 2, str: 1.7, def: 1.5, agi: 0.6, vit: 0.35 } } }, // own: once he's yours (four.js), a step above everybody else and no more
     blanche_full: { name: 'Blanche', of: 'blanche', sheet: 'blanche_full', skills: ['absorb', 'giveback', 'burden'], faces: ['calm', 'stern', 'gasp'], splash: 'blanchefull', oathArt: 'blanchefull', role: 'Exorcist, and a doctor, not holding back', pr: 'genesis', spBack: 5,
       base: { maxHp: 110, maxSp: 18, str: 13, def: 9, agi: 8, vit: 7, ins: 6, wil: 6 },
-      grow: { maxHp: 14, maxSp: 3, str: 1.8, def: 1.6, agi: 0.9, vit: 0.8, wil: 0.4 } },
+      grow: { maxHp: 14, maxSp: 3, str: 1.8, def: 1.6, agi: 0.9, vit: 0.8, wil: 0.4 },
+      own: { base: { maxHp: 62, maxSp: 16, str: 9, def: 5, agi: 7, vit: 6, ins: 6, wil: 6 }, grow: { maxHp: 8.6, maxSp: 3, str: 1.3, def: 1, agi: 0.9, vit: 0.8, wil: 0.4 } } },
     // John: Metanoia. A priest who fights with his bare hands (bare: he never carries a weapon; what the menu says instead). His fists, once lit, are the weapon
     john: { name: 'John', sheet: 'john', skills: ['scorch', 'contrition', 'offer', 'wrath'], faces: ['calm', 'stern', 'shout'], splash: 'johnsplash', oathArt: 'oath_john', oathFor: ['scorch'], his: 'his', role: 'Exorcist · priest', pr: 'metanoia', bare: 'his fists',
       tree: ['quiet', 'cassock', 'penance'],

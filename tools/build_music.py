@@ -1,4 +1,5 @@
-"""Downtown Exorcist: the score. All of it original, written here, and played by music_kit.py.
+"""Downtown Exorcist: the pieces written for the game, and played by music_kit.py. Some have given way to ones the user chose (build_licensed.py): those are
+still here, but they aren't made unless you ask for one by name, and then it takes the licensed one's place.
 
   python3 tools/build_music.py                 every piece -> assets/music/*.mp3, and js/tracks.js (where each one loops)
   python3 tools/build_music.py boss title      just those
@@ -11,10 +12,12 @@ Will Parris has it upside down.
 import sys, os, json, re, time
 from multiprocessing import Pool
 import music_kit as K
+from build_licensed import TRACKS as LICENSED, table as tracks, write
 from music_kit import Song
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 SONGS = {}
+GONE = set(LICENSED) | {'citynight', 'shop'}  # not in the game any more
 def song(f): SONGS[f.__name__] = f; return f
 
 THEME = 'A4:1.5 E5:.5 D5:1 C5:1 | A4:3 C5:1 | G4:1.5 E5:.5 D5:1 C5:1 | D5:2 B4:2 | A4:1.5 E5:.5 D5:1 C5:1 | F5:2 E5:1 C5:1 | D5:1.5 C5:.5 D5:1 F5:1 | E5:4'
@@ -564,12 +567,11 @@ def make(name):
 
 
 if __name__ == '__main__':
-    args = sys.argv[1:]; names = [a for a in args if a[0] != '-'] or list(SONGS)
+    args = sys.argv[1:]; names = [a for a in args if a[0] != '-'] or [n for n in SONGS if n not in GONE]
     if '--check' in args:
         for n in names: s = SONGS[n](); print(f'{n:10} {s.bars * s.beats * 60 / s.bpm:5.1f} s, {len(s.parts)} parts', '; '.join(s.rubs()))
         sys.exit()
-    tp = os.path.join(ROOT, 'js', 'tracks.js'); table = json.loads(re.search(r'= (\{.*\});', open(tp).read(), re.S)[1]) if os.path.exists(tp) else {}
+    table = tracks()
     with Pool(int(os.environ.get('JOBS', 3))) as pool:
         for n, m, lev, size, took in pool.imap_unordered(make, sorted(names, key=lambda n: -SONGS[n]().bars), chunksize=1): table[n] = m; print(f'{n:10} {m["end"]:6.1f} s {size // 1024:5} KB, made in {took:.0f} s', ' '.join(f'{k} {v:+g}' for k, v in lev.items()), flush=True)
-    table = {n: table[n] for n in SONGS if n in table}
-    open(tp, 'w').write('// Made by tools/build_music.py: where each piece of music loops, in seconds (from `end` it goes back to `start`; `once` ones just play through).\nwindow.DX = window.DX || {};\nDX.tracks = {\n' + ',\n'.join(f'  "{k}": {json.dumps(v)}' for k, v in table.items()) + '\n};\n')
+    write(table)

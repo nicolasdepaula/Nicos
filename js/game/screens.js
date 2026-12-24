@@ -53,11 +53,15 @@ function titleCast(last) {
 const CAST_POS = { isabella: '34% 50%', kazsplash: '38% 50%', grenkovsplash: '40% 50%', blanchesplash: '50% 50%', winniesplash: '50% 50%', johnsplash: '50% 50%', splash: '45% 50%', splash_kratos: '62% 50%', splash_metanoia: '55% 50%', splash_genesis: '45% 50%', splash_apeiron: '60% 50%', grenkovfull: '38% 50%', blanchefull: '45% 50%' };
 // ------------------------------------------------------------------ credits
 const MAKER = 'Nico'; // whoever made the game, as they'd like to be called. The writing only, for now: they said not to put the art under their name yet
+// Kevin MacLeod's pieces (tools/build_licensed.py). His licence asks for all of this: the titles, his name, his site, the licence, and that they've been changed
+const MUSIC_BY = ['Ethernight Club', 'I Knew a Guy', 'Night on the Docks - Sax', 'Dances and Dames', 'Secrets of the Schoolyard', 'Darkest Child', 'Basement Floor', 'Gathering Darkness', 'Gone Beyond', 'Wounded', 'Rites', 'Noise Attack', 'Nightmare Machine', 'Rising Game', 'Wretched Destroyer', 'Waltz of the Carnies', 'Final Count', 'Griphop'];
 function credits() {
   const row = (what, who) => `<span><small>${what}</small><b>${who}</b></span>`;
   popup({ kicker: SLOGAN, title: 'Downtown Exorcist', html: `<span class="creds">${row('Story, characters and writing', esc(MAKER))}
-    ${row('Programming and music', 'Claude, an AI by Anthropic')}
-    ${row('Instruments', 'MuseScore General by S. Christian Collins, from Fluid (R3) by Frank Wen and Michael Cowgill')}
+    ${row('Programming and original music', 'Claude, an AI by Anthropic')}
+    ${row('More music', `Kevin MacLeod (<a href="https://incompetech.com" target="_blank" rel="noopener">incompetech.com</a>)`)}
+    <span class="tunes">${MUSIC_BY.map((t) => `"${esc(t)}"`).join(', ')}. Cut and looped for the game. Licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons: By Attribution 4.0</a></span>
+    ${row('Instruments (original music)', 'MuseScore General by S. Christian Collins, from Fluid (R3) by Frank Wen and Michael Cowgill')}
     ${row('Lettering', 'Cinzel by The Cinzel Project Authors<br>Crimson Pro by The Crimson Pro Project Authors<br>Marcellus by Brian J. Bonislawsky (Astigmatic)')}</span>
     <span class="credl">The lettering is used under the SIL Open Font License. <a href="assets/fonts/LICENSES.txt" target="_blank" rel="noopener">Read the licences</a></span>`,
     foot: 'Raincourt isn\'t on any map, and neither is anybody in it. Thank you for playing.', buttons: [{ label: 'Back', primary: true, value: true }] }, 'cred');

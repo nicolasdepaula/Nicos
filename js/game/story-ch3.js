@@ -201,8 +201,7 @@ async function vellBrief(under) {
   await talk(P.winnieBrief()); vnHide(); menu('', []);
   S.seen.witches = 1; applyParty(['winnie', 'kaz']); fullHeal();
   S.cem = { left: CEM_FINDS.slice(), prep: 1 }; S.chStep = 'cemetery'; save(); codexCheck(); drawHud();
-  await popup({ kicker: 'Party', title: 'Winnie and Kaz joined the party', stamp: 'Joined',
-    html: `<b>Winnie Speyer</b>: ${prIcon('gnosis')} Gnosis, and a warhammer. Her oath skills take their senses away: <b>Dark Room</b> (they can't see), <b>Soundproof Room</b> (they can't hex) and <b>Insanity</b> (raw Gnosis at one of them).<br><br><b>Kaz</b> is back too, ribs and all.` });
+  await welcome([{ id: 'winnie', html: `Gnosis, and a warhammer. Her oath skills take their senses away: <b>Dark Room</b> (they can't see), <b>Soundproof Room</b> (they can't hex) and <b>Insanity</b> (raw Gnosis at one of them).` }, { id: 'kaz', kicker: 'Back in the party', html: 'Ribs and all.' }]);
   await talk(P.cemPrep()); vnHide();
   cemPrep();
 }
@@ -529,7 +528,7 @@ async function cassian(under) {
   clearStage('gryphon', { art: null }); drawHud();
   blackOut(d, 1800, false); await sleep(1500);
   await talk(P.casColada()); vnHide(); menu('', []);
-  await popup({ kicker: 'Party', title: 'Isabella and John joined the party', body: 'She has Colada with her. He has his hands.', stamp: 'Joined', buttons: [{ label: 'OK', primary: true, value: true }] });
+  await welcome([{ id: 'isabella', kicker: 'Back in the party', html: 'She has Colada with her.' }, { id: 'john', html: 'He has his hands.' }]);
   gryphonHub();
 }
 // where to look: [id, the place, something odd (counts) or not]. What they find is in P.schFind

@@ -50,7 +50,7 @@ profile (`JOBS=1` for one at a time). A failed test saves a screenshot to `tests
 | `js/codex.js` | `DX.codex`: the codex (terms, people, enemy notes) and what unlocks each entry |
 | `js/art.js` | `DX.art` (`A`): loads every image; sprites, faces, scenes, weapon icons |
 | `js/music.js` | `DX.music`: plays the soundtrack (`assets/music/*.mp3`): crossfades, loops, the few notes at the end of a fight |
-| `js/tracks.js` | `DX.tracks`: where each piece loops. Made by `tools/build_music.py`, not by hand |
+| `js/tracks.js` | `DX.tracks`: where each piece loops. Made by `tools/build_music.py` and `tools/build_licensed.py`, not by hand |
 | `js/synth.js` | `DX.synth`: a small synth that plays instead when a music file can't be had |
 | `js/game/score.js` | Which piece goes with which picture, place and enemy (`ART_TUNE`, `PLACE_TUNE`, `FOE_TUNE`, `pickTrack()`) |
 | `js/game/core.js` | Shared helpers, options, sound (blips, fight sounds, the rain loop), safeguards, the save and the storage keys, everyone's stats |
@@ -69,6 +69,7 @@ profile (`JOBS=1` for one at a time). A failed test saves a screenshot to `tests
 | `js/game/shop.js` | Purrsec's shop: buying for anyone who can be in the party (`wearing()`), and Recommended (`fitness()`, `bestFit()`) |
 | `js/game/city.js` | After "The Fool's Errand" (`S.ch` 3): the city map, the day (morning, afternoon, night), missions (urgent ones too), time with friends and their bond perks, the weather, the old man's visit, the party picker and the map guide |
 | `js/game/story-act1.js` | **Spoilers.** The end of act 1. It starts by itself two free days after chapter 4's ranks, and plugs in through `NEXT` (core.js). The title's "Preview: end of act 1" jumps into it, on a save of its own. `npm test arc` plays it |
+| `js/game/reveal.js` | Somebody joins the party: their big entrance, on the beat of its own piece of music |
 | `js/game/four.js` | **Spoilers.** After it: which of the two stays the way they were in the last fight, and their big entrance |
 | `js/game/story-ch5.js` | **Spoilers.** Chapter 5, work in progress: only its beginning, offered at home once chapter 4 is over |
 | `js/game/story-last.js` | **Spoilers.** The day he works it out: the news, the river road, Will Parris, twice, and John. The end of act 1. `npm test last` plays it; "The answer" in the preview jumps into it |
@@ -86,7 +87,9 @@ profile (`JOBS=1` for one at a time). A failed test saves a screenshot to `tests
 
 ### The music
 
-Every piece is written for the game, note by note, in `tools/build_music.py` (what the shorthand means is at the top of `tools/music_kit.py`), and played by sampled instruments.
+Eighteen pieces are Kevin MacLeod's (incompetech.com, Creative Commons Attribution 4.0), chosen by the user: `python3 tools/build_licensed.py <folder of originals>` cuts them into loops. Each title must be in the credits (`MUSIC_BY`, js/game/screens.js).
+
+The others are written for the game, note by note, in `tools/build_music.py` (what the shorthand means is at the top of `tools/music_kit.py`), and played by sampled instruments.
 To change one: edit it, then `python3 tools/build_music.py battle` (its name; no name for all of them, `--check` to only check that the bars add up). It writes the MP3 and `js/tracks.js`.
 It needs FluidSynth, LAME and the MuseScore General sound font (`apt install fluidsynth lame musescore-general-soundfont-lossless`) and `pip install pyfluidsynth numpy scipy pyloudnorm`.
 The sound font is under the MIT licence and isn't part of the game: only the finished recordings are.

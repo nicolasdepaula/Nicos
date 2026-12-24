@@ -828,7 +828,14 @@ const GUIDE = [
   ['[data-k="home"]', 'Home', 'Rest for a period to get back to full, or call it a day early.'],
   ['.pbtn', 'Your party', () => `You don\'t have to go alone any more. Take up to <b>two</b> exorcists: ${partyIds().filter((id) => MATE_NAME[id]).map((id) => MATE_NAME[id]).join(', ')}. Everybody levels up, even whoever stays at home (a little slower), so try them all. Principles matter in a fight, so there\'s a ★ suggested pair for your oath, but it\'s only a suggestion: pick the people you like.`],
 ];
+// the first free days: Mr. Grenkov and Blanche can come along from now on
+async function twoJoin() {
+  if (S.seen.twoIn) return;
+  S.seen.twoIn = 1; save();
+  await welcome([{ id: 'grenkov', html: 'He turns whatever is around into a wall. Slow, sturdy, and the best place to stand is behind him.' }, { id: 'blanche', html: 'She mends you while you fight, and whatever is done to her goes back where it came from.' }]);
+}
 async function guide3(i = 0) {
+  if (i === GUIDE.length - 1 && !S.seen.twoIn) { await twoJoin(); if (!$('.cmap')) return; }
   document.querySelectorAll('.cmap .spot').forEach((e) => e.classList.remove('spot'));
   if (i >= GUIDE.length) return;
   const [sel, title, html] = GUIDE[i], last = i === GUIDE.length - 1;
@@ -841,4 +848,5 @@ async function guide3(i = 0) {
   if (await v === 'next') return guide3(i + 1);
   document.querySelectorAll('.cmap .spot').forEach((e) => e.classList.remove('spot'));
   if (await v === 'party') return partyPick(drawMap);
+  if (!last) await twoJoin(); // (the tour was skipped)
 }

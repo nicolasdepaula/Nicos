@@ -116,7 +116,7 @@ async function meetKaz() {
   await talk(P.kaz());
   S.metKaz = 1; setAlly('kaz', { weapon: 'thorn_bat' }); joinAlly(); S.chStep = 'kaz'; save(); drawHud();
   menu('', []);
-  await popup({ kicker: 'Party', title: 'Kaz joined the party', body: 'Kaz, Apeiron exorcist, Sayu\'s older brother, and a man who can make a bandage go a very long way.' });
+  await welcome([{ id: 'kaz', html: 'Apeiron exorcist, Sayu\'s older brother, and a man who can make a bandage go a very long way.' }]);
   kazBus(await blackIn(1800));
 }
 async function kazBus(dark) {

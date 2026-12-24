@@ -736,7 +736,7 @@ const ARC_STORY = {
       ['narr', '', `Sayu walks with you as far as the corner. "See you tomorrow!" she shouts, from much further away than she ought to be.`],
       ['narr', '', `You look up at the rooftops. You go home. You do have bread.`]]); vnHide();
     const F = S.fin, back = F.mates || []; delete F.mates; F.seen[4] = 1; S.seen.sayuIn = 1; applyParty(back); S.day.home = 0; S.day.t = 3; fullHeal(); save();
-    await popup({ kicker: 'A new party member', title: 'Sayu Hirano', stamp: '✦', html: `${prIcon('harmonia')} <b>Harmonia.</b> She can come with you from now on, on missions and in free battle.<br><br>A shield, a cure, a kick from a great height and a blessing: she goes well with anybody.` });
+    await welcome([{ id: 'sayu', html: `She can come with you from now on, on missions and in free battle.<br><br>A shield, a cure, a kick from a great height and a blessing: she goes well with anybody.` }]);
     endDay();
   } },
 };

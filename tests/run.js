@@ -775,6 +775,15 @@ const TESTS = {
       Object.entries(ART_TUNE).forEach(([k, t]) => has(t, 'picture ' + k)); Object.entries(PLACE_TUNE).forEach(([k, t]) => has(t, 'place ' + k)); FIGHT_TUNES.forEach((t) => has(t, 'fights'));
       Object.keys(D.ENEMIES).forEach((id) => has(fightTune({ opt: {}, foes: [newFoe(id, 0, {})] }), id));
       const pics = new Set(GALLERY.flatMap(([, l]) => l.map(([k]) => k)).concat(['oath', 'toilet', 'purr_wave', 'barbg', 'townhall_walk1', 'townhall_walk2'])); Object.keys(ART_TUNE).filter((k) => !pics.has(k) && !A.img['art_' + k]).forEach((k) => bad.push('no such picture: ' + k));
+      { credits(); const c = document.querySelector('.popup.cred').textContent; ['Kevin MacLeod', 'incompetech.com', 'Attribution 4.0', ...MUSIC_BY].forEach((t) => { if (!c.includes(t)) bad.push('not in the credits: ' + t); }); document.querySelector('.popup.cred').remove(); }
+      { const d = S, v = { ...view }; S = newState('Marshall', true, 'docks'); S.ch = 4; view.scene = 'parlour'; view.art = 'purrshop'; if (pickTrack() !== 'city') bad.push('Purrsec\'s: ' + pickTrack()); view.art = 'missions'; if (pickTrack() !== 'detective') bad.push('the missions: ' + pickTrack()); S = d; Object.assign(view, v); }
+      { // somebody joins (reveal.js): the piece for it, a build-up, and their name with something to press
+        const d = S; S = newState('Marshall', true, 'docks'); S.ch = 4; const T = DX.tracks.reveal; if (Math.abs(T.start - DROP) > 0.03) bad.push('the drop is at ' + T.start);
+        let over = 0; welcome([{ id: 'kaz', html: 'x' }, { id: 'john', html: 'y' }]).then(() => { over = 1; }); if (pickTrack() !== 'reveal') bad.push('no tune for somebody joining');
+        for (const who of ['Kaz', 'John']) { const t0 = performance.now(); while (performance.now() - t0 < 6000 && !(document.querySelector('.rv.in h2') || {}).textContent?.includes(who)) await new Promise((r) => setTimeout(r, 50)); const ok = document.querySelector('.rv.in .rv-ok'); if (ok) ok.click(); else bad.push(who + ' never came in'); await new Promise((r) => setTimeout(r, 60)); }
+        await new Promise((r) => setTimeout(r, 600)); if (!over || document.querySelector('.rv') || RV.on) bad.push('the entrance never ended');
+        PARTY_IDS.concat('winnie', 'john', 'sayu').forEach((id) => { if (!RV_NAME[id]) bad.push('no name for ' + id); }); S = d;
+      }
       const off = new OfflineAudioContext(2, 1, 22050);
       for (const [n, t] of Object.entries(T)) {
         const b = await fetch(`assets/music/${n}.mp3`).then((r) => { if (!r.ok) throw new Error('no file for ' + n); return r.arrayBuffer(); }).then((x) => off.decodeAudioData(x)); if (b.duration < t.end - 0.06 || !(t.once || t.end - t.start > 20)) bad.push(`${n}: ${b.duration} s, and it loops at ${t.start} to ${t.end}`);
@@ -792,7 +801,7 @@ const TESTS = {
     await p.evaluate(() => { setSlot(1); S = newState('Marshall', true, 'docks'); Object.assign(S, { ch: 4, chStep: 'free', tut: 0, lvl: 12, oath: 'kratos', outfit: 'kratos' }); Object.assign(S.seen, { tapFoe: 1, order: 1, principles: 1 }); jit = () => {}; gameLayout(); clearStage('parlour', { art: null }); }); await now('calm');
     await p.evaluate(() => { window.fight = (ids, scene, o = {}) => battle(ids, { scene, practice: true, order: () => ['hero'], onWin() {}, onLose() {}, ...o }); fight(['street_thug'], 'alley'); }); await now('battle');
     await p.evaluate(() => { setArt('oath_kaz', 1); }); await wait(700); await now('battle'); // a splash over it changes nothing
-    if (!(await p.evaluate(async () => { setArt(null, 1); await sleep(900); endBattle('win'); return DX.music.stinging; }))) throw new Error('no fanfare'); await now('citynight');
+    if (!(await p.evaluate(async () => { setArt(null, 1); await sleep(900); endBattle('win'); return DX.music.stinging; }))) throw new Error('no fanfare'); await now('city');
     await p.evaluate(() => fight(['child_spirit'], 'house')); await now('ghost'); await p.evaluate(() => stopFight(() => {})); await now('eerie');
     await p.evaluate(() => fight(['lady'], 'stacks', { story: true })); await now('stitched'); await p.evaluate(() => endBattle('win')); await now(null); if (await p.evaluate(() => DX.music.stinging)) throw new Error('a fanfare for the Lady');
     await p.evaluate(() => { fight(['will_two'], 'river', { story: true }); }); await now('will'); await p.evaluate(() => { B.full = true; }); await now('full'); await p.evaluate(() => stopFight(() => {}));

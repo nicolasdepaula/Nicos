@@ -49,7 +49,11 @@ GIFs look best inside the description: `gifs/title-rain.gif` at the top, `gifs/o
 
 ## AI disclosure
 
-itch asks whether a project's assets were made with generative AI, and wants a true answer. Claude (an AI) wrote the code and the music's score, and helped with the writing, so **Code**, **Sound** and **Text** are a yes. **Graphics** is for you to answer: you know how the art was made.
+itch asks whether a project's assets were made with generative AI, and wants a true answer. Claude (an AI) wrote the code and the score of the original pieces of music, and helped with the writing, so **Code**, **Sound** and **Text** are a yes. **Graphics** is for you to answer: you know how the art was made.
+
+Most of the music is by Kevin MacLeod, under a licence that asks for credit. The game's credits have it; it's kind to put it at the bottom of the page as well:
+
+> Music by Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0. https://creativecommons.org/licenses/by/4.0/
 
 ## Shorter versions
 

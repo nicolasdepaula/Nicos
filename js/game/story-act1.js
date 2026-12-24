@@ -854,7 +854,7 @@ async function arcHome() { // home, and there's no way back out
   if (!(await popup({ kicker: 'Home', title: 'Ready?', html: `${todo.length ? todo.join('<br>') + '<br><br>' : ''}Once you go in, it begins, and there may be no going back for a long time. No shops until it's over.`, buttons: [{ label: 'I\'m ready', primary: true, value: true }, { label: 'Not yet', value: false }] }))) return;
   const F = S.fin, d = await blackIn(1500); mapOff();
   Object.assign(F, { prep: 0, open: 1, n: ARC_FREE, day: S.day.n, guess: '' }); S.day.home = 1; S.day.t = 0; if (S.task && !S.task.at) S.task = null; fullHeal(); drawHud(); save();
-  clearStage('room', { art: null }); setArt('morning', 1); log(`<b>Day ${S.day.n}. Home.</b>`, true); blackOut(d, 1600, false); await sleep(1300);
+  clearStage('room', { art: null }); setArt(homeArt(), 1); log(`<b>Day ${S.day.n}. Home.</b>`, true); blackOut(d, 1600, false); await sleep(1300);
   await arcDay();
 }
 

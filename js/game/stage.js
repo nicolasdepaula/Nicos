@@ -334,7 +334,7 @@ function frame(t) {
   airClock();
   if ((underMap = $('.cmap', stage.wrap) ? (underMap + 1) % 12 : 0)) return; // the city map is over it: now and then is enough
   const vnBg0 = talkArt();
-  const key = stageKey(view.art || (view.scene === 'room' ? 'home' : vnBg0 || null));
+  const key = stageKey(view.art || (view.scene === 'room' ? homeArt() : vnBg0 || null));
   if (key !== snap.key) { // (snap.armed: a new screen has just kept the old one's last frame, and nothing has been drawn on this one yet)
     if (snap.key !== undefined) { if (!snap.armed) takeSnap(stage.cv); snap.ms = (view.art && view.artT0 > t - 100 ? view.artMs : 650 / OPT.speed) || 650; }
     if (view.scene === 'dark') snap.cv = null; // out like a light: nothing of the shot before lingers (waking from the dream)
@@ -346,11 +346,11 @@ function frame(t) {
   x.setTransform(DPU, 0, 0, DPU, 0, 0); x.imageSmoothingEnabled = false;
   x.globalAlpha = 1;
   // story artwork fills the picture in place of the scene and the sprites: whatever view.art
-  // names (setArt), or at home, the painting of him on the couch (a new one crossfades in: see snap).
+  // names (setArt), or at home, his room (a new one crossfades in: see snap).
   // While people talk visual-novel style with no picture of their own, the place they're in
   // fills the screen behind them. Outside a fight, the place is shown that way too, rather than him standing there idle.
   const vnBg = vnBg0;
-  const artKey = view.art || (view.scene === 'room' ? 'home' : vnBg || null), artIm = artKey && A.img['art_' + artKey];
+  const artKey = view.art || (view.scene === 'room' ? homeArt() : vnBg || null), artIm = artKey && A.img['art_' + artKey];
   const art = artIm && artIm.width ? artIm : null;
   if (art) {
     x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
@@ -606,17 +606,17 @@ function drawScene(x, W, H) {
 }
 // places with a painting: one to talk (or just linger) in front of, and one to fight in
 const DRIZZLE = new Set(['john_street', 'cityday', 'lantern', 'door', 'farewell', 'busstop', 'avenue', 'aff_kaz', 'burial']); // daytime pictures: a light rain, not a storm (how hard: RAIN, weather.js)
-const INDOOR = new Set(['past_cultist', 'past_pair', 'past_cellar', 'ilm_table', 'dream', 'dark', 'aff_winnie', 'mausoleum', 'revenant', 'parlour', 'lesson', 'ranks', 'hug', 'blanche', 'clinic', 'house', 'hinside', 'photo', 'cellar', 'cellar_dark', 'shed', 'cereal', 'missions', 'kaz', 'kazbus', 'purrsec', 'purrshop', 'bar', 'barmad', 'barbg', 'jukebox', 'truedaemon', 'aff_grenkov', 'aff_blanche', 'aff_purrsec', 'billy_cafe', 'aff_billy', 'vellhall', 'winniesign', 'library', 'library_gren', 'laundry', 'recovery', 'aftermath', 'morning', 'cassian_hall', 'gryphon', 'drama1', 'drama2', 'toilet_girl', 'stitches', 'toilet', 'oath_john', 'stacks', 'stacks_blanche', 'stacks_lady', 'irene', 'council', 'stuck', 'grenkov_tells', 'oath_sayu', 'sayusplash']);
+const INDOOR = new Set(['room_night', 'room_day', 'room_grey', 'past_cultist', 'past_pair', 'past_cellar', 'ilm_table', 'dream', 'dark', 'aff_winnie', 'mausoleum', 'revenant', 'parlour', 'lesson', 'ranks', 'hug', 'blanche', 'clinic', 'house', 'hinside', 'photo', 'cellar', 'cellar_dark', 'shed', 'cereal', 'missions', 'kaz', 'kazbus', 'purrsec', 'purrshop', 'bar', 'barmad', 'barbg', 'jukebox', 'truedaemon', 'aff_grenkov', 'aff_blanche', 'aff_purrsec', 'billy_cafe', 'aff_billy', 'vellhall', 'winniesign', 'library', 'library_gren', 'laundry', 'recovery', 'aftermath', 'morning', 'cassian_hall', 'gryphon', 'drama1', 'drama2', 'toilet_girl', 'stitches', 'toilet', 'oath_john', 'stacks', 'stacks_blanche', 'stacks_lady', 'irene', 'council', 'stuck', 'grenkov_tells', 'oath_sayu', 'sayusplash']);
 const SQUARE = new Set(['john_rain1', 'john_rain2', 'john_photo', 'john_smile']); // drawn whole, with a dim blur of themselves either side
 const WHOLE = new Set(['photo', 'trapdoor', 'drama1', 'drama2', 'townhall_walk1', 'townhall_walk2', 'townhall_walk3']); // pictures shown whole, on black, however wide the screen
 // dry(k): no rain on k. The old cemetery: dry the first night (the moon is out), pouring the second
 const dry = (k) => DRY.has(k) && !(k === 'cemetery' && S && S.chStep === 'cem2');
-const DRY = new Set(['market', 'market_crowd', 'purr_wave', 'market_show', 'showman', 'aff_wren', 'aff_john', 'site', 'scaffold', 'meet', 'aff_isabella', 'map_day', 'map_night', 'cemetery', 'tombs', 'cemparty', 'john_door', 'john_look', 'lantern_wet', 'cassian', 'park_crowd', 'park_lady', 'river', 'river_man', 'river_dark', 'full_pair', 'will_face', 'will_down', 'will_eyes']); // the rain has stopped (puddles, sun; the moon over the old cemetery)
+const DRY = new Set(['garden', 'market', 'market_crowd', 'purr_wave', 'market_show', 'showman', 'aff_wren', 'aff_john', 'site', 'scaffold', 'meet', 'aff_isabella', 'map_day', 'map_night', 'cemetery', 'tombs', 'cemparty', 'john_door', 'john_look', 'lantern_wet', 'cassian', 'park_crowd', 'park_lady', 'river', 'river_man', 'river_dark', 'full_pair', 'will_face', 'will_down', 'will_eyes']); // the rain has stopped (puddles, sun; the moon over the old cemetery)
 const SPLASH = new Set(['splash', 'splash_kratos', 'splash_metanoia', 'splash_harmonia', 'splash_genesis', 'splash_gnosis', 'splash_apeiron', 'isabella', 'kazsplash', 'grenkovsplash', 'blanchesplash', 'winniesplash', 'johnsplash', 'sayusplash', 'grenkovfull', 'blanchefull']); // splash art behind the gear and skill menus
 const TILT = { world_rise: [0.86, 0.17, 9000], will_down: [0.74, 0.3, 7000], will_eyes: [0.5, 0.47, 5000] }; // a tall picture the camera travels up: from where to where (the middle of the shot, as shares of its height), and how long it takes
 const LIFT = { will_dead: 0.17 }; // (a share of the stage's height)
 const ART_Y = { past_cultist: 0.2, past_pair: 0.08, past_ghosts: 0.14, john_street: 0, full_pair: 0.3, stuck: 0.75, will_face: 0.25, river_dark: 0.75, townhall_turn: 0.1, sayu_kick: 0.15, sayu_wink: 0.12, oath_sayu: 0.1, townhall: 0.6, park_crowd: 0.4, park_lady: 0, grenkov_tells: 0.05, stacks_blanche: 0, stacks_lady: 0.3, irene: 0.12, burial: 0.05, showman: 0, market_crowd: 0.62, purr_wave: 0.1, market_show: 0.6, hug: 0.05, busstop: 0.1, truedaemon: 0, missions: 0, aff_blanche: 0.05, aff_purrsec: 0.05, aff_billy: 0.1, aff_kaz: 0.15, aff_winnie: 0.1, aff_grenkov: 0.1, aff_john: 0, winniesign: 0.05, billy_cafe: 0.1, laundry: 0.05, recovery: 0.2, kazmeals: 0.15, oath_kaz: 0.05, oath_isabella: 0.1, oath_winnie: 0.2, john_look: 0, john_door: 0.7, stitches: 0.04, oath_john: 0.1 }; // where a cropped picture keeps its view (0 = top, default the middle)
-const PLACE_ART = { past_cellar: 'past_cellar', townhall: 'townhall', market: 'market', stacks: 'stacks', library: 'library', lantern: 'lantern', river: 'river', hollin: 'leave', alley: 'street', parlour: 'parlour', site: 'site', avenue: 'avenue', clinic: 'clinic', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg', vellhall: 'vellhall', cemetery: 'cemetery', mausoleum: 'mausoleum', lantern_wet: 'lantern_wet', cassian: 'cassian', cassian_hall: 'cassian_hall', gryphon: 'gryphon' }, FIGHT_ART = { townhall: 'townhall', market: 'market', stacks: 'stacks', alley: 'fight', site: 'site', house: 'hinside', yard: 'yard', cellar: 'shed', bar: 'barbg', cemetery: 'cemetery', mausoleum: 'mausoleum', toilet: 'toilet', lantern: 'lantern', river: 'river_dark', avenue: 'avenue', vellhall: 'vellhall', vellgate: 'vellgate', gryphon: 'gryphon' };
+const PLACE_ART = { past_cellar: 'past_cellar', townhall: 'townhall', market: 'market', stacks: 'stacks', library: 'library', lantern: 'lantern', river: 'river', hollin: 'leave', alley: 'street', parlour: 'parlour', site: 'site', avenue: 'avenue', clinic: 'clinic', house: 'hinside', yard: 'yard', garden: 'garden', cellar: 'shed', bar: 'barbg', vellhall: 'vellhall', cemetery: 'cemetery', mausoleum: 'mausoleum', lantern_wet: 'lantern_wet', cassian: 'cassian', cassian_hall: 'cassian_hall', gryphon: 'gryphon' }, FIGHT_ART = { townhall: 'townhall', market: 'market', stacks: 'stacks', alley: 'fight', site: 'site', house: 'hinside', yard: 'yard', garden: 'garden', cellar: 'shed', bar: 'barbg', cemetery: 'cemetery', mausoleum: 'mausoleum', toilet: 'toilet', lantern: 'lantern', river: 'river_dark', avenue: 'avenue', vellhall: 'vellhall', vellgate: 'vellgate', gryphon: 'gryphon' };
 
 // somebody on a rope (D.ENEMIES .up: the Acrobat): he swings a little from somewhere above the picture, further when he's winding up, and the rope goes
 // on up out of sight, made of more of the one on his sheet. Leaves the canvas turned: the caller puts it back

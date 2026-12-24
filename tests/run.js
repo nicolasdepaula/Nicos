@@ -223,6 +223,7 @@ const TESTS = {
 
   // a new game, through the prologue, into chapter 1
   async prologue(bot) {
+    await bot.p.evaluate(() => { window.CARDS = []; const tc = titleCard; titleCard = (sub, name, o) => { CARDS.push([name, !!view.memory, view.scene]); return tc(sub, name, o); }; });
     await bot.click(/^New game/); await wait(400);
     await bot.clickNth(0); await bot.p.waitForSelector('#go', { timeout: 10000 });
     await bot.p.click('[data-job=docks]', { force: true }); await bot.p.click('#go', { force: true });
@@ -230,6 +231,8 @@ const TESTS = {
       { ms: 300000, policy: async (h3, bs) => { if (/^Round|· \d+ HP ·|^Target|^Oath|^Items|^Backpack/.test(h3)) return false; const i = bs.findIndex((b) => !b.d); await bot.clickNth(i); return true; } });
     if (!ok) throw new Error('the prologue never finished: ' + JSON.stringify(await bot.state()));
     const past = await bot.p.evaluate(() => { const g = galleryAll().filter((a) => /^past_(cultist|pair|ghosts)/.test(a.k) && a.open).length, said = JSON.stringify(Object.values(P.past).map((f) => f())); return { g, named: /Will(?! you)|Parris|John|Winnie|Speyer|Grenkov|Grigori|Blanche|Confluence/.exec(said), red: view.memory || view.linger, bare: document.body.classList.contains('bare') }; });
+    const cards = await bot.p.evaluate(() => CARDS.slice(0, 3)); // the title before anything else; ten years later straight after ten years ago, with the red still there, and before the dream
+    if (cards.map((c) => c[0]).join() !== 'The Messenger,Ten years ago,Ten years later' || cards[0][1] || !cards[2][1] || cards[2][2] !== 'dark') throw new Error('the cards of the prologue: ' + JSON.stringify(cards));
     if (past.g !== 3 || past.named || past.red || past.bare) throw new Error('ten years ago: ' + JSON.stringify(past)); // seen, nobody named, and nothing of it left behind
   },
 
@@ -841,12 +844,13 @@ const TESTS = {
       Object.entries(LIFE).forEach(([k, e]) => { (e.warp || []).forEach((w) => need(w[0] < w[2] && w[1] < w[3] && WARP[w[4]], `${k}: a warp that makes no sense: ${w}`)); Object.keys(e.say || {}).forEach((s) => need(SOUND_WORDS[s], `${k}: no words for ${s}`));
         const kinds = (e.warp || []).map((w) => w[4]); if (INDOOR.has(k)) need(kinds.every((w) => w === 'flame' || w === 'smoke') && !e.clouds && !e.birds && !e.dapple, `${k}: the wind's blowing indoors: ${kinds}`); else if (kinds.includes('water')) need(RAIN[k] || /river|city/.test(k), `${k}: the ground ripples, and it isn't raining`); });
       // rain on a window: indoors only, on glass that's been traced, and nowhere the window is boarded up
-      Object.entries(AIR).forEach(([k, e]) => { if (e.pane) need(INDOOR.has(k) || k === 'home' || k === 'aftermath', `${k}: rain on a window, outdoors`); (e.pane || []).forEach((g) => need(g.length >= 6 && g.length % 2 === 0 && g.every((n) => n >= 0 && n <= 1), `${k}: a pane that isn't one: ${g}`)); }); need(!AIR.hinside.pane && !AIR.toilet.pane, 'rain on a window nobody can see out of');
+      Object.entries(AIR).forEach(([k, e]) => { if (e.pane) need(INDOOR.has(k) || k === 'home' || k === 'aftermath', `${k}: rain on a window, outdoors`); (e.pane || []).forEach((g) => need(g.length >= 6 && g.length % 2 === 0 && g.every((n) => n >= 0 && n <= 1), `${k}: a pane that isn't one: ${g}`)); }); { const d = S.day; S.day = { t: 0, w: 'sun' }; const got = ['sun', 'cloud', 'rain'].map((w) => { S.day.w = w; return homeArt(); }); S.day.t = 2; got.push(homeArt()); S.day = d; need(got.join() === 'room_day,room_grey,room_grey,room_night', 'his room: ' + got); } // (his own, by the time of day and the weather)
+      need(!AIR.hinside.pane && !AIR.toilet.pane, 'rain on a window nobody can see out of');
       // the rain, picture by picture, and in a fight
-      const lv = async (k) => { clearStage('story', { art: null }); setArt(k, 1); await rest(350); return sky.now; }, wet = {}; for (const k of ['cemetery', 'site', 'river', 'full_pair', 'home', 'walk', 'hhouse', 'cemhurt', 'lantern', 'door']) wet[k] = await lv(k);
-      ['cemetery', 'site', 'river', 'full_pair', 'home'].forEach((k) => need(!wet[k], `it's raining in ${k}`)); need(wet.door > 0 && wet.door < wet.lantern + 0.12 && wet.lantern < wet.walk && wet.walk < wet.hhouse && wet.cemhurt > 0.7, 'how hard it rains: ' + JSON.stringify(wet));
+      const lv = async (k) => { clearStage('story', { art: null }); setArt(k, 1); await rest(350); return sky.now; }, wet = {}; for (const k of ['cemetery', 'site', 'river', 'full_pair', 'home', 'room_day', 'garden', 'walk', 'hhouse', 'cemhurt', 'lantern', 'door']) wet[k] = await lv(k);
+      ['cemetery', 'site', 'river', 'full_pair', 'home', 'room_day', 'garden'].forEach((k) => need(!wet[k], `it's raining in ${k}`)); need(wet.door > 0 && wet.door < wet.lantern + 0.12 && wet.lantern < wet.walk && wet.walk < wet.hhouse && wet.cemhurt > 0.7, 'how hard it rains: ' + JSON.stringify(wet));
       clearStage('house', { art: null }); setArt('nightcity', 1); await rest(350); need(sky.now > 0.4, `no rain over the city, because the last place was indoors: ${sky.now}`);
-      await lv('home'); need(view.wet < 0, 'no rain on his window'); await lv('lantern'); rainTo(1, 100); await rest(500); need(sky.now > 0.7, 'rainTo() did nothing: ' + sky.now); rainTo(0, 100); await rest(500); need(!sky.now, 'rainTo(0) left some'); await lv('walk'); need(sky.now > 0.3, 'the rain never came back');
+      await lv('home'); need(view.wet < 0, 'no rain on his window'); await lv('room_grey'); need(view.wet < 0, 'no rain on his window by day'); await lv('lantern'); rainTo(1, 100); await rest(500); need(sky.now > 0.7, 'rainTo() did nothing: ' + sky.now); rainTo(0, 100); await rest(500); need(!sky.now, 'rainTo(0) left some'); await lv('walk'); need(sky.now > 0.3, 'the rain never came back');
       jit = () => {}; const fight = async (sc) => { battle(['street_thug'], { scene: sc, practice: true, order: () => ['hero'], onWin() {}, onLose() {} }); await rest(500); const r = sky.now; stopFight(() => {}); await rest(200); return r; }; clearStage('story', { art: null });
       need((await fight('alley')) > 0.2, 'a dry fight in the alley'); need(!(await fight('site')), 'rain at the site');
       { clearStage('story', { art: null, memory: true }); const p = document.createElement('p'); stage.wrap.append(p); sayWords(p, 'Something red.', 'hero', 'hurt'); need(getComputedStyle(p).display === 'block', 'words said in the red are laid out as ' + getComputedStyle(p).display); p.remove(); view.memory = false; }

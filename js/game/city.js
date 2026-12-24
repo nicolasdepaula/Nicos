@@ -56,6 +56,9 @@ const periodName = (t = S.day.t) => PERIODS[t][0];
 // the weather: Raincourt rains more often than not. Only the map shows it (for now)
 const WEATHER = { rain: ['☂', 'Rain'], cloud: ['☁', 'Cloudy'], sun: ['☀', 'Sunny'] };
 const wx = () => (S.day && S.day.w) || 'rain';
+// his room, with nobody on the couch: by the time of day and the weather outside. Most of what happens at home happens in front of this; he's in the picture himself only
+// where the story has him on the couch, and on one free morning in five or so (home, morning, cereal)
+const homeArt = () => (S && S.day && S.day.t !== 2 ? (wx() === 'sun' ? 'room_day' : 'room_grey') : 'room_night');
 const wxName = () => (wx() === 'sun' && S.day.t === 2 ? 'Clear' : WEATHER[wx()][1]);
 // the old man from Hollin Road turns up once, on a day between the third and the sixth
 const OLDMAN_SPOT = 3; // the fountain in the park
@@ -108,6 +111,12 @@ const JOB_PLACES = {
     arrive: `The backyard on Hollin Road. Long grass, a rusted swing, and the cellar hatch, nailed shut.`,
     idle: [`The yard. Rain on the long grass, and the swing creaking all on its own.`, `The cellar hatch is still nailed shut. You check twice anyway.`],
     cold: [`The swing stops dead in the middle of its arc.`, `Something stands up in the long grass where nothing was.`, `The tree at the end of the yard creaks under a weight it isn't carrying.`] },
+  garden: { scene: 'garden', art: 'garden', pin: [0.335, 0.375], where: 'The back garden on Wicker Lane', foes: ['restless_worker', 'child_spirit', 'street_ghost'], big: 'wailing_woman', heavy: 'The face at the window',
+    names: ['Odd jobs on Wicker Lane', 'The half-mended fence'],
+    txt: ['A builder walked off a job on Wicker Lane and left all his tools in the garden. He won\'t say why, and he won\'t go back for them.', 'Somebody is mending a fence on Wicker Lane, a plank a night. The house has been empty since spring.'],
+    arrive: `The back garden on Wicker Lane. Planks against the wall, a toolbox left open, a hose nobody rolled up. Whoever it was, they left in a hurry.`,
+    idle: [`The garden. The hammer isn't where it was a minute ago.`, `Ivy on the fence, leaves in the crate, and nobody at the window. You look again. Nobody.`],
+    cold: [`The bucket by the wall fills up with ice, all by itself.`, `Someone is standing behind the bush, very still, the way you do when you're counting to a hundred.`, `The spade leaning on the drainpipe falls over. Then something picks it up.`] },
   bar: { scene: 'bar', art: 'barbg', pin: [0.72, 0.70], where: 'The Drowned Rat', foes: ['restless_worker', 'street_ghost', 'office_phantom', 'phone_wraith'],
     names: ['Last orders at the Drowned Rat', 'Leftovers at the Drowned Rat'],
     txt: ['The daemon is gone, but the Drowned Rat still has company after closing.', 'The landlord of the Drowned Rat hears glasses moving when the bar is empty.'],
@@ -184,6 +193,9 @@ const JOB_MORE = {
   t_yard: { pl: 'yard', kind: 'teran', foes: ['feral_hound', 'eggspawn'], big: 'carnivorous_bloom', heavy: 'The new flowerbed', goal: [3, 4], names: ['Something in the long grass'], txt: ['The neighbours on Hollin Road say the garden smells lovely. Three of their cats went to see.'],
     arrive: `The backyard on Hollin Road. It smells of roses. Nobody planted any.`, idle: [`The yard. The grass leans towards you a little when you stop.`, `A collar in the mud, with a bell on it.`],
     cold: [`The long grass parts, and it isn't the wind.`, `Something under the swing sits up and shows you its teeth.`], last: `By the fence, a red flower as tall as you are turns round to look.` },
+  t_garden: { pl: 'garden', kind: 'teran', foes: ['mantequero', 'feral_hound'], goal: [3, 4], pay: 1, names: ['Something under the bush'], txt: ['A lady on Wicker Lane put out a saucer for a hedgehog. Whatever came took the saucer as well.'],
+    arrive: `The back garden on Wicker Lane. Under the big bush, something has made itself a bed out of other people's washing.`, idle: [`The garden. The sack by the tree is breathing. No: it's the wind. No: it isn't.`, `Half a saucer in the grass, with teeth marks in it.`],
+    cold: [`The crate turns over, and it wasn't empty.`, `The bush growls at you.`] },
   t_graves: { pl: 'cemetery', kind: 'teran', foes: ['feral_hound', 'feral_hound', 'eggspawn'], big: 'winged_thrall', heavy: 'The angel that moved', goal: [3, 5], names: ['Digging in the old cemetery'], txt: ['Somebody is digging in the old cemetery, and it isn\'t to bury anything.'],
     arrive: `The old cemetery. Fresh holes between the graves, dug from the top, by something without a spade.`, idle: [`The old cemetery. The rain is filling the holes up.`, `A bone lies on the path, with tooth marks all the way along.`],
     cold: [`One of the holes snarls.`, `Something drops from the big yew behind you.`], last: `There's one stone angel too many on the wall. It opens its mouth, and it roars.` },
@@ -547,7 +559,7 @@ async function endDay(under) { // under: the black that's already up
     await popup({ kicker: 'New contact', title: 'Wren Calloway', html: 'Raincourt Courier. She\'s on your phone now (☰ → Bonds), and she\'ll turn up around the city like the others.<br><br>Whatever you do, don\'t tell her what you really do.', stamp: '✎' });
   } else {
     const night = NEXT.night && NEXT.night(); // the story may have something for tonight
-    clearStage('room', { art: null }); setArt('home', 1); log('', true);
+    clearStage('room', { art: null }); setArt('room_night', 1); log('', true);
     blackOut(d, 1600, false); await sleep(1300);
     if (night) await night(); else await talk(P.dayEnd());
     vnHide(); menu('', []);
@@ -575,7 +587,7 @@ async function wakeUp3(dark) {
   if (!$('.log')) gameLayout(); else drawHud();
   if (S.day.t >= 3) return endDay(dark); // closed in the evening, with the day already over: the night first, and then the morning
   clearStage('room', { art: null });
-  const art = pick(['morning', 'cereal']); setArt(art, 1);
+  const art = S.day.t || Math.random() > 0.2 ? homeArt() : { sun: 'morning', rain: 'cereal' }[wx()] || homeArt(); setArt(art, 1);
   log(`<b>Day ${S.day.n} · ${PERIODS[S.day.t][1]}.</b>`, true);
   if (dark) { blackOut(dark, 1800, false); await sleep(1500); await talk((NEXT.wake && NEXT.wake()) || P.wake3(art, S.day.t)); vnHide(); }
   if (S.seen.lapsed) { const nm = S.seen.lapsed; delete S.seen.lapsed; save(); await popup({ kicker: 'A note under the door', title: 'Too late', body: `"${nm}" couldn't wait, so it went to somebody else. Mr. Grenkov's handwriting, very neat, very disappointed.` }); }
@@ -623,7 +635,7 @@ function mapPin(key, [x, y], label, c, extra = '') {
   return `<button class="pin${extra}" data-k="${key}" style="left:${(x * 100).toFixed(1)}%;top:${(y * 100).toFixed(1)}%;--c:${c}"><i class="ico"><i class="ic"></i></i><span>${esc(label)}</span></button>`;
 }
 // what each pin shows: [picture key, x, y (the point to centre, as a share), zoom] or a face
-const PIN_CROP = { vellgate: ['nightcity', 0.5, 0.55, 1.6], grenkov: ['missions', 0.82, 0.15, 3.4], blanche: ['blanche', 0.81, 0.16, 3.4], purrsec: ['purrshop', 0.66, 0.29, 3.2], home: ['morning', 0.25, 0.42, 3], homeN: ['home', 0.28, 0.38, 3], rat: ['barbg', 0.325, 0.38, 2.1] };
+const PIN_CROP = { vellgate: ['nightcity', 0.5, 0.55, 1.6], grenkov: ['missions', 0.82, 0.15, 3.4], blanche: ['blanche', 0.81, 0.16, 3.4], purrsec: ['purrshop', 0.66, 0.29, 3.2], home: ['room_day', 0.78, 0.4, 1.9], homeN: ['room_night', 0.862, 0.3, 4.2], rat: ['barbg', 0.325, 0.38, 2.1] };
 // the weather over the map: rain streaks, a sun flare (a moon glow at night), or cloud shadows drifting by
 function mapWeather(cv) { // drawn like a story picture, in stage units over the map itself (weather.js): the day's rain, the clouds' shadows, the sun
   if (!cv) return;

@@ -1473,3 +1473,4 @@ body.riting #hud,body.riting .panel,body.riting .stage .ov{visibility:hidden}
 @media(orientation:landscape) and (max-height:540px){.rt-card{padding:8px 14px 8px}.rt-card b{margin-bottom:3px}.rt-card i{margin-top:5px}.rt-word{top:5%}.rt-head{max-width:27vw}}
 /* a place and a time, on black (story-prologue.js): quieter than a chapter's title */
 .titlecard.when b{font-size:clamp(28px,4.6vw,48px);font-weight:500;letter-spacing:.08em;color:#d9d3c4;text-shadow:none}
+.titlecard.clear{background:none}.titlecard.clear div{text-shadow:0 0 12px #000,0 2px 26px #000}.titlecard.clear b,.titlecard.clear small{color:#efe6d6;text-shadow:0 0 10px #000,0 2px 24px #000}

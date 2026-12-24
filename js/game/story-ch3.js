@@ -61,7 +61,7 @@ async function chapter3(under) {
   const card = await titleCard('Chapter 3', 'The Fool\'s Errand', { hold: 2600, keep: true });
   if (under) under.remove();
   await sleep(900);
-  setArt('cereal', 1);
+  setArt('room_grey', 1); // (it's raining: the words say so)
   log('<b>Chapter 3: The Fool\'s Errand.</b> A few days later.', true);
   await blackOut(card, 4200);
   await popup({ kicker: 'Party', title: 'Kaz left the party', body: 'He\'s gone home to let his ribs knit. For now, it\'s just you.',
@@ -213,7 +213,7 @@ function cemPrep(under) {
   if (!$('.log')) gameLayout(); else drawHud();
   cemParty();
   const two = S.cem && S.cem.night === 2;
-  if (two) { clearStage('room', { art: null }); setArt('home', 1); } else { clearStage('vellhall', { art: null }); setArt(null, 1); }
+  if (two) { clearStage('room', { art: null }); setArt('room_night', 1); } else { clearStage('vellhall', { art: null }); setArt(null, 1); }
   if (under) blackOut(under, 1500, false);
   log(two ? 'Home, that evening. Rain on the window. Winnie said late.' : 'The Vellgate. Winnie and Kaz are waiting by the clock.', true);
   menu('Before the cemetery', [
@@ -314,7 +314,7 @@ async function cemEnd() {
   await talk(P.cemParty()); vnHide(); menu('', []);
   // home, empty-handed
   let d = await blackIn(1800);
-  clearStage('room', { art: null }); setArt('home', 1); log('Home, late.', true);
+  clearStage('room', { art: null }); setArt('room_night', 1); log('Home, late.', true);
   blackOut(d, 1600, false); await sleep(1400);
   await talk(P.cemHome()); vnHide(); menu('', []);
   d = await blackIn(2000);
@@ -350,8 +350,8 @@ function cem2(under) {
 async function winnieCall(dark) {
   vnHide(); menu('', []);
   if (!$('.log')) gameLayout(); else drawHud();
-  clearStage('room', { art: null }); setArt('morning', 1);
   if (!S.day) S.day = newDay(CALL_DAY + 1);
+  clearStage('room', { art: null }); setArt(homeArt(), 1);
   log(`<b>Day ${S.day.n} · Morning.</b>`, true);
   if (dark) { blackOut(dark, 1800, false); await sleep(1500); }
   await talk(P.winnieCall()); vnHide(); menu('', []);

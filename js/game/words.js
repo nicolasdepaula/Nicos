@@ -67,7 +67,7 @@ const PLACE_NAMES = {
   avenue: ['Downtown', 'the commercial district'], site: ['Chainer Street', 'the building site'], hhouse: ['Hollin Road', 'an empty house'], clinic: ['Blanche\'s Office', '14 Stillwater Lane'],
   library: ['The Library', 'upstairs at number 9'], vellgate: ['The Vellgate', 'at night'], vellhall: ['The Great Hall', 'Vellgate station'], cemetery: ['The Old Cemetery', 'after dark'], mausoleum: ['The Mausoleum', 'at the back of the cemetery'],
   bar: ['The Drowned Rat', 'a dive bar', 'low'], cassian: ['St. Cassian\'s College', 'the front gate'], gryphon: ['The Gryphon Quarter', 'the long way round'], market_crowd: ['The Street Fair', 'Old Town'], park_crowd: ['Central Raincourt Park', 'in the afternoon', 'low'],
-  townhall: ['The Town Hall', 'after hours'], river: ['The River Walk', 'along the Vell'],
+  garden: ['Wicker Lane', 'a back garden'], townhall: ['The Town Hall', 'after hours'], river: ['The River Walk', 'along the Vell'],
 };
 const NAME_AGAIN = 6 * 60000, namedAt = {};
 function namePlace(k) { // (setArt(), ui.js)

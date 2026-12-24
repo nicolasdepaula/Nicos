@@ -15,7 +15,7 @@ function windTick(t) { const dt = clamp(t - windLast, 0, 100) / 1000; windLast =
 const RAIN = { past_ghosts: 0.9, city: 0.72, walk: 0.62, street: 0.56, fight: 0.6, reach: 0.4, sit: 0.36, ghosts: 0.5, wren_tail: 0.34, nightcity: 0.8, hhouse: 0.92, yard: 0.84, trapdoor: 0.7, leave: 0.6, vellgate: 0.44, kazmeals: 0.34,
   cemetery: 0.8, cemhurt: 1, townhall: 0.68, townhall_turn: 0.7, townhall_walk1: 0.78, townhall_walk2: 0.88, townhall_walk3: 1, sayu_kick: 0.95, sayu_wink: 0.42, world_sky: 0.8, world_rise: 0.95, will_dead: 0.3,
   cityday: 0.2, lantern: 0.2, door: 0.14, farewell: 0.14, avenue: 0.3, busstop: 0.34, aff_kaz: 0.16, burial: 0.16, john_street: 0.4, john_rain1: 0.62, john_rain2: 0.7, john_photo: 0.34, john_smile: 0.2 };
-const BY_DAY = { nightcity: { rain: 0.8, cloud: 0.12, sun: 0 }, cityday: { rain: 0.5, cloud: 0.06, sun: 0 }, avenue: { rain: 0.55, cloud: 0.26, sun: 0.2 }, vellgate: { rain: 0.7, cloud: 0.3, sun: 0.24 }, fight: { rain: 0.72, cloud: 0.36, sun: 0.2 }, street: { rain: 0.7, cloud: 0.34, sun: 0.2 } }; // (never quite dry where puddles and rain are painted in)
+const BY_DAY = { garden: { rain: 0.5, cloud: 0, sun: 0 }, nightcity: { rain: 0.8, cloud: 0.12, sun: 0 }, cityday: { rain: 0.5, cloud: 0.06, sun: 0 }, avenue: { rain: 0.55, cloud: 0.26, sun: 0.2 }, vellgate: { rain: 0.7, cloud: 0.3, sun: 0.24 }, fight: { rain: 0.72, cloud: 0.36, sun: 0.2 }, street: { rain: 0.7, cloud: 0.34, sun: 0.2 } }; // (never quite dry where puddles and rain are painted in)
 const freeSky = () => !!(S && S.day) && !view.pour && roaming(); // (story-ch3.js)
 function rainTo(level, ms = 3000) { view.rainTo = level == null ? null : { from: sky.lv, to: level, t0: clock(), ms: Math.max(1, ms / OPT.speed) }; }
 const sky = { key: null, lv: 0, now: 0, run: 0, drops: [], last: 0 };
@@ -25,7 +25,7 @@ function rainBase(key, kind) { // kind: 0 none, 1 drizzle, 2 rain
   const own = RAIN[key] ?? (kind === 1 ? 0.24 : 0.6); return view.pour ? Math.max(own, 0.5) : own;
 }
 // what's running down a window: as hard as it's coming down outside. Your own on a free day: the day's weather
-const paneRain = (key) => (key === 'home' && freeSky() ? { rain: 1, cloud: 0.25, sun: 0 }[wx()] ?? 1 : 1);
+const paneRain = (key) => (/^(home|room_)/.test(key) && freeSky() ? { rain: 1, cloud: key === 'room_grey' ? 0 : 0.25, sun: 0 }[wx()] ?? 1 : 1);
 function rainLevel(key, kind, t) { // what it is right now: it swells and slackens by itself, and the wind brings it on
   const r = view.rainTo; let lv = kind || (freeSky() && BY_DAY[key]) ? rainBase(key, kind) : 0;
   if (r && kind) { const a = r.from + (r.to - r.from) * ease01((t - r.t0) / r.ms); lv = a; }

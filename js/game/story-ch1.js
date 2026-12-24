@@ -311,7 +311,7 @@ async function phoneCall(under) {
   fullHeal();
   clearStage('room', { art: null, focus: null, hero: 'front', heroX: 196 });
   if (!under) under = await blackIn(1800);
-  setArt('morning', 1);
+  setArt('room_day', 1);
   log('A few days later.', true);
   await blackOut(under, 4200);
   await talk(P.call());

@@ -373,10 +373,10 @@ const setArt = (k, ms = 900) => {
   if (k) { namePlace(k); const jar = (LIFE[k] || {}).shake; if (jar && airLevel()) setTimeout(() => { if (view.art === k) quake(420, 8 * jar); }, ms * 0.3); } // where you are (words.js); and a picture with a blow in it lands like one
 };
 // fades to and from black, slow enough to land: blackIn resolves once the screen is black
-async function blackIn(ms) {
+async function blackIn(ms, cls = '') {
   if (!stage) return null;
   const el = document.createElement('div');
-  el.className = 'titlecard gone'; el.style.setProperty('--out', ms / OPT.speed + 'ms');
+  el.className = `titlecard gone ${cls}`; el.style.setProperty('--out', ms / OPT.speed + 'ms');
   stage.wrap.append(el); void el.offsetWidth; el.classList.remove('gone');
   await sleep(ms); return el;
 }
@@ -412,10 +412,9 @@ function eyesGone(lids) { if (lids) lids.remove(); if (stage) stage.cv.getAnimat
 // a chapter card: (fading to) black, the words fading up and away, then (unless keep) the
 // black lifting to reveal whatever is behind it. With keep, resolves with the card still up
 async function titleCard(sub, name, { fadeIn = 0, hold = 2800, out = 4200, keep = false, cls = '' } = {}) {
-  const el = fadeIn ? await blackIn(fadeIn) : await blackIn(1);
+  const el = await blackIn(fadeIn || 1, cls); // (cls 'clear': no black, only the words, over whatever is there)
   if (!el) return null;
-  if (cls) el.classList.add(cls);
-  el.innerHTML = `<div><small>${esc(sub)}</small><b></b></div>`; lettered(el.querySelector('b'), name); if (sub) cardRain(el); // (words.js)
+  el.innerHTML = `<div><small>${esc(sub)}</small><b></b></div>`; lettered(el.querySelector('b'), name); if (sub && !/clear/.test(cls)) cardRain(el); // (words.js)
   await sleep(400); el.classList.add('on'); // the words fade up
   await sleep(2200 + hold);
   el.classList.add('off'); // the words fade out first

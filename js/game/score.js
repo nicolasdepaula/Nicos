@@ -54,7 +54,7 @@ function pickTrack() {
   if (view.scene === 'title') return 'title'; // the menus, and a save on its way in
   if (/^aff_/.test(art || '')) return 'tender'; // time with one of them
   if (S.task && S.task.at && S.task.inv) return 'detective'; // a job that's somebody's puzzle
-  if (S.fin && S.fin.open && ['home', 'morning'].includes(art)) return 'detective'; // the same day again, until it's solved
+  if (S.fin && S.fin.open && view.scene === 'room' && /^(home|morning|cereal|room_)/.test(art || '')) return 'detective'; // the same day again, until it's solved
   if (S.chStep === 'gryphon' && S.sch && (!art || own === 'eerie')) return 'eerie'; // St. Cassian's, looking for whatever is wrong with it
   if (S.chStep === 'office') return view.scene === 'avenue' ? 'citynight' : 'sorrow'; // that night, at Blanche's, with the girl on the table
   if (view.scene === 'bar' && S.ch === 2 && !art) return 'dread'; // the jukebox has stopped, and it isn't playing again until she puts something on

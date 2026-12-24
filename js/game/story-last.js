@@ -331,7 +331,7 @@ async function lastDay() {
 }
 // to Mr. Grenkov's: the two of them, stuck; and then him, through the door
 async function lastNews() {
-  if (S.day.home) { clearStage('room', { art: null, focus: null }); setArt('home', 700); await sleep(500); }
+  if (S.day.home) { clearStage('room', { art: null, focus: null }); setArt(homeArt(), 700); await sleep(500); }
   await talk(LAST_TALK.got()); vnHide(); S.day.home = 0;
   await arcPlace('stuck', '<b>9 Lantern Row.</b> Morning, somewhere behind the curtains.');
   await talk(LAST_TALK.stuck()); vnHide();
@@ -417,7 +417,7 @@ async function lastEnd() {
   const F = S.fin; menu('', []);
   const c = await titleCard('Chapter 4 · The World on a String', 'End', { fadeIn: 4800, hold: 3000, keep: true });
   F.last = 1; const was = F.was || []; delete F.was; delete F.stage; view.still = false; holdBack(); applyParty(was); fullHeal(); S.day.home = 0; save(); document.body.classList.remove('bare');
-  await popup({ kicker: 'The end of act 1', title: 'The World on a String', stamp: '★', html: `You worked it out on day ${F.solved}. Will Parris was at ${Math.round(arcPower() * 100)}% of his strength.<br><br>In <b>free battle</b> you can now pick Mr. Grenkov and Blanche as they really are: four stars.`, foot: 'The days are yours again.' });
+  await popup({ kicker: 'Chapter 4', title: 'The World on a String', stamp: '★', html: `You worked it out on day ${F.solved}. Will Parris was at ${Math.round(arcPower() * 100)}% of his strength.<br><br>In <b>free battle</b> you can now pick Mr. Grenkov and Blanche as they really are: four stars.`, foot: 'The days are yours again.' });
   cityMap(); blackOut(c, 1400, false);
 }
 
@@ -426,5 +426,5 @@ async function lastEnd() {
   const { morning, shut, goal } = NEXT;
   NEXT.morning = async () => { if (!lastOn()) return morning(); await lastDay(); return true; };
   NEXT.shut = () => lastOn() || shut();
-  NEXT.goal = () => (S.ch === 4 && S.fin && S.fin.solved ? (S.fin.last ? ['The end of act 1', 'Will Parris is at rest. The days are yours again.'] : ['The river road', `They're the major arcana, and today's is ${ARC[S.fin.solved].real}. Stop him before he gets to ${lastPlace()[0]}.`]) : goal());
+  NEXT.goal = () => (S.ch === 4 && S.fin && S.fin.solved ? (S.fin.last ? ['The days are yours', 'Will Parris is at rest. Missions, friends, a rest: whatever you like.'] : ['The river road', `They're the major arcana, and today's is ${ARC[S.fin.solved].real}. Stop him before he gets to ${lastPlace()[0]}.`]) : goal());
 }

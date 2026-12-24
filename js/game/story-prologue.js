@@ -4,7 +4,7 @@
 'use strict';
 
 // ------------------------------------------------------------------ prologue
-// First ten years ago, a cellar and what was waiting outside it (tenYears(), below). Then the dream he has almost every day: a dark room, a pale blue light, and something enormous that
+// The title, then ten years ago: a cellar and what was waiting outside it (tenYears(), below). "Ten years later", with the red still there. Then the dream he has almost every day: a dark room, a pale blue light, and something enormous that
 // his fists go straight through (dream(), below). Then the evening: walking home, three thugs. Two of them are a warm-up (tips, can't be lost). Then the big one
 // steps in with a red aura, and he can't be beaten: you black out. Sayu heals you, asks what you
 // saw, sends you to Mr. Grenkov. The big one comes back; with her you win, and something
@@ -14,19 +14,13 @@ async function prologue() {
   await tenYears();
   await dream();
   Object.assign(view, { art: null, scene: 'alley', hero: 'front', heroX: 150, enemies: [], sayu: false, spirits: [] });
-  log('<b>Prologue: The Messenger.</b> Raincourt, a little after midnight.', true);
   menu('', []);
-  // black, the title, then the city slowly fading up behind it, then the street
-  setArt('city', 1);
-  await titleCard('Prologue', 'The Messenger', { hold: 2600, out: 4500 });
+  // still black from the dream: the city fades up slowly out of it, then the street
+  const dark = await blackIn(1); setArt('city', 1); log('Raincourt, a little after midnight.', true);
+  await sleep(500); await blackOut(dark, 4500);
   await talk(P.city());
   await talk(P.open());
-  // the three of them, before the fight: two in front, the big one behind (no aura yet). They talk where they stand, and the
-  // big one steps back into the dark (P.thugs2), so the fight starts without the picture changing
-  const [x1, x2] = slots()[2];
-  vnHide(); Object.assign(view, { live: true, hero: 'back', ally: null, ally2: null, front: 'hero', base: 166, fx: {}, pose: {}, pk: {}, swings: [],
-    enemies: [{ ...fakeFoe('possessed', slots()[3][2]), boss: false }, fakeFoe('street_thug', x1), fakeFoe('gang_member', x2)] });
-  await sleep(900);
+  // the three of them, face to face in the empty street: nobody stands on the stage until the fight
   await talk(P.thugs());
   await ask('What do you say?', P.thugsAsk());
   await talk(P.thugs2());
@@ -34,11 +28,9 @@ async function prologue() {
     story: true, boss: true, protect: true, hpMul: 0.7, tips: P.tips,
     phase2: async () => {
       await sleep(700);
-      view.live = true; // he comes out of the dark while they talk (P.boss)
       await talk(P.boss());
       await ask('The big one is coming.', P.bossAsk());
-      view.live = false;
-      if (!alive().length) bigOne(); // (the talk was skipped)
+      vnHide(); bigOne(); // out of the dark, once they've talked
       drawHud();
       await cutIn('boss', { id: 'possessed', name: '???', sub: 'Something is wrong with him' });
     },
@@ -56,7 +48,8 @@ function bigOne() { addFoe('possessed'); const f = alive()[0]; f.x = 262; view.e
 const setsIn = () => { if (view.memory) return; view.linger = view.hush = true; memory(true); sfx('aura'); quake(1100, 8); dread(0.4, 1400); };
 async function tenYears() {
   B = null; menu('', []); clearStage('dark', { art: null, ally: null, ally2: null }); document.body.classList.add('bare');
-  const d = await titleCard('Raincourt', 'Ten years ago', { hold: 1500, keep: true, cls: 'when' });
+  const p = await titleCard('Prologue', 'The Messenger', { hold: 2200, keep: true }); if (p) p.remove(); // the prologue starts here: black, the title, and then when this is
+  await sleep(500); const d = await titleCard('Raincourt', 'Ten years ago', { hold: 1500, keep: true, cls: 'when' });
   view.scene = 'past_cellar'; setArt('past_cultist', 1); await sleep(900);
   await blackOut(d, 3000);
   await talk(P.past.cultist());
@@ -75,7 +68,9 @@ async function tenYears() {
   // going dark while the last of it is said, and only the red is left
   Object.assign(view, { scene: 'dark', live: true }); setArt(null, 6500);
   await talk(P.past.yes());
-  vnHide(); await sleep(4600);
+  vnHide(); await sleep(3600);
+  // ten years go by, and the red never lifts: the words are on it, not on black (clear), and it's still there when the dream begins
+  await titleCard('Raincourt', 'Ten years later', { hold: 1400, out: 300, cls: 'when clear' });
 }
 // The dream. Not a battle(): nothing in it can win, lose or be learned, so it has its own three rounds,
 // with only Punch and Kick, and every blow does 0. The thing itself is drawn by drawNightmare() (stage.js)
@@ -111,9 +106,7 @@ async function dream() {
   await sleep(1500);
   B = null; menu('', []); stage.ov.innerHTML = '';
   view.dread = null; creep(); clearStage('dark'); drawHud(); if ($('.log')) $('.log').innerHTML = '';
-  await sleep(1800);
-  await titleCard('Raincourt', 'Ten years later', { hold: 1200, out: 900, cls: 'when' });
-  await sleep(500);
+  await sleep(2300);
   await talk(P.dreamWake());
   vnHide();
 }
@@ -140,8 +133,8 @@ async function wakeUp() {
   await ask('...', P.sawAsk());
   await talk(P.saw2());
   // he's back
-  joinAlly(); drawHud(); vnHide(); // back on their feet, on the stage, with him in front of them: from here to the end of the fight the picture is the same one
-  Object.assign(view, { live: true, hero: 'back', front: 'hero', ally: 'back', pk: {}, sayu: false, enemies: [fakeFoe('possessed2', 262, true)] });
+  joinAlly(); drawHud(); // (they talk over the empty street, like the others: he's on the stage when the fight starts)
+  Object.assign(view, { sayu: false, enemies: [] });
   dread(0.6, 1800); sfx('aura'); await sleep(900);
   await talk(P.back());
   await ask('Sayu stands beside you.', P.backAsk());
@@ -181,7 +174,7 @@ async function exorcised() {
   view.sayu = false;
   const night = await blackIn(2200);
   await sleep(1200);
-  Object.assign(view, { art: null, scene: 'room', hero: 'front', heroX: 196 });
+  Object.assign(view, { art: null, scene: 'room', hero: 'front', heroX: 196 }); setArt('home', 1);
   blackOut(night, 3200, false);
   log('Home.', true);
   await talk(P.home());

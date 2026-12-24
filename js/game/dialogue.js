@@ -149,7 +149,7 @@ const P = {
   ],
   thugs2: () => [
     ['e:gang_member:Hoodlum', '', `Empty your pockets. Then we'll see how many teeth you get to keep.`],
-    ['narr', '', `The big one doesn't say a word. He steps back into the dark and watches. For a second his eyes catch the streetlight wrong, like a cat's.`, () => { if (view.live) { view.enemies = view.enemies.filter((f) => f.id !== 'possessed'); sfx('step'); } }],
+    ['narr', '', `The big one doesn't say a word. He steps back into the dark and watches. For a second his eyes catch the streetlight wrong, like a cat's.`, () => sfx('step')],
     ['hero', 'stern', `(Okay. Two of them. Fists up. Like in the videos.)`],
   ],
   tips: {
@@ -158,7 +158,7 @@ const P = {
   },
   boss: () => [
     ['narr', '', 'Your knuckles are split and your lip is bleeding, but the two of them are down. For one stupid second, you feel like a hero.'],
-    ['narr', '', 'Then the big one steps out of the dark. The air around him bends, like heat over a road. Red. Moving. Breathing.', () => { if (B && !alive().length) bigOne(); dread(0.65, 1600); sfx('aura'); quake(500); }],
+    ['narr', '', 'Then the big one steps out of the dark. The air around him bends, like heat over a road. Red. Moving. Breathing.', () => { dread(0.65, 1600); sfx('aura'); quake(500); }],
     ['e:possessed', '', 'Not bad. Not bad at all, little man.'],
     ['e:possessed', '', 'Now hold still. This won\'t take long. It never does.'],
     ['hero', 'shock', `What... what is that? Around him...`],
@@ -2496,16 +2496,20 @@ const P = {
   ],
   // the day's over: home, and asleep
   dayEnd: () => pick([
-    [['narr', '', `You drag yourself home through the rain.`, () => { view.scene = 'alley'; setArt('nightcity', 900); }], ['narr', '', `You drop onto the couch, and you're asleep before your shoes are off.`, () => { view.scene = 'room'; setArt('home', 900); }]],
+    [['narr', '', `You drag yourself home through the rain.`, () => { view.scene = 'alley'; setArt('nightcity', 900); }], ['narr', '', `You drop onto the couch, and you're asleep before your shoes are off.`, () => { view.scene = 'room'; setArt('room_night', 900); }]],
     [['narr', '', `Home. You eat something out of a tin, standing up, and fall asleep halfway through deciding whether to shower.`]],
     [['narr', '', `The lock sticks, the way it always does. By the time it gives, you could sleep on the doormat. You make it as far as the couch.`]],
     [['narr', '', `Raincourt hums outside the window: buses, sirens, somebody's argument two floors down. You're out like a light anyway.`]],
   ]),
-  // and the next one starts (art: 'morning' or 'cereal'; t: 1 if he slept through the morning)
+  // and the next one starts (art: his room as it is this morning, homeArt(), or now and then him in it; t: 1 if he slept through the morning)
   wake3: (art, t) => [
-    t ? ['narr', '', `You sleep straight through the morning. By the time you open your eyes, it's well past noon.`]
-      : art === 'morning' ? ['narr', '', pick([`Sunlight through the window, for once. Your back informs you that the couch is not a bed.`, `Morning. The light's on your face and the phone's on your chest. Neither of them is going anywhere.`])]
-        : ['narr', '', pick([`Rain on the window, cereal in your lap. Another day in Raincourt.`, `Cereal for breakfast. Again. Blanche would have things to say.`])],
+    t ? ['narr', '', t > 1 ? `You sleep straight through the day. By the time you open your eyes, it's dark out.` : `You sleep straight through the morning. By the time you open your eyes, it's well past noon.`]
+      : ['narr', '', pick({
+        morning: [`Sunlight through the window, for once. Your back informs you that the couch is not a bed.`, `Morning. The light's on your face and the phone's on your chest. Neither of them is going anywhere.`],
+        cereal: [`Rain on the window, cereal in your lap. Another day in Raincourt.`, `Cereal for breakfast. Again. Blanche would have things to say.`],
+        room_day: [`Sunlight on the couch, for once. Your back informs you that it is still not a bed.`, `Blue sky. Actual blue sky. You look at it for a while before you believe it.`, `The sun gets as far as the middle cushion. You move over to make room for it.`],
+      }[art] || (wx() === 'rain' ? [`Rain on the window. Another day in Raincourt.`, `Cereal for breakfast, standing at the window, watching it come down. Blanche would have things to say.`, `The rain wakes you before the phone does. It usually does.`]
+        : [`Grey sky, grey roofs, and somebody's light still on across the way. It isn't raining. You check twice.`, `Cereal for breakfast. Again. Blanche would have things to say.`, `Clouds down to the chimneys, and not a drop out of them yet. In Raincourt, that counts as a nice day.`]))],
     ['hero', pick(['stern', 'smile', 'grin']), pick([`(Okay. What's today, then.)`, `(Missions, Blanche, Purrsec... or maybe somebody's free.)`, `(Up. Come on. Up.)`, `(Another day, another dollar. Hopefully more than one.)`])],
   ],
   // the rites (rites.js): each is taught once, by whoever's there. after: what they say about how it went (got.grade: clean, good, rough, or left if he let them do it)

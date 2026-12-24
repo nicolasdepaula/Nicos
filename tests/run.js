@@ -229,7 +229,7 @@ const TESTS = {
     const ok = await playUntil(bot, async () => { const s = await bot.state(); return s && s.tut === 0 && s.ch >= 1; },
       { ms: 300000, policy: async (h3, bs) => { if (/^Round|· \d+ HP ·|^Target|^Oath|^Items|^Backpack/.test(h3)) return false; const i = bs.findIndex((b) => !b.d); await bot.clickNth(i); return true; } });
     if (!ok) throw new Error('the prologue never finished: ' + JSON.stringify(await bot.state()));
-    const past = await bot.p.evaluate(() => { const g = galleryAll().filter((a) => /^past_(cultist|pair|ghosts)/.test(a.k) && a.open).length, said = JSON.stringify(Object.values(P.past).map((f) => f())); return { g, named: /Will|Parris|John|Winnie|Speyer|Grenkov|Grigori|Blanche|Confluence/.exec(said), red: view.memory || view.linger, bare: document.body.classList.contains('bare') }; });
+    const past = await bot.p.evaluate(() => { const g = galleryAll().filter((a) => /^past_(cultist|pair|ghosts)/.test(a.k) && a.open).length, said = JSON.stringify(Object.values(P.past).map((f) => f())); return { g, named: /Will(?! you)|Parris|John|Winnie|Speyer|Grenkov|Grigori|Blanche|Confluence/.exec(said), red: view.memory || view.linger, bare: document.body.classList.contains('bare') }; });
     if (past.g !== 3 || past.named || past.red || past.bare) throw new Error('ten years ago: ' + JSON.stringify(past)); // seen, nobody named, and nothing of it left behind
   },
 

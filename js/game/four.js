@@ -17,7 +17,7 @@ const fourSkills = (id) => D.ALLIES[id].skills.map((k) => D.ALLY_SKILLS[k]);
 // the choice, and then the big entrance
 async function fourPick() {
   if (!fourDue()) return;
-  fourOpen = true; menu('', []);
+  fourOpen = true; menu('', []); tuckNotes();
   const el = document.createElement('div'); el.className = 'four';
   el.innerHTML = `<div class="fr-head"><small>Four stars</small><h2>Somebody is done holding back</h2></div>
     <div class="fr-two">${FOUR.map((id) => { const a = D.ALLIES[id], F = FOUR_SAY[id]; return `<button class="fr-card ${F.tone}" data-id="${id}" aria-pressed="false"><canvas class="fr-pic" width="1" height="1"></canvas>

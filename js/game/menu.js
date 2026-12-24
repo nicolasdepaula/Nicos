@@ -510,11 +510,11 @@ const noteQ = []; let noteT = 0;
 function note(html, ms, go2, snd) { noteQ.push([html, ms, go2, snd, performance.now()]); if (!noteT) noteStep(); }
 function noteStep() {
   noteT = 0; if (!noteQ.length) return;
-  const busy = !!B || !!RT || ((talking || $('.popup') || dreadNow() > 0.25 || $('.titlecard:not(.gone)')) && performance.now() - noteQ[0][4] < 45000);
+  const busy = !!B || !!RT || !!$('.four') || RV.on || ((talking || $('.popup') || dreadNow() > 0.25 || $('.titlecard:not(.gone)')) && performance.now() - noteQ[0][4] < 45000);
   if (!busy) { const n = noteQ.shift(), [html, ms, go2, snd] = n; if (snd) sfx(snd); const t = toast(html, ms, go2); t.note = n; t.up = performance.now(); }
   if (noteQ.length) noteT = setTimeout(noteStep, busy ? 500 : 900);
 }
-// a fight starts: whatever is up gets out of its way (a note nobody has had time to read comes back after it)
+// a fight starts, or somebody's entrance: whatever is up gets out of its way (a note nobody has had time to read comes back after it)
 function tuckNotes() {
   document.querySelectorAll('.toasts .toast.on').forEach((t) => { if (!t.note) return; t.tuck(); if (performance.now() - t.up < 2200) { t.note[3] = null; noteQ.unshift(t.note); if (!noteT) noteT = setTimeout(noteStep, 500); } });
 }

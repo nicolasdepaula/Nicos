@@ -66,7 +66,7 @@ function rvSky(cv, rgb, power = 1) {
 const RV_NAME = { isabella: ['Isabella', 'de Torquemada'], kaz: ['Kaz', 'Hirano'], winnie: ['Winnie', 'Speyer'], john: ['John', 'Bellarmine'], sayu: ['Sayu', 'Hirano'], grenkov: ['Mr. Grenkov', ''], blanche: ['Blanche', 'Abelard'] };
 // people: [{ id, html, kicker }], one after the other. It comes back once the last one has been welcomed
 async function welcome(people) {
-  menu('', []);
+  menu('', []); tuckNotes();
   const el = document.createElement('div'); el.className = 'popup rv'; document.body.append(el);
   let w = null, close = null; const t0 = performance.now(), press = () => { if (close) close(); else if (w && performance.now() - t0 > 300) w.skip(); };
   const key = (e) => { e.stopPropagation(); if (e.key === 'Tab') return; e.preventDefault(); if (!e.repeat && /^(Enter| |z|x|Escape|Backspace)$/.test(e.key)) press(); };

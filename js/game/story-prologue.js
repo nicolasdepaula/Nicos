@@ -4,13 +4,14 @@
 'use strict';
 
 // ------------------------------------------------------------------ prologue
-// First the dream he has almost every day: a dark room, a pale blue light, and something enormous that
+// First ten years ago, a cellar and what was waiting outside it (tenYears(), below). Then the dream he has almost every day: a dark room, a pale blue light, and something enormous that
 // his fists go straight through (dream(), below). Then the evening: walking home, three thugs. Two of them are a warm-up (tips, can't be lost). Then the big one
 // steps in with a red aura, and he can't be beaten: you black out. Sayu heals you, asks what you
 // saw, sends you to Mr. Grenkov. The big one comes back; with her you win, and something
 // tears out of him. She leaves; you go home. S.tut: 1 = prologue to play, 0 = done.
 const fakeFoe = (id, x, aura = false) => ({ ...D.ENEMIES[id], id, x, hp: 1, maxHp: 1, st: {}, fx: {}, aura });
 async function prologue() {
+  await tenYears();
   await dream();
   Object.assign(view, { art: null, scene: 'alley', hero: 'front', heroX: 150, enemies: [], sayu: false, spirits: [] });
   log('<b>Prologue: The Messenger.</b> Raincourt, a little after midnight.', true);
@@ -50,13 +51,40 @@ async function prologue() {
 }
 // the big one, stepping back out of the dark
 function bigOne() { addFoe('possessed'); const f = alive()[0]; f.x = 262; view.enemies = B.foes; return f; }
+// Ten years ago. Nobody in it is named, and nothing says who they are or were (LORE.md): not here, not in the gallery. The red sets in halfway
+// through a sentence and stays: through the last picture, through the dark after it, and into the dream (view.linger: skipping a talk doesn't clear it)
+const setsIn = () => { if (view.memory) return; view.linger = view.hush = true; memory(true); sfx('aura'); quake(1100, 8); dread(0.4, 1400); };
+async function tenYears() {
+  B = null; menu('', []); clearStage('dark', { art: null, ally: null, ally2: null }); document.body.classList.add('bare');
+  const d = await titleCard('Raincourt', 'Ten years ago', { hold: 1500, keep: true, cls: 'when' });
+  view.scene = 'past_cellar'; setArt('past_cultist', 1); await sleep(900);
+  await blackOut(d, 3000);
+  await talk(P.past.cultist());
+  setArt('past_pair', 1600); await sleep(1700);
+  await talk(P.past.pair());
+  setsIn(); // (the talk was skipped)
+  await sleep(1500);
+  // the same cellar, and all three of them
+  view.hush = false; setArt(null, 1300); await sleep(1400);
+  await talk(P.past.cellar());
+  vnHide(); sfx('step'); await sleep(1300);
+  // up the stairs, and out
+  const up = await blackIn(700); Object.assign(view, { scene: 'past_night', linger: 'thin' }); setArt('past_ghosts', 1); sfx('step'); await sleep(1500);
+  sfx('scream'); quake(1400, 9); dread(0.3, 900); blackOut(up, 1100, false); await sleep(2800); // (a good look at all of them before anybody speaks)
+  await talk(P.past.outside());
+  // going dark while the last of it is said, and only the red is left
+  Object.assign(view, { scene: 'dark', live: true }); setArt(null, 6500);
+  await talk(P.past.yes());
+  vnHide(); await sleep(4600);
+}
 // The dream. Not a battle(): nothing in it can win, lose or be learned, so it has its own three rounds,
 // with only Punch and Kick, and every blow does 0. The thing itself is drawn by drawNightmare() (stage.js)
 async function dream() {
   B = null; menu('', []); view.art = null;
-  clearStage('dream', { ally: null, ally2: null, dream: {} });
+  const red = view.memory; clearStage('dream', { ally: null, ally2: null, dream: {}, memory: red });
   await sleep(900);
-  memory(true);
+  if (!red) memory(true); // (it's still there from ten years ago, as a rule)
+  document.body.classList.remove('bare');
   await sleep(1300);
   await talk(P.dreamDark());
   if (!view.dream.light) { view.dream.light = clock(); sfx('holy'); } // the talk was skipped
@@ -84,6 +112,8 @@ async function dream() {
   B = null; menu('', []); stage.ov.innerHTML = '';
   view.dread = null; creep(); clearStage('dark'); drawHud(); if ($('.log')) $('.log').innerHTML = '';
   await sleep(1800);
+  await titleCard('Raincourt', 'Ten years later', { hold: 1200, out: 900, cls: 'when' });
+  await sleep(500);
   await talk(P.dreamWake());
   vnHide();
 }

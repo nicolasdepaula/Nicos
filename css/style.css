@@ -1325,7 +1325,7 @@ body.play .menu.choice.two{grid-template-columns:1fr 1fr}
 .ws.soft .w.in{animation:wSoft .38s ease-out}
 .ws.gold .w.in{text-shadow:0 0 9px #f2c23066;animation:wGold .95s ease-out,wFloat 3.8s ease-in-out calc(.95s + var(--i)*.16s) infinite}
 .ws.vile .w.in{animation:wVile .3s linear,wTwitch 5.3s linear calc(1s + var(--i)*-1.37s) infinite}
-.ws.mem .w.in{animation:wMem .6s ease-out}
+.ws.recall .w.in{animation:wMem .6s ease-out}
 .ws.wire .w.in{animation:wWire .26s linear}
 .ws.slam .w.in{animation:wSlam .19s cubic-bezier(.2,.9,.3,1)}
 .ws.droop .w.in{animation:wDroop .6s ease-out}
@@ -1471,3 +1471,5 @@ body.play .menu.choice.two{grid-template-columns:1fr 1fr}
 .rt-skip:hover,.rt-skip:focus-visible{background:#2a2338;border-color:#b3a6d0}
 body.riting #hud,body.riting .panel,body.riting .stage .ov{visibility:hidden}
 @media(orientation:landscape) and (max-height:540px){.rt-card{padding:8px 14px 8px}.rt-card b{margin-bottom:3px}.rt-card i{margin-top:5px}.rt-word{top:5%}.rt-head{max-width:27vw}}
+/* a place and a time, on black (story-prologue.js): quieter than a chapter's title */
+.titlecard.when b{font-size:clamp(28px,4.6vw,48px);font-weight:500;letter-spacing:.08em;color:#d9d3c4;text-shadow:none}

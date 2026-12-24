@@ -12,7 +12,7 @@ function windTick(t) { const dt = clamp(t - windLast, 0, 100) / 1000; windLast =
 // ---- how hard it rains: 0 (dry) to 1 (it can't get worse). A picture's own is in RAIN; without one, a drizzle by day (DRIZZLE, stage.js) and
 // steady rain on a night outdoors. The story can turn it up or down while you watch: rainTo(0.9, 3000), from 0 to 1; rainTo(null) gives it back.
 // Free days: over the skyline, the river and the way home, it's the day's own weather (BY_DAY)
-const RAIN = { city: 0.72, walk: 0.62, street: 0.56, fight: 0.6, reach: 0.4, sit: 0.36, ghosts: 0.5, wren_tail: 0.34, nightcity: 0.8, hhouse: 0.92, yard: 0.84, trapdoor: 0.7, leave: 0.6, vellgate: 0.44, kazmeals: 0.34,
+const RAIN = { past_ghosts: 0.9, city: 0.72, walk: 0.62, street: 0.56, fight: 0.6, reach: 0.4, sit: 0.36, ghosts: 0.5, wren_tail: 0.34, nightcity: 0.8, hhouse: 0.92, yard: 0.84, trapdoor: 0.7, leave: 0.6, vellgate: 0.44, kazmeals: 0.34,
   cemetery: 0.8, cemhurt: 1, townhall: 0.68, townhall_turn: 0.7, townhall_walk1: 0.78, townhall_walk2: 0.88, townhall_walk3: 1, sayu_kick: 0.95, sayu_wink: 0.42, world_sky: 0.8, world_rise: 0.95, will_dead: 0.3,
   cityday: 0.2, lantern: 0.2, door: 0.14, farewell: 0.14, avenue: 0.3, busstop: 0.34, aff_kaz: 0.16, burial: 0.16, john_street: 0.4, john_rain1: 0.62, john_rain2: 0.7, john_photo: 0.34, john_smile: 0.2 };
 const BY_DAY = { nightcity: { rain: 0.8, cloud: 0.12, sun: 0 }, cityday: { rain: 0.5, cloud: 0.06, sun: 0 }, avenue: { rain: 0.55, cloud: 0.26, sun: 0.2 }, vellgate: { rain: 0.7, cloud: 0.3, sun: 0.24 }, fight: { rain: 0.72, cloud: 0.36, sun: 0.2 }, street: { rain: 0.7, cloud: 0.34, sun: 0.2 } }; // (never quite dry where puddles and rain are painted in)
@@ -94,7 +94,7 @@ function lensDrops(x, W, H, t, lv) {
 
 // ---- lightning. Where a picture has open sky, SKY says so (shares of the picture: x0, y0, x1, y1, down to the rooftops), and the bolt can be seen; the
 // flash itself is the same everywhere (boltAt(), stage.js). Indoors, it comes in at the windows (pane in AIR)
-const SKY = { city: [[0.37, 0, 0.63, 0.3], [0.1, 0, 0.27, 0.36]], nightcity: [[0.37, 0, 0.63, 0.3], [0.1, 0, 0.27, 0.36]], street: [[0.53, 0, 0.64, 0.13]], walk: [[0.53, 0, 0.64, 0.13]], reach: [[0.1, 0, 0.3, 0.42]], hhouse: [[0.62, 0, 0.83, 0.32], [0.22, 0, 0.42, 0.16]], leave: [[0.6, 0, 0.72, 0.24]],
+const SKY = { past_ghosts: [[0.36, 0, 0.58, 0.1], [0.6, 0.08, 0.66, 0.17]], city: [[0.37, 0, 0.63, 0.3], [0.1, 0, 0.27, 0.36]], nightcity: [[0.37, 0, 0.63, 0.3], [0.1, 0, 0.27, 0.36]], street: [[0.53, 0, 0.64, 0.13]], walk: [[0.53, 0, 0.64, 0.13]], reach: [[0.1, 0, 0.3, 0.42]], hhouse: [[0.62, 0, 0.83, 0.32], [0.22, 0, 0.42, 0.16]], leave: [[0.6, 0, 0.72, 0.24]],
   yard: [[0.34, 0, 0.66, 0.24], [0.76, 0, 0.9, 0.12]], vellgate: [[0.5, 0, 0.93, 0.16]], cemetery: [[0.5, 0, 0.78, 0.2]], cemhurt: [[0.28, 0, 0.55, 0.16]], townhall: [[0.6, 0, 0.75, 0.24], [0.02, 0, 0.17, 0.3], [0.86, 0, 0.98, 0.2]], townhall_turn: [[0.64, 0, 0.74, 0.22], [0.04, 0, 0.18, 0.3]],
   world_sky: [[0.52, 0, 0.72, 0.28], [0.8, 0, 0.98, 0.24]], sayu_kick: [[0.36, 0, 0.62, 0.12]], river_dark: [[0.42, 0, 0.72, 0.28], [0.84, 0, 0.98, 0.14]], full_pair: [[0.44, 0, 0.62, 0.22]] };
 const DRY_STORM = new Set(['river_dark', 'full_pair']); // no rain, but the sky isn't happy

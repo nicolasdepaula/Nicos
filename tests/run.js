@@ -229,6 +229,8 @@ const TESTS = {
     const ok = await playUntil(bot, async () => { const s = await bot.state(); return s && s.tut === 0 && s.ch >= 1; },
       { ms: 300000, policy: async (h3, bs) => { if (/^Round|· \d+ HP ·|^Target|^Oath|^Items|^Backpack/.test(h3)) return false; const i = bs.findIndex((b) => !b.d); await bot.clickNth(i); return true; } });
     if (!ok) throw new Error('the prologue never finished: ' + JSON.stringify(await bot.state()));
+    const past = await bot.p.evaluate(() => { const g = galleryAll().filter((a) => /^past_(cultist|pair|ghosts)/.test(a.k) && a.open).length, said = JSON.stringify(Object.values(P.past).map((f) => f())); return { g, named: /Will|Parris|John|Winnie|Speyer|Grenkov|Grigori|Blanche|Confluence/.exec(said), red: view.memory || view.linger, bare: document.body.classList.contains('bare') }; });
+    if (past.g !== 3 || past.named || past.red || past.bare) throw new Error('ten years ago: ' + JSON.stringify(past)); // seen, nobody named, and nothing of it left behind
   },
 
   // the end of act 1 (js/game/story-act1.js): two free days after the ranks and then it starts by itself; the days go round, guesses
@@ -847,6 +849,7 @@ const TESTS = {
       await lv('home'); need(view.wet < 0, 'no rain on his window'); await lv('lantern'); rainTo(1, 100); await rest(500); need(sky.now > 0.7, 'rainTo() did nothing: ' + sky.now); rainTo(0, 100); await rest(500); need(!sky.now, 'rainTo(0) left some'); await lv('walk'); need(sky.now > 0.3, 'the rain never came back');
       jit = () => {}; const fight = async (sc) => { battle(['street_thug'], { scene: sc, practice: true, order: () => ['hero'], onWin() {}, onLose() {} }); await rest(500); const r = sky.now; stopFight(() => {}); await rest(200); return r; }; clearStage('story', { art: null });
       need((await fight('alley')) > 0.2, 'a dry fight in the alley'); need(!(await fight('site')), 'rain at the site');
+      { clearStage('story', { art: null, memory: true }); const p = document.createElement('p'); stage.wrap.append(p); sayWords(p, 'Something red.', 'hero', 'hurt'); need(getComputedStyle(p).display === 'block', 'words said in the red are laid out as ' + getComputedStyle(p).display); p.remove(); view.memory = false; }
       // the words: whatever the line, all of it is there from the start and lights up in order
       const el = document.createElement('p'); document.body.append(el);
       const lines = [['hero', 'stern', `Plain words, one after the other.`], ['kaz', 'grin', `Pfft. Haha! BRO. It's sooo good—really, "good"... right?!`], ['angel', '', `Lo, thou that standest.`], ['daemon', 'angry', `...Ow. OW.`], ['hero', 'hurt', `(Well-known, two-by-two.)`], ['kazphone', 'shock', `9 HP — and my TV!`], ['narr', '', ``], ['e:will_last:Will', '', `...`]];

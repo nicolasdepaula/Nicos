@@ -30,7 +30,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 A = os.path.join(ROOT, "assets")
 ATLAS = os.path.join(A, "sprites.js")
 # the build tools' manifests, bundled into sprites.js in this order (the game loads that one file, not these)
-MANIFESTS = ["protagonist", "aoife", "grenkov", "isabella", "blanche", "oldman", "kaz", "winnie", "john", "grenkov_full", "blanche_full", "purrsec", "daemon", "npcs",
+MANIFESTS = ["protagonist", "aoife", "grenkov", "isabella", "blanche", "oldman", "kaz", "winnie", "john", "grenkov_full", "blanche_full", "purrsec", "daemon", "npcs", "past",
              "wren", "billy", "outfits"]
 MAX = 1024  # the most a sheet is wide or tall (one with a single tall enemy's poses may be up to BIG)
 BIG = 2048  # every phone draws images this big

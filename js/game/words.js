@@ -5,7 +5,7 @@
 
 // ---- a line of talk (talk(), ui.js). The whole line is on the page from the start, each word where it'll stay, so nothing jumps to the next line halfway through a word;
 // the words only light up one after the other. How they do it (css .ws): soft (the narrator), gold (an angel: like light), vile (a daemon, a witch: they never sit quite still),
-// mem (remembered), wire (down a phone), slam (shouting, furious), droop (sad, crying), bubble (laughing), thought (a line in brackets: he's thinking it)
+// recall (remembered), wire (down a phone), slam (shouting, furious), droop (sad, crying), bubble (laughing), thought (a line in brackets: he's thinking it)
 const CAPS_OK = new Set(['HP', 'SP', 'AP', 'XP', 'OK', 'TV', 'ID', 'PC', 'AM', 'PM', 'DIY', 'VIP', 'ATM', 'CCTV', 'USB', 'DVD', 'CPR', 'ER', 'PI', 'DJ', 'II', 'III', 'IV', 'VI', 'AC', 'CV']); // capitals that aren't shouting
 const LOUD_MOODS = new Set(['shout', 'yell', 'fury']), LOW_MOODS = new Set(['sad', 'cry', 'pray']), LAUGH_MOODS = new Set(['laugh', 'giggle']);
 const PEOPLE_FOES = new Set(['club_brawler', 'street_thug', 'gang_member', 'will']); // they talk like people: they are people
@@ -13,7 +13,7 @@ function lineKind(who, mood, text) {
   const [w, id] = who.split(':');
   if (w === 'angel') return 'gold';
   if (w === 'daemon' || (w === 'e' && !PEOPLE_FOES.has(id))) return 'vile';
-  if (w === 'memory' || view.memory) return 'mem';
+  if (w === 'memory' || (view.memory && !view.linger)) return 'recall'; // (linger: it isn't being remembered, it's happening)
   if (/^\(.*\)$/s.test(text)) return 'thought';
   if (LOUD_MOODS.has(mood)) return 'slam'; if (LOW_MOODS.has(mood)) return 'droop'; if (LAUGH_MOODS.has(mood)) return 'bubble';
   if (w === 'caller' || w === 'bintercom' || /phone$/.test(w)) return 'wire';

@@ -12,15 +12,15 @@ const ART_TUNE = tuned({
   citynight: 'nightcity townhall townhall_turn sayu_wink vellgate vellhall winniesign kazmeals wren_tail kazbus',
   bar: 'bar barbg jukebox',
   shop: 'purrsec purrshop',
-  tender: 'farewell busstop billy_cafe',
+  tender: 'past_pair farewell busstop billy_cafe',
   detective: 'missions library cassian cassian_hall drama1 drama2 council grenkov_tells stuck',
   eerie: 'ghosts hhouse hinside yard trapdoor cemetery tombs mausoleum market stacks gryphon',
-  dread: 'cellar cellar_dark revenant barmad truedaemon cemhurt toilet toilet_girl stitches stacks_blanche stacks_lady park_crowd park_lady townhall_walk1 townhall_walk2 townhall_walk3 sayu_kick river river_man will_face will_down will_eyes world_rise world_sky',
+  dread: 'past_ghosts cellar cellar_dark revenant barmad truedaemon cemhurt toilet toilet_girl stitches stacks_blanche stacks_lady park_crowd park_lady townhall_walk1 townhall_walk2 townhall_walk3 sayu_kick river river_man will_face will_down will_eyes world_rise world_sky',
   sorrow: 'photo shed leave aftermath irene burial will_dead john_rain1 john_rain2 john_photo',
   dawn: 'john_smile',
   angel: 'oath',
   carnival: 'market_crowd purr_wave market_show showman',
-  witches: 'cemparty',
+  witches: 'cemparty past_cultist',
   full: 'full_pair',
 });
 // by place, when there's no picture over it
@@ -60,7 +60,7 @@ function pickTrack() {
   if (view.scene === 'bar' && S.ch === 2 && !art) return 'dread'; // the jukebox has stopped, and it isn't playing again until she puts something on
   if (S.ch && (view.over || /^splash/.test(art || ''))) return 'cityday'; // out of the door in his new clothes
   if (art) return own || 'calm';
-  if (!S.ch) return 'title';
+  if (!S.ch) return view.linger ? 'dread' : 'title'; // (ten years ago, in the red)
   return view.scene === 'avenue' ? (night ? 'citynight' : 'cityday') : PLACE_TUNE[view.scene] || 'calm';
 }
 // a fight has just started: its piece now, not at the next tick, and what may be needed at the end of it

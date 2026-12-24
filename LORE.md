@@ -8,6 +8,16 @@ Ten years ago, a huge number of infernal creatures appeared all over the world a
 - Infernal creatures have been much more common everywhere ever since.
 - It created many new people who can use principles. They tend to die soon after becoming exorcists.
 
+The opening (ten years ago, `tenYears()` in story-prologue.js) is the minute it starts. The player isn't told, and nobody in it is named, anywhere in the game:
+
+| On screen | Who it is |
+|---|---|
+| Black-haired man | Will Parris, still an exorcist |
+| White-haired boy | John Bellarmine, his apprentice, who hadn't learned to be laconic yet |
+| Red-haired cultist | Winnie's sister |
+| Man with dark circles | Mr. Grenkov |
+| Blonde woman | Blanche |
+
 ### Who it touched
 | Who | What happened |
 |---|---|

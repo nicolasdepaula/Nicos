@@ -1,0 +1,2 @@
+// the faces of the opening, ten years ago (tools/build_past.py)
+window.DX_PAST = {"past_man": {"face_smile": [0, 0, 270, 284], "face_angry": [270, 0, 268, 284], "face_afraid": [538, 0, 262, 284]}, "past_boy": {"face_smile": [800, 0, 270, 284], "face_angry": [1070, 0, 268, 284], "face_afraid": [1338, 0, 262, 284]}, "past_red": {"face_smile": [1600, 0, 270, 284], "face_angry": [1870, 0, 268, 284], "face_afraid": [2138, 0, 262, 284]}, "past_tired": {"face_calm": [2400, 0, 406, 420]}, "past_blonde": {"face_calm": [2806, 0, 420, 420]}};

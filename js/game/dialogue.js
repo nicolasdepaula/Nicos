@@ -4,7 +4,67 @@
 // The game's scripts share one global scope, loaded in order by index.html (see README).
 'use strict';
 
+const [MAN, BOY, RED, TIRED, BLONDE] = ['n:past_man:Black-haired man', 'n:past_boy:White-haired boy', 'n:past_red:Red-haired cultist', 'n:past_tired:Man with dark circles', 'n:past_blonde:Blonde woman'];
 const P = {
+  // ten years ago (story-prologue.js, tenYears()). No names, and nothing that gives them away: that's what the act is for (LORE.md)
+  past: {
+    cultist: () => [
+      [RED, 'angry', `Years. YEARS of work! And you walk in here and put your boot through it!`],
+      [RED, 'angry', `One more night. That's all we needed. One more NIGHT!`],
+      [RED, 'angry', `Look at them. Look what you've done to us!`],
+      [RED, 'angry', `I curse you. I curse your hands, and your name, and everybody who's ever been kind to you!`, () => { sfx('whisper'); quake(500, 5); }],
+      [RED, 'smile', `You think you've won, don't you? You think it's over?`],
+      [RED, 'smile', `This is far from the end.`],
+    ],
+    pair: () => [
+      [MAN, 'smile', `Witchcraft. Of all the stupid things to do with an evening.`],
+      [BOY, 'angry', `She just cursed you.`],
+      [MAN, 'smile', `People do. You get used to it.`],
+      [MAN, 'smile', `It's not all her, you know. That's what it does. You let a little of it in, and it rearranges the furniture. After a while, you can't tell which thoughts are yours.`],
+      [BOY, 'angry', `So she's mad. So what?`],
+      [MAN, 'smile', `So underneath all that, she's a person. They all are. You don't kill people for being stupid, or for being ill. You tie them up, and you get them some help.`],
+      [BOY, 'angry', `And what if there's nothing underneath? What if they're just rotten? Rotten to the core?`],
+      [BOY, 'angry', `Then they shouldn't be spared. Not one of them.`],
+      [MAN, 'smile', `You haven't eaten since breakfast. Everybody looks rotten on an empty stomach.`],
+      [BOY, 'angry', `I'm SERIOUS!`],
+      [MAN, 'smile', `I know you are, apprentice. All right. Once more, then. What are we?`],
+      [BOY, 'angry', `...Exorcists.`],
+      [MAN, 'smile', `Exorcists. There are things out there that want every last one of us dead, and most people will never even see them coming. So we stand in between.`],
+      [MAN, 'smile', `And nobody asks us who's worth it. The kind ones, the cruel ones, the ones cursing us from the floor. They're all people, so they're all ours to look after. That's the whole job. The day we start choosing which of them deserve to be sa—`, null, () => setsIn()],
+      [BOY, 'afraid', `...What was that?`],
+    ],
+    cellar: () => [
+      [BOY, 'afraid', `Why's everything RED? What the hell is going on?`],
+      [MAN, 'afraid', `I don't know.`],
+      [BOY, 'afraid', `What do you mean, you don't know? You ALWAYS know!`],
+      [MAN, 'afraid', `Not this. I've never seen this before.`],
+      [MAN, 'angry', `You. What did you do?`],
+      [RED, 'afraid', `Nothing! I didn't do anything!`],
+      [BOY, 'angry', `Liar! Make it stop!`],
+      [RED, 'afraid', `Make WHAT stop? You broke the circle! It's finished, there's nothing left to stop!`],
+      [RED, 'afraid', `That isn't ours. I swear. I don't... I don't know what that is.`],
+      [MAN, 'afraid', `...She's telling the truth.`],
+      [BOY, 'afraid', `Then who's doing it?`],
+      [MAN, 'angry', `It isn't coming from in here. Outside. Up the stairs, quickly, and stay close to me.`],
+    ],
+    outside: () => [
+      [BOY, 'afraid', `...`],
+      [BOY, 'afraid', `There's hundreds of them. There's HUNDREDS of them!`],
+      [MAN, 'afraid', `No. No, that's not possible. They don't come like this. All of them, together... They never come like this!`],
+      [BOY, 'afraid', `They're in the street. They're in the SKY!`, () => { quake(700, 6); sfx('scream'); }],
+      [BOY, 'afraid', `What do we do? Tell me what to do!`],
+      [MAN, 'afraid', `I...`],
+      [TIRED, 'calm', `There you are. Can the two of you still fight?`],
+      [BLONDE, 'calm', `Please say yes, sweetheart. We're a little outnumbered.`],
+      [TIRED, 'calm', `It appears that we will be very busy from now on.`],
+    ],
+    yes: () => [
+      [MAN, 'afraid', `...`],
+      [MAN, 'smile', `Right. Well. So much for dinner.`],
+      [MAN, 'smile', `Apprentice. I don't think I can do this one on my own. Will you help me?`],
+      [BOY, 'smile', `YES! I mean... Yes. Of course I will!`],
+    ],
+  },
   // the dream he has almost every day (story-prologue.js, dream()): the light comes on, then the thing in it
   dreamDark: () => [
     ['hero', 'stern', `...It's dark. Completely dark. I can't even see my own hands.`],

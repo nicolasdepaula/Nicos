@@ -187,7 +187,7 @@ function vnPic(who, mood) {
 let vnEl = null;
 function vnHide() { if (vnEl) { const el = vnEl; vnEl = null; el.classList.add('out'); setTimeout(() => el.remove(), 300); } }
 // how a portrait takes a line (css .shock and the rest): a jump, a shake, a laugh, a sulk
-const FACE_MOVES = { shock: 'shock', gasp: 'shock', stun: 'shock', hurt: 'hurt', grin: 'hop', happy: 'hop', smug: 'tilt', wink: 'tilt', think: 'tilt', huff: 'tilt', laugh: 'laugh', giggle: 'laugh', angry: 'rage', fury: 'rage', shout: 'rage', yell: 'rage', sad: 'sulk', cry: 'sulk', sheepish: 'sulk' };
+const FACE_MOVES = { afraid: 'hurt', shock: 'shock', gasp: 'shock', stun: 'shock', hurt: 'hurt', grin: 'hop', happy: 'hop', smug: 'tilt', wink: 'tilt', think: 'tilt', huff: 'tilt', laugh: 'laugh', giggle: 'laugh', angry: 'rage', fury: 'rage', shout: 'rage', yell: 'rage', sad: 'sulk', cry: 'sulk', sheepish: 'sulk' };
 function moodMove(el, mood) { el.classList.remove('shock', 'hurt', 'hop', 'tilt', 'laugh', 'rage', 'sulk'); void el.offsetWidth; if (FACE_MOVES[mood]) el.classList.add(FACE_MOVES[mood]); }
 function vnSay(who, mood) {
   if (!stage) return;
@@ -199,7 +199,7 @@ function vnSay(who, mood) {
   const cards = { l: vnEl.querySelector('.l'), r: vnEl.querySelector('.r') };
   if (!B) view.rest = null;
   if (!isChar(who)) { cards.l.classList.remove('speak'); cards.r.classList.remove('speak'); vnEl.querySelectorAll('.mk').forEach((m) => m.remove()); return; } // narration: both listen
-  const side = who === 'hero' ? 'l' : 'r', card = cards[side], other = cards[side === 'l' ? 'r' : 'l'];
+  const side = who === 'hero' || who.startsWith('n:past_man') ? 'l' : 'r', card = cards[side], other = cards[side === 'l' ? 'r' : 'l'];
   const key = who + '|' + mood, h = Math.round(stage.wrap.clientHeight * 0.5);
   if (card.dataset.key !== key || card.dataset.h !== String(h)) {
     const swap = card.dataset.who && card.dataset.who !== who; // someone else steps in on that side
@@ -228,16 +228,17 @@ function talk(lines) {
     const chars = new Set(lines.map((l) => l[0]).filter(isChar)), vnOk = !B || chars.size >= 2;
     const cont = performance.now() - talkEnd < 300 ? ' cont' : '';
     const cv = box.querySelector('canvas'), h = box.querySelector('h4'), p = box.querySelector('p'), pf = box.querySelector('.pf');
-    let i = 0, say = null, n = 0, hold = 0, timer = null;
-    const stopped = () => { clearInterval(timer); timer = null; };
+    let i = 0, say = null, n = 0, hold = 0, timer = null, tail = null; // tail: what happens once the line has been said (a line's fifth part)
+    const stopped = () => { clearInterval(timer); timer = null; }, said = () => { const f = tail; tail = null; if (f) f(); };
     function show() {
       if (i >= lines.length) { box.remove(); talking = null; talkEnd = performance.now(); document.body.classList.remove('talking'); camSpeaks(null); done(); return; }
       const [who, mood, text, cue] = lines[i], parts = who.split(':');
+      tail = lines[i][4] || null;
       if (cue) cue();
       camSpeaks(isChar(who) ? who : null, mood); // the camera leans towards whoever it is (living.js)
       const vn = vnOk && !view.art && !view.live && (isChar(who) || vnEl);
       if (vn) vnSay(who, mood); else vnHide();
-      box.className = 'talk ' + parts[0] + (vn && isChar(who) ? ' staged' : '') + cont + (who === 'hero' && dreadNow() > 0.5 ? ' fear' : '');
+      box.className = 'talk ' + parts[0] + (vn && isChar(who) ? ' staged' : '') + cont + ((who === 'hero' && dreadNow() > 0.5) || mood === 'afraid' ? ' fear' : '');
       // whoever speaks shows up in the profile window beside their words
       const PF = 112;
       if (who === 'door') { pixelCanvas(cv, doorFace(), PF); h.textContent = '???'; }
@@ -268,19 +269,19 @@ function talk(lines) {
       moodMove(pf, isChar(who) ? mood : ''); if (!vn) faceMarks(box, pf, isChar(who) ? mood : '');
       say = sayWords(p, typeof text === 'function' ? text() : text, who, mood); n = 0; hold = 0; // (words.js)
       if (say.kind === 'slam') { box.classList.remove('jolted'); void box.offsetWidth; box.classList.add('jolted'); }
-      if (OPT.text >= 3) { say.all(); return; }
+      if (OPT.text >= 3) { say.all(); said(); return; }
       let last = performance.now();
       timer = setInterval(() => { // two letters every 20 ms (four on Fast), and a breath at every comma and full stop. By the clock: a busy phone doesn't talk slower
         const now = performance.now(), ticks = Math.min(12, Math.max(1, Math.round((now - last) / 20))); last = now;
         for (let c = 0; c < 2 * OPT.text * ticks; c++) { if (hold >= 1) { hold -= 1; continue; } n += 1 / say.slow; const k = Math.floor(n); if (k !== Math.floor(n - 1 / say.slow)) hold += say.wait(k); }
-        say.show(n); if (n >= say.n) stopped();
+        say.show(n); if (n >= say.n) { stopped(); said(); }
       }, 20);
     }
     function next() {
-      if (timer) { stopped(); say.all(); return; }
+      if (timer) { stopped(); say.all(); said(); return; }
       i++; sfx('blip'); show();
     }
-    box.querySelector('.skipall').addEventListener('click', (e) => { e.stopPropagation(); stopped(); lines.slice(i + 1).forEach((l) => { if (l[3] && l[3].must) l[3](); }); i = lines.length; if (view.memory && !view.dream) memory(false); view.hush = false; if (view.dread && !B) dread(0); sfx('blip'); show(); }); // (a memory skipped halfway through doesn't leave the picture red)
+    box.querySelector('.skipall').addEventListener('click', (e) => { e.stopPropagation(); stopped(); lines.slice(i + 1).forEach((l) => { if (l[3] && l[3].must) l[3](); }); i = lines.length; if (view.memory && !view.dream && !view.linger) memory(false); view.hush = false; if (view.dread && !B) dread(0); sfx('blip'); show(); }); // (a memory skipped halfway through doesn't leave the picture red)
     // tap anywhere on the stage (not just the box) to move on
     const tapStage = (e) => { if (talking === next && !box.contains(e.target)) next(); };
     stage.wrap.addEventListener('click', tapStage);
@@ -410,9 +411,10 @@ async function eyesOpen(lids, ms) {
 function eyesGone(lids) { if (lids) lids.remove(); if (stage) stage.cv.getAnimations().forEach((a) => a.cancel()); }
 // a chapter card: (fading to) black, the words fading up and away, then (unless keep) the
 // black lifting to reveal whatever is behind it. With keep, resolves with the card still up
-async function titleCard(sub, name, { fadeIn = 0, hold = 2800, out = 4200, keep = false } = {}) {
+async function titleCard(sub, name, { fadeIn = 0, hold = 2800, out = 4200, keep = false, cls = '' } = {}) {
   const el = fadeIn ? await blackIn(fadeIn) : await blackIn(1);
   if (!el) return null;
+  if (cls) el.classList.add(cls);
   el.innerHTML = `<div><small>${esc(sub)}</small><b></b></div>`; lettered(el.querySelector('b'), name); if (sub) cardRain(el); // (words.js)
   await sleep(400); el.classList.add('on'); // the words fade up
   await sleep(2200 + hold);

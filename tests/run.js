@@ -867,14 +867,14 @@ const TESTS = {
     const { p } = bot, need = (ok, m) => { if (!ok) throw new Error(m); };
     await bot.seed((s) => { Object.assign(s, { ch: 4, chStep: 'free', tut: 0, lvl: 16, day: { n: 12, t: 0, w: 'rain', home: 0 } }); Object.assign(s.seen, { map: 1, twoIn: 1, wren: 1, billy: 1, stock: 1, rank: 9, oldman3: 1, winnie: 1, johnIn: 1 }); });
     await p.waitForSelector('.cmap .pin', { timeout: 30000 });
-    const bad = await p.evaluate(() => { const out = [], c = S.cash; for (const w of Object.keys(MATE_NAME)) { S.affEv[w] = 1; S.aff[w] = 5; if (affMax(w) !== 5 || !affShut(w)) out.push(w + ' is open'); if (!TREAT[w] || /undefined|NaN/.test(treat(w))) out.push(w + ' gives nothing'); S.aff[w] = 8; if (affMax(w) !== 8) out.push(w + ' lost hearts'); S.aff[w] = 5; S.seen.ten = 1; if (affMax(w) !== 10) out.push(w + ' never opens'); S.seen.ten = 0; } S.cash = c; S.affEv = { kaz: 1 }; return out.join('; '); });
+    const bad = await p.evaluate(() => { const out = [], c = S.cash; for (const w of Object.keys(PERK)) { S.affEv[w] = 1; S.aff[w] = 5; if (affMax(w) !== 5 || !affShut(w)) out.push(w + ' is open'); if (!TREAT[w] || /undefined|NaN/.test(treat(w))) out.push(w + ' gives nothing'); S.aff[w] = 8; if (affMax(w) !== 8) out.push(w + ' lost hearts'); S.aff[w] = 5; S.seen.ten = 1; if (affMax(w) !== 10) out.push(w + ' never opens'); S.seen.ten = 0; } S.cash = c; S.affEv = { kaz: 1 }; return out.join('; '); });
     need(!bad, bad);
     await p.evaluate(() => { S.items.bandage = 0; S.day.mate = { who: 'kaz', spot: 0, done: 0 }; hangout(); }); // a visit
     need(await playUntil(bot, async (h3) => h3 === 'Map' && !(await p.$('.popup')) && (await p.evaluate(() => S.day.t === 1)), { ms: 30000 }), 'no way back to the map');
     need(await p.evaluate(() => S.items.bandage === 3 && S.aff.kaz === 5), 'the visit gave the wrong thing');
     for (const who of await p.evaluate(() => Object.keys(P.affTen))) {
       const was = await p.evaluate((w) => { window.over = 0; window.pic = 0; const id = setInterval(() => { if (view.art === TEN_ART[w]) window.pic = 1; }, 40); const k = JSON.stringify([S.aff, S.affEv, S.cash, S.day]); bondTen(w).then(() => { window.over = 1; clearInterval(id); }); return k; }, who);
-      need(await playUntil(bot, () => p.evaluate(() => window.over === 1), { ms: 60000 }), who + ': it never ended');
+      need(await playUntil(bot, () => p.evaluate(() => window.over === 1), { ms: 60000, policy: async (h3) => { if (!/^What do you/.test(h3)) return false; await bot.clickNth(0); return true; } }), who + ': it never ended');
       need(await p.evaluate(() => window.pic === 1), who + ': no picture'); need(await p.evaluate(() => JSON.stringify([S.aff, S.affEv, S.cash, S.day])) === was, who + ': something changed');
     }
   },

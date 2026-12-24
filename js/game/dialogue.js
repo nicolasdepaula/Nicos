@@ -351,12 +351,12 @@ const P = {
     ['hero', 'stern', `Hi. Uh. Sorry. I'm looking for Mr. Grenkov?`],
     ['door', '', `Never heard of him.`],
     ['hero', 'shock', `This is 9 Lantern Row, right? Big green door?`],
-    ['door', '', `Lots of doors are green. It's a popular colour.`],
+    ['door', '', `Many doors are green. It is a popular colour.`],
   ],
   doorAsk: () => [
     ['Someone told me he lives here.', 'stern', [['door', '', `Someone tells a lot of people a lot of things. Have a nice day.`]]],
     ['(Look past him, into the house.)', '', [['narr', '', `He shifts half a step, and the gap shrinks with him. Behind him: a dark hallway, the smell of old books and very strong tea.`], ['door', '', `Lost something?`]]],
-    [`Is there a Kaz here, maybe?`, 'grin', [['narr', '', `His eyes narrow. Just a fraction.`], ['door', '', `Don't know any Kaz. Don't know any anybody.`]]],
+    [`Is there a Kaz here, maybe?`, 'grin', [['narr', '', `His eyes narrow. Just a fraction.`], ['door', '', `I do not know any Kaz. I do not know any anybody.`]]],
   ],
   door2: () => [
     ['narr', '', `He starts to close the door.`, () => sfx('creak')],
@@ -569,7 +569,7 @@ const P = {
   afterA: () => [
     ['narr', '', `The workman comes apart into cold smoke. The second sword turns once in the air, slow, and settles at her shoulder again like a hawk.`],
     ['hero', 'shock', `It's still FLOATING.`],
-    ['isabella', 'calm', `It's a set. Swords come in sets, in my family. Close your mouth.`],
+    ['isabella', 'calm', `Yes. Close your mouth.`],
     ['narr', '', `Then the archway breathes out again. Three more shapes shuffle out of the dark, caps pulled low, hands reaching.`, () => { sfx('aura'); dread(0.45, 2000); }],
     ['hero', 'hurt', `(They're all wearing the same face. They've all forgotten how to use it.)`],
     ['isabella', 'stern', `...Three of them.`],
@@ -680,7 +680,7 @@ const P = {
     ['isabella', 'calm', `Thank you. For your help today. You were more use than I expected.`],
     ['hero', 'grin', `That's... almost a compliment.`],
     ['narr', '', `There's a faint smile on her face. It might even be real.`],
-    ['isabella', 'smile', `It will be good not to be the youngest one at that table any more.`],
+    ['isabella', 'smile', `It will be good not to be the newest one at that table any more.`],
     ['narr', '', `Then she's off down Lantern Row, sword and all, before you can think of anything clever to say.`],
   ],
   // Chapter 1, a few days later: the phone rings
@@ -727,7 +727,7 @@ const P = {
   avenue: () => [
     ['narr', '', `You walk down the avenue together. Shop windows glow gold through the rain; a bus slides past, full of tired faces.`],
     ['hero', 'stern', `So. Blanche. What's she like?`],
-    ['isabella', 'calm', `She's a healing exorcist. And a doctor. A real one, degree and everything.`],
+    ['isabella', 'calm', `She's a healing exorcist. And a doctor. A real one. The diplomas are on her wall.`],
     ['isabella', 'calm', `So technically, you should call her Dr. Abelard.`],
     ['hero', 'stern', `Technically?`],
     ['isabella', 'stern', `She hates it. Call her Blanche, or she'll spend ten minutes telling you why you shouldn't.`],
@@ -1101,7 +1101,7 @@ const P = {
     ['kaz', 'calm', `My younger sister. We started at the same time, but she swore her oath first. By a week. She likes to bring that up.`],
     ['hero', 'stern', `That... honestly explains a lot about her.`],
     ['kaz', 'smile', `She's a lot. She's also the best person I know. ...Don't tell her I said that.`],
-    ['grenkov', 'calm', `Kaz. The apprentice is taking the teran job. I'd like you to go with him.`],
+    ['grenkov', 'calm', `Kaz. The apprentice is taking the teran job. I would like you to go with him.`],
     ['kaz', 'smile', () => `Sure. I'd be glad to. We'll take it one step at a time, ${S.name}. Partners?`],
     ['hero', 'grin', `Partners.`],
   ],
@@ -1504,7 +1504,7 @@ const P = {
     ['hero', 'stern', `Hello?`],
     ['kazphone', 'calm', () => `Morning, ${S.name}. Sorry. Is this a bad time?`],
     ['hero', 'shock', `Kaz? How did you... How does EVERYONE keep getting my number? I never gave it to anyone.`],
-    ['kazphone', 'smile', `Mm. Blanche gave it to Mr. Grenkov, and he wrote it on a card for me. In pen. He was very proud of it.`],
+    ['kazphone', 'smile', `Mm. Mr. Grenkov wrote it on a card for me. In pen. He was very proud of it.`],
     ['hero', 'stern', `The man doesn't own a phone, and he's handing out my number.`],
     ['kazphone', 'calm', `He doesn't trust the things. He trusts people who carry them. Anyway. I'm calling for him, and I have three things. I wrote them down, sorry.`],
     ['kazphone', 'smile', `One. Mr. Grenkov is... excited. About the oath. I've never seen him excited. He made tea twice and forgot to drink both.`],
@@ -1565,7 +1565,7 @@ const P = {
     ['hero', 'stern', `Mr. Grenkov? It's me. The neophyte. ...You said today.`],
     ['narr', '', `A third knock. A fourth, with the side of your fist, the way the police do it on television.`, () => { sfx('knock'); setTimeout(() => sfx('knock'), 300); }],
     ['narr', '', `Not a curtain twitches.`],
-    ['hero', 'shock', `(Okay. That's not like him. He opens the door before you knock. Every single time.)`],
+    ['hero', 'shock', `(Okay. That's not like him. These days he opens the door before I've even knocked.)`],
     ['narr', '', `You try the handle, not really expecting anything. It turns. The door swings in on a dark hall.`, () => sfx('creak')],
     ['hero', 'stern', `(Unlocked. Grenkov. Who checks the bolts twice and the window latches three times.)`],
     ['hero', 'stern', `(...I don't like this.)`],
@@ -2729,7 +2729,7 @@ const P = {
       ['n:edith', 'sad', `It's not the money. My husband's letters are in there. Forty years of them. He wrote me one every anniversary.`],
       ['hero', 'stern', `Stay here. Which way did he go?`],
     ], { search: 'Where did he go?', spots: [
-      ['Down the main road', [['narr', '', `You sprint down the main road, dodging umbrellas. No black hat. Just a lot of people annoyed at you.`]]],
+      ['Down the main road', [['narr', '', `You sprint down the main road, dodging ${wx() === 'rain' ? 'umbrellas' : 'shopping bags'}. No black hat. Just a lot of people annoyed at you.`]]],
       ['Through the market', [['narr', '', `The market's packed. You check every stall. Somebody tries to sell you a phone case.`]]],
       ['Into the back alley', [['narr', '', `The back alley. And there he is, behind the bins, going through an old lady's handbag like he's never been more bored in his life.`], ['n:rook:Young man in a beanie', 'sad', `...Oh, come on.`]], true],
     ], miss: [['narr', '', `Think. He'll want somewhere quiet, to see what he's got.`]], late: [['narr', '', `Somewhere out of sight. Somewhere with bins.`]] }],
@@ -2776,7 +2776,7 @@ const P = {
       ['narr', '', `A busker with a man bun and a battered guitar is playing to nobody on the corner. He's good. Really good.`],
       ['n:marco', 'happy', `Hey, an audience! Any requests, friend? I take tips, cash, compliments, and sandwiches.`],
     ], { ask: 'What do you ask for?', opts: [
-      ['Something sad.', 'stern', [['n:marco', 'sad', `For a rainy Raincourt day? Easiest request I've had all week.`], ['narr', '', `He plays something slow and low that you feel in your ribs. A woman stops with her shopping to listen, and doesn't move until it's over.`]]],
+      ['Something sad.', 'stern', [['n:marco', 'sad', wx() === 'rain' ? `For a rainy Raincourt day? Easiest request I've had all week.` : `In Raincourt? Easiest request I've had all week.`], ['narr', '', `He plays something slow and low that you feel in your ribs. A woman stops with her shopping to listen, and doesn't move until it's over.`]]],
       ['Something loud!', 'grin', [['n:marco', 'happy', `Now we're talking!`], ['narr', '', `He hammers out something fast and stupid and wonderful. A pigeon flees. Two schoolkids start dancing, badly.`]]],
       ['Something you wrote.', 'smile', [['n:marco', 'happy', `...Nobody ever asks for that. All right. Be nice.`], ['narr', '', `It's a song about a city that never stops raining, and a man who stops minding. It's better than anything on the radio.`]]],
     ] }, [
@@ -2833,7 +2833,7 @@ const P = {
     ]],
     // Odette, once a witch in the old cemetery: stoic, always (one face). first: the first time you meet her
     lace: (first) => (first ? [[
-      ['narr', '', `Black lace, ribbons, platform boots, a parasol she doesn't need because it isn't raining. She doesn't smile. She doesn't blink much, either.`],
+      ['narr', '', `Black lace, ribbons, platform boots, a parasol that wouldn't keep anything off anybody. She doesn't smile. She doesn't blink much, either.`],
       ['n:lace:The girl in lace', 'happy', `You were in the old cemetery. With the woman with the hammer.`],
       ['hero', 'stern', `...You were one of them.`],
       ['n:lace:The girl in lace', 'happy', `I was. She hit me on the head. It made me think.`],
@@ -3170,7 +3170,7 @@ const P = {
       ['narr', '', `That afternoon, Mr. Grenkov is waiting for you outside a china shop in Old Town. He is wearing his good coat. It looks exactly like his other coat.`],
       ['grenkov', 'calm', `Neophyte. Good. You are punctual. Today we buy a teaset.`],
       ['hero', 'shock', `We?`],
-      ['grenkov', 'stern', `My old one has died. A noble death. The spout came away in my hand, after many years of faithful service.`],
+      ['grenkov', 'stern', `The pot that Kaz brought is a good pot. It has nothing to stand with. The last of my old cups has died. A noble death. The handle came away in my hand, after many years of faithful service.`],
       ['narr', '', `Inside, everything is porcelain and silence. Grenkov moves between the shelves like a man choosing a sword.`, () => setArt('aff_grenkov', 900)],
       ['grenkov', 'squint', `No. Too many roses. ...No. That one is for people who put the milk in first.`],
       ['hero', 'stern', `What's wrong with milk first?`],
@@ -3181,7 +3181,7 @@ const P = {
       ['grenkov', 'calm', `I cannot.`],
       ['hero', 'stern', `...Too expensive?`],
       ['grenkov', 'calm', `No. It is fairly priced. I cannot own it. When I swore my oath, I gave up owning things. All of them. The house is not mine. The books are borrowed. Even this coat belongs to somebody.`],
-      ['hero', 'shock', `So the teapot that died...`],
+      ['hero', 'shock', `So the cup that died...`],
       ['grenkov', 'calm', `Was a gift. From an old friend, a long time ago. That is how things come to me: somebody gives them, and I look after them until I go.`],
       ['narr', '', `He looks at you. Then at the teaset. Then at you again.`],
       ['hero', 'stern', `...Oh, no.`],
@@ -3329,9 +3329,9 @@ const P = {
       ],
       () => [
         ['winnie', 'laugh', `I bought two ice creams and then I remembered I only have one mouth. Here.`],
-        ['hero', 'smile', `It's raining.`],
-        ['winnie', 'smile', `Ice cream doesn't care about rain. Ice cream is above rain.`],
-        ['narr', '', `You eat ice cream in the rain under the shop awning, and she tells you about the time she chased a warlock up a church tower and he got stuck in the bell.`],
+        ['hero', 'smile', wx() === 'rain' ? `It's raining.` : `It's freezing.`],
+        ['winnie', 'smile', wx() === 'rain' ? `Ice cream doesn't care about rain. Ice cream is above rain.` : `Ice cream doesn't care about cold. Ice cream IS cold.`],
+        ['narr', '', `You eat ice cream ${wx() === 'rain' ? 'in the rain, under a shop awning' : 'under a shop awning, with your collars up'}, and she tells you about the time she chased a warlock up a church tower and he got stuck in the bell.`],
         ['hero', 'grin', `What did you do?`],
         ['winnie', 'smug', `Rang it.`],
       ],
@@ -3592,7 +3592,7 @@ const P = {
   // the Violence daemon turned on you and Kaz that night
   ilm: {
     gift: () => [
-      ['narr', '', `On your way past the Drowned Rat, the door bangs open and a hand the size of a shovel hauls you in out of the rain. The bouncer. You remember him. From the way he's looking at you, he remembers you too.`],
+      ['narr', '', `On your way past the Drowned Rat, the door bangs open and a hand the size of a shovel hauls you in off the street. The bouncer. You remember him. From the way he's looking at you, he remembers you too.`],
       ['e:club_brawler:???', '', `Oi. Hoodie. Hold up a minute.`],
       ['hero', 'stern', `...If this is about the jukebox, I already said sorry.`],
       ['e:club_brawler:Gus', '', `Gus. And no. Landlord's still finding bits of that jukebox, mind you.`],

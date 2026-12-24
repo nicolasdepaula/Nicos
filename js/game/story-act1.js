@@ -149,7 +149,7 @@ const ARC = {
       ['hero', 'stern', `(I could watch that all day.)`],
       ['narr', '', `You look at your phone. You have been. It's been an hour.`],
       ['narr', '', `He holds one of the cups out to you. He looks so hopeful. There's a very neat line of stitches all round his wrist.`],
-      ...w('isabella', 'calm', `I am too young to drink, and he is too dead to pour.`), ...w('winnie', 'calm', `Is he ever going to DRINK it?`), ...w('grenkov', 'calm', `That is how one cools tea.`), ...w('blanche', 'smile', `Oh, he IS handsome. Most of him.`)],
+      ...w('isabella', 'calm', `Wine does not behave like that. Do not drink it.`), ...w('winnie', 'calm', `Is he ever going to DRINK it?`), ...w('grenkov', 'calm', `That is how one cools tea.`), ...w('blanche', 'smile', `Oh, he IS handsome. Most of him.`)],
     next: () => [['narr', '', `The radio: "...and the Drowned Rat is open again. Regulars say that every single drink in the house is now exactly the right strength. They want it stopped."`]],
     clue: 'One cup\'s full of wine. The other one\'s full of water. There\'s a line scratched on the inside of both, so that it\'s always exactly half and half. Nobody would ever have looked in there. It wasn\'t for us. It had to be RIGHT.' },
   15: { real: 'the Devil', name: 'The Landlord', foe: 'landlord', art: 'shed', scene: 'cellar', where: 'The cellar on Hollin Road',
@@ -158,7 +158,7 @@ const ARC = {
     look: () => [
       ['narr', '', `You know these steps. It's hot down here now, and it smells of matches. Somewhere, a radio is playing the same song again and again.`],
       ['narr', '', `A man in a long red coat with a fur collar, enormous, smiling at you as if you were late for the party. He's got a gold chain in each hand.`],
-      ['narr', '', `There's somebody on the end of each one, on their hands and knees, white as paper, stitched at the elbows. Three of them, this time. The collars hang so loose that they could lift them off with one finger.`],
+      ['narr', '', `There's somebody on the end of each one, on their hands and knees, white as paper, stitched at the elbows. With him, that makes three. The collars hang so loose that they could lift them off with one finger.`],
       ['hero', 'stern', `Take it off! It's not even tight! Just take it off!`],
       ['narr', '', `They look at you. They look up at him. One of them shuffles a little closer to his boots.`],
       ...w('john', 'stern', `It is not a daemon. It is somebody's idea of one.`), ...w('kaz', 'calm', `Mm. This one's the saddest, I think.`), ...w('sayu', 'stern', `Hey. HEY. You two. Look at me. It's home time.`)],

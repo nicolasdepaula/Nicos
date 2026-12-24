@@ -856,6 +856,21 @@ const TESTS = {
     await bot.click(/^Done/); if (!(await p.evaluate(() => window.left))) throw new Error('no way out of the shop');
   },
   // chapter 5's beginning (story-ch5.js): offered at home once chapter 4 is over and not before, played to its last card on a sunny day, and back home with nothing changed
+  // from one scene to the next: the place's own background never shows for a moment in between, and nothing that changes under black is seen
+  async cuts(bot) {
+    const { p } = bot;
+    await bot.seed((s) => { Object.assign(s, { ch: 4, chStep: 'free', tut: 0, lvl: 16, day: { n: 12, t: 0, w: 'rain', home: 1 } }); Object.assign(s.seen, { map: 1, wren: 1, billy: 1, stock: 1, rank: 1 }); }); await p.waitForFunction(() => S && stage && view.art, null, { timeout: 20000 }); await wait(2500);
+    const bad = await p.evaluate(async () => {
+      const out = [], need = (ok, m) => { if (!ok) out.push(m); }, frames = async (ms) => { const seen = new Set(), t0 = performance.now(); while (performance.now() - t0 < ms) { await new Promise((r) => requestAnimationFrame(r)); seen.add(snap.key); } return [...seen].join(' '); };
+      OPT.speed = 1; menu('', []); clearStage('avenue', { art: null }); setArt('burial', 1); await frames(300); // (at its real speed: on a busy machine a single frame can take a third of a second)
+      view.art = null; let k = await frames(250); need(k === 'art:burial', 'a dropped picture went at once: ' + k); setArt('council', 600); k = await frames(200); need(!/place|avenue/.test(k), 'the place showed between two pictures: ' + k);
+      view.art = null; await frames(1500); need(!view.kept, 'a picture that never goes');
+      setArt('burial', 1); await frames(200); setArt(null, 600); k = await frames(200); need(!view.kept, 'taken away on purpose, and still there: ' + k);
+      setArt('burial', 1); await frames(200); const d = await blackIn(300); need(d.classList.contains('solid') && +getComputedStyle(d).opacity === 1, 'not black yet when blackIn() is done'); setArt('council', 900); await frames(120); need(!snap.cv, 'the old picture is still fading out under black');
+      setArt('lantern', 1); await frames(300); view.art = null; clearStage('parlour', { art: null }); blackOut(d, 300, false); k = await frames(300); need(!/lantern/.test(k), 'what went under black came back with the light: ' + k); await frames(300); need(!document.querySelector('.titlecard.solid'), 'the black stays'); return out;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+  },
   async five(bot) {
     const { p } = bot, need = (ok, m) => { if (!ok) throw new Error(m); };
     await bot.seed((s) => { Object.assign(s, { ch: 4, chStep: 'free', tut: 0, lvl: 16, fin: { last: 1, solved: 7, n: 7, day: 9, seen: {}, clues: [] }, day: { n: 12, t: 0, w: 'rain', home: 1 } }); Object.assign(s.seen, { map: 1, wren: 1, billy: 1, stock: 1, rank: 9, full: 1, four: 'grenkov_full', oldman3: 1 }); });
@@ -893,7 +908,7 @@ const TESTS = {
       pics.forEach((k) => need(AIR[k] || STILL.has(k) || /^oath/.test(k), `${k}: no light of its own (AIR, ambience.js)`));
       [LIFE, RAIN, PLACE_NAMES].forEach((o, i) => Object.keys(o).forEach((k) => need(real(k), `${['LIFE', 'RAIN', 'PLACE_NAMES'][i]}: no such picture as ${k}`)));
       Object.entries(LIFE).forEach(([k, e]) => { (e.warp || []).forEach((w) => need(w[0] < w[2] && w[1] < w[3] && WARP[w[4]], `${k}: a warp that makes no sense: ${w}`)); Object.keys(e.say || {}).forEach((s) => need(SOUND_WORDS[s], `${k}: no words for ${s}`));
-        const kinds = (e.warp || []).map((w) => w[4]); if (INDOOR.has(k)) need(kinds.every((w) => w === 'flame' || w === 'smoke') && !e.clouds && !e.birds && !e.dapple, `${k}: the wind's blowing indoors: ${kinds}`); else if (kinds.includes('water')) need(RAIN[k] || /river|city/.test(k), `${k}: the ground ripples, and it isn't raining`); });
+        const kinds = (e.warp || []).map((w) => w[4]); if (INDOOR.has(k)) need(kinds.every((w) => w === 'flame' || w === 'smoke') && !e.clouds && !e.birds && !e.dapple, `${k}: the wind's blowing indoors: ${kinds}`); else if (kinds.includes('water')) need(/river|city|will_dead|world_sky/.test(k), `${k}: only a river ripples, not the ground`); });
       // rain on a window: indoors only, on glass that's been traced, and nowhere the window is boarded up
       Object.entries(AIR).forEach(([k, e]) => { if (e.pane) need(INDOOR.has(k) || k === 'home' || k === 'aftermath', `${k}: rain on a window, outdoors`); (e.pane || []).forEach((g) => need(g.length >= 6 && g.length % 2 === 0 && g.every((n) => n >= 0 && n <= 1), `${k}: a pane that isn't one: ${g}`)); }); { const d = S.day; S.day = { t: 0, w: 'sun' }; const got = ['sun', 'cloud', 'rain'].map((w) => { S.day.w = w; return homeArt(); }); S.day.t = 2; got.push(homeArt()); S.day = d; need(got.join() === 'room_day,room_grey,room_grey,room_night', 'his room: ' + got); } // (his own, by the time of day and the weather)
       need(!AIR.hinside.pane && !AIR.toilet.pane, 'rain on a window nobody can see out of');
@@ -940,7 +955,7 @@ const TESTS = {
     await p.unroute(F); for (let i = errors.length; i--;) if (/ERR_FAILED|missing image/.test(errors[i])) errors.splice(i, 1); // (the ones this test made)
   },
 };
-const QUICK = ['boot', 'steps', 'storage', 'saves', 'free', 'boss', 'rites', 'jobs', 'table', 'knit', 'sayu', 'full', 'five', 'ten', 'loop', 'skills', 'oaths', 'john', 'arc', 'shop', 'music', 'alive', 'sheets'];
+const QUICK = ['boot', 'steps', 'storage', 'saves', 'free', 'boss', 'rites', 'jobs', 'table', 'knit', 'sayu', 'full', 'five', 'ten', 'loop', 'cuts', 'skills', 'oaths', 'john', 'arc', 'shop', 'music', 'alive', 'sheets'];
 
 // ------------------------------------------------------------------ run them
 (async () => {

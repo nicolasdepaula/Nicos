@@ -491,7 +491,7 @@ function airFront(x, W, H, t, key) {
 const airBeds = {}; let airNext = {}, tickTock = false;
 function airSound() {
   if (!actx || actx.state !== 'running') return;
-  const key = view.art || (S && view.scene === 'room' ? homeArt() : PLACE_ART[view.scene]), fight = inFight() && S && S.hp > 0 && S.hp < stat('maxHp') * 0.3;
+  const key = view.art || view.kept || (S && view.scene === 'room' ? homeArt() : PLACE_ART[view.scene]), fight = inFight() && S && S.hp > 0 && S.hp < stat('maxHp') * 0.3;
   const want = !S || view.hush || !OPT.sound || document.querySelector('.cmap') ? [] : view.dream ? ['drone'] : ((AIR[key] || {}).snd || []).concat((LIFE[key] || {}).snd || [], dreadNow() > 0.3 ? ['drone'] : []), vol = 0.4 + OPT.music * 0.6, now = actx.currentTime;
   ['wind', 'drone', 'murmur'].forEach((b) => {
     const on = want.includes(b) ? { wind: 0.16, drone: 0.045, murmur: 0.05 }[b] * vol : 0;

@@ -21,6 +21,12 @@ function makeStage(cls = '') {
   if (stage) { // a new screen: what the old one showed fades out over it. If the old one was black (blackIn()), the black comes along, and nothing under it is seen again
     const dark = [...stage.wrap.querySelectorAll('.titlecard:not(.gone)')];
     takeSnap(dark.length ? null : stage.cv); wrap.append(...dark);
+    // and a black still lifting carries on lifting from where it was
+    for (const el of stage.wrap.querySelectorAll('.titlecard.gone:not(.clear)')) {
+      const o = +getComputedStyle(el).opacity; if (!(o > 0.04)) continue;
+      const ms = parseFloat(el.style.getPropertyValue('--out')) || 600; el.classList.add('solid'); el.style.opacity = o; wrap.append(el);
+      requestAnimationFrame(() => { void el.offsetWidth; el.style.setProperty('--out', ms * o + 'ms'); el.classList.remove('solid'); el.style.opacity = ''; });
+    }
   }
   stage = { wrap, cv, ctx, ov: wrap.querySelector('.ov') };
   cv.addEventListener('click', (e) => stageTap(e));
@@ -327,16 +333,31 @@ function stageKey(artKey) { // what counts as a new shot: another picture, anoth
 // are meant to be seen on the stage: a fight, the moment after one (view.rest), or a scene played out there (view.live).
 // Mid-fight it's the fight's own backdrop, so only the people change
 const talkArt = () => (view.art || view.hold || view.live || (!vnEl && (B || view.rest === view.scene)) ? null : (B && FIGHT_ART[view.scene]) || PLACE_ART[view.scene]);
-let underMap = 0;
+// Between two pictures the place's own background never shows for a moment. When a picture goes and nothing has taken over yet (nobody
+// talking, no fight, nothing to pick), it stays up a little longer: the next picture then comes straight over it. Taken away on purpose,
+// with setArt(null, 300 or more), it goes at once, and so it does under black
+const kept = { art: null, t0: 0, gone: 0, scene: '' };
+const KEEP = 1100;
+function keptArt(t, black) {
+  if (view.art) { Object.assign(kept, { art: view.art, t0: view.artT0, gone: 0, scene: view.scene }); return null; }
+  if (!kept.art) return null;
+  if (!kept.gone) kept.gone = t;
+  const idle = !vnEl && !B && !view.bared && !black && !view.live && !view.dream && view.hero !== 'back' && !['dark', 'nowhere', 'title', 'room'].includes(view.scene);
+  if (!idle || t - kept.gone > KEEP / OPT.speed || $('.menu button') || $('.popup')) { kept.art = null; return null; }
+  return kept.art;
+}
+let underMap = 0, blackAt = -1e9, wasBlack = false; // (wasBlack: the black has just started to lift, blackOut())
 function frame(t) {
   requestAnimationFrame(frame); t = gameTime(t); // (the stage's own time: core.js)
   if (!stage || !document.body.contains(stage.cv)) return;
   airClock();
   if ((underMap = $('.cmap', stage.wrap) ? (underMap + 1) % 12 : 0)) return; // the city map is over it: now and then is enough
-  const vnBg0 = talkArt();
-  const key = stageKey(view.art || (view.scene === 'room' ? homeArt() : vnBg0 || null));
+  const black = wasBlack || !!stage.wrap.querySelector('.titlecard.solid'); wasBlack = false; if (black) blackAt = t;
+  const stay = view.kept = keptArt(t, black), vnBg0 = stay || talkArt();
+  const key = stageKey(view.art || stay || (view.scene === 'room' ? homeArt() : vnBg0 || null));
   if (key !== snap.key) { // (snap.armed: a new screen has just kept the old one's last frame, and nothing has been drawn on this one yet)
     if (snap.key !== undefined) { if (!snap.armed) takeSnap(stage.cv); snap.ms = (view.art && view.artT0 > t - 100 ? view.artMs : 650 / OPT.speed) || 650; }
+    if (t - blackAt < 150) { snap.cv = null; snap.ms = 1; } // under black: a plain cut, so what was there before doesn't come up with the light
     if (view.scene === 'dark') snap.cv = null; // out like a light: nothing of the shot before lingers (waking from the dream)
     snap.key = key;
   }
@@ -350,11 +371,11 @@ function frame(t) {
   // While people talk visual-novel style with no picture of their own, the place they're in
   // fills the screen behind them. Outside a fight, the place is shown that way too, rather than him standing there idle.
   const vnBg = vnBg0;
-  const artKey = view.art || (view.scene === 'room' ? homeArt() : vnBg || null), artIm = artKey && A.img['art_' + artKey];
+  const artKey = view.art || stay || (view.scene === 'room' ? homeArt() : vnBg || null), artIm = artKey && A.img['art_' + artKey];
   const art = artIm && artIm.width ? artIm : null;
   if (art) {
     x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
-    drawArt(x, artKey, t - (view.artT0 || t), W, H);
+    drawArt(x, artKey, t - ((stay ? kept.t0 : view.artT0) || t), W, H);
     if (view.miasma && view.art === view.miasma) { // her true form: the miasma pours off the picture
       const k2 = clamp((t - view.artT0) / 2500, 0, 1);
       drawMiasma(x, W * 0.5, H * 0.55, W * 0.9, H * 1.1, t, k2, 14);

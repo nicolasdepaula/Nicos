@@ -13,10 +13,9 @@ const fakeFoe = (id, x, aura = false) => ({ ...D.ENEMIES[id], id, x, hp: 1, maxH
 async function prologue() {
   await tenYears();
   await dream();
-  Object.assign(view, { art: null, scene: 'alley', hero: 'front', heroX: 150, enemies: [], sayu: false, spirits: [] });
   menu('', []);
   // still black from the dream: the city fades up slowly out of it, then the street
-  const dark = await blackIn(1); setArt('city', 1); log('Raincourt, a little after midnight.', true);
+  const dark = await blackIn(1); Object.assign(view, { art: null, scene: 'alley', hero: 'front', heroX: 150, enemies: [], sayu: false, spirits: [] }); setArt('city', 1); log('Raincourt, a little after midnight.', true);
   await sleep(500); await blackOut(dark, 4500);
   await talk(P.city());
   await talk(P.open());

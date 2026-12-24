@@ -288,6 +288,7 @@ body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .titlecard.on div{opacity:1;transform:none}
 .titlecard.off div{opacity:0;transition:opacity 1.5s ease}
 .titlecard.gone{opacity:0;pointer-events:none}
+.titlecard.solid{transition:none}
 .titlecard .onom{position:absolute;opacity:0;transform:translateY(8px) scale(.96);font:clamp(20px,3.4vw,34px) 'Crimson Pro',Georgia,serif;letter-spacing:.12em;color:#cdb8ff;text-shadow:0 0 14px #9b5ad688;white-space:nowrap;animation:onom 2.6s ease forwards}
 .titlecard .onom.hiss{color:#9fb4d8;text-shadow:0 0 14px #7fd0ff66}.titlecard .onom.chime{color:#f2c230;text-shadow:0 0 14px #f2c23088}.titlecard .onom.step{color:#8fa3b8;text-shadow:none}
 @keyframes onom{0%{opacity:0;transform:translateY(8px) scale(.96)}18%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}

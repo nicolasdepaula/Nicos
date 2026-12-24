@@ -224,7 +224,7 @@ const JOB_MORE = {
     arrive: `The Drowned Rat. One lamp is on, at the corner table. Two glasses, and one of them is still full.`, idle: [`The Drowned Rat. It smells of matches, and very good perfume.`], cold: [`Something under the corner table opens its eyes, and stretches.`],
     last: `She's at the corner table, with her chin on her hand. The wings take up the rest of the booth.`, says: `You look tired, darling. Has nobody ever asked you how you are?` },
   d_site: { pl: 'site', kind: 'daemon', foes: ['hellhound'], big: 'brimstone_brute', names: ['Hot work'], txt: ['The steel at Chainer Street keeps melting. There\'s no fire. The crew have started hitting each other with it.'],
-    arrive: `The Chainer Street site. The rain turns to steam before it touches the ground.`, idle: [`The site. A girder has run down the wall like candle wax.`], cold: [`The puddle in front of you boils. Something steps over it, growling.`],
+    arrive: `The Chainer Street site. There isn't a puddle left. The ones that were here are steam.`, idle: [`The site. A girder has run down the wall like candle wax.`], cold: [`A bucket of water boils over, all by itself. Something steps round it, growling.`],
     last: `What you took for a heap of rubble gets up. There's fire in the cracks.`, says: `MORE. LITTLE. MEN.` },
   d_house: { pl: 'house', kind: 'daemon', foes: ['hellhound'], big: 'shadow_devil', names: ['The dark on Hollin Road'], txt: ['The lodgers next to the house on Hollin Road all dream about the same thin man. Two of them have stopped waking up angry. They just stay angry.'],
     arrive: `The house on Hollin Road. It's the wrong sort of quiet: nobody small is laughing. They've all gone somewhere else.`, idle: [`Hollin Road. Your shadow on the wall is a little slow tonight.`], cold: [`One of the shadows on the stairs has teeth.`],
@@ -280,7 +280,7 @@ async function visitGren3() {
   menu('', []);
   const d = await blackIn(1000); mapOff();
   clearStage('parlour', { art: null }); setArt('missions', 1);
-  log(pick([`Grenkov doesn't look up from his book. "Neophyte. Here for work?"`, `The green door opens before you knock. "Neophyte. Come in, before the rain does."`, `Grenkov waves his cup at you. "Sit. Let us see what I have."`]), true);
+  log(pick([`Grenkov doesn't look up from his book. "Neophyte. Here for work?"`, `The green door opens before you knock. "Neophyte. Come in${wx() === 'rain' ? ', before the rain does' : '. You are letting the draught in'}."`, `Grenkov waves his cup at you. "Sit. Let us see what I have."`]), true);
   blackOut(d, 1200, false);
   if (!S.seen.gren3) { await sleep(900); setArt(null, 900); await talk(P.grenOath()); vnHide(); S.seen.gren3 = 1; save(); }
   board3();

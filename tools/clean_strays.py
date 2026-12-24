@@ -38,7 +38,9 @@ FOLDERS = ["protagonist", "aoife", "grenkov", "isabella", "blanche", "kaz", "win
 # Weapons: cut clean by tools/build_weapons.py, and a blade's bright edge would read as paper.
 SKIP = re.compile(r"_swing|/fx/|colada|weapons/")
 # White hair and glowing tears from head to foot: only its own fixes (ink_halo, HOLES), none of the rules.
-BY_HAND = re.compile(r"infant_revenant")
+# The same for everybody cut clean by their own tools (build_creatures.py, build_enemies_loop.py and the like): the rules
+# take a ghost's smoke, pale skin and white fur for paper.
+BY_HAND = re.compile(r"infant_revenant|enemies/(nightmare|will|veiled_bride|hospital_patient|mad_scholar|railway_wraith|street_ghost|office_phantom|phone_wraith|drowning_spirit|dead_man|dead_woman|dogwalker|bugler|landlord|pair|birthday_boy|hiker|swimmer|constable|tamer|acrobat|sommelier|stoker|headmistress|racer|spinner|vicar|feral_hound|patriarch|succubus|shadow_devil|carnivorous_bloom|stitched_girl|lady|mantequero|winged_thrall|hellhound|eggspawn|horned_fiend|brimstone_brute|infernal_cleric|showman)(_|\.)")
 # Paper trapped inside a special move's ring: too big for the rules above, so named here (x, y seeds).
 TRAPPED = {"blanche/c_special.png": [(126, 57), (56, 57), (117, 126)]}
 # Bigger paper specks in a close-up's outline, named by hand: {file: {face box (x, y): [(x, y) in it]}}
@@ -413,6 +415,121 @@ def rim(a):
         a[m, :3] = (46, 18, 24)
 
 
+def face_rim(a, near=4, size=14):
+    """The last of the paper round a face, whatever tint it took: pale dots in the black outline or just off it, grey slivers
+    along the sides of the box (the drawing next door), and the dotted line round the yellow marks of surprise.
+    In the outline they're inked in; off it, cleared. Nothing more than `near` pixels in: eyes, teeth and earrings stay."""
+    H, W = a.shape[:2]
+    rgb = a[..., :3].astype(int)
+    gold = (a[..., 3] > 0) & (rgb[..., 0] > 200) & (rgb[..., 2] < 90) & (rgb[..., 1] > 110) & (rgb[..., 0] - rgb[..., 2] > 130)
+    lab, _ = nd.label(gold, K8)
+    marks = 0
+    for i, sl in sorted(enumerate(nd.find_objects(lab), 1), key=lambda p: p[1][0].start):
+        m = lab == i
+        if sl[1].start < W * 0.7 or sl[0].start > H * 0.4 or m.sum() < 20:
+            continue
+        lum, sat = rgb.mean(2), rgb.max(2) - rgb.min(2)
+        halo = nd.binary_dilation(m, K8, iterations=5) & ~nd.binary_dilation(m, K8) & (a[..., 3] > 0) & (lum > 95) & (sat < 90)
+        a[halo] = 0
+        marks += 1
+        if marks == 1 and sl[1].stop >= W - 1 and sl[1].stop - sl[1].start < 14:  # a single mark, cut in half by the box: only the start of it is here
+            a[nd.binary_dilation(m, K8, iterations=4) & (np.arange(W)[None] > sl[1].start - 5) & ((lum < 60) | (sat > 60)) & (a[..., 3] > 0)] = 0
+    for _ in range(4):
+        op, rgb = a[..., 3] > 0, a[..., :3].astype(int)
+        lum, sat = rgb.mean(2), rgb.max(2) - rgb.min(2)
+        out = np.pad(~op, ((1, 0), (1, 1)), constant_values=True)  # the sides and the top of the box count as outside; the bottom is where the picture ends
+        zone = nd.binary_dilation(out, K8, iterations=near)[1:, 1:-1]
+        clear, dark, n = ~op, op & (lum < 80), 0
+        for comp, big in ((op & (lum > 100) & (sat < 76), size), (op & (lum > 50) & (sat < 34), 60), (op & (lum > 80), 2)):
+            lab, _ = nd.label(comp, K8)
+            for i, sl in enumerate(nd.find_objects(lab), 1):
+                ys, xs = (slice(max(0, q.start - 1), q.stop + 1) for q in sl)
+                m = lab[ys, xs] == i
+                side = sl[1].stop <= 3 or sl[1].start >= W - 3 or sl[0].stop <= 3  # lying along the edge of the box
+                if m.sum() > big or not (zone[ys, xs] & m).any() or (big == 60 and not side) or (sl[0].stop >= H - 1 and not side):
+                    continue
+                ring = nd.binary_dilation(m, K8) & ~m
+                if not ring.any():
+                    a[ys, xs][m] = 0
+                    continue
+                c, d = (clear[ys, xs] & ring).sum() / ring.sum(), (dark[ys, xs] & ring).sum() / ring.sum()
+                if c + d < 0.7:
+                    continue
+                if c > 0.5 or (side and c > 0.2):
+                    a[ys, xs][m] = 0
+                else:
+                    ink = a[ys, xs][ring & dark[ys, xs]]
+                    a[ys, xs][m, :3] = np.median(ink[:, :3], 0).astype(np.uint8) if len(ink) else (14, 11, 14)
+                n += 1
+        if not n:
+            break
+    lab, n = nd.label(a[..., 3] > 0, K8)  # crumbs off the face
+    sizes = nd.sum(a[..., 3] > 0, lab, range(n + 1))
+    a[np.isin(lab, [i for i in range(1, n + 1) if sizes[i] < 14])] = 0
+
+
+def face_named(a, name):
+    """What only one person's faces have. Mr. Grenkov: paper white shining through pale hair, where the rules see only hair:
+    inked in along the edge, toned down to the hair's own colour inside. Winnie: a pale line down either side of the box."""
+    H, W = a.shape[:2]
+    who = name.split("/")[0]
+    rgb = a[..., :3].astype(int)
+    op, lum, sat = a[..., 3] > 0, rgb.mean(2), rgb.max(2) - rgb.min(2)
+    out = np.pad(~op, ((1, 0), (1, 1)), constant_values=True)
+    edge = nd.binary_dilation(out, K8)[1:, 1:-1] & op
+    yy, xx = np.indices((H, W))
+    if who in ("grenkov", "grenkov_full"):
+        for go in range(2):
+            rgb = a[..., :3].astype(int)
+            lum, sat = rgb.mean(2), rgb.max(2) - rgb.min(2)
+            white = op & (lum > (168 if go == 0 else 185)) & (sat < 46) & (yy < 60) & ((xx > W * 0.72) | (yy < 14))
+            bare = edge & (lum > 150) & (sat < 90) & (xx > W * 0.8) & (yy > 16) & (yy < 48) & (go == 0)  # a lock with no outline left
+            a[(white & edge) | bare, :3] = (22, 17, 18)
+            a[white & edge & (yy < 2)] = 0
+            a[white & ~edge, :3] = (rgb[white & ~edge].mean(1)[:, None] * np.array([0.9, 0.79, 0.65])).astype(np.uint8)
+    if who == "winnie":
+        pale = op & (rgb[..., 1] > 88) & (lum > 105) & ((xx < 5) | (xx > W - 5)) & (yy < 112)
+        a[pale & (xx > 0) & (xx < W - 1), :3] = (24, 8, 12)
+        a[pale & ((xx == 0) | (xx == W - 1))] = 0
+
+
+def ink_back(a, gap=3):
+    """Somebody drawn on black: cutting the paper took the black lines and shadows inside them too. Those gaps are inked back in."""
+    op = np.pad(a[..., 3] > 200, ((9, 0), (9, 9)))
+    op = np.pad(op, ((0, 9), (0, 0)), constant_values=True)  # the picture carries on below
+    disc = np.hypot(*np.mgrid[-gap:gap + 1, -gap:gap + 1]) <= gap + 0.3
+    full = nd.binary_fill_holes(nd.binary_closing(op, disc))
+    full = nd.binary_erosion(full, K8, iterations=2)[9:-9, 9:-9]  # what lies inside, not a new line round the outside
+    a[full & (a[..., 3] <= 200)] = (10, 7, 9, 255)
+
+
+def bright_bits(a, size=26):
+    """For the ones cut by their own tools: bits of pure paper white (their own whites are warmer) floating by the smoke,
+    which are cleared, or caught in the black outline, which are inked in."""
+    for _ in range(3):
+        op, rgb = a[..., 3] > 40, a[..., :3].astype(int)
+        lum, sat = rgb.mean(2), rgb.max(2) - rgb.min(2)
+        near, n = nd.binary_dilation(~op, K8, iterations=4), 0
+        lab, _ = nd.label(op & (lum > 215) & (sat < 16), K8)
+        for i, sl in enumerate(nd.find_objects(lab), 1):
+            ys, xs = (slice(max(0, q.start - 1), q.stop + 1) for q in sl)
+            m = lab[ys, xs] == i
+            if m.sum() > size or not (near[ys, xs] & m).any():
+                continue
+            ring = nd.binary_dilation(m, K8) & ~m
+            c, d = (~op[ys, xs] & ring).sum() / max(1, ring.sum()), (op[ys, xs] & (lum[ys, xs] < 95) & ring).sum() / max(1, ring.sum())
+            if c >= 0.55:
+                a[ys, xs][m] = 0
+            elif c + d >= 0.74:
+                ink = a[ys, xs][ring & op[ys, xs] & (lum[ys, xs] < 60)]
+                a[ys, xs][m, :3] = np.median(ink[:, :3], 0).astype(np.uint8) if len(ink) else (14, 11, 14)
+            else:
+                continue
+            n += 1
+        if not n:
+            break
+
+
 def floor_strip(a, rows=22):
     """A strip of drawn floor beside and between the feet, in soft greys: everything the outside can reach in the bottom
     rows without crossing the black outline."""
@@ -450,6 +567,8 @@ def by_hand(a, name):
         ink_halo(a)
     if "infant_revenant" in name or GHOSTS.search(name):
         dots(a)
+    if BY_HAND.search(name + ".") and "infant_revenant" not in name:
+        bright_bits(a)
     if "witch_fang" in name:
         floor_strip(a)
     if "bloated_mass" in name:  # the see-through edge of the sheet's floor
@@ -458,6 +577,8 @@ def by_hand(a, name):
         cut_edges(a, "b")
     if name.startswith("purrsec/face_"):
         cut_edges(a, "blr")
+    if name.startswith("oldman/face_"):
+        ink_back(a)
     if name.startswith("aoife/face_"):
         cut_edges(a, "l", 2)
     fleck(a, FLECKS.get(name, ()))
@@ -490,6 +611,21 @@ def one_pass(a, path):
     return kill | res
 
 
+def pale_edge(f):
+    """The last line of a portrait, on any side: where the sheet it was cut from had a pale frame, some of it
+    is mixed into that line, and it shows as a white thread under the shoulders. The line inside it takes its place."""
+    if min(f.shape[:2]) < 20:
+        return
+    for g in (f, f[::-1], f.transpose(1, 0, 2), f.transpose(1, 0, 2)[::-1]):
+        m = (g[0, :, 3] > 120) & (g[2, :, 3] > 120)
+        if m.sum() < 12:
+            continue
+        line = g[:4, m, :3].astype(float).mean(2)
+        step = [np.abs(line[i] - line[i + 1]).mean() for i in range(3)]
+        if (line[0] - line[1]).mean() > 14 and step[0] > 1.4 * max(step[1], step[2]):
+            g[0] = g[1]
+
+
 def clean(a, key):
     """Clean one sprite (an RGBA array, changed in place). key: its path, which picks the rules. Returns how many pixels changed."""
     before = a.copy()
@@ -517,6 +653,9 @@ def clean(a, key):
     if key.endswith("faces.webp"):
         for face, (x, y, w, h) in face_cells(key, True).items():
             by_hand(a[y:y + h, x:x + w], os.path.basename(os.path.dirname(key)) + "/" + face)
+            pale_edge(a[y:y + h, x:x + w])
+            face_rim(a[y:y + h, x:x + w])
+            face_named(a[y:y + h, x:x + w], os.path.basename(os.path.dirname(key)) + "/" + face)
     else:
         by_hand(a, "/".join(key.replace(os.sep, "/")[:-4].split("/")[-2:]))
     return int(((a != before).any(2) & ((a[..., 3] > 0) | (before[..., 3] > 0))).sum())

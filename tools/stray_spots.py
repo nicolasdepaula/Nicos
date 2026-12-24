@@ -7,6 +7,14 @@ HOLES: the opposite, art that was cut out as if it were paper (an eye's white, a
 A third number in a hole is the colour to paint it with, where off-white is wrong.
 """
 FLECKS = {
+    "enemies/birthday_boy_down": [(109, 52)], "enemies/carnivorous_bloom": [(116, 59)], "enemies/carnivorous_bloom_down": [(80, 65), (127, 39), (141, 60)], "enemies/carnivorous_bloom_hit": [(26, 86), (88, 158), (96, 131)],
+    "enemies/drowning_spirit": [(73, 47)], "enemies/drowning_spirit_down": [(109, 65), (118, 73)], "enemies/drowning_spirit_hit": [(107, 30)], "enemies/eggspawn": [(57, 76)],
+    "enemies/eggspawn_down": [(26, 62)], "enemies/eggspawn_hit": [(35, 164), (40, 54)], "enemies/feral_hound": [(58, 23)], "enemies/feral_hound_hit": [(58, 174), (126, 145)],
+    "enemies/hellhound": [(36, 29), (127, 45)], "enemies/hellhound_hit": [(119, 53)], "enemies/horned_fiend": [(38, 122)], "enemies/horned_fiend_hit": [(31, 62)],
+    "enemies/mantequero": [(85, 130)], "enemies/mantequero_down": [(45, 11), (67, 11)], "enemies/mantequero_hit": [(70, 115), (79, 142), (104, 36)], "enemies/railway_wraith": [(81, 73)],
+    "enemies/shadow_devil": [(120, 162)], "enemies/succubus_down": [(24, 98), (95, 65)], "enemies/winged_thrall_hit": [(159, 63)], "blanche_full/c_punch": [(11, 63)],
+    "blanche_full/side": [(34, 103)], "blanche_full/standard": [(10, 58)], "grenkov_full/front": [(28, 100)], "grenkov_full/c_back": [(28, 68)],
+    "purrsec/face_yell": [(157, 147)],
     "aoife/front": [(15, 159), (70, 129)], "aoife/standard": [(26, 133)], "aoife/c_punch": [(39, 61)], "aoife/face_smile": [(110, 13)],
     "aoife/face_grin": [(109, 14)], "aoife/face_hurt": [(113, 13)], "aoife/face_shock": [(110, 14)], "aoife/face_happy": [(112, 13)],
     "blanche/front": [(58, 39)], "blanche/face_shock": [(17, 73)], "blanche/face_calm": [(14, 74)], "blanche/face_stern": [(16, 74)], "blanche/face_smile": [(16, 73)],
@@ -21,7 +29,7 @@ FLECKS = {
     "winnie/front": [(50, 44), (26, 47), (33, 45), (56, 46), (58, 89)], "winnie/c_kick": [(29, 35), (25, 49)], "winnie/c_item": [(36, 33)],
     "winnie/c_punch": [(40, 49)], "winnie/c_special": [(38, 60), (41, 52), (48, 60)], "winnie/portrait": [(18, 226)],
     "winnie/face_calm": [(95, 102)], "winnie/face_wink": [(1, 92), (16, 102)], "winnie/face_laugh": [(15, 108), (78, 114), (28, 108)],
-    "winnie/face_smile": [(78, 116), (25, 107), (13, 102)], "winnie/face_shout": [(76, 116)], "winnie/face_smug": [(72, 117)],
+    "winnie/face_smile": [(78, 116), (25, 107), (13, 102)], "winnie/face_shout": [(76, 116), (25, 108)], "winnie/face_smug": [(72, 117)],
     "apeiron/front": [(72, 121), (70, 113)], "kratos/front": [(75, 144)], "kratos/back": [(24, 97), (24, 102)],
     "metanoia/back": [(20, 121)], "metanoia/face_hurt": [(28, 82)], "metanoia/face_shock": [(26, 85)],
     "harmonia/face_stern": [(33, 86), (43, 139)], "harmonia/face_grin": [(71, 4), (87, 9)], "harmonia/face_shock": [(99, 35)],

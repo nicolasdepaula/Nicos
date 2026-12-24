@@ -57,7 +57,7 @@ profile (`JOBS=1` for one at a time). A failed test saves a screenshot to `tests
 | `js/game/skillfx.js` | What each skill looks like in a fight (the `SKILL_FX` table): Kaz's sphere, Winnie's blackout, John's burning fists |
 | `js/game/ambience.js` | The atmosphere: what light, fog, dust, rain and sound each picture and fight gets (the `AIR` and `FIGHT_AIR` tables), and Options → Effects |
 | `js/game/weather.js` | The weather: how hard it rains in each picture (`RAIN`), wind, lightning, drops on the camera, cloud shadows, cars and birds going by |
-| `js/game/living.js` | What moves in a picture, where it would (`LIFE`: rain on wet ground, the river, leaves, cloth, flames, smoke), and the camera |
+| `js/game/living.js` | What moves in a picture, where it would (`LIFE`: the river, leaves, flames, smoke; never anything solid), and the camera |
 | `js/game/words.js` | Words that move: how a line of talk comes in (`sayWords()`), the names of places on arrival (`PLACE_NAMES`), small sounds written into the picture (`SOUND_WORDS`), the marks beside a face |
 | `js/game/dread.js` | The horror: the dark closing in and the heartbeat (`dread()`), shapes in the dark (`loom()`), jolts (`shudder()`), and what he says as his blows do nothing (`shaken()`) |
 | `js/game/stage.js` | The canvas and render loop: scenes, story pictures, fighters, effects |

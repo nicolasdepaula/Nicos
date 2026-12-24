@@ -369,7 +369,7 @@ const setArt = (k, ms = 900) => {
   if (k && k !== 'oath' && !(A.img['art_' + k] || {}).width) report(`no story picture called "${k}" (assets/scenes/${k}.jpg, listed in js/art.js)`);
   if (k && S && !FREE) artSeen(k);
   if (k) vnHide();
-  Object.assign(view, { art: k, artT0: clock(), artMs: ms / OPT.speed, rest: null, faint: null });
+  Object.assign(view, { art: k, artT0: clock(), artMs: ms / OPT.speed, bared: !k && ms >= 300, rest: null, faint: null }); // (bared: the picture's taken away on purpose, to see the place)
   if (k) { namePlace(k); const jar = (LIFE[k] || {}).shake; if (jar && airLevel()) setTimeout(() => { if (view.art === k) quake(420, 8 * jar); }, ms * 0.3); } // where you are (words.js); and a picture with a blow in it lands like one
 };
 // fades to and from black, slow enough to land: blackIn resolves once the screen is black
@@ -378,10 +378,13 @@ async function blackIn(ms, cls = '') {
   const el = document.createElement('div');
   el.className = `titlecard gone ${cls}`; el.style.setProperty('--out', ms / OPT.speed + 'ms');
   stage.wrap.append(el); void el.offsetWidth; el.classList.remove('gone');
-  await sleep(ms); return el;
+  await sleep(ms); if (cls.split(' ').includes('clear')) return el;
+  el.classList.add('solid'); void el.offsetWidth; return el; // black from here on, however far a slow phone has got with the fade: what changes under it is never seen (frame(), stage.js)
 }
 async function blackOut(el, ms, wait = true) {
   if (!el) return;
+  if (!el.classList.contains('clear') && +getComputedStyle(el).opacity > 0.98) wasBlack = true; // whatever changed just now, changed under black
+  el.classList.remove('solid'); void el.offsetWidth;
   el.style.setProperty('--out', ms / OPT.speed + 'ms'); el.classList.add('gone');
   setTimeout(() => el.remove(), ms / OPT.speed + 50);
   if (wait) await sleep(ms);

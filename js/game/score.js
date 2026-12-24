@@ -56,7 +56,7 @@ function pickTrack() {
   if (B) return own === 'angel' || own === 'full' ? own : fightTune(B); // (a splash over a fight changes nothing, but an angel does)
   if (view.rest && view.quiet) return null; // it's over, and nobody feels like celebrating
   if (view.scene === 'title') return 'title'; // the menus, and a save on its way in
-  if (/^aff_/.test(art || '')) return 'tender'; // time with one of them
+  if (/^aff(10)?_/.test(art || '')) return 'tender'; // time with one of them
   if (S.task && S.task.at && S.task.inv) return 'detective'; // a job that's somebody's puzzle
   if (S.fin && S.fin.open && view.scene === 'room' && /^(home|morning|cereal|room_)/.test(art || '')) return 'detective'; // the same day again, until it's solved
   if (S.chStep === 'gryphon' && S.sch && (!art || own === 'school')) return 'school'; // St. Cassian's, looking for whatever is wrong with it

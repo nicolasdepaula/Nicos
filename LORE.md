@@ -44,6 +44,19 @@ The opening (ten years ago, `tenYears()` in story-prologue.js) is the minute it 
 ## The girl
 - She's the Fool, number zero. When he is beaten, she **inherits the ritual**. She has a role in act 2.
 
+## Lizzie
+- Nobody has met her yet: the user will tell that later. She woke up while Blanche was examining Will's corpses. Blanche decided it was better for everybody if Lizzie heard from her how she was brought back, instead of finding out alone.
+- Blanche thinks this gives her a real chance of ending the cycle.
+
+## Sayu and Kaz
+- Kaz loves her, finds her overwhelming, and is a little envious of how talented she is. He means to catch up.
+
+## Isabella and Maria
+- Isabella doesn't train to beat her sister. She wants to be strong enough to share being head of the house with her.
+
+## Oaths
+- The tougher the oath, the stronger the exorcist. Mr. Grenkov can't own anything, tickets included.
+
 ## Purrsec
 - She has **the sight**, and always has. Nobody knew until day 1 of the finale. She isn't interested in being an exorcist.
 

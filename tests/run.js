@@ -862,6 +862,22 @@ const TESTS = {
     const r = await p.evaluate(() => ({ now: JSON.stringify([S.day, S.ch, S.chStep, S.xp, S.lvl]), arts, cards, fair: window.fair }));
     need(r.now === was, 'something changed: ' + r.now + ' / ' + was); need(r.fair, 'not a sunny day'); need(r.cards.join('|') === 'Raincourt/Chapter 5|WIP/Thanks for playing', 'cards: ' + r.cards); need(['room_grey', 'room_empty', 'ch5_flat', 'ch5_witches', 'ch5_training', 'ch5_blanche', 'ch5_isabella'].every((k) => r.arts.includes(k)), 'pictures: ' + r.arts);
   },
+  // ten hearts (bonds10.js): the scenes play from start to finish and change nothing, and the hearts past five are shut, with something small for a visit instead
+  async ten(bot) {
+    const { p } = bot, need = (ok, m) => { if (!ok) throw new Error(m); };
+    await bot.seed((s) => { Object.assign(s, { ch: 4, chStep: 'free', tut: 0, lvl: 16, day: { n: 12, t: 0, w: 'rain', home: 0 } }); Object.assign(s.seen, { map: 1, twoIn: 1, wren: 1, billy: 1, stock: 1, rank: 9, oldman3: 1, winnie: 1, johnIn: 1 }); });
+    await p.waitForSelector('.cmap .pin', { timeout: 30000 });
+    const bad = await p.evaluate(() => { const out = [], c = S.cash; for (const w of Object.keys(MATE_NAME)) { S.affEv[w] = 1; S.aff[w] = 5; if (affMax(w) !== 5 || !affShut(w)) out.push(w + ' is open'); if (!TREAT[w] || /undefined|NaN/.test(treat(w))) out.push(w + ' gives nothing'); S.aff[w] = 8; if (affMax(w) !== 8) out.push(w + ' lost hearts'); S.aff[w] = 5; S.seen.ten = 1; if (affMax(w) !== 10) out.push(w + ' never opens'); S.seen.ten = 0; } S.cash = c; S.affEv = { kaz: 1 }; return out.join('; '); });
+    need(!bad, bad);
+    await p.evaluate(() => { S.items.bandage = 0; S.day.mate = { who: 'kaz', spot: 0, done: 0 }; hangout(); }); // a visit
+    need(await playUntil(bot, async (h3) => h3 === 'Map' && !(await p.$('.popup')) && (await p.evaluate(() => S.day.t === 1)), { ms: 30000 }), 'no way back to the map');
+    need(await p.evaluate(() => S.items.bandage === 3 && S.aff.kaz === 5), 'the visit gave the wrong thing');
+    for (const who of await p.evaluate(() => Object.keys(P.affTen))) {
+      const was = await p.evaluate((w) => { window.over = 0; window.pic = 0; const id = setInterval(() => { if (view.art === TEN_ART[w]) window.pic = 1; }, 40); const k = JSON.stringify([S.aff, S.affEv, S.cash, S.day]); bondTen(w).then(() => { window.over = 1; clearInterval(id); }); return k; }, who);
+      need(await playUntil(bot, () => p.evaluate(() => window.over === 1), { ms: 60000 }), who + ': it never ended');
+      need(await p.evaluate(() => window.pic === 1), who + ': no picture'); need(await p.evaluate(() => JSON.stringify([S.aff, S.affEv, S.cash, S.day])) === was, who + ': something changed');
+    }
+  },
   // the scenes: what moves in a picture is only what would (weather, water, cloth outdoors, flames), it rains where it should and as hard as it should, the words of a talk are all there however they come in, and the effects come back after a slow patch
   async alive(bot) {
     const { p } = bot;
@@ -919,7 +935,7 @@ const TESTS = {
     await p.unroute(F); for (let i = errors.length; i--;) if (/ERR_FAILED|missing image/.test(errors[i])) errors.splice(i, 1); // (the ones this test made)
   },
 };
-const QUICK = ['boot', 'steps', 'storage', 'saves', 'free', 'boss', 'rites', 'jobs', 'table', 'knit', 'sayu', 'full', 'five', 'loop', 'skills', 'oaths', 'john', 'arc', 'shop', 'music', 'alive', 'sheets'];
+const QUICK = ['boot', 'steps', 'storage', 'saves', 'free', 'boss', 'rites', 'jobs', 'table', 'knit', 'sayu', 'full', 'five', 'ten', 'loop', 'skills', 'oaths', 'john', 'arc', 'shop', 'music', 'alive', 'sheets'];
 
 // ------------------------------------------------------------------ run them
 (async () => {

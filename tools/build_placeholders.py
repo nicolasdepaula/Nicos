@@ -12,6 +12,11 @@ CARDS = {
     'ch5_training': 'Mr. Grenkov training Marshall',
     'ch5_blanche': 'Blanche\'s office without Blanche',
     'ch5_isabella': 'Isabella, on her way to St. Cassian\'s',
+    # (ten hearts: js/game/bonds10.js, TEN_ART)
+    'aff10_grenkov': 'Mr. Grenkov outside the cinema',
+    'aff10_isabella': 'Isabella at the gym',
+    'aff10_blanche': 'Blanche, tired, at her office',
+    'aff10_kaz': 'Kaz at the batting cages',
 }
 def font(size):
     for f in ('/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf', '/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf'):

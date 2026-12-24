@@ -327,8 +327,8 @@ function bondsView(body) {
   const known = matesKnown(), pickd = known.includes(DK.bond) ? DK.bond : known[0];
   const mini = (who) => { const a = S.aff[who] || 0, ev = !!S.affEv[who]; return affNext(who) ? '<i class="rdy">♥!</i>' : `<i>${'♥'.repeat(Math.min(a, ev ? 10 : AFF_EVENT))}</i>`; };
   const rows = known.map((who) => `<button class="ct${who === pickd ? ' on' : ''}" data-w="${who}" data-k="b-${who}"><canvas></canvas><span><b>${esc(MATE_NAME[who])}</b><small>${esc(CONTACT[who][1])}</small></span>${mini(who)}</button>`).join('');
-  const who = pickd, a = S.aff[who] || 0, ev = !!S.affEv[who], slots = ev ? 10 : AFF_EVENT;
-  const next = ev ? (a >= 10 ? 'As close as you can be, for now.' : `Spend time together to grow closer: ${10 - a} more to go.`)
+  const who = pickd, a = S.aff[who] || 0, ev = !!S.affEv[who], slots = ev ? affMax(who) : AFF_EVENT;
+  const next = affShut(who) ? '<b>To be continued.</b> There\'s more to know, later on. Until then, time together still gets you a little something.' : ev ? (a >= 10 ? 'As close as you can be, for now.' : `Spend time together to grow closer: ${10 - a} more to go.`)
     : affNext(who) ? `<b>Ready:</b> ${esc(eventHint(who))}. Find ${MATE_HIM[who]} on the map in the <b>${PERIODS[AFF_T[who]][0]}</b>.`
       : `${AFF_EVENT - 1 - a} more time${AFF_EVENT - 1 - a === 1 ? '' : 's'} together, then something special happens.`;
   const day = S.day ? `Day ${S.day.n}` : '', time = S.day ? PHONE_TIME[Math.min(2, S.day.t)] : '--:--';

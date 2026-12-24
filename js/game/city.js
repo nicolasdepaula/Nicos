@@ -458,7 +458,20 @@ async function visitShop3(who) {
 // affection: each time together is a heart. The one that brings you to 5 is their first
 // affection event, which opens the hearts up to 10
 const AFF_EVENT = 5;
-const affMax = (who) => (S.affEv[who] ? 10 : AFF_EVENT - 1); // time together stops at 4 until the event
+const tenOpen = () => !!S.seen.ten; // hearts six to ten stay shut until later in the story (the first free days of what comes after chapter 4: set S.seen.ten there)
+const affMax = (who) => (!S.affEv[who] ? AFF_EVENT - 1 : tenOpen() ? 10 : Math.max(AFF_EVENT, S.aff[who] || 0)); // time together stops at 4 until the event, and at 5 while the rest is shut (whoever got further before there was a lock keeps it)
+const affShut = (who) => !!S.affEv[who] && !tenOpen();
+// what they give you while there are no more hearts to be had: something from the bag and how many, or cash; and how
+const TREAT = {
+  grenkov: ['tonic', 1, 'Somebody gave it to him. He has looked after it until now.'], isabella: ['energy', 2, '"Drink. You\'re pale."'], blanche: ['salve', 1, '"For your pocket, sweetheart. Don\'t argue."'],
+  kaz: ['bandage', 3, '"I bought too many. Sorry."'], purrsec: [25, 0, '"You dropped this." You didn\'t.'], wren: [25, 0, '"Source expenses! It\'s a real thing. I made a form."'],
+  billy: ['painkillers', 1, '"For tomorrow, bro. You\'ll thank me."'], winnie: ['firecracker', 2, '"They were in my coat! I don\'t know why! Have them!"'], john: ['holy_water', 2, 'He puts them in your hand, and nods.'],
+};
+function treat(who) {
+  const [what, n, how] = TREAT[who]; let got;
+  if (typeof what === 'number') { S.cash += what; got = `$${what}`; drawHud(); } else got = giveItem(what, n);
+  return `<b>${got}.</b> ${how}`;
+}
 const affNext = (who) => (S.aff[who] || 0) === AFF_EVENT - 1 && !S.affEv[who]; // their event is next...
 const affNow = (who) => affNext(who) && S.day.t === AFF_T[who]; // ...and this is its time of day
 // when each event happens: Isabella runs at dawn, Grenkov, Blanche, Wren and John in the afternoon, Kaz, Purrsec, Billy and Winnie at night
@@ -499,7 +512,7 @@ async function affEvent(who) {
   S.day.mate.done = 1; S.affEv[who] = 1; S.aff[who] = AFF_EVENT;
   if (who === 'grenkov') S.day.offers.push(makeJob(pick(jobPlaces().filter((k) => !S.day.offers.some((o) => o.pl === k)))));
   save();
-  await popup({ kicker: 'Closer', title: name, html: `${hearts(who)}<br>A side of ${esc(name)} you hadn't seen. You can grow closer still: up to ten hearts now.<br><br><b>From now on:</b> ${PERK[who]}`, stamp: '♥' });
+  await popup({ kicker: 'Closer', title: name, html: `${hearts(who)}<br>A side of ${esc(name)} you hadn't seen. ${tenOpen() ? 'You can grow closer still: up to ten hearts now.' : 'There\'s more to know, but that\'s for later. Until then, time together still gets you a little something.'}<br><br><b>From now on:</b> ${PERK[who]}`, stamp: '♥' });
   spend(1);
 }
 // from their first event on, you can ask any of them to meet up (from the Bonds contacts, on the map):
@@ -536,9 +549,10 @@ async function hangout(m = S.day.mate) {
   vnHide(); menu('', []);
   const gain = m.x2 && !affNext(m.who) ? 2 : 1;
   m.done = 1; if (m.invited) S.day.met = (S.day.met || []).concat(m.who);
-  S.aff[m.who] = Math.min(affMax(m.who), (S.aff[m.who] || 0) + gain); save();
+  S.aff[m.who] = Math.min(affMax(m.who), (S.aff[m.who] || 0) + gain);
+  const shut = affShut(m.who) ? treat(m.who) : ''; save();
   const a = S.aff[m.who], top = a >= affMax(m.who);
-  await popup({ kicker: 'Time together', title: name, html: `${hearts(m.who)}<br>${top ? `You and ${esc(name)} are as close as you can be, for now.` : affNext(m.who) ? `You and ${esc(name)} are a little closer. ${esc(eventHint(m.who))}: find ${MATE_HIM[m.who]} in the <b>${PERIODS[AFF_T[m.who]][0]}</b>.` : `You and ${esc(name)} are ${gain > 1 ? '<b>a lot</b>' : 'a little'} closer.`}`, stamp: gain > 1 ? '♥♥' : '♥' });
+  await popup({ kicker: 'Time together', title: name, html: `${hearts(m.who)}<br>${shut ? `${shut}<br><br>There's more to know about ${esc(name)}, but that's for later.` : top ? `You and ${esc(name)} are as close as you can be, for now.` : affNext(m.who) ? `You and ${esc(name)} are a little closer. ${esc(eventHint(m.who))}: find ${MATE_HIM[m.who]} in the <b>${PERIODS[AFF_T[m.who]][0]}</b>.` : `You and ${esc(name)} are ${gain > 1 ? '<b>a lot</b>' : 'a little'} closer.`}`, stamp: gain > 1 ? '♥♥' : '♥' });
   spend(1);
 }
 async function homeVisit() {

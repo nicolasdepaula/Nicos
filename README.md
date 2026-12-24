@@ -69,6 +69,7 @@ profile (`JOBS=1` for one at a time). A failed test saves a screenshot to `tests
 | `js/game/shop.js` | Purrsec's shop: buying for anyone who can be in the party (`wearing()`), and Recommended (`fitness()`, `bestFit()`) |
 | `js/game/city.js` | After "The Fool's Errand" (`S.ch` 3): the city map, the day (morning, afternoon, night), missions (urgent ones too), time with friends and their bond perks, the weather, the old man's visit, the party picker and the map guide |
 | `js/game/story-act1.js` | **Spoilers.** The end of act 1. It starts by itself two free days after chapter 4's ranks, and plugs in through `NEXT` (core.js). The title's "Preview: end of act 1" jumps into it, on a save of its own. `npm test arc` plays it |
+| `js/game/bonds10.js` | **Spoilers.** What happens at ten hearts. Not in the game yet |
 | `js/game/reveal.js` | Somebody joins the party: their big entrance, on the beat of its own piece of music |
 | `js/game/four.js` | **Spoilers.** After it: which of the two stays the way they were in the last fight, and their big entrance |
 | `js/game/story-ch5.js` | **Spoilers.** Chapter 5, work in progress: only its beginning, offered at home once chapter 4 is over |

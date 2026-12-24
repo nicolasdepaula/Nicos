@@ -1613,7 +1613,7 @@ function loseMenu(opt, snap) {
   ]);
 }
 function gainXp(n) {
-  const lv0 = S.lvl, came = matesIn().map(idOf);
+  const lv0 = S.lvl, came = matesIn().map(idOf).map((id) => (id === S.seen.four ? id : realOf(id))); // (in the last fight, what the two of them learn is their usual selves')
   if (rosterOpen()) [...came, ...rosterIds()].forEach((id) => castFor(id, S.lvl, S.xp)); // anybody new starts from where he is now
   S.xp += n;
   while (S.xp >= xpNext()) {

@@ -100,6 +100,8 @@ const toFinale = (p) => p.evaluate(async () => {
 async function playUntil(bot, done, { ms = 240000, policy } = {}) {
   const t0 = Date.now();
   while (Date.now() - t0 < ms) {
+    // (the choice of a four-star one, and their entrance: four.js)
+    await bot.p.evaluate(() => { const b = document.querySelector('.show.s5 .fr-ok') || document.querySelector('.fr-go:enabled') || document.querySelector('.fr-card.gold') || document.querySelector('.four.show'); if (b) b.click(); }).catch(() => {});
     const h3 = await step(bot, policy);
     if (await done(h3)) return true;
   }
@@ -347,7 +349,7 @@ const TESTS = {
     need(!moves.length, 'moves: ' + moves.join(' / '));
     // the whole day, with the game closed and opened again at every stage; the first fight lost once
     await p.reload(); await p.waitForSelector('.menu button', { timeout: 20000 }); await start(0);
-    const rig = () => p.evaluate(() => { setInterval(() => { const b = document.querySelector('.show.s5 .fr-ok') || document.querySelector('.fr-go:enabled') || document.querySelector('.fr-card.gold'); if (b) b.click(); else { const s = document.querySelector('.four.show'); if (s) s.click(); } }, 400); const b0 = battle; battle = (ids, opt) => { b0(ids, opt); if (!B) return; if (ids[0] === 'will' && !localStorage.getItem('lost')) { window.lose = true; B.foes[0].atk = 9999; B.foes[0].agi = 999; S.hp = 1; S.ally.hp = 1; S.ally2.hp = 1; B.foes[0].hp = B.foes[0].maxHp = 1e6; } else B.foes.forEach((f) => { f.hp = 1; }); }; });
+    const rig = () => p.evaluate(() => { const b0 = battle; battle = (ids, opt) => { b0(ids, opt); if (!B) return; if (ids[0] === 'will' && !localStorage.getItem('lost')) { window.lose = true; B.foes[0].atk = 9999; B.foes[0].agi = 999; S.hp = 1; S.ally.hp = 1; S.ally2.hp = 1; B.foes[0].hp = B.foes[0].maxHp = 1e6; } else B.foes.forEach((f) => { f.hp = 1; }); }; });
     const first = async (h3, bs) => { const i = bs.findIndex((b) => !b.d); if (i < 0) return false; if (h3 === 'You fell') await p.evaluate(() => { localStorage.setItem('lost', '1'); window.sawLoss = true; }); await bot.clickNth(i); return true; };
     const again = async () => { await p.reload(); await p.waitForSelector('.menu button', { timeout: 20000 }); await rig(); await p.evaluate(() => { S = loadSave(1); gameLayout(); hub(); }); };
     await rig(); await p.evaluate(() => { hub(); });

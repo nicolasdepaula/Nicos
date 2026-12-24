@@ -34,7 +34,7 @@ async function fourPick() {
     }));
     go.addEventListener('click', () => { if (sel) done(sel); });
   });
-  castFor(id, S.lvl + FOUR_UP); S.seen.four = id; save(); // kept before the show: closing the game now loses nothing
+  (S.cast = S.cast || {})[id] = { lvl: S.lvl + FOUR_UP, xp: 0 }; S.seen.four = id; save(); // kept before the show: closing the game now loses nothing
   await fourShow(el, id);
   el.classList.add('gone'); setTimeout(() => el.remove(), 700); fourOpen = false;
 }

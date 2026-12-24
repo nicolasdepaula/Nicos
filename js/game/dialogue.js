@@ -4,7 +4,7 @@
 // The game's scripts share one global scope, loaded in order by index.html (see README).
 'use strict';
 
-const [MAN, BOY, RED, TIRED, BLONDE] = ['n:past_man:Black-haired man', 'n:past_boy:White-haired boy', 'n:past_red:Red-haired cultist', 'n:past_tired:Man with dark circles', 'n:past_blonde:Blonde woman'];
+const [MAN, BOY, RED, TIRED, BLONDE] = ['n:past_man:Black-haired man', 'n:past_boy:Blond boy', 'n:past_red:Red-haired cultist', 'n:past_tired:Man with dark circles', 'n:past_blonde:Blonde woman'];
 const P = {
   // ten years ago (story-prologue.js, tenYears()). No names, and nothing that gives them away: that's what the act is for (LORE.md)
   past: {

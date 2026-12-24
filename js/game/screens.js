@@ -52,10 +52,10 @@ function titleCast(last) {
 // where to centre each splash in that panel
 const CAST_POS = { isabella: '34% 50%', kazsplash: '38% 50%', grenkovsplash: '40% 50%', blanchesplash: '50% 50%', winniesplash: '50% 50%', johnsplash: '50% 50%', splash: '45% 50%', splash_kratos: '62% 50%', splash_metanoia: '55% 50%', splash_genesis: '45% 50%', splash_apeiron: '60% 50%', grenkovfull: '38% 50%', blanchefull: '45% 50%' };
 // ------------------------------------------------------------------ credits
-const MAKER = ''; // whoever made the game, as they'd like to be called: until there's a name in here, their line says "the author of the game"
+const MAKER = 'Nico'; // whoever made the game, as they'd like to be called. The writing only, for now: they said not to put the art under their name yet
 function credits() {
   const row = (what, who) => `<span><small>${what}</small><b>${who}</b></span>`;
-  popup({ kicker: SLOGAN, title: 'Downtown Exorcist', html: `<span class="creds">${row('Story, characters and writing', MAKER ? esc(MAKER) : 'The author of the game')}
+  popup({ kicker: SLOGAN, title: 'Downtown Exorcist', html: `<span class="creds">${row('Story, characters and writing', esc(MAKER))}
     ${row('Programming and music', 'Claude, an AI by Anthropic')}
     ${row('Instruments', 'MuseScore General by S. Christian Collins, from Fluid (R3) by Frank Wen and Michael Cowgill')}
     ${row('Lettering', 'Cinzel by The Cinzel Project Authors<br>Crimson Pro by The Crimson Pro Project Authors<br>Marcellus by Brian J. Bonislawsky (Astigmatic)')}</span>

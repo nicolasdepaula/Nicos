@@ -13,7 +13,7 @@ The opening (ten years ago, `tenYears()` in story-prologue.js) is the minute it 
 | On screen | Who it is |
 |---|---|
 | Black-haired man | Will Parris, still an exorcist |
-| White-haired boy | John Bellarmine, his apprentice, who hadn't learned to be laconic yet |
+| Blond boy | John Bellarmine, his apprentice, who hadn't learned to be laconic yet |
 | Red-haired cultist | Winnie's sister |
 | Man with dark circles | Mr. Grenkov |
 | Blonde woman | Blanche |

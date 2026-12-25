@@ -562,7 +562,7 @@ const P = {
       ['isabella', 'stern', `And no, you can't have any. Not one of them, not without swearing an oath first.`],
       ['hero', 'stern', `An oath? To who? What kind of oath?`],
       ['isabella', 'stern', `I don't have time for that now. Watch.`],
-      ['isabella', 'calm', `This is Colada. All of it: the one in my hand, and the ones that come when I call them.`],
+      ['isabella', 'calm', `This is Colada: the one in my hand, and the one that comes when I call it.`],
       ['tip', '', `Open Oath Skills. Second Blade: the other sword strikes after each of her attacks. Guardian Blade: it guards her instead, and takes part of every blow. Each lasts three rounds.`]],
     3: [['tip', '', `The lesson's over. Fight however you like.`]],
   },
@@ -788,7 +788,7 @@ const P = {
     ['hero', 'stern', `That's a lot of history to carry around.`],
     ['isabella', 'stern', `It comes with heavier things than history. My family keeps two exorcist weapons.`],
     ['hero', 'shock', `Exorcist weapons? Like your sword? Swords?`],
-    ['isabella', 'calm', `Colada is one of them. However many of it you've seen.`],
+    ['isabella', 'calm', `Colada is one of them. Both swords.`],
     ['hero', 'stern', `Isn't it just consecrated? Like the knife you lent me?`],
     ['isabella', 'calm', `Your knife is blessed steel. An exorcist weapon is... more than that. Steel doesn't come when you call it.`],
     ['hero', 'stern', `And the other one?`],
@@ -1108,7 +1108,7 @@ const P = {
   // on the bus: Kaz's oath skill, and why he'd rather use items
   kazBus: () => [
     ['narr', '', `The bus heads downtown through the rain. Kaz sits with one ankle on his knee, completely at ease, as if teran jobs were a weekly thing. Maybe they are.`],
-    ['hero', 'stern', `So. Apeiron. What's your oath skill? Isabella's swords come out of thin air.`],
+    ['hero', 'stern', `So. Apeiron. What's your oath skill? Isabella's got a sword that comes out of thin air.`],
     ['kaz', 'calm', `Mine's not very elegant. I put everything I have into one blast of dark energy. All of it. Every last drop of SP.`],
     ['kaz', 'calm', `It's strong. Nothing I've hit with it properly has got back up.`],
     ['hero', 'grin', `That sounds amazing.`],

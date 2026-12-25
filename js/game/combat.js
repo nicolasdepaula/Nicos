@@ -879,7 +879,7 @@ async function act(m, f, who = 'hero') {
     }
     await sleep(500); return done();
   }
-  // Isabella's Colada: a second sword of the set, out of the air, to strike after her (atk) or to guard her (def)
+  // Isabella's Colada: a second one, out of the air, to strike after her (atk) or to guard her (def)
   if (m.kind === 'colada') {
     const st = bst(who), was = st.blade2 > 0 ? 'atk' : st.ward > 0 ? 'def' : null;
     st.blade2 = 0; st.ward = 0;
@@ -1627,7 +1627,7 @@ function gainXp(n) {
   }
   castXp(n, came, lv0);
   if (lv0 !== S.lvl) setTimeout(skillToast, 600);
-  if (lv0 < 15 && S.lvl >= 15 && S.oath) { const k = D.OATH_SKILLS[S.oath].find((o) => o.lvl === 15); setTimeout(() => { if (S) { sfx('holy'); toast(`<b>A fourth oath skill</b><span>${prIcon(S.oath)} ${esc(k.name)}. The others get one at level 15 as well.</span>`, 5200); } }, 2600); }
+  if (lv0 < 15 && S.lvl >= 15 && S.oath) { const k = D.OATH_SKILLS[S.oath].find((o) => o.lvl === 15); setTimeout(() => { if (S) { sfx('holy'); toast(`<b>A fourth oath skill</b><span>${prIcon(S.oath)} ${esc(k.name)}. The others get theirs at level 15 as well.</span>`, 5200); } }, 2600); }
 }
 // what somebody has learned since they were level from
 function newMoves(who, from) {

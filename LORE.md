@@ -52,6 +52,7 @@ The opening (ten years ago, `tenYears()` in story-prologue.js) is the minute it 
 - Kaz loves her, finds her overwhelming, and is a little envious of how talented she is. He means to catch up.
 
 ## Isabella and Maria
+- For now she controls one sword besides her own. (The user: act 2 is a breakthrough for her, the hero, Kaz, Winnie and maybe John.)
 - Isabella doesn't train to beat her sister. She wants to be strong enough to share being head of the house with her.
 
 ## Oaths

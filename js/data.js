@@ -39,8 +39,8 @@ DX.data = (() => {
     mace: W('Spiked mace', 9, [['blunt', 'Crush', 1, 82], ['pierce', 'Spike', 0.85, 86]], { price: 210, agi: -1, txt: 'Spikes on a heavy head.' }),
     // exorcists' steel: consecrated, so it cuts spirits (holy)
     blessed_knife: W('Blessed knife', 4, [['slash', 'Slash', 1, 92], ['pierce', 'Stab', 0.95, 88]], { holy: true, pr: 'apeiron', sprite: 'dagger', crit: 5, txt: 'Isabella\'s spare. Consecrated steel, blessed in Apeiron: it cuts what shouldn\'t be there.' }),
-    // Isabella's sword, and only hers (ALLIES.isabella.bound): one of a set. The others come when she calls them
-    colada: W('Colada', 9, [['slash', 'Slash', 1, 92], ['pierce', 'Thrust', 0.9, 90]], { holy: true, pr: 'kratos', own: 'isabella', txt: 'Isabella\'s. Old, gold-hilted, ringed, and one of a set: the rest come when she calls them. It never leaves her hand.' }),
+    // Isabella's sword, and only hers (ALLIES.isabella.bound). A second one comes when she calls it
+    colada: W('Colada', 9, [['slash', 'Slash', 1, 92], ['pierce', 'Thrust', 0.9, 90]], { holy: true, pr: 'kratos', own: 'isabella', txt: 'Isabella\'s. Old, gold-hilted, ringed, and not alone: a second one comes when she calls it. It never leaves her hand.' }),
     sabre: W('Sabre', 9, [['slash', 'Slash', 1, 90]], { price: 230, txt: 'A curved blade for long, clean cuts.' }),
     chain: W('Chain flail', 9, [['blunt', 'Swing', 1, 84]], { price: 220, agi: -1, sweep: true, txt: 'A steel ball on a chain. Swings can hit everyone.' }),
     spear: W('Spear', 10, [['pierce', 'Thrust', 1, 90], ['slash', 'Sweep', 0.75, 86]], { price: 260, sweep: true, txt: 'Reach. Thrust one, or sweep them all.' }),
@@ -261,8 +261,8 @@ DX.data = (() => {
       tree: ['snap', 'lucky', 'feet', 'glow'],
       base: { maxHp: 26, maxSp: 10, str: 5, def: 2, agi: 9, vit: 3, ins: 4, wil: 4 },
       grow: { maxHp: 7, maxSp: 2.2, str: 1.9, def: 1, agi: 1, ins: 0.5, vit: 0.2, wil: 0.2 } }, // per level of the hero (rounded down)
-    // Isabella: Kratos. Colada is a set of swords; she calls a second one to fight beside her or to guard her
-    isabella: { name: 'Isabella', sheet: 'isabella', skills: ['colada', 'blade2', 'ward', 'quarter'], faces: ['calm', 'stern', 'angry'], splash: 'isabella', oathArt: 'oath_isabella', role: 'Exorcist', pr: 'kratos', bound: { weapon: 'colada' },
+    // Isabella: Kratos. She can call one sword besides her own, to fight beside her or to guard her: one is all she controls for now (the user's word), so two oath skills and the big one
+    isabella: { name: 'Isabella', sheet: 'isabella', skills: ['blade2', 'ward', 'quarter'], faces: ['calm', 'stern', 'angry'], splash: 'isabella', oathArt: 'oath_isabella', role: 'Exorcist', pr: 'kratos', bound: { weapon: 'colada' },
       tree: ['flash', 'edge', 'judgement', 'steel'],
       base: { maxHp: 34, maxSp: 10, str: 9, def: 3, agi: 8, vit: 2, ins: 4, wil: 3 },
       grow: { maxHp: 6, maxSp: 2, str: 1.4, def: 0.8, agi: 1, ins: 0.4 } },
@@ -359,13 +359,12 @@ DX.data = (() => {
     bonk: { branch: 'Hammer', name: 'Bonk', lvl: 1, sp: 3, pow: 1.35, acc: 82, knock: 35, type: 'blunt', armed: true, pose: 'punch', txt: 'A good bonk on the head. Can knock them down.' },
     chains: { branch: 'Hunter', name: 'Gold Chains', lvl: 1, passive: { def: 2, maxHp: 10 }, txt: '+2 Guard, +10 max HP.' },
     hunter: { branch: 'Hunter', name: 'Witch Hunter', lvl: 3, req: 'chains', passive: { acc: 6, crit: 5 }, txt: '+6% accuracy, +5% crit.' },
-    // Isabella's: another sword of the Colada set, called out of the air for three rounds. One at a time:
+    // Isabella's: a second Colada, called out of the air for three rounds. One at a time:
     // calling it in the other mode sends it to that. Attack: it strikes after each of her attacks (pow: of her
     // weapon's). Guard: it takes a share (cut) of every blow aimed at her
-    colada: { name: 'All of Colada', brief: 'Four thrusts at one enemy.', sp: 7, pow: 0.5, hits: 4, acc: 96, type: 'pierce', oath: true, pose: 'special', txt: 'The whole set, out of the air at once. The swords stand in a ring around one enemy, points in, and then there is no more ring. Four thrusts of Kratos.' },
-    quarter: { name: 'No Quarter', brief: 'One enormous cut. Never misses, and is usually critical.', lvl: 15, sp: 11, pow: 3.4, crit: 35, sure: true, oath: true, type: 'slash', pose: 'special', txt: 'Every sword of the set becomes one, too big for anybody to hold. She holds it. A single cut that never misses, and lands as a critical hit far more often than not.' },
-    blade2: { name: 'Second Blade', brief: '3 rounds: a second sword strikes after each of her attacks.', sp: 4, kind: 'colada', mode: 'atk', rounds: 3, pow: 0.75, self: true, pose: 'special', txt: 'A second sword of the Colada set hangs in the air beside her for three rounds. After each of her attacks, it strikes too (three quarters as hard). Never misses.' },
-    ward: { name: 'Guardian Blade', brief: '3 rounds: turns aside nearly half of every blow at her.', sp: 3, kind: 'colada', mode: 'def', rounds: 3, cut: 0.45, self: true, pose: 'special', txt: 'A second sword of the Colada set hangs in front of her for three rounds and turns aside nearly half of every blow aimed at her.' },
+    quarter: { name: 'No Quarter', brief: 'One enormous cut. Never misses, and is usually critical.', lvl: 15, sp: 11, pow: 3.4, crit: 35, sure: true, oath: true, type: 'slash', pose: 'special', txt: 'Her sword and the second one become a single blade, too big for anybody to hold. She holds it. A single cut that never misses, and lands as a critical hit far more often than not.' },
+    blade2: { name: 'Second Blade', brief: '3 rounds: a second sword strikes after each of her attacks.', sp: 4, kind: 'colada', mode: 'atk', rounds: 3, pow: 0.75, self: true, pose: 'special', txt: 'A second Colada hangs in the air beside her for three rounds. After each of her attacks, it strikes too (three quarters as hard). Never misses.' },
+    ward: { name: 'Guardian Blade', brief: '3 rounds: turns aside nearly half of every blow at her.', sp: 3, kind: 'colada', mode: 'def', rounds: 3, cut: 0.45, self: true, pose: 'special', txt: 'A second Colada hangs in front of her for three rounds and turns aside nearly half of every blow aimed at her.' },
     // Sayu's: a wing in front of somebody, her light, a long way up and straight back down, and a blessing. one: it's for one of you (chooseMate(), combat.js)
     wing: { name: 'Wing Shield', brief: 'The first blow on one of you does nothing.', sp: 4, kind: 'wing', one: true, self: true, pose: 'special', txt: 'She puts a wing in front of one of you, or herself. The first blow that lands on them before her next turn does nothing at all.' },
     angel: { name: 'Angel Down', brief: 'One of you: heals 42% of HP and clears what\'s wrong.', sp: 5, kind: 'angel', one: true, self: true, heal: 0.42, pose: 'special', txt: 'Her golden light, on one of you or herself: heals about half of their HP, and stops bleeding, fear and the rest.' },

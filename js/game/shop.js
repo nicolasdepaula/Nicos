@@ -39,15 +39,17 @@ const whyNot = (id) => (id === 'isabella' ? 'Isabella fights with Colada, and no
 // and with an oath skill, and how long they last. The sums are the ones in combat.js (strike(), foeAttack()).
 // stand: what stands in for a weapon while their clothes are being weighed
 const FIT_ATK = 12;
+const FIT_TYPE = { slash: 1.25, pierce: 1.15, blunt: 1 }; // what a kind of damage is worth next to a kick, which is blunt and free (measured over thousands of fights)
+const FIT_KINDS = 0.12; // more kinds of damage: a weak spot found more often (everybody can kick, so blunt comes free)
 function fitness(who, stand = false) {
   const w = D.WEAPONS[weaponOf(who)], st = (k) => statOf(who, k), agi = st('agi'), ins = st('ins'), str = st('str');
   const sure = bonus(who, 'acc') + ins, crit = 5 + agi / 2 + bonus(who, 'crit') + ins / 2, kick = 1 + bonus(who, 'kick');
   const blow = ([atk, pow, acc, holy]) => (str + atk) * pow * (Math.min(98, acc + sure) / 100) * (1 + crit / 200) * (holy ? 1 : 0.7); // (0.7: spirits barely feel anything else)
-  const hits = w ? w.hits.map(([, name, pow, acc]) => [w.atk, pow * (w.sweep && D.SWEEP[name] ? 1.08 : 1) * (1 + (w.stun || 0) / 250), acc, w.holy]) : stand ? [[FIT_ATK, 1, 90, true]] : [[0, D.BASIC.punch.pow, D.BASIC.punch.acc]];
+  const hits = w ? w.hits.map(([type, name, pow, acc]) => [w.atk, pow * FIT_TYPE[type] * (1 + FIT_KINDS * (new Set(w.hits.map((h) => h[0]).filter((t) => t !== 'blunt')).size - 1)) * (w.sweep && D.SWEEP[name] ? 1.12 : 1) * (1 + (w.stun || 0) / 250), acc, w.holy]) : stand ? [[FIT_ATK, 1, 90, true]] : [[0, D.BASIC.punch.pow, D.BASIC.punch.acc]];
   const plain = Math.max(...hits.concat([[0, D.BASIC.kick.pow * kick, D.BASIC.kick.acc]]).map(blow));
   const steel = (w ? (w.holy ? w.atk : 0) : stand ? FIT_ATK : 0) * OATH_STEEL, share = prOfWho(who) ? clamp(st('maxSp') / 80, 0.25, 0.6) : 0; // how often there's SP for an oath skill
   const oath = (str + steel) * 1.3 * willMul(who) * (bareHands(who) ? (1 + kick) / 2 : 1); // (Sayu's come down feet first)
-  const res = ['slash', 'blunt', 'pierce'].reduce((a, t) => a + resOf(who, t), 0) / 3;
+  const res = resOf(who, 'blunt') * 0.58 + resOf(who, 'slash') * 0.24 + resOf(who, 'pierce') * 0.18; // (how much of each they hit with, all told)
   const taken = Math.max(6, FOE_HIT * (15 + 2 * S.lvl) * 0.9 - st('def') * 0.6) * (1 - res) * (1 - Math.min(0.5, agi * 0.016));
   return Math.log(plain * (1 - share) + oath * share) + Math.log((st('maxHp') * (1 + 0.01 * st('vit'))) / taken) + agi * 0.005; // (and the quick go first)
 }

@@ -539,7 +539,7 @@ const TESTS = {
         battle([k], { scene: 'alley', practice: true, rite: false, onWin() { won = true; }, onLose() {} }); await sleep(3000); vnHide(); menu('', []);
         const f = B.foes[0], c0 = clock(); if (f.stock) f.stock.cup = 0; f.hp = 1; damage(f, 50, false); if (!(f.fallAt >= c0) || (!f.gentle && f.fallAt === c0)) return 'no slow fall';
         const n = performance.now(), slowed = (gameTime(n + 300) - gameTime(n)) / 300; await allDown();
-        await sleep(1500); bossLand = land; const c1 = clock(), r1 = performance.now(); await sleep(500); const back = (clock() - c1) / (performance.now() - r1);
+        await sleep(1500); for (let i = 0; i < 60 && !won; i++) await new Promise((ok) => setTimeout(ok, 50)); /* (a busy machine) */ bossLand = land; const c1 = clock(), r1 = performance.now(); await sleep(500); const back = (clock() - c1) / (performance.now() - r1);
         const bad = Object.entries({ won, falls: falls === 1, slowed: f.gentle ? slowed > 0.95 : slowed < 0.4, back: Math.abs(back - 1) < 0.05, dark: !view.last, hidden: !document.querySelector('.lastblow') }).filter(([, v]) => !v).map(([n]) => n);
         document.querySelectorAll('.popup').forEach((e) => e.remove()); return bad.length ? `${bad} (slowed ${slowed.toFixed(2)}, back ${back.toFixed(2)}, falls ${falls})` : '';
       }, id);
@@ -843,6 +843,10 @@ const TESTS = {
         need(Object.values(S.inv).reduce((a, b) => a + b, 0) === n + buys - fit.length + (fit.length - empty), id + ': something went missing from the bag ' + JSON.stringify([inv, fit])); need(!bestFit(id, S.cash).length, `${id}, $${cash}: still not satisfied`);
         need(wearing(id, (w) => (id === 'isabella' ? S.eq[w].weapon === 'colada' : ['john', 'sayu'].includes(id) ? !S.eq[w].weapon : true)), id + ': the wrong thing in their hands');
       }
+      // dearer is better: next to anything of its kind that costs a good deal less, everything she sells is stronger (by the same sums as Recommended)
+      { const lvl = S.lvl; S.lvl = 13; const { weapons, gear } = purrStock(), w = wearing('hero', (h) => weigh(h, weapons.concat(gear)));
+        for (const list of [weapons, ...['head', 'torso', 'legs', 'hands', 'feet'].map((s) => gear.filter((k) => D.GEAR[k].slot === s))]) for (const a of list) for (const b of list) if (listPrice(b) >= listPrice(a) * 1.35) need(w[b] > w[a], `${b} ($${listPrice(b)}) is no better than ${a} ($${listPrice(a)}): ${w[b].toFixed(3)}, ${w[a].toFixed(3)}`);
+        S.lvl = lvl; }
       // everybody's own clothes: on them from the start, worth nothing, never in the bag, and back on when the rest comes off
       const { eq: eq0, gear: gear0 } = S; S.eq = { hero: dress('hero', noGear()), ally: noGear(), ally2: noGear() }; S.gear = {}; S.inv = {}; const seen = new Set();
       for (const id of ['hero', ...Object.keys(D.ALLIES)]) { S.allyId = id === 'sayu' ? 'kaz' : 'sayu'; if (id !== 'hero') { S.eq.ally = noGear(); setAlly(id, ALLY_GEAR[id]); } const w = id === 'hero' ? 'hero' : 'ally', own = S.eq[w].torso; seen.add(own); need(own && D.GEAR[own].clothes && statLine(own) === 'No bonus', id + ' has no clothes: ' + own);

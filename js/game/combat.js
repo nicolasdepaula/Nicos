@@ -551,6 +551,8 @@ const setPose = (who, name, ms) => { (view.pose = view.pose || {})[who] = { name
 // the standing member with the smallest share of their HP left
 const neediest = (not) => ['hero'].concat(matesUp()).filter((u) => u !== not).sort((a, b) => hpOf(a) / statOf(a, 'maxHp') - hpOf(b) / statOf(b, 'maxHp'))[0];
 
+const BLEED = 0.12; // a wound: this much of the blow that opened it, every round for three rounds (so better steel makes worse wounds, and it's no worse for a boss than for anybody else)
+const cutOpen = (t, dmg) => { t.cut = Math.max(t.st.bleed > 0 ? t.cut || 0 : 0, dmg * BLEED); t.st.bleed = 3; };
 const OATH_STEEL = 0.6; // an oath skill goes through consecrated steel, if there's any in your hand: this much of the weapon's attack counts
 const BOSS_DOT = 0.5; // poison does this much of what it does to anyone else to a boss: it goes by their HP, and they've got a lot
 const FOLLOW_UP = 1.2; // hits on an exposed enemy, by anyone but the one who exposed it
@@ -666,7 +668,7 @@ async function strike(m, t, F, prefix) {
   if (t.hp > 0) {
     if (m.burn) { t.st.burn = m.burn; line += ' <b>Burning!</b>'; }
     if (m.poison) { t.st.poison = Math.min(3, (t.st.poison || 0) + 1); t.poisonT = 4; line += t.st.poison > 1 ? ` Poisoned (×${t.st.poison})!` : ' Poisoned!'; }
-    if (!raw && !t.gentle && type === 'slash' && Math.random() * 100 < 30 + passive('bleed', F.who)) { t.st.bleed = 3; line += ' Bleeding!'; }
+    if (!raw && !t.gentle && type === 'slash' && Math.random() * 100 < 30 + passive('bleed', F.who)) { cutOpen(t, dmg); line += ' Bleeding!'; }
     const daze = (!raw && type === 'blunt' ? 12 + passive('daze', F.who) + (hero && abTop('blunt') ? 25 : 0) + (m.armed && F.w ? F.w.stun || 0 : 0) : 0) + (m.stun || 0); // Skull Breaker
     if (daze && Math.random() * 100 < daze * (t.knit != null ? KNIT_DAZE : 1)) { t.st.stunned = Math.max(t.st.stunned || 0, 1); line += ' Dazed!'; }
     if (m.knock && Math.random() * 100 < m.knock) { t.st.down = 1; line += ' Knocked down!'; }
@@ -839,7 +841,7 @@ async function act(m, f, who = 'hero') {
     setPose(who, 'special', 900); const off = new Set(), hit = alive();
     ['hero'].concat(matesUp()).forEach((u) => { const st = bst(u), me = mate(u), mx = statOf(u, 'maxHp'), n = Math.min(mx - me.hp, healed(u, mx * m.heal * willMul(who) * (ally ? 1 : 1 + ab('angel')))); AILS.forEach((k) => { if (st[k] > 0) { off.add(k); st[k] = 0; } }); if (n > 0) { me.hp += n; floatAt(posX(u), 120, '+' + n, 'heal'); } });
     drawHud(); await sleep(700); if (!B) return;
-    if (off.has('bleed')) hit.forEach((t) => { if (!t.gentle && !t.untouch) t.st.bleed = 3; }); if (off.has('blind')) hit.forEach((t) => (t.st.blind = Math.max(t.st.blind || 0, 2))); if (off.has('fear') || off.has('weaken') || off.has('stun')) hit.forEach((t) => (t.st.fear = Math.max(t.st.fear || 0, 3)));
+    if (off.has('bleed')) hit.forEach((t) => { if (!t.gentle && !t.untouch) cutOpen(t, (F.str + (F.w ? F.w.atk : 0)) * 1.5); }); if (off.has('blind')) hit.forEach((t) => (t.st.blind = Math.max(t.st.blind || 0, 2))); if (off.has('fear') || off.has('weaken') || off.has('stun')) hit.forEach((t) => (t.st.fear = Math.max(t.st.fear || 0, 3)));
     const went = [off.has('bleed') && 'the blood', off.has('blind') && 'whatever was in your eyes', (off.has('fear') || off.has('weaken') || off.has('stun')) && 'the fear'].filter(Boolean); if (went.length) sfx('swish');
     log(`Clean rain comes down on all of you, and only on you. <b>Healed.</b>${went.length ? ` ${cap(listOf(went))} ${went.length > 1 ? 'go' : 'goes'} down the gutter, and up over them. <b>It's their problem now.</b>` : ' The gutters run clear.'}`);
     await sleep(500); return done();
@@ -1305,7 +1307,7 @@ async function endRound() {
   // end of round: bleeding enemies lose a little; statuses wear off
   for (const f of B.foes) {
     if (f.hp > 0 && f.st.bleed > 0) {
-      const b = Math.max(2, Math.round(f.maxHp * 0.06)); damage(f, b, false); f.st.bleed--;
+      const b = Math.max(2, Math.round(f.cut || 0)); damage(f, b, false); f.st.bleed--;
       log(`${esc(f.label)} bleeds for ${b}.${f.hp <= 0 ? ` <b>${esc(f.label)} goes down.</b>` : ''}`);
     }
     if (f.hp > 0 && f.st.burn > 0) { // Scorching Fists

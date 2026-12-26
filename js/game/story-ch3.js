@@ -32,7 +32,7 @@ async function wardrobe() {
     buttons: [{ label: OUTFIT_NAME[pr] + (now === pr ? ' (wearing)' : ''), primary: now !== pr, value: pr }, { label: 'Your old clothes' + (now ? '' : ' (wearing)'), primary: !!now, value: 'old' }, { label: 'Cancel', value: null }] });
   const o = v === 'old' ? null : v;
   if (!v || o === now) return false;
-  S.outfit = o; await A.dress(o); save(); drawHud(); sfx('up');
+  S.outfit = o; dress('hero', S.eq.hero); await A.dress(o); save(); drawHud(); sfx('up');
   toast(`<b>${o ? esc(OUTFIT_NAME[o]) : 'Your old clothes'}</b><span>${o ? 'Your oath, worn on your sleeve.' : 'Back to how it started.'}</span>`, 2200);
   return true;
 }
@@ -70,14 +70,14 @@ async function chapter3(under) {
   await talk(P.newLook()); vnHide(); menu('', []);
   // a change of clothes: his oath's outfit, from now on
   const pr = S.oath || S.oathPr || 'kratos', d = await blackIn(1400);
-  S.outfit = pr; await A.dress(pr); save();
+  S.outfit = pr; dress('hero', S.eq.hero); await A.dress(pr); save();
   setArt(null, 1); clearStage('room', { art: 'street', over: true, focus: null, hero: 'front', heroX: 192 }); // out the door, in the new clothes
   await sleep(500); blackOut(d, 1600, false); await sleep(1500);
   await talk(P.newLook2(pr)); vnHide(); menu('', []);
   view.hero = null; setArt('splash_' + pr); await sleep(2800); // the new look, full size
   const keep = await popup({ kicker: 'New look', title: OUTFIT_NAME[pr], html: `Your ${esc(D.PRINCIPLES[pr].name)} oath, worn on your sleeve.<br><br>${esc(OUTFIT_TIP)}<br><br>You can change any time: <b>☰ → Party → ${esc(S.name)} → Outfit</b>.`,
     buttons: [{ label: 'Wear it', primary: true, value: true }, { label: 'Keep my old clothes', value: false }], stamp: 'Worn' });
-  if (keep === false) { S.outfit = null; await A.dress(null); save(); drawHud(); }
+  if (keep === false) { S.outfit = null; dress('hero', S.eq.hero); await A.dress(null); save(); drawHud(); }
   S.chStep = 'out'; S.day = newDay(1); save(); // still the morning: out into the city
   const end = await blackIn(1800);
   await sleep(600);

@@ -237,10 +237,10 @@ const diff = () => DIFFS[(S && S.diff) || 'normal'] || DIFFS.normal;
 function newState(name, skipTutorial, job, dif = 'normal') {
   const s = {
     v: SAVE_V, name, diff: dif, ilm: null, outfit: null, tut: skipTutorial ? 0 : 1, seen: {}, day: null, task: null, cem: null, sch: null, fin: null, r2: 0, aff: {}, hang: {}, affEv: {}, cured: {}, oldDay: 0, folk: {}, lvl: 1, xp: 0, cash: 25, kos: 0,
-    base: { maxHp: 38, maxSp: 9, str: 7, def: 4, agi: 6, vit: 2, ins: 2, wil: 2 }, apts: 0,
+    base: { maxHp: 42, maxSp: 9, str: 7, def: 5, agi: 6, vit: 2, ins: 2, wil: 2 }, apts: 0,
     items: { bandage: 2, energy: 1 },
     // gear: what each of you wears (ids from WEAPONS / GEAR), and the spare pieces you carry
-    eq: { hero: { ...noGear(), torso: 'hoodie', legs: 'jeans', feet: 'sneakers' }, ally: { ...noGear(), torso: 'leather_jacket', feet: 'combat_boots' }, ally2: noGear() },
+    eq: { hero: { ...noGear(), torso: D.CLOTHES.hero, legs: 'jeans', feet: 'sneakers' }, ally: { ...noGear(), torso: D.CLOTHES.sayu, feet: 'combat_boots' }, ally2: noGear() },
     sore: {}, cast: {}, inv: {}, abil: {}, known: {}, dex: {}, cdx: {}, play: 0, wins: 0, rites: noRites(), // sore: how whoever's left the party was when they did (applyParty())
   };
   if (job && D.JOBS[job]) { s.job = job; s.base[D.JOBS[job].attr] += 2; } // what he does for a living: +2 to one attribute
@@ -249,6 +249,9 @@ function newState(name, skipTutorial, job, dif = 'normal') {
 }
 const noRites = () => ({ know: {}, n: {}, clean: {} }); // the rites (rites.js): which ones he's been taught, and how many of each he's done, and done cleanly
 const noGear = () => Object.fromEntries(D.SLOTS.map(([k]) => [k, null]));
+// everybody's own clothes (D.CLOTHES): what's on their torso whenever nothing else is. id: 'hero', or a companion's. dress() puts them on, or changes the hero's when his look has changed
+const clothesOf = (id, s = S) => D.CLOTHES[id === 'hero' ? s.outfit || 'hero' : realOf(id)];
+const dress = (id, eq, s = S) => { if (eq && (!eq.torso || (D.GEAR[eq.torso] || {}).clothes)) eq.torso = clothesOf(id, s) || null; return eq; };
 const itemOf = (id) => D.WEAPONS[id] || D.GEAR[id];
 const slotOf = (id) => (D.WEAPONS[id] ? 'weapon' : D.GEAR[id].slot);
 const worn = (who) => Object.values(S.eq[who]).filter(Boolean).map(itemOf);
@@ -327,6 +330,7 @@ function setAlly(id, gear, who = 'ally') {
   S.gear = S.gear || {}; if (was && S.eq[who]) S.gear[realOf(was)] = S.eq[who];
   S[key] = id; S.eq[who] = S.gear[realOf(id)] || { ...noGear(), ...gear };
   Object.assign(S.eq[who], (D.ALLIES[id] || {}).bound || {}); // what's theirs alone (Colada) is always in hand
+  dress(id, S.eq[who]);
 }
 // the second slot empties (they keep their gear for later)
 function dropAlly2() { if (S.allyId2) { S.gear = S.gear || {}; S.gear[realOf(S.allyId2)] = S.eq.ally2; } S.ally2 = null; S.allyId2 = null; S.eq.ally2 = noGear(); }
@@ -390,6 +394,7 @@ function saveFrom(raw) { // the same for the text of one, wherever it comes from
     if (s.fin && s.seen && (s.fin.n > 4 || (s.fin.seen || {})[4])) s.seen.sayuIn = 1; // (saves from before Sayu joined in on the fourth day)
     s.r2 = s.r2 || (s.chStep === 'roam2' ? 14 : 0); // the first free day after the revenant: day 14, unless noted
     s.abil = s.abil || {}; delete s.skills; delete s.pts; delete s.askills; // skill points gave way to abilities (moves now come with levels)
+    dress('hero', s.eq.hero, s); dress(s.allyId || 'sayu', s.eq.ally, s); if (s.allyId2) dress(s.allyId2, s.eq.ally2, s); Object.entries(s.gear || {}).forEach(([id, eq]) => dress(id, eq, s)); // everybody's own clothes (older saves: nothing on)
     return s;
   } catch (e) { return null; }
 }

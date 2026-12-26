@@ -124,7 +124,7 @@ DX.data = (() => {
     gas_mask: G('head', 'Gas mask', 80, { def: 2, maxHp: 10, res: { pierce: 0.1 } }, 'Army surplus. Smells of rubber and bad decisions.'),
     riot_helmet: G('head', 'Riot helmet', 160, { def: 5, agi: -2, res: { blunt: 0.2, pierce: 0.1 } }, 'Police issue. Don\'t ask.'),
     // torso
-    hoodie: G('torso', 'Thick hoodie', 15, { def: 1, maxHp: 4 }, 'Your old reliable.'),
+    hoodie: G('torso', 'Thick hoodie', 15, { def: 1, maxHp: 4 }, 'Thick cotton, deep pockets.'),
     track_jacket: G('torso', 'Track jacket', 40, { def: 1, agi: 2 }, 'Light. Easy to move in.'),
     leather_jacket: G('torso', 'Leather jacket', 75, { def: 3, res: { slash: 0.15 } }, 'Thick hide turns a blade.'),
     padded_vest: G('torso', 'Padded vest', 90, { def: 3, maxHp: 10, agi: -1, res: { blunt: 0.15 } }, 'Soaks up punches.'),
@@ -171,6 +171,27 @@ DX.data = (() => {
     combat_boots: G('feet', 'Combat boots', 80, { def: 2, kick: 0.25 }, 'Kicks hurt a lot more.'),
     steel_toes: G('feet', 'Steel-toe boots', 150, { def: 3, agi: -1, kick: 0.5 }, 'Kicks hurt so much more.'),
   };
+  // what everybody turns up in: a torso piece each, theirs alone, that changes nothing. It's on whenever nothing better is (dress(), core.js), so it
+  // never goes in the bag and is never sold. The hero's goes with the look he chose with his oath (S.outfit)
+  const CLOTHES = { hero: 'own_hoodie', kratos: 'own_kratos', metanoia: 'own_metanoia', harmonia: 'own_harmonia', genesis: 'own_genesis', gnosis: 'own_gnosis', apeiron: 'own_apeiron',
+    sayu: 'own_sayu', isabella: 'own_isabella', kaz: 'own_kaz', grenkov: 'own_grenkov', blanche: 'own_blanche', winnie: 'own_winnie', john: 'own_john' };
+  const C = (name, txt) => ({ ...G('torso', name, 0, {}, txt), clothes: true });
+  Object.assign(GEAR, {
+    own_hoodie: C('Old hoodie', 'Your old reliable.'),
+    own_kratos: C('Church Grim jacket', 'Heavy at the shoulders, with a pale cross on the back.'),
+    own_metanoia: C('Gargoyle hoodie', 'A pattern like folded stone wings runs down the back.'),
+    own_harmonia: C('Church Bells jacket', 'A red hood, and a patch shaped like a bell-tower window.'),
+    own_genesis: C('Yew Tree vest', 'Worn over a clean shirt, with a sprig of yew at the chest.'),
+    own_gnosis: C('Stained Glass coat', 'Long, with panels in deep reds and blues.'),
+    own_apeiron: C('Pilgrim\'s hood', 'A hood, a red scarf, and a scallop shell on the strap.'),
+    own_sayu: C('Hooded jacket', 'Dark, with a wine-red hood and white stripes on the sleeves.'),
+    own_isabella: C('School uniform', 'A red blazer with gold trim, and the tie done up properly.'),
+    own_kaz: C('Buckled jacket', 'Dark, hard-wearing, and rolled up to the elbows.'),
+    own_grenkov: C('Tattered coat', 'A shirt, a tie, and a coat with more holes in it than it should have.'),
+    own_blanche: C('White coat', 'A doctor\'s coat, over a blue blouse. Spotless.'),
+    own_winnie: C('Red tank top', 'Easy to swing a hammer in.'),
+    own_john: C('Priest\'s coat', 'Long, brown and heavy, over a black shirt and a white collar.'),
+  });
   const SLOTS = [['weapon', 'Weapon'], ['head', 'Head'], ['torso', 'Torso'], ['legs', 'Legs'], ['hands', 'Hands'], ['feet', 'Feet']];
 
   // the hero's moves beyond punch, kick and block: learned on their own as he levels up (lvl), and
@@ -259,7 +280,7 @@ DX.data = (() => {
     // her feet (bare). In the prologue she's level 1 and acts on her own. wings: once she has used an oath skill in a fight, they stay (skillfx.js)
     sayu: { name: 'Sayu', sheet: 'aoife', skills: ['wing', 'angel', 'heaven', 'grace'], faces: ['smile', 'stern', 'hurt'], splash: 'sayusplash', oathArt: 'oath_sayu', role: 'Exorcist · healer', pr: 'harmonia', bare: 'her feet', wings: true,
       tree: ['snap', 'lucky', 'feet', 'glow'],
-      base: { maxHp: 26, maxSp: 10, str: 5, def: 2, agi: 9, vit: 3, ins: 4, wil: 4 },
+      base: { maxHp: 26, maxSp: 10, str: 5, def: 4, agi: 9, vit: 3, ins: 4, wil: 4 },
       grow: { maxHp: 7, maxSp: 2.2, str: 1.9, def: 1, agi: 1, ins: 0.5, vit: 0.2, wil: 0.2 } }, // per level of the hero (rounded down)
     // Isabella: Kratos. She can call one sword besides her own, to fight beside her or to guard her: one is all she controls for now (the user's word), so two oath skills and the big one
     isabella: { name: 'Isabella', sheet: 'isabella', skills: ['blade2', 'ward', 'quarter'], faces: ['calm', 'stern', 'angry'], splash: 'isabella', oathArt: 'oath_isabella', role: 'Exorcist', pr: 'kratos', bound: { weapon: 'colada' },
@@ -715,5 +736,5 @@ DX.data = (() => {
   };
 
 
-  return { COMBOS, COMBO_SP, TYPES, BASIC, WEAPONS, SWEEP, GEAR, SLOTS, SKILLS, ABILITIES, AB_GROUPS, kindOf, ALLIES, ALLY_SKILLS, ITEMS, ENEMIES, GROW, ATK_TYPE, LOOT, STREET, STREET_BOSSES, PRINCIPLES, RING, BEATS, principleMul, weakTo, infernal, P_HUMAN, ATTRS, PR_ATTR, OATH_BONUS, WEAPON_BONUS, JOBS, OATH_SKILLS };
+  return { COMBOS, COMBO_SP, TYPES, BASIC, WEAPONS, SWEEP, GEAR, CLOTHES, SLOTS, SKILLS, ABILITIES, AB_GROUPS, kindOf, ALLIES, ALLY_SKILLS, ITEMS, ENEMIES, GROW, ATK_TYPE, LOOT, STREET, STREET_BOSSES, PRINCIPLES, RING, BEATS, principleMul, weakTo, infernal, P_HUMAN, ATTRS, PR_ATTR, OATH_BONUS, WEAPON_BONUS, JOBS, OATH_SKILLS };
 })();

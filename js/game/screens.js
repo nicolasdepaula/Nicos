@@ -298,7 +298,7 @@ const FREE_PACK = {
 };
 const FREE_AT = { restless_worker: 'site', child_spirit: 'house', wailing_woman: 'house', hanged_man: 'house', mad_scholar: 'house', veiled_bride: 'cemetery', hospital_patient: 'cemetery', railway_wraith: 'vellhall', office_phantom: 'vellhall', phone_wraith: 'vellhall', drowning_spirit: 'yard',
   mantequero: 'garden', feral_hound: 'garden', eggspawn: 'site', winged_thrall: 'cemetery', carnivorous_bloom: 'yard', infernal_cleric: 'cemetery', succubus: 'bar', brimstone_brute: 'site', shadow_devil: 'house', possessed_bouncer: 'bar', possessed_guard: 'site', possessed_executive: 'vellhall' }; // where each belongs (the rest: the alley)
-const FREE_ALLY = { sayu: { torso: 'leather_jacket', feet: 'combat_boots' }, isabella: { weapon: 'colada' }, kaz: { weapon: 'thorn_bat', hands: 'combat_gloves' }, grenkov: { weapon: 'grenkov_cane', torso: 'leather_jacket' }, blanche: { weapon: 'blanche_scalpel', feet: 'combat_boots' } };
+const FREE_ALLY = { sayu: { feet: 'combat_boots' }, isabella: { weapon: 'colada' }, kaz: { weapon: 'thorn_bat', hands: 'combat_gloves' }, grenkov: { weapon: 'grenkov_cane' }, blanche: { weapon: 'blanche_scalpel', feet: 'combat_boots' } };
 const FREE_IDS = [null, 'sayu', 'isabella', 'kaz', 'grenkov', 'blanche', 'winnie', 'john', 'grenkov_full', 'blanche_full'];
 FREE_ALLY.winnie = { weapon: 'witchbreaker' };
 FREE_ALLY.john = {}; FREE_ALLY.grenkov_full = FREE_ALLY.grenkov; FREE_ALLY.blanche_full = FREE_ALLY.blanche;
@@ -317,7 +317,7 @@ async function freeBattle() {
   let base = last && loadSave(last.n);
   if (!base) { // no save yet: a stand-in, a few nights into the job
     base = newState('Marshall', true);
-    Object.assign(base, { lvl: 5, base: { maxHp: 74, maxSp: 21, str: 12, def: 8, agi: 10 }, items: { bandage: 3, holy_water: 3, energy: 2, painkillers: 1 } });
+    Object.assign(base, { lvl: 5, base: { maxHp: 78, maxSp: 21, str: 12, def: 9, agi: 10 }, items: { bandage: 3, holy_water: 3, energy: 2, painkillers: 1 } });
     base.eq.hero.weapon = 'blessed_knife';
   }
   base.items = { ...base.items }; ['bandage', 'holy_water', 'energy'].forEach((k) => (base.items[k] = Math.max(3, base.items[k] || 0)));
@@ -453,7 +453,7 @@ function statLine(id) {
   [['def', 'Guard'], ['str', 'Might'], ['vit', 'Vitality'], ['ins', 'Insight'], ['agi', 'Agility'], ['wil', 'Will'], ['maxHp', 'HP'], ['maxSp', 'SP'], ['crit', 'crit'], ['acc', 'acc']].forEach(([k, n]) => { if (it[k]) out.push(`${n} ${sign(it[k])}${k === 'crit' || k === 'acc' ? '%' : ''}`); });
   if (it.kick) out.push(`kicks +${Math.round(it.kick * 100)}%`);
   Object.entries(it.res || {}).forEach(([t, v]) => out.push(`${t} −${Math.round(v * 100)}%`));
-  return out.join(' · ');
+  return out.join(' · ') || (it.clothes ? 'No bonus' : '');
 }
 // what putting a piece on would change for someone, against what they wear in that slot now: [[label, change, unit]],
 // most important first (a point of Guard or Might counts for more than a point of HP). Tries it on for a moment
@@ -480,9 +480,10 @@ const whoName = (who) => (isMate(who) ? AL(who).name : S.name);
 function equip(who, slot, id, quiet = false) {
   if (boundOf(who, slot) || (slot === 'weapon' && bareHands(who))) return; // hers, and it stays where it is; John carries nothing
   const cur = S.eq[who][slot];
-  if (cur) S.inv[cur] = (S.inv[cur] || 0) + 1;
+  if (cur && !itemOf(cur).clothes) S.inv[cur] = (S.inv[cur] || 0) + 1; // (their own clothes never go in the bag)
   S.eq[who][slot] = id || null;
   if (id) S.inv[id]--;
+  dress(isMate(who) ? idOf(who) : 'hero', S.eq[who]); // with nothing else on, they're back in them
   S.hp = Math.min(S.hp, stat('maxHp')); S.sp = Math.min(S.sp, stat('maxSp'));
   matesIn().forEach((w) => { S[w].hp = Math.min(S[w].hp, aStat('maxHp', w)); S[w].sp = Math.min(S[w].sp, aStat('maxSp', w)); });
   drawHud(); if (!quiet) save();

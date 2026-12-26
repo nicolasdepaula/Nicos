@@ -25,7 +25,7 @@ function wearing(id, fn, keep = false) {
   if (id === 'hero') return fn('hero');
   const at = matesIn().find((w) => realId(w) === realOf(id)) || ((S.allyId || 'sayu') === id ? 'ally' : null);
   if (at) return fn(at);
-  const was = [S.allyId, S.ally, S.eq.ally], own = (S.gear || {})[realOf(id)] || { ...noGear(), ...ALLY_GEAR[realOf(id)], ...(D.ALLIES[id].bound || {}) };
+  const was = [S.allyId, S.ally, S.eq.ally], own = (S.gear || {})[realOf(id)] || { ...noGear(), ...ALLY_GEAR[realOf(id)], ...(D.ALLIES[id].bound || {}) }; dress(id, own);
   if (keep) (S.gear = S.gear || {})[realOf(id)] = own;
   S.allyId = id; S.ally = null; S.eq.ally = own;
   try { return fn('ally'); } finally { [S.allyId, S.ally, S.eq.ally] = was; }
@@ -126,7 +126,7 @@ async function buyCard(k) {
   if (v === 'bag' || !bag) { S.cash -= price; S.inv[k] = (S.inv[k] || 0) + 1; }
   if (v === 'on') {
     const cur = wearing(id, (w) => { const c = S.eq[w][slot]; equip(w, slot, k, true); return c; }, true);
-    log(`${bag ? '' : 'Bought: '}<b>${esc(it.name)}</b>${bag ? ' out of the bag, and' : ', and'} straight onto ${id === 'hero' ? 'you' : esc(personOf(id))}${cur ? ` (the ${esc(itemOf(cur).name)} goes in the bag)` : ''}.${bag ? '' : ` $${S.cash} left.`}`);
+    log(`${bag ? '' : 'Bought: '}<b>${esc(it.name)}</b>${bag ? ' out of the bag, and' : ', and'} straight onto ${id === 'hero' ? 'you' : esc(personOf(id))}${cur && !itemOf(cur).clothes ? ` (the ${esc(itemOf(cur).name)} goes in the bag)` : ''}.${bag ? '' : ` $${S.cash} left.`}`);
   } else log(`Bought: <b>${esc(it.name)}</b>. It's in the bag. $${S.cash} left.`);
   sfx('up'); drawHud(); save();
 }

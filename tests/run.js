@@ -827,7 +827,7 @@ const TESTS = {
     let r = await p.evaluate(() => ({ b: (S.gear.blanche || {}).torso, cash: S.cash, party: partyNow().join(), saved: (JSON.parse(localStorage.getItem(slotKey(1))).gear.blanche || {}).torso, price: purrPrice('vigil_coat') }));
     if (r.b !== 'vigil_coat' || r.saved !== 'vigil_coat' || r.cash !== 5000 - r.price || r.party !== 'kaz') throw new Error('Blanche didn\'t get her coat: ' + JSON.stringify(r));
     await tap(/Vigil coat/); await p.evaluate(() => document.querySelector('.popup [data-pick="kaz"]').focus()); await p.keyboard.press('Enter'); await wait(100); await answer(0);
-    r = await p.evaluate(() => ({ kaz: S.eq.ally.torso, hero: S.eq.hero.torso, who: purrTab.who })); if (r.kaz !== 'vigil_coat' || r.hero !== 'hoodie' || r.who !== 'kaz') throw new Error('Kaz didn\'t get his: ' + JSON.stringify(r));
+    r = await p.evaluate(() => ({ kaz: S.eq.ally.torso, hero: S.eq.hero.torso, who: purrTab.who })); if (r.kaz !== 'vigil_coat' || r.hero !== 'own_kratos' || r.who !== 'kaz') throw new Error('Kaz didn\'t get his: ' + JSON.stringify(r));
     // bought and kept; then out of the bag, for nothing
     await tap(/Brigandine/); await answer(1); const c0 = await p.evaluate(() => (S.inv.brigandine === 1 && S.eq.ally.torso === 'vigil_coat' ? S.cash : -1)); if (c0 < 0) throw new Error('it isn\'t in the bag');
     await tap(/Brigandine/); await answer(0); r = await p.evaluate(() => ({ t: S.eq.ally.torso, inv: S.inv.vigil_coat, cash: S.cash })); if (r.t !== 'brigandine' || r.inv !== 1 || r.cash !== c0) throw new Error('out of the bag: ' + JSON.stringify(r));
@@ -838,11 +838,17 @@ const TESTS = {
       const out = [], need = (ok, m) => { if (!ok) out.push(m); }, before = JSON.stringify([S.allyId, S.allyId2]);
       const power = (id) => wearing(id, (w) => fitness(w));
       for (const cash of [0, 90, 700, 1600, 9999]) for (const id of shopPeople()) {
-        S.cash = cash; const was = power(id), inv = { ...S.inv }, fit = bestFit(id, S.cash), n = Object.values(S.inv).reduce((a, b) => a + b, 0), empty = wearing(id, (w) => D.SLOTS.filter(([s]) => fit.some((x) => x.slot === s) && !S.eq[w][s]).length), buys = fit.filter((x) => x.buy).length;
+        S.cash = cash; const was = power(id), inv = { ...S.inv }, fit = bestFit(id, S.cash), n = Object.values(S.inv).reduce((a, b) => a + b, 0), empty = wearing(id, (w) => D.SLOTS.filter(([s]) => fit.some((x) => x.slot === s) && (!S.eq[w][s] || itemOf(S.eq[w][s]).clothes)).length), buys = fit.filter((x) => x.buy).length;
         wearFit(id, fit); need(S.cash >= 0, `${id}: $${S.cash} left out of ${cash}`); need(Object.values(S.inv).every((v) => v >= 0), id + ': wore something nobody had'); need(!fit.length || power(id) > was, `${id}, $${cash}: weaker for it (${was} to ${power(id)})`);
         need(Object.values(S.inv).reduce((a, b) => a + b, 0) === n + buys - fit.length + (fit.length - empty), id + ': something went missing from the bag ' + JSON.stringify([inv, fit])); need(!bestFit(id, S.cash).length, `${id}, $${cash}: still not satisfied`);
         need(wearing(id, (w) => (id === 'isabella' ? S.eq[w].weapon === 'colada' : ['john', 'sayu'].includes(id) ? !S.eq[w].weapon : true)), id + ': the wrong thing in their hands');
       }
+      // everybody's own clothes: on them from the start, worth nothing, never in the bag, and back on when the rest comes off
+      const { eq: eq0, gear: gear0 } = S; S.eq = { hero: dress('hero', noGear()), ally: noGear(), ally2: noGear() }; S.gear = {}; S.inv = {}; const seen = new Set();
+      for (const id of ['hero', ...Object.keys(D.ALLIES)]) { S.allyId = id === 'sayu' ? 'kaz' : 'sayu'; if (id !== 'hero') { S.eq.ally = noGear(); setAlly(id, ALLY_GEAR[id]); } const w = id === 'hero' ? 'hero' : 'ally', own = S.eq[w].torso; seen.add(own); need(own && D.GEAR[own].clothes && statLine(own) === 'No bonus', id + ' has no clothes: ' + own);
+        S.inv = { kevlar: 1 }; equip(w, 'torso', 'kevlar', true); need(S.eq[w].torso === 'kevlar' && !Object.keys(S.inv).some((k) => itemOf(k).clothes), id + ': clothes in the bag'); equip(w, 'torso', null, true); need(S.eq[w].torso === own && S.inv.kevlar === 1, id + ' didn\'t change back'); }
+      need(seen.size === 8, 'two of them in the same clothes: ' + [...seen]); const old = JSON.parse(JSON.stringify(newState('Old', true))); Object.assign(old, { outfit: 'gnosis', allyId: 'john', gear: { kaz: noGear() } }); old.eq.hero.torso = old.eq.ally.torso = null; const back = saveFrom(JSON.stringify(old)); need(back.eq.hero.torso === 'own_gnosis' && back.eq.ally.torso === 'own_john' && back.gear.kaz.torso === 'own_kaz', 'an older save: ' + JSON.stringify(back.eq));
+      S.eq = eq0; S.gear = gear0; [S.allyId, S.allyId2] = JSON.parse(before);
       S.eq.hero = noGear(); S.inv = {}; const armed = bestFit('hero', 500).find((x) => x.slot === 'weapon'); need(armed && D.WEAPONS[armed.id].holy, 'empty hands, $500, and no weapon recommended'); // (nothing in his hands isn't worth a weapon)
       need(JSON.stringify([S.allyId, S.allyId2]) === before && S.ally && S.ally.hp > 0, 'the party changed'); need(!S.inv.colada, 'Colada in the bag'); return out;
     });

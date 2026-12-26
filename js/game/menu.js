@@ -164,9 +164,9 @@ function diffLine(id, cur) {
 function gearPick(pane, who) {
   const slot = DK.slot, cur = S.eq[who][slot], label = D.SLOTS.find(([k]) => k === slot)[1];
   const ids = Object.keys(S.inv).filter((k) => S.inv[k] > 0 && slotOf(k) === slot);
-  const row = (id, act) => { const ic = iconOf(id); return `<button class="row2" data-k="${act}-${id}" data-act="${act}" data-id="${id}"><span class="ic">${ic ? `<img src="${ic}" alt="">` : ''}</span>
-    <span class="tx"><small>${act === 'off' ? 'Take off' : 'Equip'}</small><b>${esc(itemOf(id).name)}</b><em>${esc(statLine(id))}</em>${act === 'on' ? `${diffLine(id, cur)}<p>${esc(itemOf(id).txt)}</p>` : ''}</span>${S.inv[id] > 1 && act === 'on' ? `<i class="pill">x${S.inv[id]}</i>` : ''}</button>`; };
-  pane.innerHTML = `<h4><button class="mini" data-k="gb" data-act="back">‹ ${esc(label)}</button></h4><div class="rows">${cur ? row(cur, 'off') : ''}${ids.map((id) => row(id, 'on')).join('')}</div>
+  const row = (id, act) => { const ic = iconOf(id); return `<button class="row2${act === 'own' ? ' own' : ''}" data-k="${act}-${id}" data-act="${act}" data-id="${id}"${act === 'own' ? ' disabled' : ''}><span class="ic">${ic ? `<img src="${ic}" alt="">` : ''}</span>
+    <span class="tx"><small>${act === 'own' ? 'On now' : act === 'off' ? 'Take off' : 'Equip'}</small><b>${esc(itemOf(id).name)}</b><em>${esc(statLine(id))}</em>${act === 'on' ? diffLine(id, cur) : ''}${act === 'off' ? '' : `<p>${esc(itemOf(id).txt)}</p>`}</span>${S.inv[id] > 1 && act === 'on' ? `<i class="pill">x${S.inv[id]}</i>` : ''}</button>`; };
+  pane.innerHTML = `<h4><button class="mini" data-k="gb" data-act="back">‹ ${esc(label)}</button></h4><div class="rows">${cur ? row(cur, itemOf(cur).clothes ? 'own' : 'off') : ''}${ids.map((id) => row(id, 'on')).join('')}</div>
     ${ids.length ? '' : '<p class="note">Nothing spare for this slot yet. Purrsec sells some, and some turns up on the job.</p>'}`;
   on(pane, '[data-act]', (b) => {
     if (b.dataset.act === 'on') { equip(who, slot, b.dataset.id); sfx('up'); toast(`${esc(whoName(who))} equips the <b>${esc(itemOf(b.dataset.id).name)}</b>.`, 2200); }

@@ -288,7 +288,7 @@ const resOf = (who, type) => Math.min(0.6, worn(who).reduce((t, g) => t + ((g.re
 const prBonus = (who, k) => { const w = weaponOf(who), wp = w && D.WEAPONS[w].pr, op = prOfWho(who);
   return (wp && D.PR_ATTR[wp] === k ? D.WEAPON_BONUS : 0) + (op && D.PR_ATTR[op] === k ? D.OATH_BONUS : 0); };
 const derived = (k, get) => (k === 'maxHp' ? 4 * get('vit') : k === 'maxSp' ? 2 * get('wil') : 0);
-const lighter = (who) => (B && bst(who) && bst(who).burden > 0 ? 6 : 0); // Sharing the Burden: Blanche has some of the weight
+const lighter = (who) => (B && bst(who) && bst(who).burden > 0 ? 10 : 0); // Sharing the Burden: Blanche has some of the weight
 const stat = (k) => (S.base[k] || 0) + (k === 'agi' ? lighter('hero') : 0) + bonus('hero', k) + prBonus('hero', k) + abStat(k) + derived(k, stat);
 // the companions: two slots beside the hero. 'ally' (S.allyId, S.ally, S.eq.ally) and 'ally2'
 // (S.allyId2, S.ally2, S.eq.ally2). They grow with their own level (S.cast); S.ally / S.ally2 hold their

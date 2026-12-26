@@ -572,7 +572,7 @@ function abGuard(f) {
 }
 // how much harder somebody is hitting just now: the Howl, John's offering (the more hurt, the harder), living stone, and the move Kaz gave them
 const HOWL = 1.3, OFFER = [0.1, 0.5], AFTER_YOU = 1.25;
-const fired = (who) => { const st = bst(who); return (st.howl > 0 ? HOWL : 1) * (st.living > 0 ? 1.35 : 1) * (st.offer > 0 ? 1 + OFFER[0] + OFFER[1] * (1 - hpOf(who) / statOf(who, 'maxHp')) : 1) * (B.bonus === who ? AFTER_YOU : 1); };
+const fired = (who) => { const st = bst(who); return (st.howl > 0 ? HOWL : 1) * (st.living > 0 ? 1.25 : 1) * (st.offer > 0 ? 1 + OFFER[0] + OFFER[1] * (1 - hpOf(who) / statOf(who, 'maxHp')) : 1) * (B.bonus === who ? AFTER_YOU : 1); };
 // one hit of move m from fighter F on t
 async function strike(m, t, F, prefix) {
   if (!m.sure && !(F.ps.candle > 0) && !t.untouch && Math.random() * 100 >= hitChance(m, t, F)) { floatAt(t.x, 80, 'miss', 'miss'); sfx('swish'); nudge(t.fx, 15, 2, 380); log(`${prefix}${m.name} on ${esc(t.label)} — miss.`); return; }
@@ -958,13 +958,13 @@ async function act(m, f, who = 'hero') {
       await sleep(mv.hits || seq.length > 1 ? 240 : 350);
     }
   }
-  // Second Blade: Isabella's other Colada follows her blow in (never misses; three quarters as hard)
+  // Second Blade: Isabella's other Colada follows her blow in (never misses; less than half as hard, and never earns her another move: with that, nobody came close to her)
   if (ally && bst(who).blade2 > 0 && alive().length) {
     const t = f && f.hp > 0 ? f : pick(alive()), w = attacks(who)[0];
     if (w && w.armed) {
       const im = A.weapon(w.wid); await sleep(200);
       if (im && im.width) { view.throws.push({ im, x0: posX(who) + 60, y0: 95, x1: t.x, y1: footY(t) - 60, t0: clock(), dur: 700, fly: true }); await sleep(330); }
-      await strike({ ...w, pow: w.pow * D.ALLY_SKILLS.blade2.pow, all: false, sweepMul: 1, sure: true, throw: true, name: 'Second Blade', fx: ['bladecut', 0, 0] }, t, F, prefix); await sleep(260);
+      await strike({ ...w, pow: w.pow * D.ALLY_SKILLS.blade2.pow, all: false, sweepMul: 1, sure: true, noMore: true, throw: true, name: 'Second Blade', fx: ['bladecut', 0, 0] }, t, F, prefix); await sleep(260);
     }
   }
   // Wide Slash: a slash at one enemy carries through to up to two more, for half the damage
